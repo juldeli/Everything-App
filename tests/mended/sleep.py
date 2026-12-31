@@ -146,3 +146,65 @@ def a_deleted_night_takes_its_nap(a):
     "The nap of a deleted night was hidden, then joined the next night logged on that day."
     a.open(_nights([EIGHT], naps={'2026-12-15': 60})); a.tap(css='#edit-n'); a.tap(css='#lg-del'); a.yes(not a.saved['sleep:v1']['naps'], 'the nap is still saved'); a.tap('Undo')
     a.yes('9h00m' in _in(a, '#night') and a.saved['sleep:v1']['naps'].get('2026-12-15'), 'Undo does not bring both back'); a.tap(css='#edit-n'); a.tap(css='#lg-del'); a.tap(css='#ask-log'); _log(a, '23:00', '07:00'); a.tap(css='#lg-go'); a.yes('8h00m' in _in(a, '#night'), _in(a, '#night')[:60])
+
+
+# the third round, 30 December 2026: a week lived with it
+
+def one_tap_at_night_keeps_the_bedtime(a):
+    "Nothing could be done at bedtime: the time had to be remembered until the morning and typed in."
+    a.open(_nights([EIGHT]), at='2026-12-15T14:00'); a.yes(not a.count('#bed-now'), 'it is offered in the afternoon')
+    a.open(_nights([EIGHT]), at='2026-12-15T23:12'); a.tap(css='#bed-now'); a.yes('In bed since 23:12' in _in(a, '#going'), _in(a, '#going')); a.tap(css='#bed-not'); a.yes(a.count('#bed-now') == 1 and not a.saved['sleep:v1']['bed'], 'it cannot be taken back')
+    a.tap(css='#bed-now'); a.hours(3); a.reopen(); a.now = D.datetime.fromisoformat('2026-12-16T07:20'); a._go()
+    a.yes('You went to bed at 23:12' in _in(a, '#night'), _in(a, '#night')); a.tap(css='#ask-log'); a.yes(a.js("document.querySelector('#lg-bed').value") == '23:12', 'the log does not have it'); a.tap(css='#lg-go')
+    a.yes('7h48m' in _in(a, '#night'), _in(a, '#night')[:40]); a.yes(not a.saved['sleep:v1']['bed'], 'it is offered again for the next night')
+
+
+def a_bedtime_after_midnight_is_that_nights(a):
+    "The one tap at night, just after midnight."
+    a.open(_nights([EIGHT]), at='2026-12-16T00:40'); a.tap(css='#bed-now'); a.yes('In bed since 00:40' in _in(a, '#going'), _in(a, '#going'))
+    a.now = D.datetime.fromisoformat('2026-12-16T07:30'); a._go(); a.tap(css='#ask-log'); a.tap(css='#lg-go'); a.yes('6h20m' in _in(a, '#night'), _in(a, '#night')[:40])
+
+
+def a_half_written_night_is_still_there(a):
+    "A phone call in the middle of a log, and all of it was gone."
+    a.open(_nights([EIGHT], end='2026-12-14')); a.tap(css='#ask-log'); _log(a, '23:50', '06:40'); a.tap('Tired'); a.type('The kids were up twice', css='#lg-text'); a.wait(400); a.reopen()
+    a.tap('Carry on'); a.yes(a.js("[document.querySelector('#lg-bed').value, document.querySelector('#lg-wake').value, document.querySelector('#lg-text').value].join()") == '23:50,06:40,The kids were up twice', 'something is lost')
+    a.tap(css='#lg-go'); n = a.saved['sleep:v1']['nights']['2026-12-15']; a.yes(n['feel'] == 2 and 'half' not in a.saved['sleep:v1'], 'how they felt is lost, or the half stays')
+
+
+def a_cancelled_night_is_not_kept(a):
+    "Only what was not meant to end is kept: Cancel is meant."
+    a.open(_nights([EIGHT], end='2026-12-14')); a.tap(css='#ask-log'); a.tap('Tired'); a.wait(400); a.yes('half' in a.saved['sleep:v1'], 'it is not kept while it is open'); a.tap(css='#sh-log [data-close]'); a.wait(600); a.yes('half' not in a.saved['sleep:v1'] and 'Log last night' in _in(a, '#night'), 'a cancelled night is still offered')
+
+
+def the_wake_up_offered_is_the_last_one_like_it(a):
+    "Somebody up at 6:10 every working day was offered 07:00 each morning, and had to change it each time."
+    a.open(_nights([(-60, 370), (-60, 370), (-60, 540), (-60, 530), (-60, 370)], end='2026-12-14'), at='2026-12-15T08:00'); a.tap(css='#ask-log'); a.yes(a.js("document.querySelector('#lg-wake').value") == '06:10', a.js("document.querySelector('#lg-wake').value"))
+    a.open(_nights([(-60, 540), (-60, 530)] + [(-60, 370)] * 5, end='2026-12-18'), at='2026-12-19T10:00'); a.tap(css='#ask-log'); a.yes(a.js("document.querySelector('#lg-wake').value") == '08:50', 'a Saturday is offered a working day')
+
+
+def nights_keep_their_hours_after_a_flight(a):
+    "In New York every night there had been was shown five hours earlier, bedtimes, charts and all."
+    d = _nights([EIGHT], naps={'2026-12-15': 20}); n = d['sleep:v1']['nights']['2026-12-15']; p = d['sleep:v1']['naps']['2026-12-15'][0]
+    for x, keys in ((n, ('bed', 'wake')), (p, ('t',))):  # logged in New York, opened in London
+        x['z'] = -300
+        for k in keys: x[k] += 300 * 60000
+    a.open(d); t = _in(a, '#night'); a.yes('23:00' in t and '07:00' in t and 'Nap at 08:00' in t, t[:90]); a.reopen(); t = _in(a, '#night'); a.yes('23:00' in t and '07:00' in t, 'opened again it moves once more: ' + t[:90])
+
+
+def a_night_is_next_to_their_usual(a):
+    "The ring said how long and nothing said whether that was a good night for them."
+    a.open(_nights([EIGHT, EIGHT, EIGHT, (0, 420)])); a.yes('1h 00m less than you usually sleep' in _in(a, '#night'), _in(a, '#night')[:120])
+    a.open(_nights([EIGHT] * 4)); a.yes('About as long as you usually sleep' in _in(a, '#night'), 'the same is not said'); a.open(_nights([EIGHT] * 3)); a.yes('usually sleep' not in _in(a, '#night'), 'two nights are called usual')
+
+
+def plain_words_for_the_figures(a):
+    "Bedtime varies ±19 min, 1.3 minutes, and naps counted where there were none."
+    a.open(_nights([EIGHT, (-20, 420), EIGHT, EIGHT])); a.yes('naps' not in _in(a, '#debt'), _in(a, '#debt')); _tab(a, 'tr'); t = _in(a, '#tr-reg'); a.yes('±' not in t and 'Bedtime moves ' in t, t)
+    _tab(a, 'wd'); a.yes(_in(a, '#br-left') == '1 minute', _in(a, '#br-left'))
+
+
+def a_copy_has_what_was_written(a):
+    "Copy your nights left out what was typed under Anything else."
+    d = _nights([EIGHT]); d['sleep:v1']['nights']['2026-12-15']['text'] = 'Dreamt of "Bo",\nthe dog'; a.open(d); a.tap(css='#open-set'); a.tap(css='#s-copy'); t = a.js("document.querySelector('#tx-text').value")
+    a.yes(t.split('\n')[0].endswith(',Anything else') and len(t.split('\n')) == 2 and t.endswith('"Dreamt of ""Bo"", the dog"'), t)

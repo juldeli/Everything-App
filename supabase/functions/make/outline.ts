@@ -679,7 +679,7 @@ OUTPUT
 - To add something new, SEARCH for the line just before where it goes, and repeat that line at the start of the replacement.
 - Make every edit the change needs: the markup, the style and the script. Change the opening note too if the name or the look changes.
 - Keep the same host keys and the same shape of saved data, so nothing they saved is lost. If a shape must change, read the old shape and convert it when the app starts.
-- Keep the rules the app was written with (above): the six text sizes as variables, the one accent, sheets from the bottom, one button per action, UK words, every control working.
+- Keep the rules the app was written with (above): the six text sizes as variables, the one accent, sheets from the bottom, one button per action, the words and spelling the app already has, every control working.
 - If the change needs most of the page written again (a whole new look everywhere, a different kind of app), output exactly <!--rewrite--> and nothing else.
 - If it is one of the few things you do not build (above), output exactly <!--declined--> and nothing else, or <!--declined:care--> if it would encourage hurting themselves or not eating.`;
 

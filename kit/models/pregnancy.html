@@ -122,6 +122,7 @@ a.pg-row { text-decoration: none; }
 .pg-row .m { flex: 1; min-width: 0; }
 .pg-row .m b { display: block; font: 600 17px/22px var(--ui-font); }
 .pg-row .m small { display: block; font: 500 13px/17px var(--ui-font); color: var(--ink2); margin-top: 1px; }
+.pg-row .m small.pg-one { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .pg-idea .pg-plus { width: 30px; height: 30px; border-radius: 50%; flex: none; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent); }
 .pg-idea .pg-plus svg { width: 18px; height: 18px; }
 .pg-idea:active { background: var(--fill); }
@@ -174,6 +175,8 @@ a.pg-row { text-decoration: none; }
 .pg-live { text-align: center; font: 600 15px/20px var(--ui-font); color: var(--ink2); min-height: 40px; padding: 0 var(--side); } /* room for two rows, so nothing under it moves */
 .pg-live b { color: var(--ink); font-variant-numeric: tabular-nums; }
 .pg-acts { display: flex; justify-content: center; gap: 10px; margin-top: 14px; }
+#mov .pg-live { min-height: 20px; } #mov-acts { min-height: 44px; }
+.pg-bigbtn * { pointer-events: none; } /* its words are drawn again each second: a finger down at that moment still counts */
 .pg-figs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; padding: 0 var(--side); margin-top: 22px; }
 .pg-fig b { display: block; font: 800 22px/1.05 var(--ui-display); letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
 .pg-fig span { display: block; margin-top: 3px; font: 500 13px/17px var(--ui-font); color: var(--ink2); }
@@ -357,10 +360,10 @@ a.pg-row { text-decoration: none; }
   <section class="ui-screen" id="mov" hidden>
     <header class="ui-nav"><div class="ui-nav-l"><button class="ui-navbtn back" type="button" data-back></button></div><div class="ui-nav-title">Movements</div><div class="ui-nav-r"></div></header>
     <div class="ui-scroll"><div class="pg-in">
-      <div class="pg-call" id="mov-call"></div>
       <div class="pg-big"><button class="pg-bigbtn" type="button" id="mov-btn"></button></div>
       <div class="pg-live" id="mov-live"></div>
       <div class="pg-acts" id="mov-acts"></div>
+      <div class="pg-call" id="mov-call"></div>
       <div class="pg-sec"><div class="pg-sh"><h2>Your baby’s pattern</h2><span id="mov-s"></span></div><div id="mov-list"></div></div>
       <div style="height:40px"></div>
     </div></div>
@@ -638,7 +641,8 @@ a.pg-row { text-decoration: none; }
   var uid = function () { return Math.random().toString(36).slice(2, 10); };
   var pad = function (n) { return ('0' + n).slice(-2); };
   var parse = function (k) { var p = String(k).split('-'); return new Date(+p[0], +p[1] - 1, +(p[2] || 1)); };
-  var hm = function (t) { return UI.clock(new Date(t)); }, US = !!window.host && host.sos === '911';
+  var hm = function (t) { return UI.clock(new Date(t)); }, US = !!window.host && host.sos === '911', AWAY = !!window.host && host.sos === 'away';
+  // AWAY: neither America nor the UK. The NHS's advice, said as theirs, without the UK's forms, months, vaccine weeks and numbers (30 December 2026: Sydney was told to ask for a MATB1 form)
   /* A phone from the United States or Canada (30 December 2026): American words, and American advice where it differs. The advice is
      from ACOG's pages (ui-sources, read that day); a dose or a week no American page gives is left out. Everybody else reads the UK's. */
   var WORDS = [[/Midwife (?:check|appointment)/g, 'Prenatal visit'], [/Midwife-led unit/g, 'Birth cent' + 'er'], [/midwife or maternity unit/g, 'doctor or hospital'], [/maternity unit/g, 'hospital'], [/midwife or (?:doctor|GP)/g, 'doctor or midwife'], [/Midwife or doctor/g, 'Doctor or midwife'],
@@ -746,10 +750,17 @@ a.pg-row { text-decoration: none; }
     due: { d: 'Most women give birth between 38 and 41 weeks.' },
     late: { a: 'Prenatal visit', t: 'Talk about starting labor', d: 'If labor hasn’t started by 41 weeks, your doctor or midwife may suggest extra checks, or starting it for you. Ask what is right for you.' }
   };
+  if (AWAY) {
+    MILES = MILES.filter(function (m) { return !m.uk; });
+    MILES.forEach(function (m) { if (m.k === 'folic') m.d = 'The NHS says to take 400 micrograms a day until 12 weeks. Some people need more, or vitamin D as well: ask your midwife or doctor.'; m.d = UI.sos(m.d); });
+  }
+  // The weeks for each vaccine are the UK's or the United States' own. Anywhere else, Canada too, whoever looks after them says when.
+  if (AWAY || (US && !host.us)) MILES.push({ w: 20, k: 'cough', a: 'Vaccine', t: 'Ask about vaccines', d: 'Ask your ' + (US ? 'doctor or midwife' : 'midwife or doctor') + ' about the whooping cough and RSV vaccines, and when to have them. The weeks are not the same in every country.', ic: 'check', c: '#2fae7a' });
+  if (AWAY) MILES.sort(function (a, b) { return a.w - b.w; });
   if (US) {
     MILES = MILES.filter(function (m) { return !m.uk; }); local(MILES);
     MILES.forEach(function (m) { var u = US_MILES[m.k]; if (u) Object.keys(u).forEach(function (x) { m[x] = u[x]; }); });
-    MILES.push({ w: 27, to: 36, k: 'cough', a: 'Vaccine', t: 'Whooping cough vaccine (Tdap)', d: 'Everyone who is pregnant should have this shot between 27 and 36 weeks, and early in that time is best. It helps protect your baby too.', ic: 'check', c: '#2fae7a' },
+    if (host.us) MILES.push({ w: 27, to: 36, k: 'cough', a: 'Vaccine', t: 'Whooping cough vaccine (Tdap)', d: 'Everyone who is pregnant should have this shot between 27 and 36 weeks, and early in that time is best. It helps protect your baby too.', ic: 'check', c: '#2fae7a' },
       { w: 32, to: 36, k: 'rsv', a: 'Vaccine', t: 'RSV vaccine', d: 'You can have it between 32 and 36 weeks, from September 1 through March 1. It helps protect your baby’s lungs. Ask your doctor or midwife if you need it.', ic: 'check', c: '#2fae7a' });
     MILES.sort(function (a, b) { return a.w - b.w; });
   }
@@ -808,7 +819,9 @@ a.pg-row { text-decoration: none; }
   function len(cm) { if (S.units === 'imperial') { var i = cm / 2.54; return (i < 10 ? Math.round(i * 10) / 10 : Math.round(i)) + ' in'; } return (cm < 10 ? Math.round(cm * 10) / 10 : Math.round(cm)) + ' cm'; }
   var weekText = function (I) { return I.w + (I.w === 1 ? ' week' : ' weeks') + (I.d ? ', ' + I.d + (I.d === 1 ? ' day' : ' days') : ''); };
   function milesAt(w) { return MILES.filter(function (m) { return w >= m.w && w <= (m.to || m.w); }); }
-  function nextMiles(I) { return MILES.filter(function (m) { return (m.to || m.w) >= I.w && !S.miles[m.k] && !(m.k === 'due' && I.left < 0); }).sort(function (a, b) { return a.w - b.w; }); }
+  // an appointment made for it (m: which one), or a scan or test of that name: its own row says it from then on
+  function booked(m) { return S.appts.some(function (a) { return gone(S.due, a.t) >= 0 && (a.m === m.k || (/^(scan1|scan2|gluc)$/.test(m.k) && a.what === m.a)); }); }
+  function nextMiles(I) { return MILES.filter(function (m) { return (m.to || m.w) >= I.w && !S.miles[m.k] && !booked(m) && !(m.k === 'due' && I.left < 0); }).sort(function (a, b) { return a.w - b.w; }); }
 
   function whenIs(m, I) { var n = m.w * 7 - I.days; return n <= 0 ? (m.k === 'due' ? 'Today' : 'Now') : n === 1 ? 'Tomorrow' : n < 14 ? 'In ' + n + ' days' : 'In ' + Math.floor(n / 7) + ' weeks'; }
 
@@ -828,16 +841,18 @@ a.pg-row { text-decoration: none; }
       '<div class="pg-hero-art">' + art(sz[1]).replace('<img', '<img style="width:' + grown(W) + 'px;height:' + grown(W) + 'px"') + '</div><h3>About as big as ' + sz[2] + '</h3>' + (sz[0] ? '<small>' + len(sz[0]) + ' ' + (W < 20 ? 'head to bottom' : 'head to heel') + ', on average</small>' : '') + '</div>';
     h += '<div class="pg-wks" id="wks">'; for (var q = 4; q <= 42; q++) h += '<button type="button" data-see="' + q + '" class="' + (q === W ? 'on' : '') + (q === I.cw ? ' now' : '') + '" aria-label="Week ' + q + '">' + q + '</button>'; h += '</div>';
     h += '<div class="pg-k"><b>' + esc(Name()) + '</b><p>' + esc(BABY[W]) + '</p></div><div class="pg-k"><b>You</b><p>' + esc(youLine(W)) + '</p></div><button class="ui-btn plain pg-more" type="button" id="home-wk">More about week ' + W + '</button>';
-    var up = nextMiles(I).slice(0, 3), appts = S.appts.filter(function (a) { return a.t >= Date.now() - 2 * 36e5; }).sort(function (a, b) { return a.t - b.t; }).slice(0, 2);
+    h += todayHtml(I);
+    var up = nextMiles(I).filter(function (m) { return m.k !== 'folic'; }).slice(0, 3), ask = S.ask.filter(function (q) { return !q.done; }), appts = S.appts.filter(function (a) { return a.t >= Date.now() - 2 * 36e5; }).sort(function (a, b) { return a.t - b.t; }).slice(0, 2);
     h += '<div class="pg-sec"><div class="pg-sh"><h2>Coming up</h2></div><div class="pg-list">';
-    appts.forEach(function (a) { h += '<button class="pg-row" type="button" data-appt="' + a.id + '"><span class="ic" data-dc="#2b8fd6">' + icon('calendar') + '</span><span class="m"><b>' + esc(a.what) + '</b><small>' + esc(dayName(a.t) + ', ' + hm(a.t) + (a.where ? ' · ' + a.where : '')) + '</small></span><span class="v soon">' + inDays(a.t) + '</span></button>'; });
+    appts.forEach(function (a, i) { h += '<button class="pg-row" type="button" data-appt="' + a.id + '"><span class="ic" data-dc="#2b8fd6">' + icon('calendar') + '</span><span class="m"><b>' + esc(a.what) + '</b><small>' + esc(dayName(a.t) + ', ' + hm(a.t)) + (a.where ? '<br>' + esc(a.where) : '') + '</small></span><span class="v soon">' + inDays(a.t) + '</span></button>'; if (!i && ask.length && between(Date.now(), a.t) < 3) h += '<button class="pg-row" type="button" data-tool="ask"><span class="ic">' + icon('chat') + '</span><span class="m"><b>' + ask.length + (ask.length === 1 ? ' question' : ' questions') + ' to ask</b><small class="pg-one" data-fit-off>' + esc(ask[0].text) + '</small></span><span class="chev">' + icon('forward') + '</span></button>'; });
     up.forEach(function (m) { h += '<button class="pg-row" type="button" data-mile="' + m.k + '"><span class="ic" data-dc="' + m.c + '">' + icon(m.ic) + '</span><span class="m"><b>' + esc(m.t) + '</b><small>' + (m.to ? 'Weeks ' + m.w + ' to ' + m.to : 'Week ' + m.w) + '</small></span><span class="v' + (m.w <= I.w ? ' soon' : '') + '">' + whenIs(m, I) + '</span></button>'; });
     if (I.w >= 37) h += '<button class="pg-row pg-born-row" type="button" id="home-born"><span class="ic">' + icon('gift') + '</span><span class="m"><b>My baby is here</b><small>Tap when your baby is born</small></span><span class="chev">' + icon('forward') + '</span></button>';
     else if (!appts.length && !up.length) h += '<div class="pg-none">' + here('Nothing more planned. Your midwife will guide you from here.') + '</div>';
     h += '</div></div>';
     h += tipHtml(I);
-    h += '<div class="pg-sec"><div class="pg-sh"><h2>Tools</h2></div><div class="pg-tools">' + TOOLS.filter(function (t) { return UI.on(t.part || t.id); }).slice(0, 4).map(function (t) { return '<button class="pg-tool" type="button" data-tool="' + t.id + '"><span class="ic" data-dc="' + t.c + '">' + icon(t.ic) + '</span>' + esc(t.short) + '</button>'; }).join('') + '</div></div>';
+    h += '<div class="pg-sec"><div class="pg-sh"><h2>Tools</h2></div><div class="pg-tools">' + toolsNow(I).map(function (t) { return '<button class="pg-tool" type="button" data-tool="' + t.id + '"><span class="ic" data-dc="' + t.c + '">' + icon(t.ic) + '</span>' + esc(t.short) + '</button>'; }).join('') + '</div></div>';
     b.innerHTML = h;
+    $$('#home-body [data-vit]').forEach(function (x) { x.onclick = function () { var k = ymd(), v = x.getAttribute('data-vit'), cur = S.vit[k] || [], i = cur.indexOf(v), on = i < 0; if (on) cur.push(v); else cur.splice(i, 1); if (cur.length) S.vit[k] = cur; else delete S.vit[k]; save(); x.setAttribute('aria-pressed', on); x.querySelector('.pg-check').classList.toggle('on', on); x.querySelector('small').textContent = on ? 'Taken today' : 'Tap when you’ve taken it'; }; });
     $('#home-wk').onclick = function () { openWeek(W); };
     var row = $('#wks'), on = $('#wks .on'); if (on) row.scrollLeft = on.offsetLeft - row.clientWidth / 2 + on.offsetWidth / 2;
     $$('#wks [data-see]').forEach(function (x) { x.onclick = function () { SEE = { w: +x.getAttribute('data-see'), now: I.cw }; var y = $('#home .ui-scroll').scrollTop, from = row.scrollLeft; renderHome(); $('#home .ui-scroll').scrollTop = y; var r = $('#wks'), to = r.scrollLeft; r.scrollLeft = from; r.scrollTo({ left: to, behavior: 'smooth' }); var im = $('.pg-hero-art img'); if (im.animate && !matchMedia('(prefers-reduced-motion: reduce)').matches) im.animate([{ transform: 'scale(.7)', opacity: 0 }, { transform: 'scale(1)', opacity: 1 }], { duration: 420, easing: 'cubic-bezier(.3, 1.4, .5, 1)' }); }; });
@@ -847,13 +862,20 @@ a.pg-row { text-decoration: none; }
     $$('#home-body [data-appt]').forEach(function (x) { x.onclick = function () { openAppt(S.appts.filter(function (a) { return a.id === x.getAttribute('data-appt'); })[0]); }; });
     $$('#home-body [data-tool]').forEach(function (x) { x.onclick = function () { openTool(x.getAttribute('data-tool')); }; });
   }
+  // the two things done every day, on the first page: the vitamin that is being taken, and how you feel
+  function todayHtml(I) {
+    var k = ymd(), took = S.vit[k] || [], lately = function (v) { for (var i = 0; i < 14; i++) { var x = S.vit[ymd(new Date(addDays(Date.now(), -i)))]; if (x && x.indexOf(v) >= 0) return true; } return false; };
+    var x = S.feel[k], said = x ? [(x.s || []).map(symName).join(', '), x.note].filter(Boolean).join('. ') : '';
+    return '<div class="pg-sec"><div class="pg-sh"><h2>For today</h2></div><div class="pg-list">' + VIT.filter(function (v) { return v[0] === 'folic' ? I.w < 13 : lately(v[0]); }).map(function (v) { var on = took.indexOf(v[0]) >= 0; return '<button class="pg-row" type="button" data-vit="' + v[0] + '" aria-pressed="' + on + '"><span class="ic"><span class="pg-check' + (on ? ' on' : '') + '">' + icon('check') + '</span></span><span class="m"><b>' + v[1] + '</b><small>' + (on ? 'Taken today' : 'Tap when you’ve taken it') + '</small></span></button>'; }).join('') +
+      '<button class="pg-row" type="button" data-tool="health"><span class="ic">' + icon('heart') + '</span><span class="m"><b>How do you feel?</b><small class="pg-one" data-fit-off>' + (said ? esc(said) : 'Note it in a tap or two') + '</small></span><span class="chev">' + icon('forward') + '</span></button></div></div>';
+  }
   /* No longer pregnant: no weeks, no sizes, nothing coming up. What they saved, somebody to talk to, and a way back in Settings. */
   function overHome(b) { // host.us: the United States. Without it an American phone may be in Canada, where only 988 answers
     var has = { bump: S.bumps.length, appt: S.appts.length, health: Object.keys(S.feel).some(function (k) { return k < ymd() && felt(k); }), ask: S.ask.length, names: S.names.length, mov: S.mov.length, con: S.con.length, bag: bagCount().n || S.own.length, plan: planCount() }, kept = TOOLS.filter(function (t) { return has[t.id]; });
     var call = function (link, no, who, when) { return '<a class="pg-row" ' + link + '><span class="m"><b>' + who + '</b><small>' + when + '</small></span><span class="v" style="color:var(--accent)">' + no + '</span></a>'; };
     var B = S.born, at = B && S.due ? gone(S.due, parse(B.d)) : 0;
     b.innerHTML = (B ? '<div class="pg-hero"><h2 class="pg-wk">' + (B.name ? 'Hello, ' + esc(B.name) : 'Your baby is here') + '</h2><p>Born on ' + esc(dayTitle(B.d)) + (at > 0 ? ', at ' + weekText({ w: Math.floor(at / 7), d: at % 7 }) : '') + '</p><div class="pg-hero-art">' + art('teddy') + '</div></div><button class="ui-btn plain pg-more" type="button" id="ov-born">' + (B.name ? 'Change the day or name' : 'Add a name') + '</button>' : '<div class="pg-sec"><p style="margin:0;padding:0 var(--side);font:500 17px/25px var(--ui-font)">The weeks have stopped, and so has the daily reminder. If you have lost your baby, we are so sorry. Many people find it helps to talk to somebody, whenever that is right for them.</p></div>' +
-      '<div class="pg-sec"><div class="pg-sh"><h2>Someone to talk to</h2></div><div class="pg-list">' + (US ? (host.us ? call('href="tel:18338526262"', '833 852 6262', 'Maternal Mental Health Hotline', 'Free, any time') + call('href="tel:18008216819"', '800 821 6819', 'Share, for the loss of a baby', 'Monday to Thursday') : call('href="tel:988"', '988', 'If it all feels too much', 'Free, call or text, any time')) : call('href="tel:03030036464"', '0303 003 6464', 'Miscarriage Association', 'Weekdays from 9am') + call('href="tel:08000147800"', '0800 0147 800', 'Tommy’s midwives', 'Weekdays, 9am to 5pm')) + '</div></div>') +
+      '<div class="pg-sec"><div class="pg-sh"><h2>Someone to talk to</h2></div><div class="pg-list">' + (US ? (host.us ? call('href="tel:18338526262"', '833 852 6262', 'Maternal Mental Health Hotline', 'Free, any time') + call('href="tel:18008216819"', '800 821 6819', 'Share, for the loss of a baby', 'Monday to Thursday') : call('href="tel:988"', '988', 'If it all feels too much', 'Free, call or text, any time')) : AWAY ? '<div class="pg-row"><span class="m"><b>Your midwife or doctor</b><small>They can also tell you about support near you</small></span></div>' : call('href="tel:03030036464"', '0303 003 6464', 'Miscarriage Association', 'Weekdays from 9am') + call('href="tel:08000147800"', '0800 0147 800', 'Tommy’s midwives', 'Weekdays, 9am to 5pm')) + '</div></div>') +
       (kept.length ? '<div class="pg-sec"><div class="pg-sh"><h2>What you saved</h2></div><div class="pg-list">' + kept.map(function (t) { return '<button class="pg-row" type="button" data-tool="' + t.id + '"><span class="ic" data-dc="' + t.c + '">' + icon(t.ic) + '</span><span class="m"><b>' + esc(t.name) + '</b></span><span class="chev">' + icon('forward') + '</span></button>'; }).join('') + '</div></div>' : '');
     if ($('#ov-born')) $('#ov-born').onclick = openBorn;
     $$('#home-body [data-tool]').forEach(function (x) { x.onclick = function () { openTool(x.getAttribute('data-tool')); }; });
@@ -898,7 +920,7 @@ a.pg-row { text-decoration: none; }
   }
   function firstHtml() {
     return '<div class="pg-first"><div class="art">' + art('peach', true) + '</div><h2>When is your baby due?</h2><p>Then you’ll see your baby grow, week by week.</p>' + dueForm('f') + '<button class="ui-btn block" type="button" id="f-go" style="margin-top:16px">Start</button></div>' +
-      '<div class="pg-sec"><div class="pg-sh"><h2>Tools you can use now</h2></div><div class="pg-tools">' + TOOLS.filter(function (t) { return UI.on(t.id); }).slice(0, 4).map(function (t) { return '<button class="pg-tool" type="button" data-tool="' + t.id + '"><span class="ic" data-dc="' + t.c + '">' + icon(t.ic) + '</span>' + esc(t.short) + '</button>'; }).join('') + '</div></div>';
+      '<div class="pg-sec"><div class="pg-sh"><h2>Tools you can use now</h2></div><div class="pg-tools">' + toolsNow(null).map(function (t) { return '<button class="pg-tool" type="button" data-tool="' + t.id + '"><span class="ic" data-dc="' + t.c + '">' + icon(t.ic) + '</span>' + esc(t.short) + '</button>'; }).join('') + '</div></div>';
   }
   function wireFirst() {
     wireForm('f');
@@ -940,7 +962,7 @@ a.pg-row { text-decoration: none; }
       (m.a ? '<button class="ui-btn block" type="button" id="mi-add" style="margin-top:20px">Add an appointment</button>' : '') + (m.say ? '' : '<button class="ui-btn ' + (m.a ? 'gray ' : '') + 'block" type="button" id="mi-done" style="margin-top:' + (m.a ? 10 : 20) + 'px">I’ve done this</button>') +
       '<div class="ui-footnote" style="margin-top:16px">' + (US ? 'General information, not medical advice.' : 'From the NHS’s advice for pregnancy.') + ' <button type="button" data-srcs style="color:var(--accent);font-weight:600">Sources</button></div><div style="height:18px"></div>';
     $('#wk-body [data-srcs]').onclick = function () { UI.close('sh-week'); setTimeout(openSources, 240); };
-    if ($('#mi-add')) $('#mi-add').onclick = function () { UI.close('sh-week'); setTimeout(function () { openAppt(null, m.a); }, 240); };
+    if ($('#mi-add')) $('#mi-add').onclick = function () { UI.close('sh-week'); setTimeout(function () { openAppt(null, m.a, m); }, 240); };
     if ($('#mi-done')) $('#mi-done').onclick = function () { S.miles[k] = ymd(); save(); UI.close('sh-week'); renderHome(); UI.toast(m.t + ': done', { undo: function () { delete S.miles[k]; save(); renderHome(); } }); };
     UI.sheet('sh-week');
   }
@@ -972,10 +994,15 @@ a.pg-row { text-decoration: none; }
     { id: 'health', name: 'How you feel', short: 'Health', sub: 'Symptoms, blood pressure and vitamins', ic: 'pill', c: '#2a9aa6' },
     { id: 'bag', name: 'Hospital bag', short: 'Bag', sub: 'What to pack, ticked off', ic: 'luggage', c: '#2fae7a' },
     { id: 'plan', part: 'bag', name: 'Birth plan', short: 'Plan', sub: 'What you would like, for your midwife', ic: 'pen', c: '#c0567f' },
-    { id: 'ask', name: 'For my midwife', short: 'Questions', sub: 'Questions to ask next time', ic: 'chat', c: '#e0445a' },
+    { id: 'ask', name: 'For my midwife', short: 'Ask', sub: 'Questions to ask next time', ic: 'chat', c: '#e0445a' },
     { id: 'names', name: 'Baby names', short: 'Names', sub: 'Your shortlist', ic: 'star', c: '#f5a623' }
   ];
   local(TOOLS);
+  // the four on Today are the ones of use in that week: nobody times contractions at 8 weeks
+  function toolsNow(I) {
+    var w = I ? I.w : 0, first = !I ? ['health', 'ask', 'appt', 'names'] : w < 16 ? ['ask', 'appt', 'bump', 'names'] : w < 28 ? ['mov', 'bump', 'appt', 'ask'] : w < 36 ? ['mov', 'bag', 'plan', 'appt'] : ['con', 'mov', 'bag', 'plan'], at = function (t) { var i = first.indexOf(t.id); return i < 0 ? 9 : i; };
+    return TOOLS.filter(function (t) { return UI.on(t.part || t.id); }).sort(function (a, b) { return at(a) - at(b); }).slice(0, 4);
+  }
   function renderTools() {
     $('#tools-list').innerHTML = TOOLS.map(function (t) {
       var v = t.id === 'bag' ? soFar(bagCount().n, bagCount().all, '', ' things') : t.id === 'appt' ? (S.appts.filter(function (a) { return a.t >= Date.now(); }).length || '') : t.id === 'bump' ? (S.bumps.length || '') : t.id === 'ask' ? (S.ask.filter(function (a) { return !a.done; }).length || '') : t.id === 'names' ? (S.names.length || '') : t.id === 'plan' ? soFar(planCount(), PLAN.length, '', ' parts') : t.id === 'health' ? (S.feel[ymd()] && S.feel[ymd()].s.length ? 'Today' : '') : '';
@@ -1001,13 +1028,16 @@ a.pg-row { text-decoration: none; }
     $('#mov-list').innerHTML = keys.length ? '<div class="pg-list">' + keys.slice(0, 14).map(function (k) { return days[k].sort(function (a, b) { return b.s - a.s; }).map(function (m) { return '<div class="ui-swipe pg-sw" data-id="' + m.id + '"><button class="ui-swipe-act" type="button">Delete</button><div class="ui-swipe-row pg-row"><span class="ic">' + icon('heart') + '</span><span class="m"><b>' + m.n + (m.n === 1 ? ' movement' : ' movements') + '</b><small>' + esc(dayName(m.s)) + ', ' + hm(m.s) + '</small></span><span class="v">' + (m.e ? Math.max(1, Math.round((m.e - m.s) / MIN)) + ' min' : '') + '</span></div></div>'; }).join(''); }).join('') + '</div>' : '<div class="pg-none">If you’d like to note when ' + esc(name()) + ' is active, tap Start and then tap for each kick, roll or flutter. It only counts: it can’t tell you if all is well.</div>';
     $$('#mov-list .pg-sw').forEach(function (w) { UI.swipeRow(w, function () { var i = S.mov.findIndex(function (x) { return x.id === w.getAttribute('data-id'); }); if (i < 0) return; var m = S.mov.splice(i, 1)[0]; save(); renderMov(); UI.toast('Count deleted', { undo: function () { S.mov.push(m); save(); renderMov(); } }); }); });
   }
+  var ACTS = '';
   function paintMov() {
     var b = $('#mov-btn');
-    if (!S.movOn) { b.classList.remove('on'); b.innerHTML = '<span>' + icon('heart') + '<br>Start counting</span>'; $('#mov-live').textContent = 'Tap when your baby is usually active'; $('#mov-acts').innerHTML = ''; return; }
+    if (!S.movOn) { b.classList.remove('on'); b.innerHTML = '<span>' + icon('heart') + '<br>Start counting</span>'; $('#mov-live').textContent = 'Tap when your baby is usually active'; $('#mov-acts').innerHTML = ''; ACTS = ''; return; }
     b.classList.add('on'); b.innerHTML = '<span><b>' + S.movOn.n + '</b>' + (S.movOn.n === 1 ? 'movement' : 'movements') + '<br><small style="font-weight:600;opacity:.85">Tap for each one</small></span>';
     $('#mov-live').innerHTML = 'Counting for <b>' + mmss(Date.now() - S.movOn.s) + '</b>';
-    $('#mov-acts').innerHTML = '<button class="ui-btn md" type="button" id="mov-done">Done</button><button class="ui-btn md gray" type="button" id="mov-x">Cancel</button>';
+    var st = S.movOn.s + (S.movOn.n ? '+' : ''); if (st === ACTS) return; ACTS = st; // not each second: a tap on Done was lost under it
+    $('#mov-acts').innerHTML = '<button class="ui-btn md" type="button" id="mov-done">Done</button><button class="ui-btn md gray" type="button" id="mov-less"' + (S.movOn.n ? '' : ' disabled') + '>Take one off</button><button class="ui-btn md gray" type="button" id="mov-x">Cancel</button>';
     $('#mov-done').onclick = function () { var m = { id: uid(), s: S.movOn.s, e: Date.now(), n: S.movOn.n }; S.movOn = null; save(); if (!m.n) UI.toast('Nothing counted, so nothing was saved'); else { S.mov.push(m); save(); UI.toast(m.n + (m.n === 1 ? ' movement' : ' movements') + ' in ' + Math.max(1, Math.round((m.e - m.s) / MIN)) + ' min'); } renderMov(); };
+    $('#mov-less').onclick = function () { if (!S.movOn || !S.movOn.n) return; S.movOn.n--; save(); paintMov(); };
     $('#mov-x').onclick = function () { var was = S.movOn; S.movOn = null; save(); renderMov(); if (was.n) UI.toast('Count not saved', { undo: function () { S.movOn = was; save(); renderMov(); } }); };
   }
   $('#mov-btn').onclick = function () { var b = this; if (movLeft()) { renderMov(); return; } if (!S.movOn) S.movOn = { s: Date.now(), n: 0 }; else { S.movOn.n++; S.movOn.l = Date.now(); b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop'); if (navigator.vibrate) try { navigator.vibrate(8); } catch (e) { } } save(); paintMov(); };
@@ -1020,7 +1050,7 @@ a.pg-row { text-decoration: none; }
     $('#con-clear').hidden = !list.length;
     $('#con-list').innerHTML = list.length ? '<div class="pg-list">' + list.slice(0, 40).map(function (c, i) { var prev = list[i + 1], gap = prev ? c.s - prev.s : 0; return '<div class="ui-swipe pg-sw" data-id="' + c.id + '"><button class="ui-swipe-act" type="button">Delete</button><div class="ui-swipe-row pg-row"><span class="ic" data-dc="#e08a2f">' + icon('timer') + '</span><span class="m"><b>' + (c.about ? 'About ' : '') + mmss(c.e - c.s) + ' long</b><small>' + hm(c.s) + (gap && gap < 2 * 36e5 ? ' · ' + mmss(gap) + ' after the last one started' : '') + '</small></span></div></div>'; }).join('') + '</div>' : '<div class="pg-none">Tap the button when a contraction starts, and again when it stops.</div>';
     $$('#con-list .pg-sw').forEach(function (w) { UI.swipeRow(w, function () { var i = S.con.findIndex(function (x) { return x.id === w.getAttribute('data-id'); }); if (i < 0) return; var c = S.con.splice(i, 1)[0]; save(); renderCon(); UI.toast('Contraction deleted', { undo: function () { S.con.push(c); save(); renderCon(); } }); }); });
-    $('#con-call').innerHTML = (US ? '<b>When to call</b>Call your doctor or midwife if you think you’re in labor, or you’re not sure. Go to the hospital if your water breaks, you’re bleeding, your baby is moving less than usual, or you have very bad pain that doesn’t stop between contractions. If it’s before 37 weeks, don’t wait: call right away or go to the hospital. If you think the baby is coming now, call 911.' : UI.sos('<b>When to call, says the NHS</b>Call your midwife or maternity unit when contractions are regular and come every 5 minutes or more often. Call them urgently if your waters break, you’re bleeding, your baby is moving less than usual, you’re less than 37 weeks and think you’re in labour, a contraction lasts longer than 2 minutes, or you have 6 or more in 10 minutes. If you can’t reach them, call 111. If you think the baby is coming now, call 999.')) + ' This timer only counts: go by how you feel. <button type="button" data-srcs style="font-weight:600;text-decoration:underline">Sources</button>'; $('#con-call [data-srcs]').onclick = openSources;
+    $('#con-call').innerHTML = (US ? '<b>When to call</b>Call your doctor or midwife if you think you’re in labor, or you’re not sure. Go to the hospital if your water breaks, you’re bleeding, your baby is moving less than usual, or you have very bad pain that doesn’t stop between contractions. If it’s before 37 weeks, don’t wait: call right away or go to the hospital. If you think the baby is coming now, call 911.' : UI.sos('<b>When to call' + (AWAY ? '' : ', says the NHS') + '</b>Call your midwife or maternity unit when contractions are regular and come every 5 minutes or more often. Call them urgently if your waters break, you’re bleeding, your baby is moving less than usual, you’re less than 37 weeks and think you’re in labour, a contraction lasts longer than 2 minutes, or you have 6 or more in 10 minutes. If you can’t reach them, call 111. If you think the baby is coming now, call 999.')) + ' This timer only counts: go by how you feel. <button type="button" data-srcs style="font-weight:600;text-decoration:underline">Sources</button>'; $('#con-call [data-srcs]').onclick = openSources;
   }
   var FIGS = '';
   function paintFigs() { // each second too: "in the last hour" moves with the clock
@@ -1093,20 +1123,21 @@ a.pg-row { text-decoration: none; }
 
   /* appointments */
   var PRE = ['Midwife check', 'Dating scan', '20-week scan', 'Blood test', 'GP', 'Antenatal class', 'Glucose test', 'Vaccine'];
+  if (AWAY) { PRE[4] = 'Doctor'; $('[data-gp]').placeholder = 'Hospital, doctor’s surgery'; }
   if (US) { local(PRE); PRE[1] = 'Early scan'; $('[data-gp]').placeholder = 'Hospital or doctor’s office'; }
-  var AP = null;
+  var AP = null, APM = '';
   function renderAppt() {
     var now = Date.now(), up = S.appts.filter(function (a) { return a.t >= now - 2 * 36e5; }).sort(function (a, b) { return a.t - b.t; }), past = S.appts.filter(function (a) { return a.t < now - 2 * 36e5; }).sort(function (a, b) { return b.t - a.t; });
-    var row = function (a, soon) { return '<div class="ui-swipe pg-sw" data-id="' + a.id + '"><button class="ui-swipe-act" type="button">Delete</button><button class="ui-swipe-row pg-row" type="button" data-a="' + a.id + '"><span class="ic" data-dc="#2b8fd6">' + icon('calendar') + '</span><span class="m"><b>' + esc(a.what) + '</b><small>' + esc(dayName(a.t) + ', ' + hm(a.t) + (a.where ? ' · ' + a.where : '') + (a.note ? ' · ' + a.note : '')) + '</small></span>' + (soon ? '<span class="v soon">' + inDays(a.t) + '</span>' : '') + '</button></div>'; };
+    var row = function (a, soon) { return '<div class="ui-swipe pg-sw" data-id="' + a.id + '"><button class="ui-swipe-act" type="button">Delete</button><button class="ui-swipe-row pg-row" type="button" data-a="' + a.id + '"><span class="ic" data-dc="#2b8fd6">' + icon('calendar') + '</span><span class="m"><b>' + esc(a.what) + '</b><small>' + [dayName(a.t) + ', ' + hm(a.t), a.where, a.note].filter(Boolean).map(esc).join('<br>') + '</small></span>' + (soon ? '<span class="v soon">' + inDays(a.t) + '</span>' : '') + '</button></div>'; };
     $('#appt-next').innerHTML = up.length ? '<div class="pg-list">' + up.map(function (a) { return row(a, true); }).join('') + '</div>' : '<div class="pg-none">Nothing booked. Tap + to add a scan, a check or a class.</div>';
     $('#appt-past').innerHTML = past.length ? '<div class="pg-list">' + past.map(function (a) { return row(a, false); }).join('') + '</div>' : '<div class="pg-none">Appointments you’ve been to show here.</div>';
     $$('#appt [data-a]').forEach(function (x) { x.onclick = function () { openAppt(S.appts.filter(function (a) { return a.id === x.getAttribute('data-a'); })[0]); }; });
     $$('#appt .pg-sw').forEach(function (w) { UI.swipeRow(w, function () { delAppt(w.getAttribute('data-id')); }); });
   }
   function delAppt(id) { var i = S.appts.findIndex(function (x) { return x.id === id; }); if (i < 0) return; var a = S.appts.splice(i, 1)[0]; save(); renderAppt(); if (UI.top() === 'home') renderHome(); UI.toast('Appointment deleted', { undo: function () { S.appts.push(a); save(); renderAppt(); renderHome(); } }); }
-  function openAppt(a, what) {
-    AP = a || null;
-    var t = a ? new Date(a.t) : new Date(Date.now() + DAY);
+  function openAppt(a, what, m) {
+    AP = a || null; APM = m ? m.k : ''; var I = info();
+    var t = a ? new Date(a.t) : new Date(addDays(Date.now(), m && I ? Math.max(1, m.w * 7 - I.days) : 1)); // from Coming up: the first day it can be
     if (!a) t.setHours(10, 0, 0, 0);
     $('#ap-t').textContent = a ? 'Appointment' : 'New appointment';
     $('#ap-what').value = a ? a.what : what || ''; $('#ap-where').value = a ? a.where || '' : ''; $('#ap-note').value = a ? a.note || '' : '';
@@ -1122,7 +1153,7 @@ a.pg-row { text-decoration: none; }
     var d = $('#ap-date').value, tm = $('#ap-time').value || '09:00'; if (!d) { UI.need('#ap-date', 'Pick a day'); return; }
     var p = tm.split(':'), t = parse(d); t.setHours(+p[0], +p[1], 0, 0);
     var o = { what: what.slice(0, 60), where: $('#ap-where').value.trim().slice(0, 60), note: $('#ap-note').value.trim().slice(0, 160), t: t.getTime() };
-    if (AP) Object.assign(AP, o); else S.appts.push(Object.assign({ id: uid() }, o));
+    if (AP) Object.assign(AP, o); else S.appts.push(Object.assign({ id: uid() }, APM ? { m: APM } : {}, o));
     save(); UI.close('sh-appt'); renderAppt(); renderHome(); UI.toast(AP ? 'Appointment updated' : 'Appointment added for ' + dayName(o.t));
   };
   $('#ap-del').onclick = function () { var id = AP && AP.id; UI.close('sh-appt'); if (id) delAppt(id); };
@@ -1198,6 +1229,7 @@ a.pg-row { text-decoration: none; }
     ['You can have the flu shot at any time in pregnancy.', 'Pelvic floor exercises can help stop leaks when you laugh, sneeze or cough.', 'Your 20-week scan is usually between 18 and 22 weeks.', 'Walking, swimming and yoga can all count as keeping active.', 'Eat 2 or 3 servings of fish a week. Avoid shark, swordfish, king mackerel, marlin, tilefish, orange roughy and bigeye tuna.', 'Don’t eat raw fish, like some sushi.', 'Very itchy palms or soles, or itching that keeps you awake? Call your doctor.', 'Sleeping on your side may be best from now on.', 'Think about where you would like to give birth, and talk it through with your doctor or midwife.'],
     ['Go to sleep on your side, with a pillow between your knees.', 'Pack your hospital bag before labor begins.', 'If your baby moves less than usual, call your doctor or hospital right away.', 'Write a birth plan and share it with your doctor or midwife.', 'Learn the signs of labor: regular contractions, and your water breaking.', 'Fit the car seat before your due date, and check it is the right way round.', 'Put your hospital’s number in your phone, and your birth partner’s.', 'Rest when you can.', 'Practice slow breathing, in through your nose and out through your mouth.']
   ];
+  if (AWAY) TIPS = TIPS.map(function (l) { return l.filter(function (t) { return !/vitamin D|NHS dental|whooping cough|RSV/.test(t); }); });
   function tipFor(I) { var t = TIPS[Math.max(0, Math.min(2, (I.tri || 1) - 1))], n = (Math.max(0, I.days || 0) + (S.tipN || 0)) % t.length; return t[n]; }
   function tipHtml(I) { return '<div class="pg-sec"><div class="pg-sh"><h2>Today’s tip</h2><button type="button" id="tip-next">Another</button></div><div class="pg-tip"><span class="ic">' + icon('bolt') + '</span><div><p id="tip-txt">' + esc(tipFor(I)) + '</p><small>' + (US ? 'Not medical advice' : 'From the NHS’s advice for pregnancy') + '</small></div></div></div>'; }
 
@@ -1205,6 +1237,7 @@ a.pg-row { text-decoration: none; }
   var SYM = [['sick', 'Feeling sick'], ['vomit', 'Being sick'], ['tired', 'Tired'], ['heartburn', 'Heartburn'], ['back', 'Back pain'], ['headache', 'Headache'], ['swelling', 'Swelling'], ['cramp', 'Cramps'], ['constip', 'Constipation'], ['sleep', 'Can’t sleep'], ['low', 'Feeling low'], ['itch', 'Itching'], ['vision', 'Blurred vision'], ['bleed', 'Bleeding'], ['pain', 'Tummy pain']];
   var symName = function (k) { return (SYM.filter(function (x) { return x[0] === k; })[0] || ['', k])[1]; };
   var VIT = [['folic', 'Folic acid', 'The NHS says 400 micrograms a day, until 12 weeks'], ['vitd', 'Vitamin D', 'The NHS says 10 micrograms a day, October to March']];
+  if (AWAY) VIT[1][2] = 'Ask your midwife or doctor if you need it';
   if (US) { VIT[0][2] = 'At least 400 micrograms a day, until 12 weeks'; VIT[1][2] = 'Ask your doctor or midwife if you need it'; local(SYM); }
   function advice(sel) {
     var a = [], has = function (k) { return sel.indexOf(k) >= 0; };
@@ -1215,7 +1248,7 @@ a.pg-row { text-decoration: none; }
     if (has('low')) a.push(['calm', '<b>Feeling low?</b> If you’re worried about how you feel, talk to your midwife or GP. There is help.']);
     if (!a.length && sel.length) a.push(['calm', '<b>Noted.</b> If anything worries you, ask your midwife.']);
     if (US) a = usAdvice(has, sel);
-    return a.map(function (x) { return '<div class="pg-adv ' + x[0] + '">' + UI.sos(x[1]) + '</div>'; }).join('');
+    return a.map(function (x) { return '<div class="pg-adv ' + x[0] + '">' + UI.sos(AWAY ? x[1].replace(/([Tt])he NHS says to call/g, function (m, t) { return t === 'T' ? 'Call' : 'call'; }) : x[1]) + '</div>'; }).join('');
   }
   function usAdvice(has, sel) {
     var a = [], now = ' Call your doctor or hospital now, day or night. If you can’t reach them, call 911.';
@@ -1237,7 +1270,7 @@ a.pg-row { text-decoration: none; }
     if (HD >= ymd()) HD = null;
     var day = HD || ymd(), f = S.feel[day] || { s: [], note: '' }, I = info(), wk = I ? I.w : 0, vt = S.vit[day] || [];
     var h = '<div class="pg-top" style="padding-top:4px"><div><h1 class="ui-largetitle">How you feel</h1><p>' + esc(dayTitle(day)) + '</p></div></div>';
-    h += '<div class="pg-sec" style="margin-top:18px"><div class="pg-sh"><h2>' + (HD ? 'That day' : 'Today') + '</h2>' + (HD ? '<button type="button" id="hl-today">Back to today</button>' : '<span>' + (f.s.length ? f.s.length + ' noted' : 'Tap what you have') + '</span>') + '</div><div class="pg-hcard"><div class="pg-chips" id="hl-sym">' + SYM.map(function (x) { var on = f.s.indexOf(x[0]) >= 0; return '<button type="button" class="ui-chip' + (on ? ' on' : '') + '" data-s="' + x[0] + '" aria-pressed="' + on + '">' + esc(x[1]) + '</button>'; }).join('') + '</div>' +
+    h += '<div class="pg-sec" style="margin-top:18px"><div class="pg-sh"><h2>' + (HD ? 'That day' : 'Today') + '</h2>' + (HD ? '<button type="button" id="hl-today">Back to today</button>' : '<span id="hl-n">' + (f.s.length ? f.s.length + ' noted' : 'Tap what you have') + '</span>') + '</div><div class="pg-hcard"><div class="pg-chips" id="hl-sym">' + SYM.map(function (x) { var on = f.s.indexOf(x[0]) >= 0; return '<button type="button" class="ui-chip' + (on ? ' on' : '') + '" data-s="' + x[0] + '" aria-pressed="' + on + '">' + esc(x[1]) + '</button>'; }).join('') + '</div>' +
       '<div id="hl-adv">' + advice(f.s) + '</div><span class="pg-lab">A note</span><input enterkeyhint="done" class="ui-input" id="hl-note" type="text" maxlength="120" autocomplete="off" placeholder="Anything else about ' + (HD ? 'that day' : 'today') + '" value="' + esc(f.note || '') + '"></div></div>';
     h += '<div class="pg-sec"><div class="pg-sh"><h2>Vitamins</h2><span>' + vitWeek() + '</span></div><div class="pg-hcard"><div class="pg-vit" id="hl-vit">' + VIT.filter(function (v) { return v[0] !== 'folic' || wk < 13 || vt.indexOf('folic') >= 0; }).map(function (v) { var on = vt.indexOf(v[0]) >= 0; return '<button type="button" data-v="' + v[0] + '" class="' + (on ? 'on' : '') + '" aria-pressed="' + on + '"><span class="bx">' + icon('check') + '</span><span><b>' + v[1] + '</b><small>' + v[2] + '</small></span><em>' + (on ? HD ? 'Taken' : 'Taken today' : '') + '</em></button>'; }).join('') + '</div></div></div>';
     var bps = S.bp.slice().sort(function (a, b) { return b.t - a.t; });
@@ -1255,7 +1288,7 @@ a.pg-row { text-decoration: none; }
     if ($('#hl-more')) $('#hl-more').onclick = function () { MOREPAST = true; renderHealth(); };
     $$('#health-body [data-hd]').forEach(function (b) { b.onclick = function () { HD = b.getAttribute('data-hd'); renderHealth(); $('#health .ui-scroll').scrollTop = 0; }; });
     var keepNote = function () { var n = $('#hl-note'); var cur = S.feel[day] || { s: [], note: '' }; cur.note = n.value.trim().slice(0, 120); if (cur.s.length || cur.note) S.feel[day] = cur; else delete S.feel[day]; save(); };
-    $$('#hl-sym [data-s]').forEach(function (b) { b.onclick = function () { var cur = S.feel[day] || { s: [], note: '' }, k = b.getAttribute('data-s'), i = cur.s.indexOf(k); if (i >= 0) cur.s.splice(i, 1); else cur.s.push(k); cur.note = $('#hl-note').value.trim().slice(0, 120); if (cur.s.length || cur.note) S.feel[day] = cur; else delete S.feel[day]; save(); var on = i < 0; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); $('#hl-adv').innerHTML = advice(cur.s); }; });
+    $$('#hl-sym [data-s]').forEach(function (b) { b.onclick = function () { var cur = S.feel[day] || { s: [], note: '' }, k = b.getAttribute('data-s'), i = cur.s.indexOf(k); if (i >= 0) cur.s.splice(i, 1); else cur.s.push(k); cur.note = $('#hl-note').value.trim().slice(0, 120); if (cur.s.length || cur.note) S.feel[day] = cur; else delete S.feel[day]; save(); var on = i < 0; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); $('#hl-adv').innerHTML = advice(cur.s); if ($('#hl-n')) $('#hl-n').textContent = cur.s.length ? cur.s.length + ' noted' : 'Tap what you have'; }; });
     $('#hl-note').addEventListener('input', keepNote);
     $$('#hl-vit [data-v]').forEach(function (b) { b.onclick = function () { var k = b.getAttribute('data-v'), cur = S.vit[day] || [], i = cur.indexOf(k); if (i >= 0) cur.splice(i, 1); else cur.push(k); if (cur.length) S.vit[day] = cur; else delete S.vit[day]; save(); renderHealth(); if (i < 0) UI.toast(symVit(k) + (HD ? ' taken' : ' taken today')); }; });
     $('#bp-go').onclick = function () {
@@ -1329,7 +1362,7 @@ a.pg-row { text-decoration: none; }
   $('#ov-go').onclick = function () { S.over = ymd(); S.conOn = S.movOn = null; save(); UI.close('sh-over'); renderHome(); UI.show('home'); };
   $('#s-due').onclick = function () { DU = { how: 'due', v: S.over ? '' : S.due || '' }; $('#du-body').innerHTML = dueForm('d') + '<div style="height:18px"></div>'; wireForm('d'); UI.sheet('sh-due'); };
   $('#du-cancel').onclick = function () { UI.close('sh-due'); };
-  $('#du-save').onclick = function () { var r = dueFrom(); if (!r) { UI.need('#d-date', 'Pick a date'); return; } if (r.bad) { UI.need('#d-date', r.bad); return; } var was = [S.due, S.over, S.born]; S.due = r.due; S.over = null; S.born = null; save(); UI.close('sh-due'); renderSet(); renderHome(); UI.toast('Due ' + longDay(S.due), { undo: function () { S.due = was[0]; S.over = was[1]; S.born = was[2]; save(); renderSet(); renderHome(); } }); };
+  $('#du-save').onclick = function () { var r = dueFrom(); if (!r) { UI.need('#d-date', 'Pick a date'); return; } if (r.bad) { UI.need('#d-date', r.bad); return; } var was = [S.due, S.over, S.born, S.miles]; if (S.over) S.miles = {}; S.due = r.due; S.over = null; S.born = null; save(); UI.close('sh-due'); renderSet(); renderHome(); UI.toast('Due ' + longDay(S.due), { undo: function () { S.due = was[0]; S.over = was[1]; S.born = was[2]; S.miles = was[3]; save(); renderSet(); renderHome(); } }); };
   $('#s-nick').onclick = function () { $('#nk-in').value = S.nick; $('#nk-pre').innerHTML = ['Bean', 'Peanut', 'Bump', 'Little one', 'Sprout'].map(function (p) { return '<button class="ui-chip" type="button" data-n="' + p + '">' + p + '</button>'; }).join(''); $$('#nk-pre [data-n]').forEach(function (b) { b.onclick = function () { $('#nk-in').value = b.getAttribute('data-n'); }; }); UI.sheet('sh-nick'); };
   $('#nk-cancel').onclick = function () { UI.close('sh-nick'); };
   $('#nk-save').onclick = function () { S.nick = $('#nk-in').value.trim().slice(0, 20); save(); UI.close('sh-nick'); renderSet(); renderHome(); {} };

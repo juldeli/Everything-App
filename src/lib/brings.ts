@@ -54,7 +54,7 @@ export const BRINGS: Record<string, BringsRow> = {
   focus: { brings: ['target'], sheet: 'own', remind: false, often: 'on working days', why: 'So many minutes a day, and plants to grow. Days off are allowed, and people start it when they sit down to work.' },
   budget: { brings: ['target', 'due'], sheet: 'no', remind: true, often: 'most days, when money is spent', why: 'What is left to spend this month, and the bills on their way.' },
   weight: { brings: ['target', 'due'], sheet: 'own', remind: false, often: 'every day or once a week, as they choose', why: 'A weigh-in on the way to a goal. Weight goes up and down, so days in a row say nothing, and a daily push to the scales does harm.' },
-  savings: { brings: ['target', 'due'], sheet: 'own', remind: false, often: 'once a week or once a month', why: 'A jar that fills, and the next payment into it.' },
+  savings: { brings: ['target', 'due'], sheet: 'own', remind: false, often: 'once a week or once a month', why: 'Each goal getting closer, and the next payment into it.' },
 
   // ---- something waiting ------------------------------------------------------------------------------------------
   todo: { brings: ['due', 'target'], sheet: 'no', remind: true, often: 'every day, whatever is on the list', why: 'What is due today. A list of one-off things is not one thing done every day.' },

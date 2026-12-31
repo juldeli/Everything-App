@@ -121,7 +121,9 @@ jobs:
 
   results:
     needs: [build, part]
-    if: ${{ !cancelled() }}
+    # A run that is stopped halfway keeps what it found too: on 30 December 74 parts of a stopped full run were forgotten, and three of its six
+    # faults cost the next full run as well.
+    if: ${{ always() }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:

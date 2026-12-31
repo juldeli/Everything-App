@@ -282,15 +282,15 @@ const KINDS: Record<ModelId, Kind> = {
   savings: {
     name: '{pot} Savings|Savings',
     wish: 'A savings goal tracker',
-    line: 'A jar that fills as you save, and the day you’ll get there.',
+    line: 'See each goal get closer, and the day you’ll get there.',
     app: /\bsavings? (?:tracker|goals?|app|jars?|pots?)\b|\b52[- ]week\b/i,
     life: [
-      [/\bsav(?:e|ing)(?: up)?\b(?! (?:time|my|me|the|recipes?|articles?))/i, '*{money}: a jar that fills, and the day you’ll get there.|A jar that fills as you save, and the day you’ll get there.'],
-      [/\bdeposit\b|\bskint\b|\bbroke\b/i, 'A little put aside each week, in a jar that fills.'],
+      [/\bsav(?:e|ing)(?: up)?\b(?! (?:time|my|me|the|recipes?|articles?))/i, '*{money}: how close you are, and the day you’ll get there.|See each goal get closer, and the day you’ll get there.'],
+      [/\bdeposit\b|\bskint\b|\bbroke\b/i, 'A little put aside each week, and how close you are.'],
     ],
     near: ['budget', 'subs'],
     ways: [
-      ['Savings Jars', 'One jar for each thing, filling as you go.', 'A savings tracker with a jar for each thing I’m saving for'],
+      ['Savings Goals', 'One goal for each thing you want.', 'A savings tracker with a goal for each thing I’m saving for'],
       ['Savings by a Date', 'What to put aside each week to get there.', 'A savings tracker that works out what to put aside each week'],
       ['52 Week Savings', 'A little more each week, for a year.', 'A savings tracker for the 52-week challenge'],
     ],

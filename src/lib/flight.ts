@@ -74,6 +74,14 @@ export class Glide {
     return { at, v, round: f.round[0].map((a, i) => a + (f.round[1][i] - a) * gone) };
   }
 
+  /** How far it still has to go, in points: its place or its size, whichever is more. */
+  left(): number {
+    const f = this.flight;
+    if (!f) return 0;
+    const { at } = this.now();
+    return Math.max(...(['x', 'y', 'w', 'h'] as const).map((k) => Math.abs(at[k] - f.to[k])));
+  }
+
   /** Puts it there at once: under a finger, or ready on its card. */
   put(at: At, round: number[], v: At = NIL): void {
     this.stop();

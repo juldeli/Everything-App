@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect } from 'react';
+import { lazy, Suspense, useEffect, useRef } from 'react';
 import { APP_LINKS, LOOK, NATIVE, PREVIEW, SHOW_DESIGNS, STORE } from './config';
 import { peekWish, takeWish } from './lib/make';
 import { MENUS } from './lib/menus';
@@ -80,6 +80,15 @@ export function App() {
     trackScreen(page ? 'page' : name, { def: tool?.def || null, tools: tools.length });
   }, [name, page, tool?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // The library and an open app are one screen: the app grows out of its card and goes back into it (23 December 2026). It stays put up, not to be
+  // seen, behind the two screens one tap away from it: made anew with the pictures of five apps in it, it kept a tap on Back waiting for a fifth of a
+  // second on Julian's own iPhone (30 December 2026).
+  const busy = !!page || askAge || shut || askHelp || (Designs && !p0) || (!NATIVE && (name === 'builder' || (MENUS && p0 === 'age')));
+  const stage = !busy && tools.length > 0 && (name === 'home' || (name === 'tool' && !!tool));
+  const last = useRef<typeof route | null>(null);
+  if (stage) last.current = route;
+  else if (busy || !tools.length || !['you', 'start', 'ready'].includes(name)) last.current = null;
+
   return (
     // In the iPhone app every screen is in Everything's own black and white (useCalmFrame in Journey.tsx), so it is drawn so from
     // the first one on: put on a moment after, it faded in from another colour at every start (22 December 2026).
@@ -98,10 +107,7 @@ export function App() {
         </Suspense>
       ) : !NATIVE && name === 'builder' ? (
         <Builder route={route} />
-      ) : tools.length > 0 && (name === 'home' || (name === 'tool' && !!tool)) ? (
-        // The library and an open app are one screen: the app grows out of its card and goes back into it (23 December 2026).
-        <Stage tool={tool} route={route} />
-      ) : name === 'make' ? (
+      ) : stage ? null : name === 'make' ? (
         <Make key={route.q.k || route.q.edit || 'make'} route={route} />
       ) : name === 'tool' ? (
         <div className="scr">
@@ -133,6 +139,7 @@ export function App() {
       ) : (
         <Home />
       )}
+      {last.current && <Stage key="stage" tool={stage ? tool : undefined} route={last.current} kept={!stage} />}
       <AiConsentHost />
       <ToastHost />
       <ConfettiHost />

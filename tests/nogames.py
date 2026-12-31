@@ -21,8 +21,7 @@ from ready import PAD, PRO, SE, fault, say
 
 ONLY = [x for x in ready.ONLY.split(',') if x]
 GAMEY = re.compile(r'\b(games?|gaming|quiz(zes)?|puzzles?|sudoku|arcade|charades|high score|play now)\b', re.I)
-# As a phone from the United States shows them, which is what a test's browser is (src/lib/american.ts).
-FIRST = ['shopping list', 'savings goal for Portugal', 'planner for my week', 'flashcard app for Spanish', 'chore chart for the kids', 'countdown to Lisbon', 'log of the books I read', 'row counter for my knitting']
+FIRST = ['shopping list', 'savings pot for Portugal', 'planner for my week', 'flashcards for Spanish', 'chore chart for the kids', 'countdown to Lisbon', 'log of the books I read', 'row counter for my knitting']
 SIX = ['todo', 'budget', 'habits', 'shopping', 'focus', 'water']
 WORDS = """() => { const out = [document.querySelector('#app').innerText]; document.querySelectorAll('#app *').forEach((e) => { for (const a of ['aria-label', 'title', 'alt', 'placeholder']) { const v = e.getAttribute(a); if (v) out.push(v); } });
   return out.join(' | '); }"""

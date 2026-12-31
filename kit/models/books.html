@@ -325,6 +325,8 @@ MODEL: Goodreads, Bookly, Reading List, Fable, StoryGraph, Bookmory -->
 .bk-rbs { gap: 2px; margin-right: -10px; } .bk-rb, .bk-rb.fill { width: 44px; height: 44px; background: none; color: var(--ink); box-shadow: none; } .bk-rb svg.ui-i { width: 24px; height: 24px; }
 .bk-one { padding: 6px var(--side) 0; } .bk-one > .bk-cv { width: 176px; margin: 0 auto 18px; border-radius: 4px 9px 9px 4px; box-shadow: 0 2px 5px rgba(60, 30, 10, .25), 0 18px 34px rgba(60, 30, 10, .32); }
 .bk-one .who { display: block; width: 100%; text-align: center; color: var(--ink); } .bk-one h3 { margin: 0; font: 600 28px/32px var(--serif); letter-spacing: -.02em; } .bk-one p { margin: 0 0 16px; font: 400 17px/23px var(--serif); color: var(--ink2); }
+.bk-fin { text-align: center; } .bk-fin > h3:first-child { margin-top: 14px; } @media (max-height: 700px) { .bk-fin > .bk-cv { width: 146px; } } .bk-fin .bk-rate { margin-top: -6px; } .bk-fin .say { margin: 4px 0 16px; } .bk-fin .ui-btn { max-width: 100%; } .bk-fin .ui-btn span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#fn .bk-rate { justify-content: flex-start; margin: 0 0 0 -4px; } #fn .bk-rate button { width: 44px; height: 44px; margin-right: -6px; justify-items: start; } #fn .bk-rate svg { width: 24px; height: 24px; margin-left: 4px; } #fn .bk-lr { align-items: flex-start; }
 .bk-one .bar { height: 8px; border-radius: 4px; background: color-mix(in srgb, var(--ink) 10%, var(--bg)); overflow: hidden; } .bk-one .bar i { display: block; height: 100%; border-radius: 4px; background: var(--accent); transition: width 400ms var(--ease); }
 .bk-one .pr { display: flex; justify-content: space-between; margin: 8px 0 16px; font: 400 17px/22px var(--serif); color: var(--ink2); }
 .bk-st { display: flex; align-items: center; gap: 6px; padding: 7px; border-radius: 29px; background: var(--surface); } .bk-st .n { flex: 1; min-width: 0; height: 44px; font: 600 20px/24px var(--serif); color: var(--ink); white-space: nowrap; } .bk-st .rd { flex: 1.1; min-width: 0; height: 44px; border-radius: 22px; background: var(--accent); color: var(--accent-ink); font: 600 17px/21px var(--ui-font); }
@@ -348,6 +350,7 @@ MODEL: Goodreads, Bookly, Reading List, Fable, StoryGraph, Bookmory -->
       <div class="bk-in">
         <div class="bk-top"><div><h1 class="ui-largetitle" id="lib-t">Books</h1><p id="lib-sub"></p></div><div class="bk-rbs"><button class="bk-rb" type="button" data-settings aria-label="Settings"></button><button class="bk-rb fill" type="button" data-add aria-label="Add a book"></button></div></div>
         <div id="now"></div>
+        <div class="bk-sec" id="fn-sec" hidden><div class="bk-sh"><h2>Just finished</h2></div><div class="bk-ls" id="fn"></div></div>
         <div class="bk-sec" id="nx-sec"><div class="bk-sh"><h2>Up next</h2><span id="nx-s"></span></div><div class="bk-ls" id="nx"></div></div>
         <div class="bk-goal" id="goal" style="margin-top:22px"></div>
         <div class="bk-streak" id="streak" style="margin-top:12px"></div>
@@ -465,8 +468,8 @@ MODEL: Goodreads, Bookly, Reading List, Fable, StoryGraph, Bookmory -->
   <div class="ui-sheet-grab"></div>
   <div class="ui-sheet-head"><button class="ui-navbtn" type="button" id="a-cancel">Cancel</button><h2>Add a book</h2><button class="ui-navbtn strong" type="button" id="a-own">Type it in</button></div>
   <div class="ui-sheet-body">
-    <div class="ui-pad" style="margin-top:6px"><div class="ui-search"><span data-ti="search"></span><input id="a-q" type="search" placeholder="Title or author" autocomplete="off" enterkeyhint="search"></div></div>
-    <div class="ui-pad" style="margin-top:10px" id="a-scan-w" hidden><button class="ui-btn gray block" type="button" id="a-scan">Scan the barcode</button></div>
+    <div class="ui-pad" style="margin-top:6px"><div class="ui-search" style="margin:0"><span data-ti="search"></span><input id="a-q" type="search" placeholder="Title or author" autocomplete="off" enterkeyhint="search"></div></div>
+    <div class="ui-pad" style="margin-top:10px" id="a-scan-w" hidden><button class="ui-btn gray block" type="button" id="a-scan">Scan the barcode</button><p class="bk-empty" style="padding:8px 0 0">Your photo goes to Claude, an AI, because it reads the number for you.</p></div>
     <p class="bk-empty" id="a-msg" style="margin-top:14px"></p>
     <div id="a-res" style="margin-top:6px"></div>
     <div style="height:24px"></div>
@@ -518,6 +521,7 @@ MODEL: Goodreads, Bookly, Reading List, Fable, StoryGraph, Bookmory -->
       <label class="bk-tlab" style="margin:0">To page<input enterkeyhint="done" class="ui-input" id="se-b" type="number" inputmode="numeric" min="0" style="margin-top:6px"></label>
       <label class="bk-tlab" style="margin:0">Minutes<input enterkeyhint="done" class="ui-input" id="se-m" type="number" inputmode="numeric" min="0" style="margin-top:6px"></label>
     </div>
+    <div class="ui-pad" style="margin-top:14px" id="se-d-w"><label class="bk-tlab" style="margin:0;display:block">Day<input class="ui-input" id="se-d" type="date" style="margin-top:6px"></label></div>
     <div class="ui-pad" style="margin-top:20px" id="se-del-w"><button class="ui-btn danger block" type="button" id="se-del">Delete this session</button></div>
     <div style="height:20px"></div>
   </div>
@@ -664,7 +668,14 @@ MODEL: Goodreads, Bookly, Reading List, Fable, StoryGraph, Bookmory -->
       (au ? '<text x="60" y="' + (y + bh - 8) + '" text-anchor="middle" style="font:400 7.5px var(--serif);fill:#4a382a">' + esc(au) + '</text>' : '') + '</svg>';
   }
   function turnOf(h) { var d = [0, 0, 150, 300, 60, 210][(h >> 6) % 6]; return d ? ' style="filter:hue-rotate(' + d + 'deg) saturate(.8)"' : ''; }
-  function cv(b, cls) { return '<div class="bk-cv' + (cls ? ' ' + cls : '') + '"' + (b.photo ? ' style="background-image:url(' + b.photo + ')"' : '') + '>' + cover(b) + '</div>'; }
+  function cv(b, cls) { return '<div class="bk-cv' + (cls ? ' ' + cls : '') + '" data-cv="' + cvKey(b) + '"' + (b.photo ? ' style="background-image:url(' + b.photo + ')"' : '') + '>' + cover(b) + '</div>'; }
+  function cvKey(b) { return hash(b.title + '|' + (b.author || '') + '|' + (b.photo || '')).toString(36); }
+  // written again, a cover's picture was gone for a frame: the cover that is there already is put back in
+  function put(el, html) {
+    var had = {}; el.querySelectorAll('[data-cv]').forEach(function (c) { (had[c.getAttribute('data-cv')] = had[c.getAttribute('data-cv')] || []).push(c); }); el.innerHTML = html;
+    el.querySelectorAll('[data-cv]').forEach(function (c) { var o = (had[c.getAttribute('data-cv')] || []).shift(); if (o) c.replaceWith(o); });
+  }
+  function putCover(id, b) { var c = $(id), k = cvKey(b); if (c.getAttribute('data-cv') === k) return; c.outerHTML = '<div class="bk-cv" id="' + id.slice(1) + '" data-cv="' + k + '"' + (b.photo ? ' style="background-image:url(' + b.photo + ')"' : '') + '>' + cover(b) + '</div>'; }
   var STARP = 'M12 2.8l2.85 5.78 6.38.93-4.62 4.5 1.09 6.35L12 17.36l-5.7 3 1.09-6.35-4.62-4.5 6.38-.93z';
   function stars(n) {
     if (!n) return ''; var h = '<span class="bk-stars" role="img" aria-label="' + rStr(n) + ' stars">';
@@ -698,11 +709,19 @@ MODEL: Goodreads, Bookly, Reading List, Fable, StoryGraph, Bookmory -->
     var gb = $('#goal-bar'); UI.fill('goal', gb, Math.min(100, n / g * 100), function (x) { gb.style.width = x + '%'; });
     // the book read last stands large, any others you are in come first in the list under it
     var at = function (b) { return b.sessions.reduce(function (m, x) { return Math.max(m, x.t); }, 0); }, now = on('reading').slice().sort(function (a, b) { return at(b) - at(a); }), b = now[0], el = $('#now');
-    $('#lib-t').textContent = b ? 'Reading now' : 'Books';
-    el.innerHTML = !b ? (S.books.length ? '' : '<div class="bk-one" style="text-align:center;padding-top:20px"><h3>What are you reading?</h3><p>Add it and keep your page here.</p><button class="ui-btn" type="button" id="now-add">Add a book</button></div>') : '<div class="bk-one">' + cv(b) + '<button type="button" class="who" data-open="' + b.id + '"><h3>' + esc(b.title) + '</h3><p>' + esc(b.author || '') + '</p></button>' +
+    var want = on('want').slice().sort(function (a, b) { return b.added - a.added; }), fin = justDone(), next = want[0];
+    $('#lib-t').textContent = b ? 'Reading now' : fin ? 'Just finished' : 'Books';
+    put(el, !b ? '<div class="bk-one bk-fin">' + (fin ? cv(fin) + '<button type="button" class="who" data-open="' + fin.id + '"><h3>' + esc(fin.title) + '</h3><p>' + esc(fin.author || '') + '</p></button><div class="bk-rate">' + rateBtns(fin) + '</div><p class="say">' + doneTxt(fin) + '</p>' : '<h3>What are you reading?</h3><p>' + (next ? 'Your next book is on the list.' : 'Add it and keep your page here.') + '</p>') +
+      (next ? '<button class="ui-btn" type="button" id="now-next"><span>Read ' + esc(next.title) + '</span></button>' : '<button class="ui-btn" type="button" id="now-add">' + (fin ? 'Add your next book' : 'Add a book') + '</button>') + '</div>' : '<div class="bk-one">' + cv(b) + '<button type="button" class="who" data-open="' + b.id + '"><h3>' + esc(b.title) + '</h3><p>' + esc(b.author || '') + '</p></button>' +
       (b.pages ? '<div class="bar"><i id="now-bar"></i></div><div class="pr"><span id="now-pct" data-n="' + pctOf(b) + '">' + pctOf(b) + '% read</span><span id="now-left">' + leftTxt(b) + '</span></div>' : '') +
-      '<div class="bk-st"><button type="button" class="s" data-d="-10" aria-label="Ten pages back">' + icon('minus') + '</button><button type="button" class="n" id="now-n" aria-label="Change the page">Page <span id="now-p" data-n="' + b.page + '">' + Math.max(1, b.page) + '</span></button><button type="button" class="s" data-d="10" aria-label="Ten pages on">' + icon('add') + '</button><button type="button" class="rd" data-timer>Start</button></div></div>';
-    if ($('#now-add')) $('#now-add').onclick = openAdd;
+      '<div class="bk-st"><button type="button" class="s" data-d="-10" aria-label="Ten pages back">' + icon('minus') + '</button><button type="button" class="n" id="now-n" aria-label="Change the page">Page <span id="now-p" data-n="' + b.page + '">' + Math.max(1, b.page) + '</span></button><button type="button" class="s" data-d="10" aria-label="Ten pages on">' + icon('add') + '</button><button type="button" class="rd" data-timer>Start</button></div></div>');
+    if ($('#now-add')) $('#now-add').onclick = function () { openAdd(true); };
+    if ($('#now-next')) $('#now-next').onclick = function () { var was = snap(next); setStatus(next, 'reading'); save(); renderLib(); UI.toast('Moved to Reading', { undo: function () { putBack(next, was); } }); };
+    if (!b && fin) { el.querySelector('.bk-cv').onclick = el.querySelector('[data-open]').onclick = function () { openBook(fin.id); }; hearRate(el, fin); }
+    // with another book on the go the finished one is a line of its own: today, and until it has its stars
+    var fr = b && fin && (fin.done === ymd() || !fin.rating) ? fin : null; $('#fn-sec').hidden = !fr;
+    put($('#fn'), fr ? '<div class="bk-lr"><button type="button" data-open="' + fr.id + '" aria-label="' + esc(fr.title) + '">' + cv(fr) + '</button><span><b>' + esc(fr.title) + '</b><small>' + doneTxt(fr) + '</small><span class="bk-rate">' + rateBtns(fr) + '</span></span></div>' : '');
+    if (fr) { $('#fn [data-open]').onclick = function () { openBook(fr.id); }; hearRate($('#fn'), fr); }
     if (b) {
       fillNow(b);
       el.querySelector('.bk-cv').onclick = el.querySelector('[data-open]').onclick = function () { openBook(b.id); };
@@ -710,13 +729,22 @@ MODEL: Goodreads, Bookly, Reading List, Fable, StoryGraph, Bookmory -->
       $('#now-n').onclick = function () { openUpd(b); };
       el.querySelectorAll('[data-d]').forEach(function (x) { x.onclick = function () { turn(b, +x.getAttribute('data-d')); }; });
     }
-    var want = on('want').slice().sort(function (a, b) { return b.added - a.added; }), rest = now.slice(1), nx = rest.concat(want.slice(0, Math.max(0, 3 - rest.length)));
+    var rest = now.slice(1), nx = rest.concat(want.slice(0, Math.max(0, 3 - rest.length)));
     $('#nx-sec').hidden = !nx.length; $('#nx-s').textContent = want.length ? want.length + ' on the list' : '';
-    $('#nx').innerHTML = nx.map(function (x) { return '<button type="button" class="bk-lr" data-open="' + x.id + '">' + cv(x) + '<span><b>' + esc(x.title) + '</b><small>' + (x.status === 'reading' ? 'Page ' + x.page + (x.pages ? ' of ' + x.pages : '') : esc(x.author || '')) + '</small></span></button>'; }).join('');
+    put($('#nx'), nx.map(function (x) { return '<button type="button" class="bk-lr" data-open="' + x.id + '">' + cv(x) + '<span><b>' + esc(x.title) + '</b><small>' + (x.status === 'reading' ? 'Page ' + x.page + (x.pages ? ' of ' + x.pages : '') : esc(x.author || '')) + '</small></span></button>'; }).join(''));
     $$('#nx [data-open]').forEach(function (x) { x.onclick = function () { openBook(x.getAttribute('data-open')); }; });
     renderStreak(); renderQuoteCard(); renderShelf(); renderGrid();
   }
 
+  // the book finished last, for a week or until another takes its place
+  function justDone() { var from = new Date(); from.setDate(from.getDate() - 6); from = ymd(from); return on('read').filter(function (b) { return b.done && b.done >= from; }).sort(function (a, b) { return b.done.localeCompare(a.done) || doneAt(b) - doneAt(a); })[0] || null; }
+  function doneAt(b) { var l = b.sessions[b.sessions.length - 1]; return l ? l.t : b.added || 0; }
+  function doneTxt(b) {
+    var n = daysTo(b.done, ymd()), took = b.started ? Math.max(1, daysTo(b.started, b.done) + 1) : 0;
+    return 'Finished ' + (n <= 0 ? 'today' : n === 1 ? 'yesterday' : 'on ' + nice(parse(b.done), { weekday: 'long' })) + (took > 1 ? ', after ' + plural(took, 'day') : '');
+  }
+  function rateBtns(b) { return [1, 2, 3, 4, 5].map(function (n) { var full = b.rating >= n, half = !full && b.rating >= n - .5; return '<button type="button" data-rt="' + n + '" class="' + (full ? 'on' : '') + '" aria-label="' + n + (n === 1 ? ' star' : ' stars') + '">' + (half ? STAR.replace('fill="currentColor"', 'fill="url(#bk-half)"') : STAR) + '</button>'; }).join(''); }
+  function hearRate(el, b) { el.querySelectorAll('[data-rt]').forEach(function (x) { x.onclick = function () { var n = +x.getAttribute('data-rt'); b.rating = b.rating === n ? n - .5 : b.rating === n - .5 ? 0 : n; save(); if (UI.top() === 'book') renderBook(); renderLib(); }; }); }
   var pctOf = function (b) { return b.pages ? Math.min(100, Math.round(b.page / b.pages * 100)) : 0; };
   function fillNow(b) { var x = $('#now-bar'); UI.fill('now ' + b.id, x, b.pages ? Math.min(100, b.page / b.pages * 100) : 0, function (v) { x.style.width = v + '%'; }); }
   // their pace, from sessions with both a time and pages: pages with no time beside them made it 310 an hour
@@ -724,7 +752,7 @@ MODEL: Goodreads, Bookly, Reading List, Fable, StoryGraph, Bookmory -->
   // how long is left, only from their own timed reading: no guess before there is some
   function leftTxt(b) {
     var t = pace(b), mins = t.mins, pg = t.pg, left = b.pages - b.page; if (left <= 0) return 'Finished'; if (pg < 10) return plural(left, 'page') + ' left';
-    var h = Math.round(left * mins / pg / 30) / 2; return h < 1 ? 'About half an hour left' : 'About ' + (h % 1 ? Math.floor(h) + '½' : h) + (h === 1 ? ' hour' : ' hours') + ' left';
+    var h = Math.round(left * mins / pg / 30) / 2; return left * mins / pg < 12 ? 'A few minutes left' : h < 1 ? 'About half an hour left' : 'About ' + (h % 1 ? Math.floor(h) + '½' : h) + (h === 1 ? ' hour' : ' hours') + ' left';
   }
   // ten pages on or back: taps close together count as one go
   function turn(b, d) {
@@ -894,10 +922,10 @@ MODEL: Goodreads, Bookly, Reading List, Fable, StoryGraph, Bookmory -->
     $$('#shelves [data-sh]').forEach(function (b) { b.onclick = function () { S.shelf = b.getAttribute('data-sh'); save(); renderGrid(); }; });
     var isL = S.shelf.indexOf('l:') === 0, theL = isL ? listOf(S.shelf.slice(2)) : null;
     var list = (isL ? S.books.filter(function (b) { return b.lists.indexOf(theL.id) >= 0; }) : on(S.shelf)).slice().sort(function (a, b) { return S.shelf === 'read' ? (b.done || '').localeCompare(a.done || '') : b.added - a.added; });
-    $('#grid').innerHTML = list.map(function (b) { return '<button class="bk-cell" type="button" data-open="' + b.id + '">' + cv(b) + '<b>' + esc(b.title) + '</b><small>' + (S.shelf === 'read' && b.rating ? stars(b.rating) : esc(b.author || '')) + '</small></button>'; }).join('');
+    put($('#grid'), list.map(function (b) { return '<button class="bk-cell" type="button" data-open="' + b.id + '">' + cv(b) + '<b>' + esc(b.title) + '</b><small>' + (S.shelf === 'read' && b.rating ? stars(b.rating) : esc(b.author || '')) + '</small></button>'; }).join(''));
     $$('#grid [data-open]').forEach(function (b) { b.onclick = function () { openBook(b.getAttribute('data-open')); }; });
     var e = $('#grid-empty'); e.hidden = !!list.length;
-    e.textContent = isL ? 'Nothing on ' + theL.name + ' yet. Add books from their own page.' : { reading: 'Nothing on the go. Start one from Want to read.', want: 'Books you want to read next go here. Tap + to search for one.', read: 'Books you finish go here.', dnf: 'Books you stop reading go here. No guilt.' }[S.shelf];
+    e.textContent = isL ? 'Nothing on ' + theL.name + ' yet. Add books from their own page.' : { reading: 'Nothing on the go. Start one from Want to read.', want: 'Books you want to read next go here. Tap + to add one.', read: 'Books you finish go here.', dnf: 'Books you stop reading go here. No guilt.' }[S.shelf];
     var lb = $('#ls-bar'); if (!lb) { $('#grid').insertAdjacentHTML('beforebegin', '<div id="ls-bar" style="display:flex;justify-content:space-between;align-items:center;padding:0 var(--side);margin:-4px 0 12px"></div>'); lb = $('#ls-bar'); }
     lb.hidden = !isL; if (isL) { lb.innerHTML = '<span style="font:500 15px/20px var(--ui-font);color:var(--ink2)">' + plural(list.length, 'book') + '</span><button type="button" id="ls-edit" style="font:600 15px/20px var(--ui-font);color:var(--accent)">Edit list</button>'; $('#ls-edit').onclick = function () { openList(theL, null); }; }
   }
@@ -906,7 +934,7 @@ MODEL: Goodreads, Bookly, Reading List, Fable, StoryGraph, Bookmory -->
   var qT = 0, lastQ = '';
   // from "What are you reading?" the book is one they are in; from the plus it goes on the shelf they are looking at
   var ASKED = false;
-  function openAdd() { ASKED = !S.books.length; $('#a-q').value = ''; lastQ = ''; $('#a-res').innerHTML = ''; $('#a-scan-w').hidden = !(host && host.photo && host.ai && host.web); $('#a-msg').textContent = host && host.web ? 'Search by title, author or ISBN.' : 'Type the title and author in.'; UI.sheet('add'); setTimeout(function () { $('#a-q').focus(); }, 360); }
+  function openAdd(asked) { ASKED = asked === true || !S.books.length; if (!host || !host.web) { openEd(null, null); return; } $('#a-q').value = ''; lastQ = ''; $('#a-res').innerHTML = ''; $('#a-scan-w').hidden = !(host && host.photo && host.ai && host.web); $('#a-msg').textContent = host && host.web ? 'Search by title, author or ISBN.' : 'Type the title and author in.'; UI.sheet('add'); setTimeout(function () { $('#a-q').focus(); }, 360); }
   $('#a-scan').onclick = async function () {
     var p = null; try { p = await host.photo({ from: 'camera', read: true }); } catch (e) { p = null; } if (!p) return;
     $('#a-msg').textContent = 'Reading the barcode…'; var r = null;
@@ -1007,11 +1035,10 @@ MODEL: Goodreads, Bookly, Reading List, Fable, StoryGraph, Bookmory -->
   function openBook(id) { cur = byId(id); if (!cur) return; allSes = false; renderBook(); UI.push('book'); }
   function renderBook() {
     var b = cur; if (!b) return;
-    $('#b-nav').textContent = b.title; $('#b-cv').outerHTML = '<div class="bk-cv" id="b-cv"' + (b.photo ? ' style="background-image:url(' + b.photo + ')"' : '') + '>' + cover(b) + '</div>';
+    $('#b-nav').textContent = b.title; putCover('#b-cv', b);
     $('#b-title').textContent = b.title; $('#b-author').textContent = b.author || '';
-    $('#b-rate').innerHTML = [1, 2, 3, 4, 5].map(function (n) { var full = b.rating >= n, half = !full && b.rating >= n - .5; return '<button type="button" data-rt="' + n + '" class="' + (full ? 'on' : '') + '" aria-label="' + n + ' stars">' + (half ? STAR.replace('fill="currentColor"', 'fill="url(#bk-half)"') : STAR) + '</button>'; }).join('');
+    $('#b-rate').innerHTML = rateBtns(b); hearRate($('#b-rate'), b);
     $('#b-rhint').textContent = b.rating ? rStr(b.rating) + (b.rating === 1 ? ' star' : ' stars') + '. Tap the star again for a half.' : 'Tap a star to rate it. Twice for a half.';
-    $$('#b-rate [data-rt]').forEach(function (x) { x.onclick = function () { var n = +x.getAttribute('data-rt'); b.rating = b.rating === n ? n - .5 : b.rating === n - .5 ? 0 : n; save(); renderBook(); renderLib(); }; });
     $('#b-status').innerHTML = CHOICES.map(function (s) { return '<button type="button" data-st="' + s[0] + '" class="' + (b.status === s[0] ? 'on' : '') + '">' + s[1] + '</button>'; }).join('');
     $$('#b-status [data-st]').forEach(function (x) { x.onclick = function () { var st = x.getAttribute('data-st'), was = snap(b); if (st === b.status) return; setStatus(b, st); save(); renderBook(); renderLib(); if (st === 'read') celebrate(b, was); else UI.toast('Moved to ' + SHELVES.filter(function (s) { return s[0] === st; })[0][1], { undo: function () { putBack(b, was); } }); }; });
     var pct = pctOf(b);
@@ -1053,7 +1080,7 @@ MODEL: Goodreads, Bookly, Reading List, Fable, StoryGraph, Bookmory -->
     SE = { b: b, s: s || null }; var r = S.run;
     $('#se-t').textContent = s ? 'Reading session' : 'How long did you read?'; $('#se-cancel').textContent = s ? 'Cancel' : 'Not now'; $('#se-del').textContent = s ? 'Delete this session' : 'Throw it away';
     $('#se-say').textContent = s ? nice(s.t, { weekday: 'long', day: 'numeric', month: 'long' }) : 'The timer for ' + b.title + ' has been on since ' + nice(r.began, { weekday: 'long' }) + ' at ' + UI.clock(r.began) + '.';
-    $('#se-a').value = s ? s.from : r.from; $('#se-b').value = s ? s.to : ''; $('#se-m').value = s && s.mins ? s.mins : ''; UI.sheet('se');
+    $('#se-a').value = s ? s.from : r.from; $('#se-b').value = s ? s.to : ''; $('#se-m').value = s && s.mins ? s.mins : ''; $('#se-d-w').hidden = !s; $('#se-d').max = ymd(); $('#se-d').value = s ? ymd(new Date(s.t)) : ''; UI.sheet('se');
   }
   $('#se-cancel').onclick = function () { UI.close('se'); };
   $('#se-save').onclick = function () {
@@ -1063,7 +1090,9 @@ MODEL: Goodreads, Bookly, Reading List, Fable, StoryGraph, Bookmory -->
     if (b.pages && z > b.pages) { UI.need('#se-b', 'This book has ' + plural(b.pages, 'page')); return; }
     if (m > 1440) { UI.need('#se-m', 'A day has 1,440 minutes'); return; }
     if (!m && z === a) { UI.need(s ? '#se-b' : '#se-m', s ? 'Add pages or minutes, or delete it' : 'Type how many minutes'); return; }
+    var dk = s && $('#se-d').value; if (dk > ymd()) { UI.need('#se-d', 'That day has not come yet'); return; }
     var was = snap(b), run = S.run;
+    if (dk && dk !== ymd(new Date(s.t))) { var o = new Date(s.t), d = parse(dk); d.setHours(o.getHours(), o.getMinutes()); s.t = Math.min(Date.now(), +d); if (b.started && dk < b.started) b.started = dk; }
     if (s) { if (b.status !== 'read' && s.to === b.page && s === b.sessions[b.sessions.length - 1]) b.page = z; s.from = a; s.to = z; s.mins = m; }
     else { if (b.status !== 'reading') setStatus(b, 'reading', null, run.again); b.sessions.push({ t: run.began, mins: m, from: a, to: z }); if (z > a) b.page = z; S.run = null; }
     var end = b.pages && b.status === 'reading' && b.page >= b.pages; if (end) { setStatus(b, 'read'); b.was = a; }
@@ -1091,7 +1120,12 @@ MODEL: Goodreads, Bookly, Reading List, Fable, StoryGraph, Bookmory -->
 
   /* ---------- updating the page ---------- */
   var U = null;
-  function openUpd(b) { U = { b: b }; $('#u-pg').value = b.page || 0; paintUpd(); UI.sheet('upd'); }
+  function openUpd(b) { U = { b: b }; $('#u-pg').value = b.page || 0; paintUpd(); UI.sheet('upd'); typeNow(); }
+  // the box is ready to type in, the old number picked out
+  var picked = false;
+  $('#u-pg').addEventListener('click', function () { var i = this; if (picked) setTimeout(function () { if (picked) i.select(); }, 0); }); // tapped before anything is typed, the old number stays picked out
+  $('#u-pg').addEventListener('input', function () { picked = false; });
+  function typeNow() { picked = true; setTimeout(function () { var i = $('#u-pg'); if (!$('#upd').classList.contains('is-open') || document.activeElement === i) return; i.focus({ preventScroll: true }); i.select(); }, 360); }
   function paintUpd() { var b = U.b, v = parseInt($('#u-pg').value, 10) || 0; $('#u-title').textContent = b.title; $('#u-l').textContent = b.pages ? 'of ' + b.pages + ' pages · ' + Math.round(Math.min(v, b.pages) / b.pages * 100) + '%' : 'Add the number of pages in Edit to see how far through you are'; }
   $('#u-pg').oninput = paintUpd;
   $('#u-dn').onclick = function () { $('#u-pg').value = Math.max(0, (parseInt($('#u-pg').value, 10) || 0) - 1); paintUpd(); };
@@ -1134,9 +1168,9 @@ MODEL: Goodreads, Bookly, Reading List, Fable, StoryGraph, Bookmory -->
   var ran = function (r) { return r.acc + (r.paused ? 0 : Date.now() - r.start); }, tooLong = function (r) { return ran(r) > LONG * MIN; };
   function showTimer(t) {
     T = t; var b = T.b;
-    $('#t-cv').outerHTML = '<div class="bk-cv" id="t-cv"' + (b.photo ? ' style="background-image:url(' + b.photo + ')"' : '') + '>' + cover(b) + '</div>';
+    putCover('#t-cv', b);
     $('#t-title').textContent = b.title; $('#t-pause').textContent = T.paused ? 'Carry on' : 'Pause';
-    paintTimerOpts(); UI.sheet('tm', { onClose: function () { stopSound(); if (T) finishTimer(); } }); clearInterval(tT); tT = setInterval(paintT, 500); paintT();
+    paintTimerOpts(); UI.sheet('tm', { onClose: function () { stopSound(); if (T && elapsed() < MIN) { clearInterval(tT); T = null; keepT(); } else if (T) finishTimer(); } }); clearInterval(tT); tT = setInterval(paintT, 500); paintT();
   }
   var elapsed = function () { return ran(T); };
   $('#tm').addEventListener('click', function () { if (T && !T.paused && S.snd.id !== 'off' && !SN.id) { unlockAudio(); syncSound(); } }); // a timer brought back waits for a tap before it may sound
@@ -1202,12 +1236,13 @@ MODEL: Goodreads, Bookly, Reading List, Fable, StoryGraph, Bookmory -->
   // Finish, or the sheet pulled down: the time is never lost
   function finishTimer() {
     if (!T) return;
-    var mins = Math.max(1, Math.round(elapsed() / MIN)), b = T.b, from = T.from, again = T.again; clearInterval(tT);
+    var mins = Math.max(1, Math.round(elapsed() / MIN)), b = T.b, from = T.from, again = T.again, day = ymd(new Date(T.began)) === ymd() ? Date.now() : T.began; clearInterval(tT); // begun before midnight, it is that evening's reading
     if (tooLong(T)) { keepT(); T = null; stopSound(); UI.close('tm'); setTimeout(function () { openSes(b, null); }, 360); return; }
     T = null; S.run = null; stopSound(); UI.close('tm');
-    var before = todayAmt(); if (b.status !== 'reading') setStatus(b, 'reading', null, again); b.sessions.push({ t: Date.now(), mins: mins, from: from, to: from }); save(); renderLib(); if (UI.top() === 'book') renderBook(); dailyCheer(before);
-    setTimeout(function () { U = { b: b, ses: b.sessions[b.sessions.length - 1] }; $('#u-pg').value = from; paintUpd(); $('#u-title').textContent = 'Update page'; $('#u-l').textContent = hm(mins) + ' of reading. What page are you on?'; UI.sheet('upd'); }, 360);
+    var before = todayAmt(); if (b.status !== 'reading') setStatus(b, 'reading', null, again); b.sessions.push({ t: day, mins: mins, from: from, to: from }); save(); renderLib(); if (UI.top() === 'book') renderBook(); dailyCheer(before);
+    setTimeout(function () { U = { b: b, ses: b.sessions[b.sessions.length - 1] }; $('#u-pg').value = from; paintUpd(); askPage(mins); keep('upd'); }, 360);
   };
+  function askPage(mins) { $('#u-title').textContent = 'Update page'; $('#u-l').textContent = hm(mins) + ' of reading. What page are you on?'; UI.sheet('upd'); typeNow(); }
   $('#t-quote').onclick = function () { openQuote(T.b, null); };
   $('#t-thought').onclick = function () { $('#th-text').value = ''; UI.sheet('th'); setTimeout(function () { $('#th-text').focus(); }, 360); };
   $('#th-cancel').onclick = function () { UI.close('th'); };
@@ -1296,7 +1331,7 @@ MODEL: Goodreads, Bookly, Reading List, Fable, StoryGraph, Bookmory -->
   var CM = null;
   function openCal(k) { var d = k ? parse(k) : new Date(); CM = new Date(d.getFullYear(), d.getMonth(), 1); renderCal(); UI.push('cal'); }
   function renderCal() {
-    var y = CM.getFullYear(), m = CM.getMonth(), last = new Date(y, m + 1, 0).getDate(), today = ymd(), first = (new Date(y, m, 1).getDay() + 6) % 7, now = new Date();
+    var y = CM.getFullYear(), m = CM.getMonth(), last = new Date(y, m + 1, 0).getDate(), today = ymd(), first = (new Date(y, m, 1).getDay() + 7 - UI.first) % 7, now = new Date();
     $('#c-title').textContent = CM.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });
     $('#c-next').disabled = y > now.getFullYear() || (y === now.getFullYear() && m >= now.getMonth());
     var D = {}, key = function (t) { return ymd(new Date(t)); }, inM = function (k) { return +k.slice(0, 4) === y && +k.slice(5, 7) === m + 1; };
@@ -1307,7 +1342,7 @@ MODEL: Goodreads, Bookly, Reading List, Fable, StoryGraph, Bookmory -->
     Object.keys(S.days).forEach(function (k) { if (S.days[k] && inM(k) && !D[k]) D[k] = { by: {}, fin: [], pages: 0, mins: 0, mark: true }; });
     var ks = Object.keys(D), fin = ks.reduce(function (a, k) { return a + D[k].fin.length; }, 0), pg = ks.reduce(function (a, k) { return a + D[k].pages; }, 0), mn = ks.reduce(function (a, k) { return a + D[k].mins; }, 0);
     $('#c-figs').innerHTML = '<div><b>' + ks.length + '</b><span>' + (ks.length === 1 ? 'day read' : 'days read') + '</span></div><div><b>' + fin + '</b><span>finished</span></div><div><b>' + pg.toLocaleString('en-GB') + '</b><span>pages</span></div><div><b>' + (mn ? hm(mn) : '–') + '</b><span>timed</span></div>';
-    var h = ['M', 'T', 'W', 'T', 'F', 'S', 'S'].map(function (w) { return '<span class="wd">' + w + '</span>'; }).join('');
+    var h = (UI.first ? 'MTWTFSS' : 'SMTWTFS').split('').map(function (w) { return '<span class="wd">' + w + '</span>'; }).join('');
     for (var i = 0; i < first; i++) h += '<span class="bk-cday pad"></span>';
     for (var dd = 1; dd <= last; dd++) {
       var k = y + '-' + ('0' + (m + 1)).slice(-2) + '-' + ('0' + dd).slice(-2), d = D[k], fut = k > today, cls = 'bk-cday' + (k === today ? ' today' : '') + (fut ? ' fut' : '');
@@ -1347,14 +1382,39 @@ MODEL: Goodreads, Bookly, Reading List, Fable, StoryGraph, Bookmory -->
   };
   $('#s-wipe').onclick = function () { var old = { books: S.books, days: S.days, lists: S.lists, won: S.won, daily: S.daily, run: S.run }; S.run = null; S.books = []; S.days = {}; S.lists = []; S.won = {}; S.daily = null; S.shelf = 'want'; save(); renderLib(); renderSet(); UI.toast('Everything deleted', { ms: 6000, undo: function () { S.books = old.books; S.days = old.days; S.lists = old.lists; S.won = old.won; S.daily = old.daily; S.run = old.run; save(); renderLib(); renderSet(); } }); };
 
+  /* ---------- half typed when the phone rings ---------- */
+  // what stands in an open sheet, kept as it is typed; put away when the sheet closes
+  var DKEY = 'books:draft', D = null, FIELDS = { upd: ['u-pg'], ed: ['e-t', 'e-a', 'e-p', 'e-on', 'e-done'], qt: ['q-text', 'q-page'], th: ['th-text'] };
+  function keep(id) {
+    var b = id === 'upd' ? U.b : id === 'qt' ? Q.b : id === 'ed' ? E.b : T ? T.b : cur; D = { id: id, at: Date.now(), b: b ? b.id : '', v: FIELDS[id].map(function (x) { return $('#' + x).value; }) };
+    if (id === 'upd' && U.ses) D.ses = b.sessions.indexOf(U.ses); if (id === 'qt' && Q.q) D.q = Q.q.id; if (id === 'ed') D.e = { status: E.status, when: E.when, photo: E.photo };
+    UI.store.set(DKEY, D);
+  }
+  Object.keys(FIELDS).forEach(function (id) {
+    var el = $('#' + id); el.addEventListener('input', function () { keep(id); }); el.addEventListener('click', function (e) { if (id === 'ed' && D && e.target.closest('[data-st],[data-w]')) keep(id); if (id === 'upd' && e.target.closest('#u-dn,#u-up')) keep(id); });
+    new MutationObserver(function () { if (D && D.id === id && !el.classList.contains('is-open')) { D = null; UI.store.set(DKEY, null); } }).observe(el, { attributes: true, attributeFilter: ['class'] });
+  });
+  async function halfDone() {
+    var d = null; try { d = await UI.store.get(DKEY); } catch (e) { d = null; } if (!d || !FIELDS[d.id] || !Array.isArray(d.v)) return;
+    var b = byId(d.b); if (Date.now() - d.at > (d.id === 'upd' ? DAY / 2 : 7 * DAY) || (!b && (d.b || d.id !== 'ed')) || document.querySelector('.ui-sheet.is-open:not(#tm):not(#se)')) { UI.store.set(DKEY, null); return; }
+    if (d.id === 'upd') { U = { b: b, ses: b.sessions[d.ses] }; } else if (d.id === 'qt') Q = { b: b, q: b.quotes.filter(function (q) { return q.id === d.q; })[0] || null }; else if (d.id === 'th') cur = b; else openEd(b || null, { title: d.v[0] });
+    FIELDS[d.id].forEach(function (x, i) { $('#' + x).value = d.v[i] || ''; }); D = d;
+    if (d.id === 'ed') { Object.assign(E, d.e); paintEd(); return; }
+    if (d.id === 'qt') $('#q-del-wrap').hidden = !Q.q;
+    if (d.id === 'upd') { paintUpd(); picked = true; if (U.ses) { askPage(U.ses.mins); return; } }
+    UI.sheet(d.id);
+  }
+
   /* ---------- moving around ---------- */
   $$('[data-ti]').forEach(function (s) { s.innerHTML = icon(s.getAttribute('data-ti')); });
   $$('[data-settings]').forEach(function (b) { b.innerHTML = icon('settings'); b.onclick = function () { renderSet(); UI.push('set'); }; });
   $$('[data-tab]').forEach(function (b) { b.onclick = function () { var to = b.getAttribute('data-tab'); if (UI.top() === to) return; if (to === 'st') renderSt(); else renderLib(); UI.show(to); }; });
-  $$('[data-back]').forEach(function (b) { b.insertAdjacentHTML('afterbegin', icon('back') + '<span>Back</span>'); b.onclick = function () { UI.pop(); renderLib(); if (UI.top() === 'st') renderSt(); if (UI.top() === 'qs') renderQuotes(); }; });
+  $$('[data-back]').forEach(function (b) { b.insertAdjacentHTML('afterbegin', icon('back') + '<span>Back</span>'); b.onclick = function () { UI.pop(); }; });
+  // a page that comes back up is drawn again, also after a swipe from the edge
+  [['lib', renderLib], ['st', renderSt], ['qs', renderQuotes]].forEach(function (p) { new MutationObserver(function (m) { if (/\bis-under\b/.test(m[0].oldValue || '') && !$('#' + p[0]).classList.contains('is-under')) p[1](); }).observe($('#' + p[0]), { attributes: true, attributeFilter: ['class'], attributeOldValue: true }); });
   UI.bell(function () { return T && !T.paused && T.goal && !T.rang ? { at: T.start - T.acc + T.goal * MIN, say: 'You have read for ' + T.goal + ' minutes.', here: true } : null; });
   UI.onDay(function () { renderLib(); if (UI.top() === 'st') renderSt(); });
-  renderLib(); UI.show('lib'); if (S.run) bringBack();
+  renderLib(); UI.show('lib'); if (S.run) bringBack(); halfDone();
   window.addEventListener('resize', function () { if (UI.top() === 'lib') renderShelf(); });
 })();
 </script>

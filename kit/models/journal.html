@@ -37,7 +37,7 @@ MODEL: Daylio, DailyBean, Five Minute Journal, Day One -->
 {
 "id": "stats",
 "label": "Mood stats",
-"say": "What lifts your mood, goals, and a year in pixels",
+"say": "What lifts your mood, goals, and your year in colours",
 "icon": "chart",
 "hide": "[data-tab=st]"
 },
@@ -47,13 +47,6 @@ MODEL: Daylio, DailyBean, Five Minute Journal, Day One -->
 "say": "A question to write about each day, with a title and photos",
 "icon": "pencil",
 "hide": "#prompt, #s-prompt-row"
-},
-{
-"id": "lock",
-"label": "PIN lock",
-"say": "Keep your journal private with a 4-digit PIN",
-"icon": "lock",
-"hide": "#s-lock-sec"
 }
 ]
 </script>
@@ -193,10 +186,11 @@ MODEL: Daylio, DailyBean, Five Minute Journal, Day One -->
 .jn-wprompt { margin-top: 14px; padding: 14px 16px; border-radius: 16px; background: var(--accent-soft); }
 .jn-wprompt small { font: 600 13px/18px var(--ui-font); color: var(--accent); }
 .jn-wprompt p { margin: 4px 0 0; font: 700 17px/23px var(--ui-display); }
-.jn-wprompt .ui-btn { margin-top: 10px; }
+.jn-wprompt .tp { display: flex; align-items: center; justify-content: space-between; }
+.jn-wprompt .tp button { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; margin: -12px 0; font: 600 15px/20px var(--ui-font); color: var(--ink2); }
 .jn-wtitle { display: block; width: 100%; margin-top: 16px; padding: 0; border: 0; outline: 0; background: none; color: var(--ink); font: 800 28px/34px var(--ui-display); letter-spacing: -0.02em; }
 .jn-wtitle::placeholder, .jn-wtextarea::placeholder { color: var(--ink3); }
-.jn-wtextarea { display: block; width: 100%; min-height: 180px; margin-top: 8px; padding: 0; border: 0; outline: 0; resize: none; background: none; color: var(--ink); font: 400 17px/26px var(--ui-font); }
+.jn-wtextarea { display: block; width: 100%; min-height: 90px; margin-top: 8px; padding: 0; border: 0; outline: 0; resize: none; background: none; color: var(--ink); font: 400 17px/26px var(--ui-font); }
 .jn-wcount { margin-top: 6px; font: 500 13px/18px var(--ui-font); color: var(--ink3); text-align: right; font-variant-numeric: tabular-nums; }
 .jn-wphotobar { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
 .jn-wphotobar .th, .jn-wphotobar .add { position: relative; width: 72px; height: 72px; border-radius: 14px; overflow: hidden; flex: none; }
@@ -374,9 +368,9 @@ button.jn-lift { width: 100%; text-align: left; color: var(--ink); }
 .jn-act:active span.ic { transform: scale(.9); transition-duration: 60ms; }
 .jn-group .ui-chips { gap: 6px; }
 .jn-group .ui-chip { height: 32px; padding: 0 12px; font-size: 15px; }
-.jn-notebox { margin: 12px var(--side) 0; padding: 12px 14px; }
-.jn-notebox small { display: block; font: 600 13px/18px var(--ui-font); color: var(--ink2); }
-.jn-notebox textarea { display: block; width: 100%; min-height: 96px; margin-top: 6px; padding: 0; border: 0; outline: 0; resize: none; background: transparent; color: var(--ink); font: 400 17px/23px var(--ui-font); }
+.jn-notebox { margin: 6px var(--side) 0; border-bottom: 1px solid var(--line); }
+.jn-notebox textarea { display: block; width: 100%; min-height: 52px; padding: 12px 0; border: 0; outline: 0; resize: none; overflow: hidden; background: transparent; color: var(--ink); font: 400 20px/28px var(--ui-font); }
+#nw-2 > .jn-wphotobar { margin: 18px var(--side) 0; }
 .jn-notebox textarea::placeholder { color: var(--ink3); }
 .jn-photobar { display: flex; align-items: center; gap: 10px; margin-top: 8px; }
 .jn-photobar img { width: 64px; height: 64px; object-fit: cover; border-radius: 10px; }
@@ -389,12 +383,12 @@ button.jn-lift { width: 100%; text-align: left; color: var(--ink); }
 .jn-quote small { display: block; margin-bottom: 6px; font: 600 13px/17px var(--ui-font); color: var(--ink2); }
 .jn-gq { margin-top: 22px; }
 .jn-gq h3 { margin: 0 0 8px; font: 700 17px/22px var(--ui-font); }
-.jn-gq input { display: block; width: 100%; height: 46px; margin-top: 6px; padding: 0 14px 0 34px; border: 0; outline: 0; border-radius: 12px; background: var(--surface); color: var(--ink); font: 400 17px/21px var(--ui-font); box-shadow: var(--lift); }
-:root[data-dark] .jn-gq input { background: var(--fill); }
+.jn-gq textarea { display: block; width: 100%; height: 46px; min-height: 46px; resize: none; overflow: hidden; margin-top: 6px; padding: 12px 14px 12px 34px; border: 0; outline: 0; border-radius: 12px; background: var(--surface); color: var(--ink); font: 400 17px/21px var(--ui-font); box-shadow: var(--lift); }
+:root[data-dark] .jn-gq textarea { background: var(--fill); }
 .jn-gq .ln { position: relative; }
-.jn-gq .ln span { position: absolute; left: 13px; top: 50%; transform: translateY(-50%); font: 700 15px/1 var(--ui-font); color: var(--accent); pointer-events: none; }
-.jn-gq input:focus { box-shadow: 0 0 0 2px var(--accent); }
-.jn-gq input::placeholder { color: var(--ink3); }
+.jn-gq .ln span { position: absolute; left: 13px; top: 15px; font: 700 15px/1 var(--ui-font); color: var(--accent); pointer-events: none; }
+.jn-gq textarea:focus { box-shadow: 0 0 0 2px var(--accent); }
+.jn-gq textarea::placeholder { color: var(--ink3); }
 .jn-gface .jn-faces { margin-top: 4px; }
 .jn-gface .jn-fbtn span.f { width: 44px; height: 44px; }
 
@@ -530,7 +524,7 @@ button.jn-lift { width: 100%; text-align: left; color: var(--ink); }
         <div class="jn-card jn-lifts" id="st-lifts"></div>
         <div class="jn-h"><h2>How you felt</h2></div>
         <div class="jn-feelcloud" id="st-feels"></div>
-        <div class="jn-h"><h2>Year in pixels</h2><span id="st-year"></span></div>
+        <div class="jn-h"><h2>Your year</h2><span id="st-year"></span></div>
         <div class="jn-card jn-pixels" id="st-pixels"></div>
         <div style="height:28px"></div>
       </div>
@@ -704,8 +698,22 @@ button.jn-lift { width: 100%; text-align: left; color: var(--ink); }
   // With a PIN on, the phone may put a plain cover over this app among the open ones (22 December 2026): it takes its picture as the app
   // is left, before a page can draw its lock. Said as the app opens and when the PIN goes on or off, where the phone can hear it.
   var covered = false;
-  function tellCover() { var on = !!S.lock && UI.on('lock'); if (on === covered || !window.host || typeof window.host.cover !== 'function') return; covered = on; window.host.cover(on); }
-  var save = function () { UI.store.set(KEY, S); tellCover(); };
+  function tellCover() { var on = !!S.lock; if (on === covered || !window.host || typeof window.host.cover !== 'function') return; covered = on; window.host.cover(on); }
+  // An entry keeps the day and the clock it was written by (w), so Monday evening at home is still Monday evening read from Japan (30 December 2026).
+  // One that would then be still to come waits at its real time.
+  var wall = function (t) { var d = new Date(t); return ymd(d) + 'T' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
+  function local() {
+    var moved = false;
+    S.entries.forEach(function (e) {
+      if (typeof e.w !== 'string') { e.w = wall(e.at); return; }
+      if (wall(e.at) === e.w) return;
+      var m = e.w.match(/^(\d{4})-(\d\d)-(\d\d)T(\d\d):(\d\d)$/); if (!m) { e.w = wall(e.at); return; }
+      var t = new Date(+m[1], +m[2] - 1, +m[3], +m[4], +m[5]).getTime(); if (t <= Date.now() && t !== e.at) { e.at = t; moved = true; }
+    });
+    return moved;
+  }
+  local();
+  var save = function () { local(); UI.store.set(KEY, S); tellCover(); };
   // A page half written is kept as it is typed, by the entry's id, and is there again when that page is opened (30 December 2026: Cancel, a swipe or leaving lost it)
   var DR = null, drT = 0;
   try { DR = await UI.store.get('journal:draft'); } catch (e) { DR = null; }
@@ -780,9 +788,11 @@ button.jn-lift { width: 100%; text-align: left; color: var(--ink); }
     $('#' + p + '-when').onclick = function () {
       var box = $('#' + p + '-whenbox'); if (box.innerHTML) { box.innerHTML = ''; return; }
       var d = new Date(o.at);
-      box.innerHTML = '<div class="jn-whenbox"><input type="date" id="' + p + '-d" max="' + today() + '" value="' + dayOf(o.at) + '" aria-label="Day"><input type="time" id="' + p + '-tm" value="' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0') + '" aria-label="Time"></div>';
+      var ago = function (n) { var x = new Date(); x.setDate(x.getDate() - n); return ymd(x); }, on = dayOf(o.at);
+      box.innerHTML = '<div class="jn-whenbox">' + ['Today', 'Yesterday'].map(function (w, n) { return '<button type="button" class="ui-chip' + (ago(n) === on ? ' on' : '') + '" data-ago="' + ago(n) + '" aria-pressed="' + (ago(n) === on) + '">' + w + '</button>'; }).join('') + '</div><div class="jn-whenbox"><input type="date" id="' + p + '-d" max="' + today() + '" value="' + dayOf(o.at) + '" aria-label="Day"><input type="time" id="' + p + '-tm" value="' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0') + '" aria-label="Time"></div>';
       var set = function () { var dv = $('#' + p + '-d').value, tv = $('#' + p + '-tm').value; if (!dv) return; var x = dv.split('-'), q = (tv || '12:00').split(':'); var t = new Date(+x[0], +x[1] - 1, +x[2], +q[0] || 0, +q[1] || 0).getTime(); if (t > Date.now() + 60e3) t = Date.now(); o.at = t; keep(o); $('#' + p + '-when span').textContent = whenOf(o.at); };
       $('#' + p + '-d').onchange = set; $('#' + p + '-tm').onchange = set;
+      box.querySelectorAll('[data-ago]').forEach(function (b) { b.onclick = function () { $('#' + p + '-d').value = b.getAttribute('data-ago'); set(); box.innerHTML = ''; }; });
     };
   }
   function flatGuided(e) { var a = e.a || {}, out = []; Object.keys(a).forEach(function (k) { (a[k] || []).forEach(function (x) { if (x) out.push(x); }); }); return out.join(', '); }
@@ -795,7 +805,7 @@ button.jn-lift { width: 100%; text-align: left; color: var(--ink); }
     $('#jn-day').textContent = nice(Date.now(), { weekday: 'long' }); $('#jn-date').textContent = nice(Date.now(), { day: 'numeric', month: 'long' });
     var t = today(), r = run(), todays = S.entries.filter(function (e) { return dayOf(e.at) === t && e.mood; });
     $('#ask').innerHTML = '<h2>' + (todays.length ? 'How are you now?' : 'How are you?') + '</h2>' + faceRow(0, 'data-quick', false, true) + (r.total ? '<button type="button" class="jn-run" id="streak"><span id="run-dots"></span>' + (r.n ? '<span class="n">' + plural(r.n, 'day') + '</span>' : '') + '</button>' : '');
-    if (r.total) { UI.dots($('#run-dots'), r); $('#streak').onclick = function () { renderStats(); UI.show('st'); }; }
+    if (r.total) { UI.dots($('#run-dots'), r); $('#streak').onclick = function () { stMonth(); renderStats(); UI.show('st'); }; }
     $$('#ask [data-quick]').forEach(function (b) { b.onclick = function () { openEntry(null, +b.getAttribute('data-quick')); }; });
     renderGuide();
     renderPrompt(); renderOTD();
@@ -832,7 +842,7 @@ button.jn-lift { width: 100%; text-align: left; color: var(--ink); }
   function renderGuide() {
     var box = $('#guide'); box.hidden = !S.opt.guide; if (!S.opt.guide) { box.innerHTML = ''; return; }
     var t = today(), eve = eveOf(), wd = weekDone(), late = wd ? '' : lateWeek(), wday = new Date().getDay(), showWk = !!wd || !!late || wday === 6 || (wday === 0 && FIRST === 1);
-    var st = function (done, part, n) { return '<span class="st">' + (done ? icon('done') + 'Done' : guideLeft(part) ? 'Not finished' : n + ' prompts') + '</span></button>'; };
+    var st = function (done, part, n) { return '<span class="st">' + (done ? icon('done') + 'Done' : guideLeft(part) ? 'Not finished' : n + ' questions') + '</span></button>'; };
     box.innerHTML = '<button type="button" class="jn-gcard am" data-guide="am">' + ART.sun + '<small>Start your day</small><b>Morning pages</b>' + st(guidedOn(t, 'am'), 'am', 3) +
       '<button type="button" class="jn-gcard pm" data-guide="pm">' + ART.moon + '<small>End your day</small><b>Evening pages</b>' + st(guidedOn(eve, 'pm'), 'pm', 3) +
       (showWk ? '<button type="button" class="jn-gcard wk" data-guide="wk">' + ART.week + '<small>Look back on ' + (late ? 'last' : 'your') + ' week</small><b>Weekly review</b>' + st(wd, 'wk', 4) : '');
@@ -910,6 +920,9 @@ button.jn-lift { width: 100%; text-align: left; color: var(--ink); }
     UI.sheet('sh-ask');
   }
 
+  // a box is as tall as its words, and the page stays where it is while it grows
+  function grow(ta) { if (!ta || !ta.offsetWidth) return; var sc = ta.closest('.ui-sheet-body, .jn-step'), y = sc.scrollTop; ta.style.height = 'auto'; ta.style.height = ta.scrollHeight + 'px'; if (sc.scrollTop !== y) sc.scrollTop = y; }
+
   /* ---------- writing an entry: the mood first, then what you did ---------- */
   var NW = null;
   // at: the evening of another day, from the Calendar
@@ -924,7 +937,7 @@ button.jn-lift { width: 100%; text-align: left; color: var(--ink); }
     $$('#nw-steps .jn-step').forEach(function (s) { s.style.transition = 'none'; });
     void steps.offsetWidth; $$('#nw-steps .jn-step').forEach(function (s) { s.style.transition = ''; s.scrollTop = 0; });
     stepBtns();
-    UI.sheet('sh-new', { onClose: marks });
+    UI.sheet('sh-new', { onClose: marks }); grow($('#nw-note'));
   }
   function stepBtns() { var two = $('#nw-steps').classList.contains('two'); $('#nw-back').textContent = two && !NW._edit ? 'Back' : 'Cancel'; $('#nw-save').hidden = !two; }
   function renderMood() {
@@ -935,6 +948,7 @@ button.jn-lift { width: 100%; text-align: left; color: var(--ink); }
   function renderActs() {
     if (!NW) return;
     var hide = S.hidden.filter(function (id) { return NW.acts.indexOf(id) < 0; }), old = NW._edit || dayOf(NW.at) !== today() ? null : leftOf(function (d) { return !d.kind && dayOf(d.at) !== today(); }), h = olderHtml(old) + leftHtml(NW) + '<div class="jn-acthead">' + (NW.mood ? '<span class="f">' + face(NW.mood) + '</span><span><b style="color:' + mtxt(NW.mood) + '">' + MOODS[NW.mood] + '</b><small>' + esc(whenOf(NW.at)) + '</small></span><button type="button" class="ui-btn gray sm" id="nw-mood">Change</button>' : '') + '</div>';
+    h += '<div class="jn-notebox"><textarea id="nw-note" rows="1" maxlength="5000" placeholder="Write about your day…">' + esc(NW.note || '') + '</textarea></div>';
     h += '<div class="jn-card jn-group"><h4>Feelings<span>' + (NW.feels.length ? NW.feels.length + ' chosen' : 'Tap all that fit') + '</span></h4><div class="ui-chips">' + FEELS.map(function (f) { return '<button type="button" class="ui-chip' + (NW.feels.indexOf(f[0]) >= 0 ? ' on' : '') + '" data-feel="' + f[0] + '">' + f[1] + '</button>'; }).join('') + '</div></div>';
     var groups = GROUPS.map(function (g) { return [g[0], g[1], g[2].map(function (a) { return a[0]; })]; });
     var mine = S.mine.filter(function (a) { return !a.gone || NW.acts.indexOf(a.id) >= 0; }); if (mine.length) groups.unshift(['mine', 'Yours', mine.map(function (a) { return a.id; })]);
@@ -943,14 +957,13 @@ button.jn-lift { width: 100%; text-align: left; color: var(--ink); }
       h += '<div class="jn-card jn-group"><h4>' + esc(g[1]) + '</h4><div class="jn-acts">' + ids.map(function (id) { var a = actOf(id); return '<button type="button" class="jn-act' + (NW.acts.indexOf(id) >= 0 ? ' on' : '') + '" data-act="' + esc(id) + '" aria-pressed="' + (NW.acts.indexOf(id) >= 0) + '"><span class="ic">' + icon(a.ic) + '</span><b>' + esc(a.name) + '</b></button>'; }).join('') + '</div></div>';
     });
     h += '<div style="padding:8px var(--side) 0"><button type="button" class="ui-btn tinted sm" id="nw-addact">' + icon('add', 'sm') + ' Add an activity</button></div>';
-    h += '<div class="jn-card jn-notebox"><small>' + esc(lineOf(dayOf(NW.at) + 'q')) + '</small><textarea id="nw-note" rows="4" maxlength="5000" placeholder="Write about your day…">' + esc(NW.note || '') + '</textarea>' +
-      (can('photo') ? '<div class="jn-wphotobar">' + NW.photos.map(function (p, i) { return '<span class="th"><img src="' + esc(p) + '" alt="Photo ' + (i + 1) + '"><button type="button" data-nwx="' + i + '" aria-label="Remove photo ' + (i + 1) + '">' + icon('close') + '</button></span>'; }).join('') + (NW.photos.length < 4 ? '<button type="button" class="add" id="nw-photo">' + icon('camera') + '<span>Photo</span></button>' : '') + '</div>' : '') + '</div>';
+    h += (can('photo') ? '<div class="jn-wphotobar">' + NW.photos.map(function (p, i) { return '<span class="th"><img src="' + esc(p) + '" alt="Photo ' + (i + 1) + '"><button type="button" data-nwx="' + i + '" aria-label="Remove photo ' + (i + 1) + '">' + icon('close') + '</button></span>'; }).join('') + (NW.photos.length < 4 ? '<button type="button" class="add" id="nw-photo">' + icon('camera') + '<span>Photo</span></button>' : '') + '</div>' : '');
     h += '<div class="jn-savebar"><button class="ui-btn" type="button" id="nw-save2">Save</button></div>';
     $('#nw-2').innerHTML = h;
     var mb = $('#nw-mood'); if (mb) mb.onclick = function () { $('#nw-steps').classList.remove('two'); stepBtns(); };
     $$('#nw-2 [data-feel]').forEach(function (b) { b.onclick = function () { var f = b.getAttribute('data-feel'), k = NW.feels.indexOf(f); if (k >= 0) NW.feels.splice(k, 1); else NW.feels.push(f); b.classList.toggle('on', k < 0); b.closest('.jn-group').querySelector('h4 span').textContent = NW.feels.length ? NW.feels.length + ' chosen' : 'Tap all that fit'; if (DR[NW.id]) keep(NW); }; });
     $$('#nw-2 [data-act]').forEach(function (b) { b.onclick = function () { var id = b.getAttribute('data-act'), k = NW.acts.indexOf(id); if (k >= 0) NW.acts.splice(k, 1); else NW.acts.push(id); b.classList.toggle('on', k < 0); b.setAttribute('aria-pressed', String(k < 0)); if (DR[NW.id]) keep(NW); }; });
-    $('#nw-note').oninput = function () { NW.note = this.value; keep(NW); };
+    $('#nw-note').oninput = function () { NW.note = this.value; grow(this); keep(NW); }; grow($('#nw-note'));
     var was = NW; wireLeft($('#nw-2'), NW, function () { openEntry(was._edit ? S.entries.filter(function (x) { return x.id === was.id; })[0] : null, was._edit ? 0 : was.mood, dayOf(was.at) === today() ? 0 : was.at); }); wireOlder($('#nw-2'), old);
     $('#nw-addact').onclick = function () { newActivity(function (id) { if (NW.acts.indexOf(id) < 0) NW.acts.push(id); renderActs(); }); };
     var ph = $('#nw-photo'); if (ph) ph.onclick = async function () { try { var p = await host.photo(); if (p && p.thumb) { NW.photos.push(p.thumb); keep(NW); renderActs(); } } catch (e) { UI.toast('Couldn’t open that photo. Try another one'); } };
@@ -1000,22 +1013,22 @@ button.jn-lift { width: 100%; text-align: left; color: var(--ink); }
     WR = left ? again(left) : e ? clone(e) : { id: uid(), at: Date.now(), kind: 'write', title: '', text: '', photos: [], mood: 0, prompt: prompt || '' };
     WR._edit = left ? !!left._edit : !!e; WR.photos = photosOf(WR);
     $('#wr-t').textContent = WR._edit ? 'Edit entry' : 'New entry';
-    paintWrite(); UI.sheet('sh-write', { onClose: marks });
+    paintWrite(); UI.sheet('sh-write', { onClose: marks }); grow($('#wr-text'));
+    var o = WR; if (!e && !left) setTimeout(function () { if (WR === o && !$('#sh-write').hidden && !/^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName)) $('#wr-text').focus(); }, 380); // a new page is ready to be typed in
   }
   function paintWrite() {
     var h = leftHtml(WR) + '<div class="jn-wmeta">' + whenHtml('wr', WR.at) + '</div><div id="wr-whenbox"></div>';
-    if (WR.prompt) h += '<div class="jn-wprompt"><small>' + (dayOf(WR.at) === today() ? 'Today\'s question' : 'The question') + '</small><p>' + esc(WR.prompt) + '</p>' + (WR._edit || WR._left ? '' : '<button type="button" class="ui-btn gray sm" id="wr-other">' + icon('shuffle', 'sm') + ' Another question</button>') + '</div>';
+    if (WR.prompt) h += '<div class="jn-wprompt"><div class="tp"><small>' + (dayOf(WR.at) === today() ? 'Today\'s question' : 'The question') + '</small>' + (WR._edit || WR._left ? '' : '<button type="button" id="wr-other" aria-label="Another question">' + icon('shuffle', 'sm') + ' Another</button>') + '</div><p>' + esc(WR.prompt) + '</p></div>';
     h += '<input class="jn-wtitle" id="wr-title" type="text" maxlength="120" placeholder="Title" value="' + esc(WR.title || '') + '" autocomplete="off" enterkeyhint="next">';
     h += '<textarea class="jn-wtextarea" id="wr-text" maxlength="20000" placeholder="' + (WR.prompt ? 'Start writing' : 'What\'s on your mind?') + '">' + esc(WR.text || '') + '</textarea><div class="jn-wcount" id="wr-count">' + plural(wordCount(WR.text), 'word') + '</div>';
     if (can('photo')) h += '<div class="jn-wphotobar">' + WR.photos.map(function (p, i) { return '<span class="th"><img src="' + esc(p) + '" alt="Photo ' + (i + 1) + '"><button type="button" data-wrx="' + i + '" aria-label="Remove photo ' + (i + 1) + '">' + icon('close') + '</button></span>'; }).join('') + (WR.photos.length < 4 ? '<button type="button" class="add" id="wr-photo">' + icon('camera') + '<span>Photo</span></button>' : '') + '</div>';
     h += '<div class="jn-wmood"><small>How do you feel? <em>Optional</em></small>' + faceRow(WR.mood, 'data-wmood', false) + '</div><div style="height:30px"></div>';
     $('#wr-body').innerHTML = h;
-    var ta = $('#wr-text'), grow = function () { ta.style.height = 'auto'; ta.style.height = Math.max(180, ta.scrollHeight) + 'px'; };
-    grow();
-    ta.oninput = function () { WR.text = ta.value; $('#wr-count').textContent = plural(wordCount(WR.text), 'word'); grow(); keep(WR); };
+    var ta = $('#wr-text'); grow(ta);
+    ta.oninput = function () { WR.text = ta.value; $('#wr-count').textContent = plural(wordCount(WR.text), 'word'); grow(ta); keep(WR); };
     $('#wr-title').oninput = function () { WR.title = this.value; keep(WR); };
     $('#wr-title').onkeydown = function (ev) { if (ev.key === 'Enter') { ev.preventDefault(); ta.focus(); } };
-    var ot = $('#wr-other'); if (ot) ot.onclick = function () { PQ++; WR.prompt = promptOf(today(), PQ); keep(WR); paintWrite(); };
+    var ot = $('#wr-other'); if (ot) ot.onclick = function () { PQ++; WR.prompt = promptOf(today(), PQ); keep(WR); paintWrite(); $('#wr-text').focus(); };
     var ph = $('#wr-photo'); if (ph) ph.onclick = async function () { try { var p = await host.photo(); if (p && p.thumb) { WR.photos.push(p.thumb); keep(WR); paintWrite(); } } catch (x) { UI.toast('Couldn’t open that photo. Try another one'); } };
     $$('#wr-body [data-wrx]').forEach(function (b) { b.onclick = function () { WR.photos.splice(+b.getAttribute('data-wrx'), 1); keep(WR); paintWrite(); }; });
     $$('#wr-body [data-wmood]').forEach(function (b) { b.onclick = function () { var m = +b.getAttribute('data-wmood'); WR.mood = WR.mood === m ? 0 : m; if (DR[WR.id]) keep(WR); $$('#wr-body [data-wmood]').forEach(function (c) { c.classList.toggle('on', +c.getAttribute('data-wmood') === WR.mood); }); }; });
@@ -1153,7 +1166,7 @@ button.jn-lift { width: 100%; text-align: left; color: var(--ink); }
     });
   }
   var LK = { v: '', miss: 0 };
-  function showLock() { if (!S.lock || !UI.on('lock')) return; LK = { v: '', miss: 0 }; var el = $('#lock'); el.hidden = false; el.classList.remove('out'); paintLock('Enter your PIN'); }
+  function showLock() { if (!S.lock) return; LK = { v: '', miss: 0 }; var el = $('#lock'); el.hidden = false; el.classList.remove('out'); paintLock('Enter your PIN'); }
   function hideLock() { var el = $('#lock'); el.classList.add('out'); setTimeout(function () { el.hidden = true; }, 260); }
   function paintLock(msg, bad) {
     var box = $('#lk-body');
@@ -1188,18 +1201,18 @@ button.jn-lift { width: 100%; text-align: left; color: var(--ink); }
     var old = spanOf(part, GD.at) === spanOf(part, at) ? guideLeft(part, true) : null, h = olderHtml(old) + leftHtml(GD) + '<div class="jn-wmeta">' + whenHtml('gd', GD.at) + '</div><div id="gd-whenbox"></div><div class="jn-quote" style="margin-top:14px"><small>' + (part === 'am' ? 'For today' : part === 'wk' ? 'For the week ahead' : 'Before you sleep') + '</small>' + esc(lineOf(dayOf(GD.at) + part)) + '</div>';
     G.q.forEach(function (q) {
       var vals = GD.a[q[0]] || [];
-      h += '<div class="jn-gq"><h3>' + esc(q[1]) + '</h3>' + Array.apply(null, Array(q[2])).map(function (_, i) { return '<div class="ln"><span>' + (q[2] > 1 ? i + 1 : '·') + '</span><input type="text" maxlength="200" data-q="' + q[0] + '" data-i="' + i + '" value="' + esc(vals[i] || '') + '" placeholder="' + esc(i === 0 ? q[3] : '') + '" enterkeyhint="next" autocomplete="off"></div>'; }).join('') + '</div>';
+      h += '<div class="jn-gq"><h3>' + esc(q[1]) + '</h3>' + Array.apply(null, Array(q[2])).map(function (_, i) { return '<div class="ln"><span>' + (q[2] > 1 ? i + 1 : '·') + '</span><textarea rows="1" maxlength="500" data-q="' + q[0] + '" data-i="' + i + '" placeholder="' + esc(i === 0 ? q[3] : '') + '" aria-label="' + esc(q[1]) + '" enterkeyhint="next" autocomplete="off">' + esc(vals[i] || '') + '</textarea></div>'; }).join('') + '</div>';
     });
     if (part === 'pm') h += '<div class="jn-gq jn-gface"><h3>How was your day?</h3>' + faceRow(GD.mood, 'data-gmood', false) + '</div>';
     h += '<div style="height:24px"></div>';
     $('#gd-body').innerHTML = h;
-    $$('#gd-body input[data-q]').forEach(function (inp) {
-      inp.oninput = function () { var k = inp.getAttribute('data-q'), i = +inp.getAttribute('data-i'); (GD.a[k] = GD.a[k] || [])[i] = inp.value; keep(GD); };
-      inp.onkeydown = function (ev) { if (ev.key === 'Enter') { ev.preventDefault(); var all = $$('#gd-body input[data-q]'), n = all.indexOf(inp); if (all[n + 1]) all[n + 1].focus(); else inp.blur(); } };
+    $$('#gd-body [data-q]').forEach(function (inp) {
+      inp.oninput = function () { if (/\n/.test(inp.value)) inp.value = inp.value.replace(/\s*\n\s*/g, ' '); grow(inp); var k = inp.getAttribute('data-q'), i = +inp.getAttribute('data-i'); (GD.a[k] = GD.a[k] || [])[i] = inp.value; keep(GD); };
+      inp.onkeydown = function (ev) { if (ev.key === 'Enter') { ev.preventDefault(); var all = $$('#gd-body [data-q]'), n = all.indexOf(inp); if (all[n + 1]) all[n + 1].focus(); else inp.blur(); } };
     });
     $$('#gd-body [data-gmood]').forEach(function (b) { b.onclick = function () { var m = +b.getAttribute('data-gmood'); GD.mood = GD.mood === m ? 0 : m; if (DR[GD.id]) keep(GD); $$('#gd-body [data-gmood]').forEach(function (c) { c.classList.toggle('on', +c.getAttribute('data-gmood') === GD.mood); }); }; });
     wireWhen('gd', GD); wireOlder($('#gd-body'), old); var was = GD; wireLeft($('#gd-body'), GD, function () { openGuide(part, was._edit ? S.entries.filter(function (x) { return x.id === was.id; })[0] : null); });
-    UI.sheet('sh-guide', { onClose: marks });
+    UI.sheet('sh-guide', { onClose: marks }); $$('#gd-body [data-q]').forEach(grow);
   }
   $('#gd-save').onclick = function () {
     if (!GD) return; drop(GD.id);
@@ -1312,7 +1325,9 @@ button.jn-lift { width: 100%; text-align: left; color: var(--ink); }
     $('#st-year').textContent = String(y);
     $('#st-pixels').innerHTML = px + '</div><div class="jn-key">' + [5, 4, 3, 2, 1].map(function (k) { return '<span><i style="background:' + mcol(k) + '"></i>' + MOODS[k] + '</span>'; }).join('') + '</div>';
   }
-  function stGo(by) { SV.m = new Date(SV.m.getFullYear(), SV.m.getMonth() + by, 1); renderStats(); slid($('#st-figs'), by); slid($('#st-chart').firstChild, by); }
+  // until they pick a month: this one, or in the first days of a new month with nothing in it yet, the last one written in
+  function stMonth() { if (SV.by) return; var t = S.entries.reduce(function (a, e) { return Math.max(a, e.at); }, 0), n = new Date(); SV.m = t && t < new Date(n.getFullYear(), n.getMonth(), 1).getTime() ? new Date(t) : n; }
+  function stGo(by) { SV.by = true; SV.m = new Date(SV.m.getFullYear(), SV.m.getMonth() + by, 1); renderStats(); slid($('#st-figs'), by); slid($('#st-chart').firstChild, by); }
   $('#st-prev').onclick = function () { stGo(-1); };
   $('#st-next').onclick = function () { stGo(1); };
 
@@ -1335,9 +1350,9 @@ button.jn-lift { width: 100%; text-align: left; color: var(--ink); }
     $('#s-data').innerHTML = '<button class="ui-row" type="button" id="s-copy"><span class="ui-row-main"><span class="ui-row-title">Copy all your entries</span><span class="ui-row-sub">As plain text, newest first</span></span>' + icon('forward', 'ui-chev') + '</button><button class="ui-row danger" type="button" id="s-wipe"><span class="ui-row-main"><span class="ui-row-title">Delete everything</span></span></button>';
     $('#s-copy').onclick = function () {
       $('#tx-text').value = sorted().map(function (e) {
-        var h = nice(e.at, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) + ', ' + clock(e.at);
-        if (e.kind === 'write') return h + ' · ' + (e.title || 'Entry') + (e.prompt ? '\n' + e.prompt : '') + (e.text ? '\n' + e.text : '');
-        if (e.kind === 'guided') { var G = GUIDE[e.part] || GUIDE.am; return h + ' · ' + G.t + '\n' + G.q.map(function (q) { var v = (e.a && e.a[q[0]] || []).filter(Boolean); return v.length ? q[1] + ': ' + v.join('; ') : ''; }).filter(Boolean).join('\n'); }
+        var h = nice(e.at, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) + ', ' + clock(e.at), mood = e.mood ? '\nMood: ' + MOODS[e.mood] : '';
+        if (e.kind === 'write') return h + ' · ' + (e.title || 'Entry') + (e.prompt ? '\n' + e.prompt : '') + (e.text ? '\n' + e.text : '') + mood;
+        if (e.kind === 'guided') { var G = GUIDE[e.part] || GUIDE.am; return h + ' · ' + G.t + '\n' + G.q.map(function (q) { var v = (e.a && e.a[q[0]] || []).filter(Boolean); return v.length ? q[1] + ': ' + v.join('; ') : ''; }).filter(Boolean).join('\n') + mood; }
         return h + ' · ' + (MOODS[e.mood] || 'Note') + ((e.acts || []).length ? '\n' + e.acts.map(function (id) { return actOf(id).name; }).join(', ') : '') + ((e.feels || []).length ? '\nFelt: ' + e.feels.map(function (f) { return FEEL[f] || f; }).join(', ') : '') + (e.note ? '\n' + e.note : '');
       }).join('\n\n');
       UI.sheet('sh-text');
@@ -1434,13 +1449,13 @@ button.jn-lift { width: 100%; text-align: left; color: var(--ink); }
     b.onclick = function () {
       var to = b.getAttribute('data-tab');
       if (UI.top() === to) { var sc = $('#' + to + ' .ui-scroll'); if (sc) sc.scrollTo({ top: 0, behavior: 'smooth' }); return; }
-      if (to === 'en') renderEntries(); else if (to === 'cal') renderCal(); else if (to === 'st') renderStats(); else renderSet();
+      if (to === 'en') renderEntries(); else if (to === 'cal') renderCal(); else if (to === 'st') { stMonth(); renderStats(); } else renderSet();
       UI.show(to);
     };
   });
   var lastDay = today();
   var hidAt = 0;
-  document.addEventListener('visibilitychange', function () { if (document.hidden) { hidAt = Date.now(); return; } if (hidAt && Date.now() - hidAt > 60e3) showLock(); hidAt = 0; if (today() !== lastDay) { lastDay = today(); CV.sel = today(); CV.m = new Date(); renderAll(); } });
+  document.addEventListener('visibilitychange', function () { if (document.hidden) { hidAt = Date.now(); return; } if (hidAt && Date.now() - hidAt > 60e3) showLock(); hidAt = 0; if (local() | (today() !== lastDay)) { lastDay = today(); CV.sel = today(); CV.m = new Date(); renderAll(); } });
   renderEntries(); UI.show('en'); showLock(); tellCover();
 })();
 </script>

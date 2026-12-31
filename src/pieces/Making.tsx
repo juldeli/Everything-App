@@ -6,6 +6,7 @@ import { useState } from 'react';
 import { NATIVE } from '../config';
 import { holdWish } from '../lib/make';
 import { readyOpen } from '../lib/plan';
+import { DAYS, startsAgain } from '../lib/ai';
 import type { Making } from '../lib/making';
 import { go } from '../lib/router';
 import { sfx } from '../lib/sound';
@@ -14,15 +15,15 @@ import { cx } from '../lib/util';
 import { BlockedSheet } from './No';
 
 const AGAIN = 'It tries again by itself.';
-const TOMORROW = 'It starts again tomorrow.';
 const WHY: Record<string, [why: string, then: string]> = {
   network: ['No connection, so no new app just yet.', AGAIN],
   server: ['A new app can’t be made at the moment.', AGAIN],
   credit: ['New apps are taking longer than usual.', 'We’ll make yours as soon as we can.'],
   off: ['Making new apps is paused for now.', AGAIN],
-  budget: ['No more new apps can be made today.', TOMORROW],
-  code_limit: ['No more new apps can be made today.', TOMORROW],
-  device_limit: ['This phone has made all it can today.', TOMORROW],
+  budget: ['No more new apps can be made today.', ''],
+  address: ['This connection has made all it can today.', ''],
+  code_limit: ['No more new apps can be made today.', ''],
+  device_limit: ['This phone has made all it can today.', ''],
   blocked: ['You can’t make new apps on this phone.', 'The ones you have are kept.'],
   no_code: NATIVE ? ['Making new apps is paused for now.', AGAIN] : ['This link cannot make new apps.', ''], // there is no link in the iPhone app
 };
@@ -32,7 +33,8 @@ const WHY: Record<string, [why: string, then: string]> = {
 export function MakingLine({ making, typed }: { making: Making; typed?: string }) {
   const [open, setOpen] = useState(false); // our email, for a phone that is blocked and thinks it should not be
   if (!making.why) return null;
-  const [why, then] = WHY[making.why] || WHY.server;
+  const [why, next] = WHY[making.why] || WHY.server;
+  const then = DAYS.includes(making.why) ? `It starts again ${startsAgain()}.` : next;
   return (
     <>
       <p className={cx('mg-line', making.trying && 'is-trying')} role="status">

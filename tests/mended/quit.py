@@ -99,7 +99,7 @@ def the_urge_screen_can_be_read(a):
 def a_canadian_gets_only_the_lines_that_work_there(a):
     "A phone from Canada was given the Quitline, SAMHSA and the gambling line, which work only in the United States."
     for kind in ('smoke', 'drink', 'gamble'):
-        _abroad(a, _one(kind=kind), states=False); a.tap(css='#support [data-sup=help]'); t = _box(a, '#help-s'); a.yes('988' in t and '911' in t and '1-800' not in t and 'Samaritans' not in t, f'{kind}: {t}'); a.yes('SAMHSA' not in _box(a, '#support') and 'Quitline' not in _box(a, '#support'), 'the row on Today names a line that is not there')
+        _abroad(a, _one(kind=kind), states=False); a.tap(css='#support [data-sup=help]'); t = _box(a, '#help-s'); a.yes('988' in t and '911' in t and '988 Lifeline' not in t and '1-800' not in t and 'Samaritans' not in t, f'{kind}: {t}'); a.yes('SAMHSA' not in _box(a, '#support') and 'Quitline' not in _box(a, '#support'), 'the row on Today names a line that is not there')
     _abroad(a, states=False); a.tap('Drinking'); t = _box(a, '#e-safe'); a.yes('talk to your doctor.' in t and 'SAMHSA' not in t, f'the warning: {t}')
 def putting_the_hour_of_a_relapse_right_keeps_what_was_before(a):
     "60 days free, Just now, then the time moved back an hour: £600, the best run and every medal were gone."
@@ -112,7 +112,7 @@ def stopping_after_cutting_down_counts_from_the_last_one(a):
     a.js("document.querySelector('#gear').click()"); a.wait(900); a.tap(css='#set-items [data-e]'); a.tap(css='#e-mode [data-v=quit]'); a.yes(a.js("document.querySelector('#e-date').value") == '2026-12-14T21:00', 'the last time is not the last drink')
     a.tap(css='#e-save'); a.tap(css='#set [data-back]', wait=100); a.yes('12 hours' in _hero(a), f'Today says {_hero(a)}'); a.tap('Undo'); a.yes(_s(a)['items'][0]['mode'] == 'cut' and len(_s(a)['uses']['a1']) == 6, 'Undo does not go back to cutting down')
     a.js("document.querySelector('#gear').click()"); a.wait(900); a.tap(css='#set-items [data-e]'); a.tap(css='#e-mode [data-v=quit]'); a.tap(css='#e-save'); a.tap(css='#set [data-back]'); _go(a, 'prog')
-    t = _box(a, '#p-body'); a.yes('2 days free in total' in t, 'the days with a drink count as free: ' + t[:160]); a.yes('2 runs' in t, 'every gap between two drinks is a run'); a.tap(css='#p-cal .slip'); a.yes('2 drinks' in _box(a, '#day-s') and 'A free day' not in _box(a, '#day-s'), _box(a, '#day-s'))
+    t = _box(a, '#p-body'); a.yes('2 days free in total' in t and '1 days' not in t, 'the days with a drink count as free: ' + t[:160]); a.yes('2 runs' in t, 'every gap between two drinks is a run'); a.tap(css='#p-cal .slip'); a.yes('2 drinks' in _box(a, '#day-s') and 'A free day' not in _box(a, '#day-s'), _box(a, '#day-s'))
 def stopping_with_nothing_logged_or_a_day_of_their_own(a):
     "Changing the aim must leave a day they picked themselves alone, and count from the start when nothing was logged."
     a.open(_drink(ago=5)); a.js("document.querySelector('#gear').click()"); a.wait(900); a.tap(css='#set-items [data-e]'); a.tap(css='#e-mode [data-v=quit]'); a.tap(css='#e-mode [data-v=cut]'); a.tap(css='#e-mode [data-v=quit]'); a.tap(css='#e-save'); a.tap(css='#set [data-back]'); a.yes('5 days' in _hero(a), f'nothing logged: {_hero(a)}')
@@ -121,3 +121,64 @@ def a_weekly_limit_starts_on_their_own_first_day(a):
     "In America the calendar began on Sunday and the weekly limit on Monday, so Sunday's drinks were not in this week."
     d = _drink(ago=9, limit=10, limitPer='week', uses=[{'t': _t('2026-12-13T20:00') + i, 'n': 1} for i in range(4)])
     a.open(d, us=True); a.yes('6 left this week' in a.text(), 'Sunday is not in the American week'); a.open(d); a.yes('10 left this week' in a.text(), 'a British week no longer starts on Monday')
+
+BRITISH = ('Samaritans', '116 123', '999', 'Childline', 'Drinkline', 'FRANK', 'Smokefree', 'Scotland', 'GP', '988', '911', '1-800')
+def _away(a, data='empty', way="sos = 'away'"):
+    "a phone from neither Britain nor America: the host says so, or it counts in dollars or euros"
+    a.open(data); a.page.add_init_script('window.host.%s' % way); a.page.reload(); a.wait(900)
+def _own(a, name):
+    a.tap(css='#first-own'); a.type(name, css='#e-name')
+def _hidden(a, css): return a.js(f"document.querySelector('{css}').hidden")
+def _day(a): return _box(a, '#support') + _box(a, '#help-s')
+
+def a_medicine_of_their_own_says_ask_a_doctor_first(a):
+    "Free from Xanax began with no word that stopping a medicine suddenly can be dangerous."
+    a.open(); _own(a, 'Xanax'); t = _box(a, '#e-safe'); a.yes(not _hidden(a, '#e-safe') and 'stopping suddenly can be dangerous. Talk to your GP or pharmacist before you stop.' in t and '0300 123 6600' in t, f'it says: {t}')
+    _abroad(a); _own(a, 'Oxycodone'); t = _box(a, '#e-safe'); a.yes('Talk to your doctor before you stop.' in t and '1-800-662-4357' in t and 'FRANK' not in t and 'GP' not in t, f'an American reads: {t}')
+    _abroad(a, states=False); _own(a, 'Propranolol'); t = _box(a, '#e-safe'); a.yes('Talk to your doctor before you stop.' in t and '1-800' not in t and 'FRANK' not in t, f'a Canadian reads: {t}')
+def the_warning_is_read_before_the_counting_starts(a):
+    "With the keyboard up the warning lay under it, and Start began the count at once."
+    for name in ('Valium', 'Vodka'):
+        a.open(); _own(a, name); a.tap(css='#e-save'); a.yes(not _s(a)['items'], f'{name}: it began with the warning under the keyboard')
+        a.yes(a.js("(() => { const r = document.querySelector('#e-safe').getBoundingClientRect(); return r.top > 0 && r.bottom < innerHeight; })()"), f'{name}: the warning is not brought up'); a.tap(css='#e-save'); a.yes(len(_s(a)['items']) == 1, f'{name}: the second tap does not start it')
+    a.open(); _own(a, 'Biting my nails'); a.tap(css='#e-save'); a.yes(len(_s(a)['items']) == 1, 'nails take a second tap')
+def beta_blockers_are_not_betting(a):
+    "Beta blockers were read as betting, hydromorphone as a phone, energy drinks as alcohol."
+    for name, no in (('Beta blockers', 'Bet free'), ('Hydromorphone', 'social'), ('Energy drinks', 'Alcohol')):
+        a.open(); _own(a, name); a.tap(css='#e-save'); (not _s(a)['items']) and a.tap(css='#e-save'); a.yes(no not in _hero(a), f'{name}: {_hero(a)}')
+    a.open(); _own(a, 'Alcohol and pills'); a.yes('Drinkline' in _box(a, '#e-safe'), 'alcohol with something beside it loses its own warning')
+def a_medicine_counted_already_has_its_line_and_its_help(a):
+    "Somebody who counts Xanax found no warning anywhere, and only Samaritans under Helplines."
+    x = _one(name='Xanax', kind='other', unit='', amount=0, cost=0); a.open(x); _go(a, 'wins'); a.yes('stopping suddenly can be dangerous' in _box(a, '#w-health') and not _hidden(a, '#w-health'), 'nothing under Wins')
+    _go(a, 'home'); a.tap(css='#support [data-sup=help]'); a.yes('FRANK' in _box(a, '#help-s') and 'stopping suddenly' in _box(a, '#help-s'), _box(a, '#help-s'))
+    _abroad(a, x); a.tap(css='#support [data-sup=help]'); a.yes('1-800-662-4357' in _box(a, '#help-s'), _box(a, '#help-s'))
+    a.open(_one('cut', name='Diazepam', kind='other', unit='tablets')); _go(a, 'wins'); a.yes('cutting down too quickly can be dangerous' in _box(a, '#w-health'), 'nothing for somebody who cuts down')
+def a_medicine_is_not_for_the_bin(a):
+    "The second step told somebody who stops a medicine to bin what is left."
+    a.open(_one(ago=1, name='Xanax', kind='other')); a.yes('Bin it' not in _box(a, '#step') and '2 of 30' in _box(a, '#step'), _box(a, '#step')); a.tap(css='#step'); a.yes('Bin it' not in _box(a, '#step-s'), _box(a, '#step-s'))
+    a.open(_one(ago=1)); a.yes('Bin it' in _box(a, '#step'), 'smoking loses its own step')
+def a_phone_from_elsewhere_gets_no_british_or_american_number(a):
+    "A phone in Australia or Japan was given Samaritans, Childline and 999."
+    for way in ("sos = 'away'", "money = '$'", "money = '\u20ac'"):
+        for kind in ('smoke', 'drink', 'gamble', 'weed', 'other'):
+            _away(a, _one(kind=kind), way); t = _box(a, '#support'); a.tap(css='#support [data-sup=help]'); t += _box(a, '#help-s'); a.yes('your local emergency number' in t and 'your doctor' in t, f'{kind}: {t}'); a.tap(css='#h-close')
+            a.tap(css='#sos'); t += _box(a, '.qt-help'); a.yes('your local emergency number' in _box(a, '.qt-help'), _box(a, '.qt-help')); a.tap(css='#s-close'); a.js("document.querySelector('#gear').click()"); a.wait(900); t += _box(a, '#set')
+            for w in BRITISH: a.yes(w not in t, f'{way}, {kind}: still reads {w}')
+    _away(a); a.tap('Drinking'); t = _box(a, '#e-safe'); a.yes(t.endswith('talk to your doctor.'), f'the warning: {t}')
+def the_ten_minutes_go_on(a):
+    "Leaving in the middle of an urge and coming back began the ten minutes again."
+    a.open(_one()); a.tap(css='#sos'); a.wait(60000); a.reopen(); a.tap(css='#sos'); left = _box(a, '#s-left'); a.yes(left.startswith(('8:', '9:0')), f'it says {left}'); a.tap(css='#s-ok'); a.tap(css='#s-fin'); a.tap(css='#sos'); left = _box(a, '#s-left'); a.yes(left.startswith(('9:', '10:')), f'the next one says {left}')
+def half_written_words_are_kept(a):
+    "Going home in the middle of a note lost it."
+    a.open(_one()); a.tap(css='#check'); a.type('A hard evening', css='#c-note'); a.reopen(); a.tap(css='#check'); see = "document.querySelector('#c-note').value"; a.yes(a.js(see) == 'A hard evening', 'the note is gone')
+    a.tap(css='#c-cancel'); a.tap(css='#check'); a.yes(a.js(see) == '', 'cancelled, and it comes back')
+def a_slip_on_the_first_day_never_says_nought(a):
+    "On the first day it said: A slip doesn't undo the 0 days you've done."
+    a.open(_one(ago=0.2)); a.tap(css='#sos'); a.tap(css='#s-slip', wait=1500); a.yes('0 days' not in _box(a, '#l-kind'), _box(a, '#l-kind'))
+def the_days_of_urges_start_on_their_own_first_day(a):
+    "In America the chart of urges by day began on Monday."
+    for us, first, last in ((True, 'Sun', 'Sat'), (False, 'Mon', 'Sun')):
+        a.open(_one(urges=[{'t': _t('2026-12-13T12:00'), 'lvl': 6, 'trig': [], 'helped': [], 'out': 'rode'}]), us=us); _go(a, 'urges'); a.tap('Day of week'); t = _box(a, '#u-bw').replace('1 ', '').split(); d = [w for w in t if w in ('Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun')]; a.yes(d[0] == first and d[-1] == last, str(t))
+def a_medicine_is_never_said_to_get_easier(a):
+    "After a day without Xanax it said: The first day is often the hardest. Coming off some medicines is harder later."
+    x = _one(ago=1.1, name='Xanax', kind='other'); x['quit:v1']['seen'] = {'a1': 0}; a.open(x); a.wait(1500); t = _box(a, '#cele'); a.yes('1 day free' in t and 'hardest' not in t and 'easier' not in t, t)

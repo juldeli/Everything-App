@@ -1,5 +1,6 @@
 // The builder: people make a tool by tapping buttons, general to narrow.
 // One decision per screen, nothing pre-picked, and the tool takes shape as they answer.
+import { dayWay } from '../lib/units';
 import { useEffect, useReducer, useRef, useState } from 'react';
 import { go, type Route } from '../lib/router';
 import { sfx } from '../lib/sound';
@@ -836,7 +837,7 @@ export function CareWords() {
 function answerTextOther(step: Step, c: Ctx): string {
   const t = typed(c, step.id);
   if (step.other?.kind === 'number') return `${step.other.unitFirst ? one(c, 'cur') || '£' : ''}${Number(t).toLocaleString('en-GB')}${step.other.unit ? ' ' + step.other.unit : ''}`;
-  if (step.other?.kind === 'date') return new Date(t + 'T12:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+  if (step.other?.kind === 'date') return new Date(t + 'T12:00:00').toLocaleDateString(dayWay(), { day: 'numeric', month: 'short', year: 'numeric' });
   return t;
 }
 

@@ -192,3 +192,83 @@ def a_finish_from_before_gives_the_page_back_too(a):
     "A book finished today and saved without the page it was on went back to page 0."
     a.open(_with(_book(status='read', page=300, done='2026-12-15', sessions=[{'t': _ms('2026-12-14T20:00'), 'mins': 60, 'from': 0, 'to': 290}]), shelf='read'), at='2026-12-15T20:00'); _open_read(a)
     a.tap(css='#b-status [data-st=reading]'); b = _kept(a); a.yes(b['page'] == 290 and b['sessions'][0]['to'] == 290, f"back to page {b['page']}")
+
+
+def a_half_typed_page_is_there_after_a_call(a):
+    "A phone call in the middle of typing the page lost it."
+    a.open(_with(_book())); a.tap(css='#now-n'); a.js("document.querySelector('#u-pg').value=''"); a.type(72, css='#u-pg'); a.reopen()
+    a.yes(a.count('#upd.is-open') == 1 and a.js("document.querySelector('#u-pg').value") == '72', 'the page typed is gone')
+    a.tap(css='#u-save'); a.yes(_kept(a)['page'] == 72, 'it does not save'); a.reopen(); a.yes(a.count('.ui-sheet.is-open') == 0, 'the sheet comes back after it was saved')
+
+
+def a_half_typed_book_and_quote_are_there_after_a_call(a):
+    "A new book or a quote half typed was lost on leaving."
+    a.open(); a.tap(css='#now-add'); a.tap(css='#a-own', wait=1200); a.type('Emma', css='#e-t'); a.type(300, css='#e-p'); a.tap(css='#e-status [data-st=read]'); a.reopen()
+    a.yes(a.count('#ed.is-open') == 1 and a.js("document.querySelector('#e-p').value") == '300' and a.count('#e-status [data-st=read].on') == 1, 'the new book is gone')
+    a.tap(css='#e-cancel'); a.reopen(); a.yes(a.count('.ui-sheet.is-open') == 0, 'a cancelled book comes back')
+    a.open(_with(_book())); a.tap(css='#now [data-open]'); a.tap(css='#b-qadd', wait=1200); a.type('It is a truth', css='#q-text'); a.reopen()
+    a.yes(a.count('#qt.is-open') == 1, 'the quote is gone'); a.tap(css='#q-save'); a.yes(_kept(a)['quotes'][0]['text'] == 'It is a truth', 'the quote is not kept on its book')
+
+
+def the_page_is_still_asked_after_a_call(a):
+    "Leaving between Finish and Save kept the minutes and never asked for the page again."
+    a.open(_with(_book())); a.tap(css='#now [data-timer]'); a.hours(.5); a.tap(css='#t-stop', wait=1200); a.reopen()
+    a.yes('30m of reading' in a.text(), 'it does not ask which page'); a.js("document.querySelector('#u-pg').value=''"); a.type(80, css='#u-pg'); a.tap(css='#u-save'); s = _kept(a)['sessions']
+    a.yes(len(s) == 2 and (s[1]['mins'], s[1]['from'], s[1]['to']) == (30, 50, 80), f'kept as {s}')
+
+
+def the_page_box_is_ready_to_type_in(a):
+    "The main job took a tap more: the page sheet opened with nothing to type in."
+    a.open(_with(_book())); a.tap(css='#now-n', wait=1000); a.page.keyboard.type('64'); a.tap(css='#u-save'); a.yes(_kept(a)['page'] == 64, f"typed 64, kept {_kept(a)['page']}")
+
+
+def a_finished_book_stands_on_the_first_screen(a):
+    "The moment a book was finished the first screen went empty, and the stars were three taps away."
+    a.open(_with(_book(), _book('Persuasion', 'want', 0, sessions=[], started=''))); a.tap(css='#now-n'); a.tap(css='#u-fin')
+    a.yes('Finished today, after 6 days' in a.js("document.querySelector('#now').innerText"), 'nothing says it is finished'); a.tap(css='#now [data-rt="4"]'); a.yes(_kept(a)['rating'] == 4, 'the stars do not count')
+    a.days(1); a.yes('Finished yesterday' in a.js("document.querySelector('#now').innerText"), 'gone the next day')
+    a.tap(css='#now-next'); a.yes(_kept(a, 1)['status'] == 'reading' and 'Reading now' in a.text(), 'the next book does not start'); a.yes(a.count('#fn-sec') == 0, 'a rated book from yesterday still takes room')
+
+
+def finished_with_another_on_the_go(a):
+    "With two books on the go the finished one was simply gone."
+    a.open(_with(_book(), _book('Persuasion', page=20, sessions=[]))); a.tap(css='#now-n'); a.tap(css='#u-fin'); a.yes('Persuasion' in a.js("document.querySelector('#now').innerText"), 'the other book is not up')
+    a.tap(css='#fn [data-rt="5"]'); a.yes(_kept(a)['rating'] == 5 and _kept(a, 1)['rating'] == 0, 'the stars went astray'); a.days(9); a.yes(a.count('#fn-sec') == 0, 'still there nine days on')
+
+
+def reading_past_midnight_belongs_to_the_evening(a):
+    "Begun at 23:40 and ended at 00:20, the evening was a missed day."
+    a.open(_with(_book()), at='2026-12-15T23:40'); a.tap(css='#now [data-timer]'); a.now += datetime.timedelta(minutes=40); a.reopen(); a.tap(css='#t-stop', wait=1200); s = _kept(a)['sessions'][-1]
+    a.yes(s['t'] < _ms('2026-12-16T00:00') and s['mins'] >= 40, f'kept as {s}')
+
+
+def a_session_can_go_to_another_day(a):
+    "Last night's pages, put in this morning, could not be moved to last night."
+    a.open(_with(_book(started='2026-12-14', sessions=[{'t': _ms('2026-12-15T08:00'), 'mins': 0, 'from': 0, 'to': 50}]))); a.tap(css='#now [data-open]'); a.tap(css='#b-ses .ui-row')
+    a.js("document.querySelector('#se-d').value='2026-12-13'"); a.tap(css='#se-save'); b = _kept(a)
+    a.yes(b['sessions'][0]['t'] == _ms('2026-12-13T08:00') and b['started'] == '2026-12-13' and b['page'] == 50, f"kept as {b['sessions']}, started {b['started']}")
+    a.tap('Undo'); a.yes(_kept(a)['sessions'][0]['t'] == _ms('2026-12-15T08:00'), 'Undo does not move it back')
+
+
+def a_timer_pulled_down_at_once_is_nothing(a):
+    "Start by mistake, pulled down after three seconds, was a minute of reading and a day in the row."
+    a.open(_with(_book())); a.tap(css='#now [data-timer]'); a.js("UI.close('tm')"); a.wait(1200)
+    a.yes(len(_kept(a)['sessions']) == 1 and a.count('#upd.is-open') == 0, 'a minute was logged'); a.reopen(); a.yes(a.count('#tm.is-open') == 0, 'the timer is back')
+
+
+def a_page_gone_back_to_is_up_to_date(a):
+    "Back with a swipe, Stats kept the numbers from before."
+    a.open(_with(_book(status='read', page=300, done='2026-12-10'), shelf='read')); a.tap(css='#lib [data-tab=st]'); a.js("document.querySelector('#st-high [data-open]').click()"); a.wait(900)
+    a.tap(css='#b-rate [data-rt="4"]'); a.js('UI.pop()'); a.wait(900); a.yes('4.0' in a.js("document.querySelector('#st-figs').innerText"), 'the stars given are not in Stats')
+
+
+def a_cover_is_not_drawn_again(a):
+    "A star tapped drew the whole cover anew, and its picture was gone for a frame."
+    a.open(_with(_book())); a.js("window.c1 = document.querySelector('#now .bk-cv svg')"); a.tap(css='#now [data-open]'); a.js("window.c2 = document.querySelector('#b-cv svg')"); a.tap(css='#b-rate [data-rt="4"]')
+    a.yes(a.js('window.c1.isConnected && window.c2.isConnected'), 'the cover was put there new')
+
+
+def where_nothing_is_looked_up_no_search_is_offered(a):
+    "Under 13 the plus opened a search that could only say it was not available."
+    a.open(_with(_book(status='read', page=300, done='2026-12-14'))); a.js('delete window.host.web'); a.tap(css='#now-add', wait=1200)
+    a.yes(a.count('#ed.is-open') == 1 and a.count('#add.is-open') == 0, 'the search still opens'); a.yes(a.count('#e-status [data-st=reading].on') == 1, 'the next book is not put on Reading')

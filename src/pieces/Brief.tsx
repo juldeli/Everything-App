@@ -158,22 +158,10 @@ async function load(sec: Sec, cfg: BriefCfg, city: Data['city']): Promise<{ item
     return { items: items.slice(0, Math.max(n, 5)) };
   }
   // markets
-  const coins = cfg.coins.filter((c) => !['usd', 'eur'].includes(c));
+  // Coins went on 30 December 2026 (Apple 3.1.5): one that an older brief still holds is not looked up
   const fx = cfg.coins.filter((c) => ['usd', 'eur'].includes(c));
   const items: Item[] = [];
   const jobs: Promise<void>[] = [];
-  if (coins.length)
-    jobs.push(
-      getJson(`https://api.coingecko.com/api/v3/simple/price?ids=${coins.map(encodeURIComponent).join(',')}&vs_currencies=gbp&include_24hr_change=true`).then((j) => {
-        for (const c of coins) {
-          const o = obj(obj(j)[c]);
-          const price = num(o.gbp);
-          const ch = num(o.gbp_24h_change);
-          if (!Number.isFinite(price)) continue;
-          items.push({ id: 'm-' + c, sec, kicker: 'Markets', title: `${c[0].toUpperCase() + c.slice(1)} is £${fmt(price, price < 100 ? 2 : 0)}`, sub: Number.isFinite(ch) ? `${ch >= 0 ? 'Up' : 'Down'} ${Math.abs(ch).toFixed(1)}% in 24 hours` : undefined, url: `https://www.coingecko.com/en/coins/${encodeURIComponent(c)}` });
-        }
-      }),
-    );
   if (fx.length)
     jobs.push(
       getJson(`https://api.frankfurter.dev/v1/latest?base=GBP&symbols=${fx.map((x) => x.toUpperCase()).join(',')}`).then((j) => {

@@ -496,26 +496,6 @@ const SOURCES: Record<string, Source> = {
       return { base: s(j.base, 3), date: s(j.date, 10), rates, source: 'Frankfurter (European Central Bank)' };
     },
   },
-  crypto: {
-    ttl: 120,
-    key: (q) => {
-      const ids = s(q.ids || q.id, 200).toLowerCase().replace(/[^a-z0-9,-]/g, '').split(',').filter(Boolean).slice(0, 10).join(',');
-      const vs = s(q.vs || 'gbp', 4).toLowerCase();
-      return ids && /^[a-z]{3,4}$/.test(vs) ? `cg:${ids}:${vs}` : null;
-    },
-    run: async (q) => {
-      const ids = s(q.ids || q.id, 200).toLowerCase().replace(/[^a-z0-9,-]/g, '').split(',').filter(Boolean).slice(0, 10).join(',');
-      const vs = s(q.vs || 'gbp', 4).toLowerCase();
-      const j = obj(await getJson(`https://api.coingecko.com/api/v3/simple/price?ids=${ids}&vs_currencies=${vs}&include_24hr_change=true`));
-      const prices: Json = {};
-      for (const [id, v] of Object.entries(j)) {
-        const o = obj(v);
-        const ch = num(o[`${vs}_24h_change`]);
-        prices[id] = { price: num(o[vs]), change24h: ch === null ? null : round(ch, 2) };
-      }
-      return { vs, prices, source: 'CoinGecko' };
-    },
-  },
   news: {
     ttl: 1800,
     key: (q) => `news4:${today()}${q.pics === true ? ':p' : ''}`,

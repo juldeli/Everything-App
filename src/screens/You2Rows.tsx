@@ -5,7 +5,7 @@
 import { type ReactNode, useState } from 'react';
 import { MAKER, PREVIEW, PRIVACY_URL, PUBLIC_CODE, STORE, SUPPORT_URL, TRIES, TRY_KEY } from '../config';
 import { aiOn } from '../lib/ai';
-import { setAiPermission, setLookPermission, useAiPermission, useLookPermission } from '../lib/consent';
+import { setAiPermission, setLookPermission, setSharePermission, useAiPermission, useLookPermission } from '../lib/consent';
 import { EMAIL } from '../lib/contact';
 import { deleteMyData, emptyPhone } from '../lib/forget';
 import { forgetKept, settleHeld } from '../lib/keep';
@@ -64,7 +64,7 @@ export function useGroups(open: (id: 'safe' | 'terms' | 'rules') => void): Group
           title: 'AI permission',
           icon: 'chat',
           tint: '#af52de',
-          say: ai ? 'What you ask for is sent to Claude.' : 'Nothing is sent to Claude. Apps you have made keep working. Making or changing apps waits until you turn this on.',
+          say: ai ? 'What you ask for is sent to Claude.' : 'Nothing is sent to Claude. Your apps and our ready-made ones still work. Making a new one from scratch, or asking for a change, waits until you turn this on.',
           on: ai,
           flip: setAiPermission,
         },
@@ -72,7 +72,7 @@ export function useGroups(open: (id: 'safe' | 'terms' | 'rules') => void): Group
     groups.push([
       // A yes to Claude covers look-ups, so this one is there only while that is off (lib/consent.ts).
       ...(!young && (noAi || !ai) ? [{ id: 'looks', title: 'Look-ups', icon: 'search', tint: '#30b0c7', why: 'What an app searches for goes to our own server.', on: looks, flip: setLookPermission }] : []),
-      ...(!young ? [{ id: 'share', title: 'Share how I use it', icon: 'chart', tint: '#007aff', why: 'Screens and buttons, never your words.', on: sharing(s), flip: setTracking }] : []),
+      ...(!young ? [{ id: 'share', title: 'Share how I use it', icon: 'chart', tint: '#007aff', why: 'Screens and buttons, never your words.', on: sharing(s), flip: setSharePermission }] : []),
       ...buzzes,
     ]);
     groups.push([

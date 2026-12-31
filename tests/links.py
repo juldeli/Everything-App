@@ -177,7 +177,7 @@ class Phone:
 
     def hash(self): return self.page.evaluate("location.hash.replace(/^#\\/?/, '')")
 
-    def words(self, sel='#app .scr'):
+    def words(self, sel='#app .scr:visible'):
         return re.sub(r'\s+', ' ', self.page.locator(sel).first.inner_text()).replace('’', "'").strip()
 
     def press(self, name, exact=True):

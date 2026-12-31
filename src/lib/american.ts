@@ -44,6 +44,11 @@ const WORDS: [RegExp, string][] = [
   [/\bready at the till\b/g, 'ready at the register'],
   [/\bfootball team\b/g, 'soccer team'],
   [/\bdrills to practise\b/g, 'drills to practice'],
+  // The first tips (lib/tour.ts), in the words the tool itself has on such a phone.
+  [/\bwhat to practise\b/g, 'what to practice'],
+  [/\bcall Mum tomorrow\b/g, 'call Mom tomorrow'],
+  [/^Your timetable is built\b/g, 'Your schedule is built'],
+  [/\bfor your flat\b/g, 'for your apartment'],
   [/\bKilometres\b/g, 'Miles'],
   [/\bnappies\b/g, 'diapers'],
   [/\bnappy\b/g, 'diaper'],

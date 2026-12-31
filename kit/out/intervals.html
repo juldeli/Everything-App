@@ -136,6 +136,8 @@ svg.ui-i.sm { width: 18px; height: 18px; } svg.ui-i.lg { width: 28px; height: 28
 .ui-screen.is-under { transform: translateX(-28%); filter: brightness(.94); pointer-events: none; }
 .ui-screen.is-in { transform: translateX(100%); }
 :root[data-dark] .ui-screen.is-under { filter: brightness(.7); }
+/* What is on its way out takes no more taps, and lets none through to what is under it: a second tap on Save kept the thing twice (30 December 2026). */
+.ui-screen.is-in > *, .ui-sheet:not(.is-open) > * { pointer-events: none; }
 .ui-scroll { flex: 1; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; padding-bottom: calc(32px + var(--safe-bottom)); scrollbar-width: none; }
 .ui-scroll::-webkit-scrollbar { display: none; }
 .has-tabbar .ui-scroll { padding-bottom: calc(96px + var(--safe-bottom)); }
@@ -233,6 +235,8 @@ button.ui-card:active { transform: scale(.98); transition-duration: 60ms; }
 }
 .ui-btn:active { transform: scale(.97); opacity: .86; transition-duration: 60ms; }
 .ui-btn[disabled] { opacity: .38; pointer-events: none; }
+/* with the phone's larger text a button takes a second line before it leaves its card (30 December 2026: Shopping's first one left the phone). :where, so an app's own size wins */
+.ui-btn:where(:root[data-big] *):where(:not(.sm, .md)) { height: auto; min-height: 48px; max-width: 100%; padding-top: 8px; padding-bottom: 8px; white-space: normal; }
 .ui-btn.block { display: flex; width: 100%; }
 .ui-btn.md { height: 44px; padding: 0 18px; font-size: 16px; }
 .ui-btn.sm { height: 34px; padding: 0 14px; font: 600 15px/20px var(--ui-font); border-radius: min(var(--r-btn), 999px); }
@@ -322,6 +326,7 @@ textarea.ui-input { height: auto; min-height: 120px; padding: 12px 14px; resize:
 .ui-backdrop.is-open { opacity: 1; }
 /* While it fades out it no longer catches taps: a tap straight after closing a sheet reaches what is under it. */
 .ui-backdrop:not(.is-open) { pointer-events: none; }
+.ui-spot { position: fixed; z-index: 59; width: 96px; height: 96px; margin: -48px 0 0 -48px; } /* the second of two quick taps beside a sheet ends here (kit.js, backdrop) */
 .ui-sheet {
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 41; max-height: calc(100% - 44px - var(--safe-top));
   display: flex; flex-direction: column; background: var(--surface2); border-radius: 32px 32px 0 0;
@@ -495,9 +500,9 @@ html.ui-still .ui-dots .new i { animation: none; }
 /* ---------- bars by day (UI.bars) and a line over time (UI.line) ---------- */
 .ui-bars-plot { position: relative; display: flex; align-items: flex-end; gap: var(--bar-gap, 10px); border-bottom: 1px solid var(--line); }
 .ui-bars-col { position: relative; flex: 1 1 0; min-width: 0; height: 100%; display: flex; align-items: flex-end; }
-.ui-bars-col > i { display: flex; flex-direction: column-reverse; width: 100%; height: 0; max-width: 40px; margin: 0 auto; min-height: 0; border-radius: 8px 8px 0 0; background: var(--accent); overflow: hidden; transition: height 560ms var(--ease); }
+.ui-bars-col > i { display: flex; flex-direction: column-reverse; width: 100%; max-width: 40px; margin: 0 auto; min-height: 0; border-radius: 8px 8px 0 0; background: var(--accent); overflow: hidden; transform-origin: 50% 100%; }
 .ui-bars-col > i.nil, .ui-bars-col > i:has(> em) { background: none; } /* the bar's own colour never shows round the edge of its parts */
-.ui-bars.is-in .ui-bars-col > i { height: var(--h); }
+.ui-bars.is-up .ui-bars-col { overflow: hidden; } /* it comes up from under the line (UI.bars) */
 .ui-bars-col > i > em { display: block; width: 100%; min-height: 0; }
 .ui-bars-col > i > em + em { border-bottom: 1.5px solid var(--surface); }
 .ui-bars-col.over > i { background: var(--warn); }
@@ -584,14 +589,18 @@ html.ui-still .ui-dots .new i { animation: none; }
 /* Switching tabs fades the new screen in, and a pane chosen with a segmented control slides in from the side it was
    chosen on (UI.show, UI.panes): nothing snaps (Julian, 16 December: "no animations, just nothing"). */
 @keyframes ui-fade { from { opacity: 0; } }
+@keyframes ui-tab-in { from { opacity: var(--o, 0); } }
+@keyframes ui-tab-out { from { opacity: var(--o, 1); } to { opacity: 0; } }
 @keyframes ui-pane-r { from { opacity: 0; transform: translateX(28px); } }
 @keyframes ui-pane-l { from { opacity: 0; transform: translateX(-28px); } }
-.ui-screen.ui-enter { animation: ui-fade 240ms cubic-bezier(.2, .7, .3, 1) both; z-index: 1; }
-.ui-screen[hidden].ui-leaving { display: flex !important; pointer-events: none; } /* stays underneath while the next tab arrives */
+.ui-screen.ui-enter { animation: ui-tab-in 240ms cubic-bezier(.2, .7, .3, 1) both; z-index: 1; }
+.ui-screen[hidden].ui-leaving { display: flex !important; pointer-events: none; z-index: -1; } /* stays underneath while the next tab arrives */
+.ui-screen.ui-leaving.ui-enter { z-index: 0; } /* and one that was itself still coming in lies between the two */
+.ui-screen.ui-leaving.ui-out { animation: ui-tab-out 240ms cubic-bezier(.2, .7, .3, 1) both; z-index: 2; }
 .ui-pane.from-r { animation: ui-pane-r var(--m-smooth) both; }
 .ui-pane.from-l { animation: ui-pane-l var(--m-smooth) both; }
 html.ui-still .ui-screen.ui-enter, html.ui-still .ui-pane.from-r, html.ui-still .ui-pane.from-l { animation: none; }
-@media (prefers-reduced-motion: reduce) { .ui-screen.ui-enter, .ui-pane.from-r, .ui-pane.from-l { animation: ui-fade 120ms linear both; } }
+@media (prefers-reduced-motion: reduce) { .ui-screen.ui-leaving.ui-out { animation-duration: 120ms; } .ui-screen.ui-enter, .ui-pane.from-r, .ui-pane.from-l { animation: ui-fade 120ms linear both; } }
 @media (hover: hover) { button.ui-row:hover, .ui-choice:hover { background: var(--fill); } .ui-btn:hover { filter: brightness(1.04); } }
 .ui-hide { display: none !important; }
 }
@@ -665,8 +674,8 @@ html[data-setlook=cards] .ui-settings .ui-row-icon.ui-tile.is-bad { background: 
 :root[data-dark] .ui-seg-thumb { background: var(--fill2); }
 .ui-seg.has-thumb button.on { background: transparent; box-shadow: none; }
 .ui-seg button:active { transform: scale(.96); transition: transform 60ms; }
-.ui-chip.on.is-new { animation: ui-pop var(--m-bouncy); }
-html.ui-still .ui-chip.on.is-new { animation: none; } /* checks measure a chosen chip at rest (21 Dec: the walk caught it mid-pop; must sit outside the kit layer, like the pop) */
+.ui-chip.on.is-new, .ui-tick.on.is-new { animation: ui-pop var(--m-bouncy); }
+html.ui-still .ui-chip.on.is-new, html.ui-still .ui-tick.on.is-new { animation: none; } /* checks measure a chosen chip at rest (21 Dec: the walk caught it mid-pop; must sit outside the kit layer, like the pop) */
 @keyframes ui-pop { from { transform: scale(.9); } }
 .ui-rolled-up { animation: ui-roll-up var(--m-snappy); }
 .ui-rolled-down { animation: ui-roll-down var(--m-snappy); }
@@ -675,7 +684,7 @@ html.ui-still .ui-chip.on.is-new { animation: none; } /* checks measure a chosen
 .ui-switch { transition: background-color 220ms ease; }
 .ui-row-value, .ui-figure b { transition: color 200ms ease; }
 button:not(:disabled):active svg.ui-i { transition: transform 80ms; }
-@media (prefers-reduced-motion: reduce) { .ui-seg-thumb { transition: none; } .ui-chip.on.is-new, .ui-rolled-up, .ui-rolled-down { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .ui-seg-thumb, .ui-ring .bar, .ui-wring .b { transition: none; } .ui-chip.on.is-new, .ui-tick.on.is-new, .ui-rolled-up, .ui-rolled-down { animation: none; } }
 
 /* Inside Everything, the home bar floats at the top right (0.43): the nav bar leaves it room and its title sits on the
    left; nothing tall enough to reach under it. kit.js moves anything else out of its way. */
@@ -1088,7 +1097,8 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
   // decimals too. Why, and the same lines for our own pages: src/lib/num.ts.
   function num(v, measured) {
     if (typeof v === 'number') return isFinite(v) ? v : null;
-    var s = String(v == null ? '' : v).replace(/[\u2212\u2013]/g, '-'), m = /(?:\d|[.,](?=\d))(?:[\d.,]|['\u2019\s](?=\d{3}(?!\d)))*/.exec(s); if (!m) return null;
+    var s = String(v == null ? '' : v).replace(/[\u0660-\u0669\u06f0-\u06f9\u0966-\u096f\uff10-\uff19]/g, function (c) { var n = c.charCodeAt(0); return (n >> 4 === 0x96 ? n - 6 : n) & 15; }) // Arabic, Persian, Hindi and Japanese digits
+      .replace(/\u066b/g, '.').replace(/\u066c/g, '').replace(/[\u2212\u2013]/g, '-'), m = /(?:\d|[.,](?=\d))(?:[\d.,]|['\u2019\s](?=\d{3}(?!\d)))*/.exec(s); if (!m) return null;
     var t = m[0].replace(/['\u2019\s]/g, '').replace(/[.,]+$/, ''), c = t.split(',').length - 1, p = t.split('.').length - 1;
     if (c && p) t = t.lastIndexOf(',') > t.lastIndexOf('.') ? t.replace(/\./g, '').replace(',', '.') : t.replace(/,/g, '');
     else if (c > 1 && !/^\d{1,3}(,\d{2,3})*,\d{3}$/.test(t)) return null;
@@ -1144,6 +1154,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
   // An app saves every measure in kilos, grams, centimetres, metres, kilometres, millilitres or °C, and shows it the person's way: the phone's own to begin with
   // (host.units, src/lib/units.ts), then whichever they pick here, kept with the app. 26 December 2026: somebody was asked for his height in centimetres.
   var AMERICA = !!window.host && host.sos === '911'; // for clocks and calendars: somebody in Leeds who weighs in pounds still reads 14:30
+  var FIRST = AMERICA ? 0 : 1; // the day their week starts on: 0 Sunday, 1 Monday
   var WAY = window.host && /^(us|uk)$/.test(host.units) ? host.units : 'metric';
   // kind: [the metric unit, the other one, how many of it in one, its decimals, true where the UK has the other one too]
   var MEASURE = { weight: ['kg', 'lb', 2.20462, 0], food: ['g', 'oz', 1 / 28.3495, 1], height: ['cm', 'ft', 1 / 30.48, 0, true], length: ['cm', 'in', 1 / 2.54, 1], room: ['m', 'ft', 3.28084, 0], distance: ['km', 'mi', 0.621371, 1, true], drink: ['ml', 'fl oz', 1 / 29.5735, 0], heat: ['°C', '°F', 1.8, 0] };
@@ -1155,7 +1166,10 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
   // £, $ or €: the phone's own (host.money), which the person can change wherever an app lets them pick
   var money = { local: function () { return window.host && /^[$€]$/.test(host.money) ? host.money : '£'; } };
   // Who to call, in words written for the UK, for a phone from there (host.sos, src/lib/units.ts; 26 December 2026: a parent there was told to call 111)
+  // 'away' is a phone from anywhere else but the UK: no number of ours is right there, so it says who to call and never a number (30 December 2026: 111 and 999 in Australia).
   function sos(t) {
+    if (window.host && host.sos === 'away') return String(t).replace(/Samaritans(?: (?:free )?on)? 116 123/g, 'a helpline where you live').replace(/ Outside the UK, call your local emergency number\./g, '')
+      .replace(/999 or go to A&E|\b999\b/g, 'your local emergency number').replace(/your GP or NHS 111|\b(?:NHS )?111\b/g, 'your doctor').replace(/\bGP surgery\b/g, 'doctor’s surgery').replace(/\bGPs\b/g, 'doctors').replace(/\bGP\b/g, 'doctor');
     if (!window.host || host.sos !== '911') return t;
     return String(t).replace(/Samaritans(?: (?:free )?on)? 116 123/g, '988, free, any time').replace(/your GP or NHS 111|\b(NHS )?111\b/g, function (m, a, i, all) { return /or $/.test(all.slice(0, i)) || /call $/i.test(all.slice(0, i)) || /GP/.test(m) ? 'your doctor' : m; })
       .replace(/999 or go to A&E/g, '911 or go to the emergency room').replace(/\b999\b/g, '911').replace(/ Outside the UK, call your local emergency number\./g, '').replace(/\bGPs\b/g, 'doctors').replace(/\bGP\b/g, 'doctor');
@@ -1204,8 +1218,9 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
   /* ---------------- screens ---------------- */
   var stack = [];
   function $(id) { return typeof id === 'string' ? doc.getElementById(id) : id; }
+  // Only the last time it left counts: closed, opened and closed again within half a second, the first closing put the page away while it still slid (30 December 2026).
   function after(el, ms, fn) {
-    var done = false, finish = function () { if (done) return; done = true; el.removeEventListener('transitionend', onEnd); fn(); };
+    var n = el._left = (el._left || 0) + 1, done = false, finish = function () { if (done) return; done = true; el.removeEventListener('transitionend', onEnd); if (el._left === n) fn(); };
     var onEnd = function (e) { if (e.target === el) finish(); };
     el.addEventListener('transitionend', onEnd); setTimeout(finish, ms + 60);
   }
@@ -1217,17 +1232,22 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
     var s = doc.querySelector('.ui-app > .ui-screen:not([hidden])') || doc.querySelector('.ui-screen:not([hidden])');
     if (s && s.id) { stack = [s.id]; watchNav(s); }
   }
+  function gone(x) { clearTimeout(x._leave); x.classList.remove('ui-leaving', 'ui-out', 'ui-enter'); }
   function show(id) {
-    var was = stack[stack.length - 1];
+    var was = stack[stack.length - 1], see = function (x) { return x && /ui-(enter|out)/.test(x.className) ? +getComputedStyle(x).opacity : 1; };
+    var half = was && was !== id && stack.length === 1 ? see($(was)) : 1, mine = $(id).classList.contains('ui-out') ? see($(id)) : 0; // read before either is put away
     stack.forEach(function (s) { var e = $(s); if (e) { e.hidden = true; e.inert = false; e.style.zIndex = ''; e.classList.remove('is-under', 'is-in'); } });
     var old = was && was !== id && stack.length === 1 ? $(was) : null;
     stack = [id]; var el = $(id); el.hidden = false; el.inert = false; watchNav(el); told();
     // another tab: the new screen fades in rather than snapping (first open and the same tab again stay still)
     if (was && was !== id && el) {
       // The one they leave stays underneath until the new one is there: with it gone at once the page was empty for a moment (30 December 2026). It counts as hidden all the while.
-      [].forEach.call(doc.querySelectorAll('.ui-leaving'), function (x) { x.classList.remove('ui-leaving'); });
-      if (old && old !== el) { old.classList.add('ui-leaving'); clearTimeout(old._leave); old._leave = setTimeout(function () { old.classList.remove('ui-leaving'); }, 300); }
-      el.classList.remove('ui-enter'); void el.offsetWidth; el.classList.add('ui-enter'); clearTimeout(el._enter); el._enter = setTimeout(function () { el.classList.remove('ui-enter'); }, 400);
+      // Tapped again half way it goes on from there: back to the one underneath, the one on top fades out from where it is; on to a third, both stay under it (30 December 2026: the page blinked).
+      var back = half < 1 && el.classList.contains('ui-leaving') && !mine;
+      if (half === 1) [].forEach.call(doc.querySelectorAll('.ui-leaving'), function (x) { if (x !== old) gone(x); });
+      clearTimeout(el._leave); el.classList.remove('ui-leaving', 'ui-out', 'ui-enter');
+      if (old && old !== el) { old.classList.add('ui-leaving'); if (back) { old.classList.remove('ui-enter'); old.style.setProperty('--o', half); old.classList.add('ui-out'); } clearTimeout(old._leave); old._leave = setTimeout(function () { gone(old); }, back ? 250 : 300); }
+      if (!back) { el.style.setProperty('--o', mine); void el.offsetWidth; el.classList.add('ui-enter'); clearTimeout(el._enter); el._enter = setTimeout(function () { el.classList.remove('ui-enter'); }, 400); }
     }
     if (toastEl && toastEl.classList.contains('is-open')) placeToast();
     return el;
@@ -1304,14 +1324,15 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
     if (quiet) { void el.offsetWidth; el.style.transition = ''; if (prev) prev.style.transition = ''; }
     return el;
   }
-  function pop() {
+  function pop(how) {
     seed();
     if (stack.length < 2) return;
     var id = stack.pop(), el = $(id), prev = $(stack[stack.length - 1]);
-    el.style.transform = ''; prev.style.transform = ''; prev.inert = false; told();
+    if (how && how.ms) { el.style.transition = 'transform ' + how.css; prev.style.transition = 'transform ' + how.css + ', filter ' + how.css; setTimeout(function () { if (!prev._held) prev.style.transition = ''; if (!el._held) el.style.transition = ''; }, how.ms + 60); }
+    el.style.transform = ''; prev.style.transform = ''; prev.style.filter = ''; prev.inert = false; told();
     el.classList.add('is-in'); prev.classList.remove('is-under'); if (toastEl && toastEl.classList.contains('is-open')) placeToast();
     // hide it once it has slid away, unless it was opened again meanwhile
-    after(el, msOf('--t-screen'), function () { if (stack.indexOf(id) < 0) { el.hidden = true; el.style.zIndex = ''; el.classList.remove('is-in'); } });
+    after(el, msOf('--t-screen'), function () { if (stack.indexOf(id) < 0) { el.hidden = true; el.style.zIndex = ''; el.classList.remove('is-in'); } snugSoon(); /* the page beneath, once it stands still and nothing lies on it */ });
   }
   function top() { seed(); return stack[stack.length - 1]; }
   function watchNav(el) {
@@ -1324,29 +1345,44 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
       nav.classList.toggle('is-scrolled', sc.scrollTop > edge);
     }, { passive: true });
   }
+  // How fast the finger was at the end, in points a millisecond, from the last 90 of them: [[place, time], ...]
+  function speed(last, now) { var a = last[0], z = last[last.length - 1]; return a && z[1] > a[1] && now - z[1] < 90 ? (z[0] - a[0]) / (z[1] - a[1]) : 0; }
+  // The rest of the way at the speed of the finger: the start of the curve is as steep as the finger was fast, (speed x time) / way to go.
+  function carry(v, way, out) {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return null;
+    var ms = out ? 300 : 420, k = way ? Math.max(1, Math.min(6, v * ms / way)) : 1, x1 = Math.min(0.3, 0.9 / k);
+    return { ms: ms, css: ms + 'ms cubic-bezier(' + x1.toFixed(3) + ', ' + (x1 * k).toFixed(3) + ', ' + (out ? '.3, 1' : '.1, 1') + ')' };
+  }
   // swipe from the left edge to go back, following the finger
   (function () {
-    var sx = 0, sy = 0, el = null, prev = null, w = 0, on = false, t0 = 0, lastX = 0;
+    var sx = 0, sy = 0, el = null, prev = null, w = 0, on = false, had = 0, dx = 0, dim = 1, last = [];
     doc.addEventListener('touchstart', function (e) {
       if (stack.length < 2 || e.touches.length !== 1 || doc.querySelector('.ui-sheet.is-open')) return;
       var x = e.touches[0].clientX; if (x > 24) return;
       el = $(stack[stack.length - 1]); prev = $(stack[stack.length - 2]); w = el.offsetWidth;
-      sx = x; sy = e.touches[0].clientY; lastX = x; t0 = Date.now(); on = false;
+      sx = x; sy = e.touches[0].clientY; dx = 0; last = []; on = false;
     }, { passive: true });
     doc.addEventListener('touchmove', function (e) {
       if (!el) return;
-      var dx = e.touches[0].clientX - sx, dy = e.touches[0].clientY - sy;
-      if (!on) { if (Math.abs(dy) > Math.abs(dx) || dx < 6) { if (Math.abs(dy) > 10) el = null; return; } on = true; el.style.transition = prev.style.transition = 'none'; }
-      lastX = e.touches[0].clientX; var f = Math.max(0, Math.min(1, dx / w));
-      el.style.transform = 'translateX(' + (f * 100) + '%)'; prev.style.transform = 'translateX(' + (-28 + 28 * f) + '%)';
+      var x = e.touches[0].clientX, dy = e.touches[0].clientY - sy;
+      if (!on) {
+        if (Math.abs(dy) > Math.abs(x - sx) || x - sx < 6) { if (Math.abs(dy) > 10) el = null; return; }
+        // From where the page is, also when it is caught while it still slides in
+        var m = getComputedStyle(el).transform; had = m && m !== 'none' ? Math.max(0, new DOMMatrixReadOnly(m).m41) : 0;
+        on = true; sx = x; el._held = prev._held = true; el.style.transition = prev.style.transition = 'none'; dim = root.hasAttribute('data-dark') ? 0.7 : 0.94;
+      }
+      last = last.filter(function (k) { return e.timeStamp - k[1] < 90; }); last.push([x, e.timeStamp]);
+      dx = Math.max(0, Math.min(w, had + x - sx)); var f = dx / w;
+      el.style.transform = 'translateX(' + (f * 100) + '%)'; prev.style.transform = 'translateX(' + (-28 + 28 * f) + '%)'; prev.style.filter = 'brightness(' + (dim + (1 - dim) * f).toFixed(3) + ')';
     }, { passive: true });
-    var end = function () {
+    var end = function (e) {
       if (!el) return; var cur = el, pr = prev; el = null;
       if (!on) return;
-      cur.style.transition = pr.style.transition = '';
-      var dx = lastX - sx, v = dx / Math.max(1, Date.now() - t0);
-      if (dx > w * 0.35 || v > 0.6) { requestAnimationFrame(function () { pop(); }); }
-      else { cur.style.transform = ''; pr.style.transform = ''; }
+      cur._held = pr._held = false; void cur.offsetWidth; cur.style.transition = pr.style.transition = '';
+      // As a sheet: where the finger's speed would carry it says whether it goes back, and it goes on at that speed.
+      var v = speed(last, e.timeStamp), out = e.type === 'touchend' && dx + v * 499 > w / 2;
+      if (out) { var how = carry(v, w - dx, true); requestAnimationFrame(function () { pop(how); }); }
+      else { cur.style.transform = pr.style.transform = pr.style.filter = ''; }
     };
     doc.addEventListener('touchend', end); doc.addEventListener('touchcancel', end);
     window.addEventListener('blur', end);
@@ -1356,8 +1392,8 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
   var openSheets = [];
   // For VoiceOver and a keyboard: an open sheet is where they are, what is under it cannot be wandered into, and closing it
   // puts them back on the button that opened it (the last one tapped: an iPhone does not focus a button when it is tapped).
-  var tapped = null, veiled = null;
-  doc.addEventListener('click', function (e) { tapped = e.target && e.target.closest ? e.target.closest('button, a, [role="button"]') : null; }, true);
+  var tapped = null, tapAt = 0, veiled = null;
+  doc.addEventListener('click', function (e) { tapped = e.target && e.target.closest ? e.target.closest('button, a, [role="button"]') : null; tapAt = Date.now(); }, true);
   function into(el) {
     el.setAttribute('aria-modal', 'true'); if (!el.hasAttribute('tabindex')) el.tabIndex = -1;
     if (!el._from) el._from = tapped;
@@ -1372,7 +1408,11 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
   }
   function backdrop() {
     var b = doc.querySelector('.ui-backdrop');
-    if (!b) { b = doc.createElement('div'); b.className = 'ui-backdrop'; b.hidden = true; doc.body.appendChild(b); b.addEventListener('click', function () { slipped(openSheets[openSheets.length - 1]); closeSheet(); }); }
+    if (!b) { b = doc.createElement('div'); b.className = 'ui-backdrop'; b.hidden = true; doc.body.appendChild(b); b.addEventListener('click', function (e) {
+      // the second of two quick taps neither closes the sheet under this one nor lands on what is behind: for a moment that spot takes none, and any other does (30 December 2026)
+      if (e.detail) { var spot = doc.createElement('div'); spot.className = 'ui-spot'; spot.style.left = e.clientX + 'px'; spot.style.top = e.clientY + 'px'; spot.onclick = function (x) { x.stopPropagation(); }; doc.body.appendChild(spot); setTimeout(function () { spot.remove(); }, 350); }
+      slipped(openSheets[openSheets.length - 1]); closeSheet();
+    }); }
     return b;
   }
   function openSheet(id, opts) {
@@ -1428,13 +1468,11 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
       if (openSheets.length === 1) { var b = backdrop(); b.style.transition = 'none'; b.style.opacity = String(Math.max(0, 1 - dy / el.offsetHeight)); }
     };
     var end = function (e) {
-      if (!on) return; on = false; el.classList.remove('is-drag'); var b = backdrop(); b.style.transition = b.style.opacity = '';
-      var a = last[0], z = last[last.length - 1], v = z[1] > a[1] && e.timeStamp - z[1] < 90 ? (z[0] - a[0]) / (z[1] - a[1]) : 0, h = el.offsetHeight, out = dy + v * 499 > h / 2;
-      // The start of the curve is as steep as the finger was fast: (speed x time) / way to go.
-      var ms = out ? 300 : 420, way = out ? h * 1.05 - dy : -dy, k = way ? Math.max(1, Math.min(6, v * ms / way)) : 1, x1 = Math.min(0.3, 0.9 / k);
-      if (!matchMedia('(prefers-reduced-motion: reduce)').matches) el.style.transition = 'transform ' + ms + 'ms cubic-bezier(' + x1.toFixed(3) + ', ' + (x1 * k).toFixed(3) + ', ' + (out ? '.3, 1' : '.1, 1') + ')';
+      if (!on) return; on = false; el.classList.remove('is-drag'); var b = backdrop();
+      var v = speed(last, e.timeStamp), h = el.offsetHeight, out = dy + v * 499 > h / 2, how = carry(v, out ? h * 1.05 - dy : -dy, out);
+      void b.offsetWidth; el.style.transition = how ? 'transform ' + how.css : ''; b.style.transition = how ? 'opacity ' + how.css : ''; b.style.opacity = ''; // the dark goes with it, in the same time
       if (out) { slipped(el); closeSheet(el); } else el.style.transform = '';
-      setTimeout(function () { if (!on) el.style.transition = ''; }, ms + 60);
+      if (how) setTimeout(function () { if (!on) el.style.transition = b.style.transition = ''; }, how.ms + 60);
     };
     el.querySelectorAll('.ui-sheet-grab, .ui-sheet-head').forEach(function (h) {
       h.addEventListener('pointerdown', start); h.addEventListener('pointermove', move);
@@ -1481,6 +1519,17 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
   /* ---------------- toast with Undo ---------------- */
   var toastEl = null, toastTimer = 0, toastAt = 0;
   // Where the toast sits: above a tab bar, above a short open sheet (never over its buttons), and a floating button moves up out of its way.
+  // How far up the screen a bar of the app's own reaches that stands at its foot (Countdowns' dock, a rest timer): 0 without one. The tab bar and the round
+  // button are the kit's own and have their places. offsetTop, so a screen or a bar that is still sliding counts as where it is going.
+  function barTop(sc) {
+    var most = 0;
+    [].forEach.call(sc.children, function (e) {
+      if (!e.offsetHeight || e.offsetHeight > 130 || e.offsetWidth < sc.offsetWidth * 0.5 || e.matches('.ui-tabbar, .ui-tabadd, .ui-fab, .ui-toast, .ui-nav')) return;
+      var st = getComputedStyle(e); if (!/absolute|fixed/.test(st.position) || st.visibility === 'hidden' || st.pointerEvents === 'none' || +st.opacity === 0) return;
+      var up = sc.offsetHeight - e.offsetTop; if (up - e.offsetHeight < 110 && up > most) most = up;
+    });
+    return most;
+  }
   function placeToast() {
     if (!toastEl) return;
     seed();
@@ -1490,7 +1539,8 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
     toastEl.classList.toggle('up', !!(onTop && onTop.classList.contains('has-tabbar') && !onTop.classList.contains('no-tabs')) && !sh);
     toastEl.classList.toggle('over-float', !!(onTop && onTop.querySelector('.ui-tabbar.float')));
     var top = sh ? window.innerHeight - sh.offsetHeight : 0;
-    toastEl.style.bottom = sh && top > 110 ? (window.innerHeight - top + 10) + 'px' : '';
+    var bar = sh || !onTop ? 0 : barTop(onTop);
+    toastEl.style.bottom = sh && top > 110 ? (window.innerHeight - top + 10) + 'px' : bar ? (bar + 8) + 'px' : '';
     if (gone) { void toastEl.offsetWidth; toastEl.style.transition = ''; }
     var fab = on && !sh && onTop ? onTop.querySelector('.ui-fab:not(.in-bar)') : null, lift = fab ? toastEl.offsetHeight + 10 : 0;
     doc.querySelectorAll('.ui-fab').forEach(function (f) { f.style.translate = f === fab && lift ? '0 -' + lift + 'px' : ''; });
@@ -1519,13 +1569,14 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
       var gone = Math.abs(dx) > Math.min(90, el.offsetWidth * 0.3) || dy > 28;
       if (!gone) { el.style.transform = ''; el.style.opacity = ''; toastTimer = setTimeout(hideToast, 2200); return; }
       el.style.transform = axis === 'x' ? 'translate(' + (dx > 0 ? 120 : -120) + '%,0)' : 'translateY(140%)'; el.style.opacity = '0';
-      setTimeout(function () { hideToast(); el.style.transition = 'none'; el.style.transform = ''; el.style.opacity = ''; void el.offsetWidth; el.style.transition = ''; }, 260);
+      var mine = toastAt;
+      setTimeout(function () { if (mine === toastAt) hideToast(); /* a newer one is not taken along (30 December 2026) */ el.style.transition = 'none'; el.style.transform = ''; el.style.opacity = ''; void el.offsetWidth; el.style.transition = ''; }, 260);
     };
     el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end); el.addEventListener('lostpointercapture', end);
   }
   // The app has no room left and nothing was kept: whatever it was about to say ("Added") is not true, and the page round it says so instead (28 December 2026).
   var fullAt = 0;
-  addEventListener('host-full', function () { fullAt = Date.now(); if (toastEl && fullAt - toastAt < 1500) hideToast(); });
+  addEventListener('host-full', function () { fullAt = Date.now(); if (toastEl) hideToast(); /* however long the save took: a slow phone answered after 1.5 seconds and "added" stayed (30 December 2026) */ });
   function toast(text, opts) {
     opts = opts || {};
     if (Date.now() - fullAt < 1200) return;
@@ -1533,7 +1584,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
     toastEl.innerHTML = '<span></span>' + (opts.undo ? '<button type="button">' + esc(opts.label || 'Undo') + '</button>' : '');
     toastEl.firstChild.textContent = text;
     var btn = toastEl.querySelector('button');
-    if (btn) btn.addEventListener('click', function () { hideToast(); opts.undo(); });
+    var was = going; if (btn) btn.addEventListener('click', function () { hideToast(); if (was && was.sc.isConnected) make(was, -1, opts.undo); else opts.undo(); });
     clearTimeout(toastTimer); toastAt = Date.now();
     placeToast(); void toastEl.offsetWidth; toastEl.classList.add('is-open'); placeToast();
     toastTimer = setTimeout(hideToast, opts.ms || 3800);
@@ -1547,6 +1598,44 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
   }
 
   /* ---------------- rows that swipe left to delete ---------------- */
+  // What stood under a row that goes moves up into its place, and makes room again on Undo. The app draws its list afresh, so the new page is put where the old
+  // one stood and let go (FLIP, Paul Lewis; as lib/flight.ts). Only place and see-through, so the phone's graphics chip does it.
+  var going = null;
+  function foot(sc) { var a = sc.children, b = 0; for (var i = 0; i < a.length; i++) { var r = a[i].getBoundingClientRect(); if (r.height) b = Math.max(b, r.bottom); } return b + sc.scrollTop; }
+  function make(go, by, fn) {
+    var sc = go.sc, was = foot(sc), top = sc.scrollTop; fn();
+    if (!sc.isConnected || !sc.getClientRects().length || root.classList.contains('ui-still') || matchMedia('(prefers-reduced-motion: reduce)').matches || !sc.animate) return;
+    var d = was - foot(sc), up = top - sc.scrollTop, // up: a page scrolled to its end that got shorter came down by so much
+      how = { duration: 240, easing: 'cubic-bezier(.2, .8, .2, 1)' }, n = 0;
+    if (d * by <= 0 || Math.abs(d) > innerHeight || up < 0 || up > Math.max(0, d) + 1) return; // nothing went, or the page is another one
+    if (sc.getAnimations && sc.getAnimations({ subtree: true }).some(function (x) { return x.transitionProperty === 'transform' && !x.effect.target.matches('.ui-swipe-row, button'); })) return; // the app moves them itself (to-do, shopping)
+    if (by > 0) go.all.forEach(function (g) { if (g.b - g.y <= d + 3) go.at = g; }); // the row alone, or with the box and the heading that stood round it alone
+    var at = go.at.y - sc.scrollTop, tops = go.at.tops, slide = function (c, px) { if (px) { n++; c.animate({ translate: ['0 ' + px + 'px', '0 0'] }, how); } };
+    var back = function (c) { n++; c._back = true; c.animate({ opacity: [0, 1] }, how).onfinish = function () { c._back = false; }; };
+    (function walk(e, k) {
+      for (var i = 0; i < e.children.length && n < 60; i++) {
+        var c = e.children[i], r = c.getBoundingClientRect(); if (!r.height || r.top > innerHeight + Math.abs(d) || r.bottom < -Math.abs(d)) continue;
+        if (r.bottom <= at + 1) slide(c, -up); // above it
+        else if (r.top < at - 1 || k < tops.length && Math.abs(r.top + sc.scrollTop - tops[k]) < 1.5) walk(c, k + 1); // the box it stood in
+        else if (d < 0 && r.bottom <= at - d + 1) back(c); // the row that is back
+        else slide(c, d - up);
+      }
+    })(sc, 0);
+  }
+  function take(wrap, fn) {
+    var sc = wrap.closest('.ui-scroll, .ui-sheet-body'); if (!sc) return fn();
+    var tops = [], all = [], put = function (from, to, inside) { var y = from.getBoundingClientRect().top + sc.scrollTop; all.push({ y: y, b: to.getBoundingClientRect().bottom + sc.scrollTop, tops: tops.slice(0, inside) }); };
+    for (var e = wrap.parentElement; e && e !== sc; e = e.parentElement) tops.unshift(e.getBoundingClientRect().top + sc.scrollTop);
+    var el = wrap, k = tops.length; put(wrap, wrap, k);
+    while (el !== sc) {
+      var p = el.parentElement, n = [].filter.call(p.children, function (c) { return c.offsetHeight; }).length, h = el.previousElementSibling, head = h && h.offsetHeight && h.offsetHeight < 60 && !h.matches('.ui-swipe') && !h.querySelector('.ui-swipe');
+      if (head) put(h, el, k);
+      if (p === sc || n > (head ? 2 : 1)) break;
+      el = p; k--; put(el, el, k);
+    }
+    going = { sc: sc, all: all, at: all[0] };
+    try { make(going, 1, fn); } finally { going = null; }
+  }
   function swipeRow(wrap, onDelete) {
     var row = wrap.querySelector('.ui-swipe-row'), act = wrap.querySelector('.ui-swipe-act');
     var x0 = 0, y0 = 0, dx = 0, base = 0, on = false, axis = '';
@@ -1560,13 +1649,13 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
     var end = function () {
       if (!on) return; on = false; row.style.transition = '';
       if (axis !== 'x') return;
-      if (dx < -wrap.offsetWidth * 0.55) { row.style.transform = 'translateX(-100%)'; setTimeout(function () { onDelete(); }, 180); return; }
+      if (dx < -wrap.offsetWidth * 0.55) { row.style.transform = 'translateX(-100%)'; setTimeout(function () { take(wrap, onDelete); }, 180); return; }
       row._open = dx < -48; row.style.transform = row._open ? 'translateX(-96px)' : '';
       row._swiped = Date.now(); if (!row._open) shut();
     };
     row.addEventListener('pointerup', end); row.addEventListener('pointercancel', end);
     row.addEventListener('click', function (e) { if (row._swiped && Date.now() - row._swiped < 300) { e.stopPropagation(); e.preventDefault(); } else if (row._open) { e.stopPropagation(); e.preventDefault(); row._open = false; row.style.transform = ''; shut(); } }, true);
-    act.addEventListener('click', function () { onDelete(); });
+    act.addEventListener('click', function () { take(wrap, onDelete); });
   }
 
   /* ---------------- a flash card: tap to flip, swipe right for know, left for still learning ---------------- */
@@ -1629,7 +1718,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
     var mo = toDate(o.month), m = new Date(mo.getFullYear(), mo.getMonth(), 1), now = new Date(), today = ymd(now);
     if (o.sel != null) o.sel = dayKey(o.sel);
     var atNow = !o.future && m.getFullYear() === now.getFullYear() && m.getMonth() === now.getMonth();
-    var first = o.first === 0 || o.first === 1 ? o.first : AMERICA ? 0 : 1; // the day a week starts on: 0 Sunday, 1 Monday
+    var first = o.first === 0 || o.first === 1 ? o.first : FIRST; // the day a week starts on: 0 Sunday, 1 Monday
     var lead = (m.getDay() + 7 - first) % 7, n = new Date(m.getFullYear(), m.getMonth() + 1, 0).getDate(), cells = '';
     for (var i = 0; i < lead; i++) cells += '<span></span>';
     for (var d = 1; d <= n; d++) {
@@ -1652,7 +1741,15 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
     var sc = el.closest('.ui-screen, .ui-sheet') || doc.body, same = sc.getElementsByClassName(el.classList[0] || 'ui-ring');
     return kind + ' ' + sc.id + ' ' + el.className + ' ' + [].indexOf.call(same, el) + '/' + same.length;
   }
-  function seenAs(key, el, val) { if (el.isConnected && el.getClientRects().length) DRAWN[key] = val; } // one drawn on a screen nobody sees has not been seen
+  function seenAs(key, el, val, from, ms) { if (el.isConnected && el.getClientRects().length) { DRAWN[key] = val; RUNS[key] = ms ? [from, val, performance.now(), ms] : null; } } // one drawn on a screen nobody sees has not been seen
+  // Where it is now: drawn again while it still fills it goes on from there (30 December 2026: two taps within half a second, and the ring leapt to where the first one was going).
+  var RUNS = {};
+  function lastAt(key) {
+    var r = RUNS[key], k = r ? (performance.now() - r[2]) / r[3] : 1; if (k >= 1) return DRAWN[key];
+    var a = 0, b = 1, m = 0; for (var i = 0; i < 14; i++) { m = (a + b) / 2; if (0.6 * m * (1 - m) * (1 - m) + 0.6 * m * m * (1 - m) + m * m * m < k) a = m; else b = m; } // cubic-bezier(.2, .8, .2, 1), --ease
+    k = 2.4 * m * (1 - m) * (1 - m) + 3 * m * m * (1 - m) + m * m * m;
+    var mix = function (x, y) { return x + (y - x) * k; }; return r[1].map ? r[1].map(function (y, j) { return mix(r[0][j] || 0, y); }) : mix(r[0], r[1]);
+  }
   // fill(name, el, to, put): the same for a bar of an app's own. put(x) puts it at x; it starts from where it was last seen under that name.
   function fill(name, el, to, put) {
     if (!el) return;
@@ -1662,21 +1759,23 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
   function ring(el, frac, size, width, color) {
     size = size || 120; width = width || 10; var r = (size - width) / 2, c = 2 * Math.PI * r;
     frac = Math.max(0, Math.min(1, frac)) || 0;
-    var key = drawnKey('ring', el), from = DRAWN[key] || 0;
+    var key = drawnKey('ring', el), from = lastAt(key) || 0;
     var inner = el.querySelector(':scope > div');
     var label = inner ? inner.outerHTML : '';
     el.style.width = el.style.height = size + 'px';
     el.innerHTML = '<svg width="' + size + '" height="' + size + '" viewBox="0 0 ' + size + ' ' + size + '"><circle class="track" cx="' + size / 2 + '" cy="' + size / 2 + '" r="' + r + '" stroke-width="' + width + '"/><circle class="bar" cx="' + size / 2 + '" cy="' + size / 2 + '" r="' + r + '" stroke-width="' + width + '" stroke-dasharray="' + c + '" stroke-dashoffset="' + c * (1 - from) + '"' + (color ? ' style="stroke:' + color + '"' : '') + '/></svg>' + label;
     var bar = el.querySelector('.bar');
     if (from) bar.style.transitionDuration = '420ms'; // on from where it was is a short way
-    requestAnimationFrame(function () { requestAnimationFrame(function () { if (from !== frac) bar.style.strokeDashoffset = c * (1 - frac); seenAs(key, el, frac); }); });
+    requestAnimationFrame(function () { requestAnimationFrame(function () { if (from !== frac) bar.style.strokeDashoffset = c * (1 - frac); seenAs(key, el, frac, from, from ? 420 : 560); }); });
   }
   function count(el, to, ms, fmt) {
     var show = fmt || function (v) { return Math.round(v); };
-    var from = parseFloat(el.getAttribute('data-n')); if (isNaN(from)) from = parseFloat(el.textContent) || 0; to = Number(to) || 0; el.setAttribute('data-n', to);
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches || from === to) { el.textContent = show(to); return; }
-    var t0 = performance.now(), d = ms || 620;
-    var step = function (now) { var k = Math.max(0, Math.min(1, (now - t0) / d)) /* a frame may be stamped before t0: 0 to 40 showed -303 (24 December 2026) */, e = 1 - Math.pow(1 - k, 3); el.textContent = show(from + (to - from) * e); if (k < 1) requestAnimationFrame(step); };
+    // Counted on from what it says now, not from where the last tap was taking it; the kit's own watching leaves the figures in between alone (30 December 2026)
+    var run = el._count, from = run ? run.at : parseFloat(el.getAttribute('data-n')); if (isNaN(from)) from = parseFloat(el.textContent) || 0; to = Number(to) || 0; el.setAttribute('data-n', to);
+    if (run && run.to === to) { run.show = show; el.textContent = show(run.at); return; }
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches || from === to) { el._count = null; el.textContent = show(to); return; }
+    var t0 = performance.now(), d = ms || 620, me = el._count = { at: from, to: to, show: show };
+    var step = function (now) { if (el._count !== me) return; var k = Math.max(0, Math.min(1, (now - t0) / d)) /* a frame may be stamped before t0: 0 to 40 showed -303 (24 December 2026) */, e = 1 - Math.pow(1 - k, 3); me.at = from + (to - from) * e; var t = String(me.show(me.at)); if (el.textContent !== t) el.textContent = t; if (k < 1) requestAnimationFrame(step); else { setTimeout(function () { if (el._count === me) el._count = null; }, 0); snugSoon(); } };
     requestAnimationFrame(step);
   }
 
@@ -1686,7 +1785,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
   //     day its freeze covered shows a snowflake}. Days still to come cannot be tapped.
   function week(el, o) {
     var sel = dayKey(o.sel) || ymd(), p = (dayKey(o.end) || sel).split('-'), d = new Date(+p[0], +p[1] - 1, +p[2]), today = ymd();
-    var mon = new Date(d); if (o.end) mon.setDate(d.getDate() - 6); else mon.setDate(d.getDate() - (d.getDay() + 6) % 7);
+    var mon = new Date(d); if (o.end) mon.setDate(d.getDate() - 6); else mon.setDate(d.getDate() - (d.getDay() + 7 - FIRST) % 7);
     var W = ['S', 'M', 'T', 'W', 'T', 'F', 'S'], html = '', r = 17, c = 2 * Math.PI * r;
     for (var i = 0; i < 7; i++) {
       var day = new Date(mon); day.setDate(mon.getDate() + i);
@@ -1716,12 +1815,13 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
      Whole days are counted by number (day 0 is Thursday 1 January 1970), so the clocks changing never moves one. */
   function dayNo(k) { var p = String(k).split('-'); return Math.round(Date.UTC(+p[0], +p[1] - 1, +p[2]) / 864e5); }
   function noDay(n) { return new Date(n * 864e5).toISOString().slice(0, 10); }
-  function weekNo(n) { return Math.floor((n + 3) / 7); } // Monday to Sunday
+  function weekNo(n, first) { return Math.floor((n + 4 - first) / 7); } // Monday to Sunday, or Sunday to Saturday in America: as every week on the page is drawn
   function dayName(n) { return new Date(n * 864e5).toLocaleDateString('en-GB', { weekday: 'long', timeZone: 'UTC' }); }
   // UI.streak(days, o) works out the run from the days something was logged. days: a list ('YYYY-MM-DD', a Date or a time;
   // any order, repeats are fine) or an object keyed by day. Any entry counts. Each week, Monday to Sunday, one freeze covers
   // one missed day; a second missed day in the same week ends the run. Today is not missed until it is over. o.off(key) ->
-  // true for a day it is not meant for (a habit for weekdays): it neither counts nor breaks. Nothing is saved: it is read
+  // true for a day it is not meant for (a habit for weekdays): it neither counts nor breaks. o.first: the day their week starts on, 0 Sunday or
+  // 1 Monday, where the app lets them pick it; UI.dots and UI.milestone go by the same. Nothing is saved: it is read
   // afresh from the app's own entries, so the history, the best run and the total are never lost.
   // -> { n: days in the run now, best: the longest run, total: days with an entry, first: the first of them or '', today: is
   //      there one today, spare: is this week's freeze still there, frozen: the day it kept in this run this week or '',
@@ -1729,7 +1829,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
   //      'off' | '' (before the first) }
   function streak(days, o) {
     o = o || {};
-    var t = dayNo(ymd()), wk = weekNo(t), on = {}, mark = {}, used = {}, first = null, from = 0, total = 0, n = 0, best = 0;
+    var first1 = o.first === 0 || o.first === 1 ? o.first : FIRST, t = dayNo(ymd()), wk = weekNo(t, first1), on = {}, mark = {}, used = {}, first = null, from = 0, total = 0, n = 0, best = 0;
     (Array.isArray(days) ? days : Object.keys(days || {}).filter(function (k) { return days[k]; })).forEach(function (d) {
       var x = dayNo(typeof d === 'string' ? d.slice(0, 10) : d == null ? '' : ymd(toDate(d))); if (!(x <= t) || on[x]) return; // a day to come never counts
       on[x] = true; total++; if (first == null || x < first) first = x;
@@ -1738,13 +1838,13 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
       if (on[d]) { mark[d] = 'done'; if (!n) from = d; n++; if (n > best) best = n; continue; }
       if (d === t) break;
       if (o.off && o.off(noDay(d))) { mark[d] = 'off'; continue; }
-      if (n && used[weekNo(d)] == null) { used[weekNo(d)] = d; mark[d] = 'freeze'; continue; }
+      if (n && used[weekNo(d, first1)] == null) { used[weekNo(d, first1)] = d; mark[d] = 'freeze'; continue; }
       mark[d] = 'missed'; n = 0;
     }
-    var ice = used[wk], r = { n: n, best: best, total: total, first: first == null ? '' : noDay(first), today: !!on[t], spare: ice == null, frozen: n && ice > from ? noDay(ice) : '',
+    var ice = used[wk], r = { week: first1, n: n, best: best, total: total, first: first == null ? '' : noDay(first), today: !!on[t], spare: ice == null, frozen: n && ice > from ? noDay(ice) : '',
       state: function (k) { var x = dayNo(dayKey(k)); return x > t ? 'next' : mark[x] || (x !== t ? '' : o.off && o.off(noDay(t)) ? 'off' : 'today'); } };
     r.note = !n ? (best > 1 ? 'Your best run is ' + best + ' days' : '') : r.frozen ? 'Your freeze covered ' + (ice === t - 1 ? 'yesterday' : dayName(ice)) :
-      !r.spare ? 'This week\u2019s freeze is used, and a new one comes on Monday' : 'Miss a day ' + (weekNo(t + 1) === wk ? 'this' : 'next') + ' week and your freeze keeps the run going';
+      !r.spare ? 'This week\u2019s freeze is used, and a new one comes on ' + (first1 ? 'Monday' : 'Sunday') : 'Miss a day ' + (weekNo(t + 1, first1) === wk ? 'this' : 'next') + ' week and your freeze keeps the run going';
     return r;
   }
   // UI.dots(el, run, o) draws this week, Monday to Sunday, as seven dots: done, a freeze, missed, today (a ring until there
@@ -1754,10 +1854,10 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
   var DOTSAY = { done: 'done', freeze: 'a freeze', missed: 'missed', today: 'nothing yet', next: 'to come', off: 'a day off', '': 'before you started' };
   function dots(el, run, o) {
     el = $(el); if (!el) return; o = o || {};
-    var t = dayNo(ymd()), mon = t - (t + 3) % 7, html = '', say = [], was = el._now;
+    var f1 = run.week === 0 || run.week === 1 ? run.week : FIRST, t = dayNo(ymd()), mon = t - (t + 4 - f1) % 7, html = '', say = [], was = el._now;
     for (var i = 0; i < 7; i++) {
       var st = run.state(noDay(mon + i)), now = mon + i === t;
-      html += '<span class="' + (st || 'before') + (now ? ' now' : '') + (now && was === 'today' && st === 'done' ? ' new' : '') + '"><i>' + (st === 'done' ? icon(o.icon || 'check') : st === 'freeze' ? icon('snow') : '') + '</i>' + (o.bare ? '' : '<b>' + 'MTWTFSS'.charAt(i) + '</b>') + '</span>';
+      html += '<span class="' + (st || 'before') + (now ? ' now' : '') + (now && was === 'today' && st === 'done' ? ' new' : '') + '"><i>' + (st === 'done' ? icon(o.icon || 'check') : st === 'freeze' ? icon('snow') : '') + '</i>' + (o.bare ? '' : '<b>' + 'SMTWTFS'.charAt((i + f1) % 7) + '</b>') + '</span>';
       say.push(dayName(mon + i) + ' ' + DOTSAY[st]); if (now) el._now = st;
     }
     if (!el.classList.contains('ui-dots')) el.classList.add('ui-dots');
@@ -1786,7 +1886,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
         }
         mileEl.querySelector('.ui-mile-ic').innerHTML = icon((o && o.icon) || 'check');
         mileEl.querySelector('.ui-mile-n').textContent = hit[0] + ' days'; mileEl.querySelector('.ui-mile-t').textContent = hit[1];
-        mileEl.querySelector('.ui-mile-p').textContent = run.spare ? run.note + '.' : 'This week\u2019s freeze is used. You get a new one on Monday.';
+        mileEl.querySelector('.ui-mile-p').textContent = run.spare ? run.note + '.' : 'This week\u2019s freeze is used. You get a new one on ' + ((run.week == null ? FIRST : run.week) ? 'Monday' : 'Sunday') + '.';
         openSheet(mileEl);
       };
       setTimeout(open, 700);
@@ -1810,15 +1910,21 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
     items.forEach(function (x) {
       var h = (x.v || 0) / top * 100, inner = '';
       if (x.parts && x.parts.length && x.v) inner = x.parts.map(function (pt) { return '<em style="flex:' + Math.max(0, pt.v) * 1000 + ';background:' + (pt.color || pt.c || 'var(--accent)') + '"></em>'; }).join('');
-      html += '<span class="ui-bars-col' + (x.cls ? ' ' + x.cls : '') + '" title="' + esc(x.label + ': ' + fmt(x.v || 0)) + '"><i style="--h:' + h.toFixed(2) + '%"' + (x.v ? '' : ' class="nil"') + '>' + inner + '</i></span>';
+      html += '<span class="ui-bars-col' + (x.cls ? ' ' + x.cls : '') + '" title="' + esc(x.label + ': ' + fmt(x.v || 0)) + '"><i style="height:' + h.toFixed(2) + '%"' + (x.v ? '' : ' class="nil"') + '>' + inner + '</i></span>';
     });
     html += '</div><div class="ui-bars-x" style="--bar-gap:' + gap + '">' + items.map(function (x, i) { return '<span>' + (shown(i) ? esc(x.label) : '') + '</span>'; }).join('') + '</div>';
     el.classList.add('ui-bars');
-    var key = drawnKey('bars', el), was = DRAWN[key], now = items.map(function (x) { return ((x.v || 0) / top * 100).toFixed(2) + '%'; }), same = was && was.length === now.length;
-    el.classList.toggle('is-in', !!same); el.innerHTML = html;
-    var is = [].slice.call(el.querySelectorAll('.ui-bars-col > i'));
-    if (same) is.forEach(function (x, i) { x.style.setProperty('--h', was[i]); x.style.transitionDuration = '420ms'; });
-    requestAnimationFrame(function () { requestAnimationFrame(function () { if (same) is.forEach(function (x, i) { x.style.setProperty('--h', now[i]); }); el.classList.add('is-in'); seenAs(key, el, now); }); });
+    var key = drawnKey('bars', el), was = lastAt(key), now = items.map(function (x) { return +((x.v || 0) / top * 100).toFixed(2); }), same = was && was.length === now.length;
+    if (!same) was = now.map(function () { return 0; });
+    el.innerHTML = html;
+    // Each stands at its height from the start and comes up from under the line by its place alone, which the phone's graphics chip does; its height was worked out by the page 60 times a second (30 December 2026).
+    var is = [].slice.call(el.querySelectorAll('.ui-bars-col > i')), ms = same ? 420 : 560, moves = !matchMedia('(prefers-reduced-motion: reduce)').matches && now.some(function (h, i) { return h !== was[i]; });
+    clearTimeout(el._up); el.classList.toggle('is-up', moves);
+    if (moves) is.forEach(function (x, i) { var h = now[i], w = was[i]; if (h !== w) x.style.transform = h > w ? 'translateY(' + ((h - w) / h * 100).toFixed(2) + '%)' : h ? 'scaleY(' + (w / h).toFixed(4) + ')' : ''; });
+    requestAnimationFrame(function () { requestAnimationFrame(function () {
+      if (moves) { is.forEach(function (x) { if (x.style.transform) { x.style.transition = 'transform ' + ms + 'ms var(--ease)'; x.style.transform = 'none'; } }); el._up = setTimeout(function () { el.classList.remove('is-up'); is.forEach(function (x) { x.style.transition = x.style.transform = ''; }); }, ms + 80); }
+      seenAs(key, el, now, was, moves ? ms : 0);
+    }); });
   }
 
   // its numbers are shadcn's and Framework7's (both MIT): a line of 2, light lines across only, the figures on the far side, no dots on a long one
@@ -2110,17 +2216,38 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
     }
     return null;
   }
+  // What only moves the page about: no word on it is another, so nothing is fitted afresh for it (30 December 2026: a tab was fitted two or three times while it
+  // faded in, 0.2 s each on a slow phone).
+  var MOVES = /(^|\s)(ui-enter|ui-leaving|ui-out|is-new|is-in|is-under|is-up|is-sw|is-drag|from-[rl]|ui-rolled-up|ui-rolled-down)(?=\s|$)/g;
+  function plainly(m) {
+    var t = m.target, c = t.nodeType === 1 ? t : t.parentElement; if (!c) return true;
+    if (c._count) return true;
+    if (m.type !== 'attributes') return false;
+    if (m.attributeName === 'hidden') return t.hidden && /(^|\s)ui-(screen|sheet|backdrop)(\s|$)/.test(t.className);
+    var clean = function (s) { return String(s || '').replace(MOVES, '').replace(/\s+/g, ' ').trim(); }, a = clean(m.oldValue), b = clean(t.getAttribute('class'));
+    return a === b || t.classList.contains('ui-backdrop') || t.classList.contains('ui-toast') && !t.classList.contains('is-open');
+  }
+  // still fading in by a move of ours: read as it will be, not half seen (words on a tab half way in were made darker, and pale again after)
+  function fading(e) { return e._back || e.classList.contains('ui-nav-title') || /ui-enter|ui-rise|from-[rl]|ui-rolled/.test(e.getAttribute('class') || '') && !!e.getAnimations && e.getAnimations().length > 0; }
+  function inSight(e) { return e.nodeType === 1 && (e.hidden || e.classList.contains('ui-leaving')) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT; }
   function readable() {
     // our own changes never animate (a colour fading in would be measured half way and undone), so each element we touch
     // has its transitions held off until its style has settled
-    var held = [];
+    var held = [], again = false, runs = new Map(), sliding = function (e) { var h = e.closest('.ui-screen, .ui-sheet'); if (!h || !h.getAnimations) return false; if (!runs.has(h)) runs.set(h, h.getAnimations().length > 0); return runs.get(h); };
     function hold(e) { if (e._rdHeld) return; e._rdHeld = e.style.transition || ' '; e.style.transition = 'none'; held.push(e); }
-    var done = doc.querySelectorAll('[data-kit-rd]');
+    var done = doc.querySelectorAll('[data-kit-rd]'), had = new Set(done);
     for (var i = 0; i < done.length; i++) { hold(done[i]); if (done[i]._rdOwn && done[i].style.color === done[i]._rdSet) done[i].style.color = done[i]._rdOwn; else if (done[i].style.color === done[i]._rdSet) done[i].style.removeProperty('color'); if (done[i].getAttribute('data-kit-rd') === 'o') done[i].style.removeProperty('opacity'); if (done[i].getAttribute('data-kit-rd') === 'w') done[i].style.removeProperty('background-color'); done[i].removeAttribute('data-kit-rd'); }
     var deep = doc.querySelectorAll('[data-kit-rf]'), ai = doc.documentElement.hasAttribute('data-ai');
     for (i = 0; i < deep.length; i++) { hold(deep[i]); deep[i].style.removeProperty('background-color'); deep[i].removeAttribute('data-kit-rf'); }
-    var w = doc.createTreeWalker(doc.body, NodeFilter.SHOW_TEXT), seen = new Set(), n;
+    // The boxes the words stand in are the same few for all of them: each is read once.
+    var box = new Map(), read = function (b) {
+      var x = box.get(b); if (x) return x; var s = getComputedStyle(b), o = parseFloat(s.opacity), p = false;
+      for (var q = 0; q < 2 && !p; q++) { var ps = getComputedStyle(b, q ? '::after' : '::before'); if (ps && ps.content !== 'none' && ps.content !== 'normal' && ps.display !== 'none') { var pc = rdRgba(ps.backgroundColor); p = !!pc && pc.a >= 0.5; } }
+      x = { pic: !!s.backgroundImage && s.backgroundImage !== 'none', o: o >= 0 && o < 1 && !fading(b) ? o : 1, c: rdRgba(s.backgroundColor), p: p }; box.set(b, x); return x;
+    };
+    var w = doc.createTreeWalker(doc.body, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT, { acceptNode: inSight }), seen = new Set(), n;
     while ((n = w.nextNode())) {
+      if (n.nodeType !== 3) continue;
       if (!/[\p{L}\p{N}]/u.test(n.nodeValue)) continue;
       var el = n.parentElement; if (!el || seen.has(el)) continue; seen.add(el);
       if (el.closest('svg, script, style, [disabled], [aria-disabled="true"], [data-rd-off]') || !el.getClientRects().length) continue;
@@ -2130,21 +2257,23 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
       if (el.classList.contains('ui-nav-title') && !el.closest('.is-scrolled, .show-title')) continue;
       var lay = [], pic = false, up = 1, fill = null;
       for (var b = el; b && b.nodeType === 1; b = b.parentElement) {
-        var s2 = getComputedStyle(b); if (s2.backgroundImage && s2.backgroundImage !== 'none') { pic = true; break; }
-        if (b !== el) { var ob = parseFloat(s2.opacity); if (ob >= 0 && ob < 1) up *= ob; }
+        var s2 = read(b); if (s2.pic) { pic = true; break; }
+        if (b !== el) up *= s2.o;
         // a fill drawn by a ::before or ::after behind the words counts too (the chosen day's disc in the week rings was
         // missed, so white on green was "fixed" to dark grey: fresh-eyes review, 21 Dec)
-        var pf = rdPseudoFill(b, el); if (pf) { lay.push(pf); if (pf.a >= 0.95) break; }
-        var c = rdRgba(s2.backgroundColor); if (c && c.a > 0) { lay.push(c); if (c.a >= 0.95) { fill = b; break; } }
+        var pf = s2.p && rdPseudoFill(b, el); if (pf) { lay.push(pf); if (pf.a >= 0.95) break; }
+        var c = s2.c; if (c && c.a > 0) { lay.push(c); if (c.a >= 0.95) { fill = b; break; } }
       }
       if (pic) continue;
       var bg = { r: 255, g: 255, b: 255, a: 1 }; for (var k = lay.length - 1; k >= 0; k--) bg = rdOnto(lay[k], bg);
-      var fc = rdRgba(st.color); if (!fc) continue; var op = parseFloat(st.opacity); if (!(op >= 0)) op = 1; if (up < 0.3) continue; var fa = fc.a; fc.a = fa * op * up; var fg = rdOnto(fc, bg);
+      var fc = rdRgba(st.color); if (!fc) continue; var op = parseFloat(st.opacity); if (!(op >= 0) || op < 1 && fading(el)) op = 1; if (up < 0.3) continue; var fa = fc.a; fc.a = fa * op * up; var fg = rdOnto(fc, bg);
       var fs = parseFloat(st.fontSize), wt = parseInt(st.fontWeight, 10) || 400, need = (fs >= 24 || (fs >= 18.66 && wt >= 700)) ? 3 : 4.5;
       if (rdCr(fg, bg) >= need) continue;
       // something drawn behind the words (not their own box) is a picture: leave it to the eye
       var r = el.getClientRects()[0], x = (r.left + r.right) / 2, y = (r.top + r.bottom) / 2, drawn = false;
-      if (x >= 0 && y >= 0 && x < innerWidth && y < innerHeight) {
+      // Not on the screen yet, on a page that is on its way: what is drawn behind the words cannot be asked for. Once it stands (words on a picture were made dark on their way in, 30 December 2026).
+      if (!(x >= 0 && y >= 0 && x < innerWidth && y < innerHeight)) { if (!had.has(el) && sliding(el)) { again = true; continue; } }
+      else {
         var under = doc.elementsFromPoint(x, y);
         var mine = false; for (var u = 0; u < under.length && !drawn; u++) { var q = under[u]; if (q === el) mine = true; if (q === fill) break;
           if (mine && !q.contains(el) && !el.contains(q)) { var qf = rdRgba(getComputedStyle(q).backgroundColor); if (qf && qf.a > 0.5) { drawn = true; break; } } // a level of water, a coloured bar: not one of the boxes they stand in (30 December 2026)
@@ -2157,13 +2286,13 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
       if (wash && wash.a > 0 && wash.a < 0.5 && lay.length > 1 && lay[0].a === wash.a && !el.style.backgroundColor && op === 1) {
         var bare = { r: 255, g: 255, b: 255, a: 1 }, thin = null; for (var k2 = lay.length - 1; k2 >= 1; k2--) bare = rdOnto(lay[k2], bare);
         for (var wa = wash.a - 0.02; wa >= 0.06 && !thin; wa -= 0.02) { var wb = rdOnto({ r: wash.r, g: wash.g, b: wash.b, a: wa }, bare); if (rdCr(rdOnto(fc, wb), wb) >= need + 0.05) thin = wa; }
-        if (thin) { hold(el); el.style.setProperty('background-color', 'rgba(' + Math.round(wash.r) + ',' + Math.round(wash.g) + ',' + Math.round(wash.b) + ',' + thin.toFixed(2) + ')'); el.setAttribute('data-kit-rd', 'w'); continue; }
+        if (thin) { hold(el); el.style.setProperty('background-color', 'rgba(' + Math.round(wash.r) + ',' + Math.round(wash.g) + ',' + Math.round(wash.b) + ',' + thin.toFixed(2) + ')'); el.setAttribute('data-kit-rd', 'w'); box.delete(el); continue; }
       }
       // white words that nearly read on a strong colour turned black ("Red's go" on red). In an app the AI wrote the colour goes a
       // little deeper instead, as real apps do, and every white word on it reads (26 December 2026)
       if (ai && fill && fill !== doc.body && lay.length === 1 && op === 1 && up === 1 && fc.a > 0.9 && rdLum(fc) > 0.85 && rdCr(fg, bg) >= 3 && !fill.style.backgroundColor) {
         var dp = null; for (var d1 = 0.02; d1 <= 0.2 && !dp; d1 += 0.02) { var db = { r: bg.r * (1 - d1), g: bg.g * (1 - d1), b: bg.b * (1 - d1), a: 1 }; if (rdCr(fg, db) >= need + 0.05) dp = db; }
-        if (dp) { hold(fill); fill.style.setProperty('background-color', 'rgb(' + Math.floor(dp.r) + ',' + Math.floor(dp.g) + ',' + Math.floor(dp.b) + ')'); fill.setAttribute('data-kit-rf', ''); continue; }
+        if (dp) { hold(fill); fill.style.setProperty('background-color', 'rgb(' + Math.floor(dp.r) + ',' + Math.floor(dp.g) + ',' + Math.floor(dp.b) + ')'); fill.setAttribute('data-kit-rf', ''); box.delete(fill); continue; }
       }
       var dark = { r: 0, g: 0, b: 0, a: 1 }, light = { r: 255, g: 255, b: 255, a: 1 };
       var to = rdCr(dark, bg) >= rdCr(light, bg) ? dark : light;
@@ -2183,10 +2312,15 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
     }
     held.forEach(function (e) { void getComputedStyle(e).color; });
     held.forEach(function (e) { e.style.transition = e._rdHeld === ' ' ? '' : e._rdHeld; e._rdHeld = null; });
+    if (again) setTimeout(snugSoon, 420);
   }
   // a colour or fill the app animates is measured again once it has arrived
-  doc.addEventListener('transitionend', function (e) { if (/color|opacity|background/.test(e.propertyName || '')) snugSoon(); }, true);
-  doc.addEventListener('animationend', function () { snugSoon(); }, true);
+  doc.addEventListener('transitionend', function (e) {
+    var t = e.target; if (!/color|opacity|background/.test(e.propertyName || '') || t.matches('.ui-backdrop:not(.is-open), .ui-toast, .ui-nav, .ui-nav-title')) return;
+    if (e.propertyName === 'opacity' && tapped && tapped.contains(t) && Date.now() - tapAt < 700) return; // a button that lights up again after a press
+    snugSoon();
+  }, true);
+  doc.addEventListener('animationend', function (e) { if (!/^ui-/.test(e.animationName || '')) snugSoon(); }, true);
   // Words show in full (the law: nothing ends in "…"). Words set to cut short that would be cut are first set a little
   // smaller (down to 86%), then allowed onto a second line; a clamp of lines that would hide words is lifted. Worked out
   // afresh on every pass, so a shorter name later goes back to its own size.
@@ -2199,12 +2333,15 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
     var g = doc.createRange(); g.selectNodeContents(e);
     return g.getBoundingClientRect().width > e.getBoundingClientRect().width - parseFloat(st.paddingLeft) - parseFloat(st.paddingRight) - parseFloat(st.borderLeftWidth) - parseFloat(st.borderRightWidth) + 0.05;
   }
+  // The size of an element's letters as it would be written. With the phone's larger text an iPhone gives the size after it has grown: written back like
+  // that it grew once more, and long words left their buttons (30 December 2026). doc.__says: bigText in src/lib/native.ts.
+  function grown(st) { return doc.__says ? (parseFloat(st.getPropertyValue('-webkit-text-size-adjust')) || 100) / 100 : 1; }
   function fitWords() {
     var done = doc.querySelectorAll('[data-kit-fit]');
     for (var i = 0; i < done.length; i++) { var d = done[i]; ['font-size', 'white-space', 'text-overflow', 'overflow', '-webkit-line-clamp', 'display', 'height', 'max-height', 'line-height'].forEach(function (p) { d.style.removeProperty(p); }); d.removeAttribute('data-kit-fit'); }
-    var all = doc.body.getElementsByTagName('*'), list = [];
-    for (var j = 0; j < all.length; j++) {
-      var e = all[j]; if (!e.firstChild || e.closest('svg, [data-fit-off], [data-rd-off]')) continue;
+    var walk = doc.createTreeWalker(doc.body, NodeFilter.SHOW_ELEMENT, { acceptNode: inSight }), list = [], e; // what is put away is not looked at
+    while ((e = walk.nextNode())) {
+      if (!e.firstChild || e.closest('svg, [data-fit-off], [data-rd-off]')) continue;
       var st = getComputedStyle(e), clamp = st.webkitLineClamp && st.webkitLineClamp !== 'none';
       if (st.textOverflow !== 'ellipsis' && !clamp) continue;
       if (!e.getClientRects().length) continue;
@@ -2218,15 +2355,17 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
         e.setAttribute('data-kit-fit', ''); return;
       }
       if (!wide(e, st)) return;
-      var fs = parseFloat(st.fontSize), lh = st.lineHeight;
-      for (var k = 0.96; k >= 0.855 && fs * k >= 10.5; k -= 0.02) {
+      var big = grown(st), fs = parseFloat(st.fontSize) / big, lh = parseFloat(st.lineHeight) / big, k;
+      for (k = 0.96; k >= 0.855 && fs * k >= 10.5; k -= 0.02) {
         e.style.setProperty('font-size', (fs * k).toFixed(2) + 'px'); e.setAttribute('data-kit-fit', '');
         if (!wide(e, st)) return;
       }
       e.style.setProperty('font-size', Math.max(Math.min(fs, 10.5), fs * 0.92).toFixed(2) + 'px');
       e.style.setProperty('white-space', 'normal'); e.style.setProperty('text-overflow', 'clip'); e.style.setProperty('overflow', 'visible');
-      if (lh !== 'normal' && parseFloat(lh) > fs * 1.5) e.style.setProperty('line-height', '1.25');
+      if (lh > fs * 1.5) e.style.setProperty('line-height', '1.25');
       if (parseFloat(st.height) && st.display !== 'inline') e.style.setProperty('height', 'auto');
+      // one long word has no second line to go to: larger letters give back what they grew by, and no more
+      if (doc.__big > 100) for (k = 0.9; k >= 0.855 * 100 / doc.__big && e.scrollWidth > e.clientWidth; k -= 0.03) e.style.setProperty('font-size', (fs * k).toFixed(2) + 'px');
     });
   }
   // Every control gives a finger room (the law of tap targets: 44 points, Apple's minimum). A small control with nothing
@@ -2238,7 +2377,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
     // a text box with no box drawn round it (a big title field in a sheet) counts as a control too (21 Dec)
     var ts = doc.querySelectorAll('button, a[href], [role="button"], input:not([type]), input[type=text], input[type=search], input[type=email], input[type=number], input[type=tel], input[type=url]'), todo = [];
     for (var j = 0; j < ts.length; j++) {
-      var e = ts[j]; if (e.closest('svg, [data-tapfit-off], [data-rd-off], .ui-swipe-act') || (e.parentElement && e.parentElement.closest('button, a[href], [role="button"]'))) continue;
+      var e = ts[j]; if (e.closest('[hidden], .ui-leaving, svg, [data-tapfit-off], [data-rd-off], .ui-swipe-act') || (e.parentElement && e.parentElement.closest('button, a[href], [role="button"]'))) continue;
       var st = getComputedStyle(e); if (st.display === 'none' || st.position === 'absolute' || st.position === 'fixed') continue;
       var r = e.getBoundingClientRect(); if (!r.width || !r.height || (r.width >= 44 && r.height >= 44)) continue;
       var pbg = e.parentElement ? rdRgba(getComputedStyle(e.parentElement).backgroundColor) : null; if (pbg && pbg.a > 0.05 && e.parentElement.getBoundingClientRect().height < 50 && e.parentElement.children.length > 1 && [].every.call(e.parentElement.children, function (k) { return k.tagName === 'BUTTON'; })) continue; // a segment of a filled control
@@ -2248,7 +2387,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
       todo.push([e, st, r]);
     }
     var all = [];
-    for (var a = 0; a < ts.length; a++) { var ra = ts[a].getBoundingClientRect(); if (ra.width && ra.height) all.push([ts[a], ra]); }
+    for (var a = 0; a < ts.length; a++) { var ra = ts[a].getBoundingClientRect(); if (ra.width && ra.height && !ts[a].closest('.ui-leaving')) all.push([ts[a], ra]); }
     todo.forEach(function (x) {
       var e = x[0], st = x[1], r = x[2], dy = Math.max(0, (44 - r.height) / 2), dx = Math.max(0, (44 - r.width) / 2);
       // never grow into another control: stop half way to the nearest one
@@ -2290,7 +2429,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
     was = t.value; setTimeout(function () { if (doc.activeElement === t && t.value === was) t.blur(); }, 0);
   });
   function snugWatch() {
-    try { new MutationObserver(snugSoon).observe(doc.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['hidden', 'class'] }); } catch (e) { /* old browser: the padding stays */ }
+    try { new MutationObserver(function (m) { if (!m.every(plainly)) snugSoon(); }).observe(doc.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeOldValue: true, attributeFilter: ['hidden', 'class'] }); } catch (e) { /* old browser: the padding stays */ }
     window.addEventListener('resize', snugSoon); snugSoon();
   }
 
@@ -2363,7 +2502,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
         if (/^(settings|options)$/i.test(label) && el.matches('button,a,[role=button]')) { el.classList.add('ui-host-hide'); if (!el.dataset.hostid) el.dataset.hostid = 'h' + (++hostN); el.dataset.hostlabel = 'Settings'; return; }
         var need = h.r.right - (x0 - 6); if (need <= 0) return;
         // A big title that runs under it gets a little smaller, never below 24 points.
-        var fs = parseFloat(getComputedStyle(el).fontSize) || 0;
+        var cs = getComputedStyle(el), fs = parseFloat(cs.fontSize) / grown(cs) || 0;
         if (fs >= 22 && !el.matches('input,select') && h.r.width > 90) {
           var ext = function () { var rr = hostRect(el); return rr.right; }, f = fs; while (f > 22 && hostHits(x0, top, W).some(function (q) { return q.el === el; })) { f -= 1; el.style.fontSize = f + 'px'; }
           if (!hostHits(x0, top, W).some(function (q) { return q.el === el; })) return;
@@ -2375,7 +2514,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
           // Still under the bar: the title gets a little smaller (never below 24 points); then a button that is not the
           // app's main action (add, new, log) moves into the bar's menu, by its own name.
           var w = el.closest('.ui-hosttitle'), t = w && w.querySelector('h1, .ui-largetitle'), still = function () { return hostHits(x0, top, W).some(function (q) { return q.el === el; }); };
-          var shrink = function (min) { if (!t) return; var f2 = parseFloat(getComputedStyle(t).fontSize) || 0; while (f2 > min && still()) { f2 -= 1; t.style.fontSize = f2 + 'px'; } };
+          var shrink = function (min) { if (!t) return; var cs = getComputedStyle(t), f2 = parseFloat(cs.fontSize) / grown(cs) || 0; while (f2 > min && still()) { f2 -= 1; t.style.fontSize = f2 + 'px'; } };
           shrink(28); if (!still()) return;
           if (!/\b(add|new|log|start)\b|\d/i.test(label) && label.length <= 24) { el.classList.add('ui-host-hide'); if (!el.dataset.hostid) el.dataset.hostid = 'h' + (++hostN); el.dataset.hostlabel = label.charAt(0).toUpperCase() + label.slice(1); if (t) { var keep = t.style.fontSize; t.style.fontSize = ''; if (hostHits(x0, top, W).some(function (q) { return q.el === t || (q.el.closest && q.el.closest('.ui-hosttitle') === w); })) t.style.fontSize = keep; } return; }
           shrink(22);
@@ -2526,9 +2665,9 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
   // (anything with class ui-roll or ui-bignum, or data-roll).
   // A chosen chip pops when it is tapped, not each time its screen is shown.
   doc.addEventListener('click', function (e) {
-    var b = e.target && e.target.closest ? e.target.closest('.ui-chip') : null; if (!b) return;
-    var r = b.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
-    setTimeout(function () { var at = b.isConnected ? b : doc.elementFromPoint(x, y), c = at && at.closest ? at.closest('.ui-chip.on') : null; if (!c) return; c.classList.add('is-new'); setTimeout(function () { c.classList.remove('is-new'); }, 700); }, 0);
+    var b = e.target && e.target.closest ? e.target.closest('.ui-chip, .ui-tick, .ui-rows [data-tap], .ui-rows [data-lead]') : null; if (b && !b.matches('.ui-chip, .ui-tick')) b = b.querySelector('.ui-tick'); if (!b) return;
+    var r = b.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2, tick = b.classList.contains('ui-tick'); if (tick && b.classList.contains('on')) return;
+    setTimeout(function () { var at = b.isConnected ? b : doc.elementFromPoint(x, y), c = at && at.closest ? at.closest(tick ? '.ui-tick.on' : '.ui-chip.on') : null; if (!c) return; c.classList.add('is-new'); setTimeout(function () { c.classList.remove('is-new'); }, 700); }, 0);
   }, true);
   function segThumbs() {
     var segs = doc.querySelectorAll('.ui-seg');
@@ -2536,8 +2675,10 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
       var sg = segs[i], on = sg.querySelector('button.on'); if (!sg.offsetParent) continue;
       var th = sg.querySelector(':scope > .ui-seg-thumb');
       if (!on) { if (th) th.style.opacity = '0'; continue; }
-      if (!th) { th = doc.createElement('span'); th.className = 'ui-seg-thumb'; th.setAttribute('aria-hidden', 'true'); sg.appendChild(th); sg.classList.add('has-thumb'); /* last, so that the first child stays the first choice for an app that counts them */ th.style.transition = 'none'; }
-      var x = on.offsetLeft, w = on.offsetWidth;
+      if (!th) { th = doc.createElement('span'); th.className = 'ui-seg-thumb'; th.setAttribute('aria-hidden', 'true'); th._k = drawnKey('seg', sg); sg.appendChild(th); sg.classList.add('has-thumb'); /* last, so that the first child stays the first choice for an app that counts them */ th.style.transition = 'none'; }
+      var x = on.offsetLeft, w = on.offsetWidth, p = th._x === undefined && Date.now() - tapAt < 400 ? DRAWN[th._k] : null;
+      if (p && p[0] !== x) { th.style.transform = 'translateX(' + p[0] + 'px)'; th.style.width = p[1] + 'px'; void th.offsetWidth; th.style.transition = ''; } // the app drew its picker afresh at the tap: it slides all the same
+      DRAWN[th._k] = [x, w];
       if (th._x !== x || th._w !== w) { th.style.transform = 'translateX(' + x + 'px)'; th.style.width = w + 'px'; th.style.opacity = '1'; th._x = x; th._w = w; if (th.style.transition === 'none') { void th.offsetWidth; th.style.transition = ''; } }
     }
   }
@@ -2559,6 +2700,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
       var n = muts[i].target, el = n.nodeType === 1 ? n : n.parentElement;
       el = el && el.closest ? el.closest('.ui-roll, .ui-bignum, [data-roll]') : null;
       if (!el || seen.indexOf(el) >= 0) continue; seen.push(el);
+      if (el._count || el.querySelector && [].some.call(el.querySelectorAll('[data-n]'), function (x) { return x._count; })) { rollWas.set(el, el.textContent); continue; } // it counts: one movement, not two
       var txt = el.textContent, was = rollWas.get(el), now = Date.now(), last = el._rollAt || 0; rollWas.set(el, txt);
       if (was === undefined || was === txt) continue;
       el._rollAt = now; if (now - last < 1500) continue; // a clock ticking: no roll every second
@@ -2569,7 +2711,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
   }
   function motionWatch() {
     try {
-      new MutationObserver(function (m) { rolls(m); listsIn(); requestAnimationFrame(function () { sides(); segThumbs(); }); }).observe(doc.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['class', 'hidden'] });
+      new MutationObserver(function (m) { if (m.every(function (x) { var c = x.target.nodeType === 1 ? x.target : x.target.parentElement; if (!c || !c._count) return false; if (rollWas) rollWas.set(c, c.textContent); return true; })) return; rolls(m); listsIn(); requestAnimationFrame(function () { sides(); segThumbs(); }); }).observe(doc.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['class', 'hidden'] });
     } catch (e) { /* old browser: no motion */ }
     window.addEventListener('resize', segThumbs); setTimeout(function () { sides(); segThumbs(); }, 50);
     $$all('.ui-roll, .ui-bignum, [data-roll]').forEach(function (el) { if (rollWas) rollWas.set(el, el.textContent); });
@@ -2709,921 +2851,10 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
 
   // The address of one of our pictures: a photo (ph-sea, ph-snow: Poly Haven, CC0) or an object (as in obj3), for an <img> or a background.
   function asset(name) { return (doc.documentElement.getAttribute('data-kit3d') || 'kit3d/').replace(/\/?$/, '/') + name + '.webp'; }
-  window.UI = { clock: clock, look: function () { try { window.dispatchEvent(new Event('ui-look')); } catch (e) { /* fine */ } }, fill: fill, num: num, onDay: onDay, bell: bell, wall: wall, units: units, sos: sos, money: money, obj3: obj3, asset: asset, face: face, rows: rows, chips: chips, form: form, drop: drop, on: featOn, features: function () { return FEATS.map(function (f) { return { id: f.id, label: f.label, on: !OFF[f.id] }; }); }, confirm: confirmSheet, need: need, ymd: ymd, calendar: calendar, week: week, streak: streak, dots: dots, milestone: milestone, bars: bars, line: line, theme: theme, palette: palette, contrast: contrast, icon: icon, store: store, show: show, panes: panes, push: push, pop: pop, top: top, sheet: openSheet, close: closeSheet, awake: awake, copy: copy, toast: toast, saved: saved, reached: reached, swipeRow: swipeRow, deck: deck, ring: ring, count: count, esc: esc, say: say, canSay: canSay, sw: sw, stack: function () { return stack.slice(); } };
+  window.UI = { clock: clock, first: FIRST, look: function () { try { window.dispatchEvent(new Event('ui-look')); } catch (e) { /* fine */ } }, fill: fill, num: num, onDay: onDay, bell: bell, wall: wall, units: units, sos: sos, money: money, obj3: obj3, asset: asset, face: face, rows: rows, chips: chips, form: form, drop: drop, on: featOn, features: function () { return FEATS.map(function (f) { return { id: f.id, label: f.label, on: !OFF[f.id] }; }); }, confirm: confirmSheet, need: need, ymd: ymd, calendar: calendar, week: week, streak: streak, dots: dots, milestone: milestone, bars: bars, line: line, theme: theme, palette: palette, contrast: contrast, icon: icon, store: store, show: show, panes: panes, push: push, pop: function () { pop(); }, top: top, sheet: openSheet, close: closeSheet, awake: awake, copy: copy, toast: toast, saved: saved, reached: reached, swipeRow: swipeRow, deck: deck, ring: ring, count: count, esc: esc, say: say, canSay: canSay, sw: sw, stack: function () { return stack.slice(); } };
   theme();
   if (doc.body) sprite(); else doc.addEventListener('DOMContentLoaded', sprite);
   doc.addEventListener('DOMContentLoaded', function () { setTimeout(seed, 0); });
-})();
-
-</script>
-<script data-kit-confetti>
-// canvas-confetti v1.9.4 built on 2025-10-25T05:14:56.640Z
-!(function (window, module) {
-// source content
-/* globals Map */
-
-(function main(global, module, isWorker, workerSize) {
-  var canUseWorker = !!(
-    global.Worker &&
-    global.Blob &&
-    global.Promise &&
-    global.OffscreenCanvas &&
-    global.OffscreenCanvasRenderingContext2D &&
-    global.HTMLCanvasElement &&
-    global.HTMLCanvasElement.prototype.transferControlToOffscreen &&
-    global.URL &&
-    global.URL.createObjectURL);
-
-  var canUsePaths = typeof Path2D === 'function' && typeof DOMMatrix === 'function';
-  var canDrawBitmap = (function () {
-    // this mostly supports ssr
-    if (!global.OffscreenCanvas) {
-      return false;
-    }
-
-    try {
-      var canvas = new OffscreenCanvas(1, 1);
-      var ctx = canvas.getContext('2d');
-      ctx.fillRect(0, 0, 1, 1);
-      var bitmap = canvas.transferToImageBitmap();
-      ctx.createPattern(bitmap, 'no-repeat');
-    } catch (e) {
-      return false;
-    }
-
-    return true;
-  })();
-
-  function noop() {}
-
-  // create a promise if it exists, otherwise, just
-  // call the function directly
-  function promise(func) {
-    var ModulePromise = module.exports.Promise;
-    var Prom = ModulePromise !== void 0 ? ModulePromise : global.Promise;
-
-    if (typeof Prom === 'function') {
-      return new Prom(func);
-    }
-
-    func(noop, noop);
-
-    return null;
-  }
-
-  var bitmapMapper = (function (skipTransform, map) {
-    // see its issue 209
-    // creating canvases is actually pretty expensive, so we should create a
-    // 1:1 map for bitmap:canvas, so that we can animate the confetti in
-    // a performant manner, but also not store them forever so that we don't
-    // have a memory leak
-    return {
-      transform: function(bitmap) {
-        if (skipTransform) {
-          return bitmap;
-        }
-
-        if (map.has(bitmap)) {
-          return map.get(bitmap);
-        }
-
-        var canvas = new OffscreenCanvas(bitmap.width, bitmap.height);
-        var ctx = canvas.getContext('2d');
-        ctx.drawImage(bitmap, 0, 0);
-
-        map.set(bitmap, canvas);
-
-        return canvas;
-      },
-      clear: function () {
-        map.clear();
-      }
-    };
-  })(canDrawBitmap, new Map());
-
-  var raf = (function () {
-    var TIME = Math.floor(1000 / 60);
-    var frame, cancel;
-    var frames = {};
-    var lastFrameTime = 0;
-
-    if (typeof requestAnimationFrame === 'function' && typeof cancelAnimationFrame === 'function') {
-      frame = function (cb) {
-        var id = Math.random();
-
-        frames[id] = requestAnimationFrame(function onFrame(time) {
-          if (lastFrameTime === time || lastFrameTime + TIME - 1 < time) {
-            lastFrameTime = time;
-            delete frames[id];
-
-            cb();
-          } else {
-            frames[id] = requestAnimationFrame(onFrame);
-          }
-        });
-
-        return id;
-      };
-      cancel = function (id) {
-        if (frames[id]) {
-          cancelAnimationFrame(frames[id]);
-        }
-      };
-    } else {
-      frame = function (cb) {
-        return setTimeout(cb, TIME);
-      };
-      cancel = function (timer) {
-        return clearTimeout(timer);
-      };
-    }
-
-    return { frame: frame, cancel: cancel };
-  }());
-
-  var getWorker = (function () {
-    var worker;
-    var prom;
-    var resolves = {};
-
-    function decorate(worker) {
-      function execute(options, callback) {
-        worker.postMessage({ options: options || {}, callback: callback });
-      }
-      worker.init = function initWorker(canvas) {
-        var offscreen = canvas.transferControlToOffscreen();
-        worker.postMessage({ canvas: offscreen }, [offscreen]);
-      };
-
-      worker.fire = function fireWorker(options, size, done) {
-        if (prom) {
-          execute(options, null);
-          return prom;
-        }
-
-        var id = Math.random().toString(36).slice(2);
-
-        prom = promise(function (resolve) {
-          function workerDone(msg) {
-            if (msg.data.callback !== id) {
-              return;
-            }
-
-            delete resolves[id];
-            worker.removeEventListener('message', workerDone);
-
-            prom = null;
-
-            bitmapMapper.clear();
-
-            done();
-            resolve();
-          }
-
-          worker.addEventListener('message', workerDone);
-          execute(options, id);
-
-          resolves[id] = workerDone.bind(null, { data: { callback: id }});
-        });
-
-        return prom;
-      };
-
-      worker.reset = function resetWorker() {
-        worker.postMessage({ reset: true });
-
-        for (var id in resolves) {
-          resolves[id]();
-          delete resolves[id];
-        }
-      };
-    }
-
-    return function () {
-      if (worker) {
-        return worker;
-      }
-
-      if (!isWorker && canUseWorker) {
-        var code = [
-          'var CONFETTI, SIZE = {}, module = {};',
-          '(' + main.toString() + ')(this, module, true, SIZE);',
-          'onmessage = function(msg) {',
-          '  if (msg.data.options) {',
-          '    CONFETTI(msg.data.options).then(function () {',
-          '      if (msg.data.callback) {',
-          '        postMessage({ callback: msg.data.callback });',
-          '      }',
-          '    });',
-          '  } else if (msg.data.reset) {',
-          '    CONFETTI && CONFETTI.reset();',
-          '  } else if (msg.data.resize) {',
-          '    SIZE.width = msg.data.resize.width;',
-          '    SIZE.height = msg.data.resize.height;',
-          '  } else if (msg.data.canvas) {',
-          '    SIZE.width = msg.data.canvas.width;',
-          '    SIZE.height = msg.data.canvas.height;',
-          '    CONFETTI = module.exports.create(msg.data.canvas);',
-          '  }',
-          '}',
-        ].join('\n');
-        try {
-          worker = new Worker(URL.createObjectURL(new Blob([code])));
-        } catch (e) {
-          // eslint-disable-next-line no-console
-          typeof console !== 'undefined' && typeof console.warn === 'function' ? console.warn('🎊 Could not load worker', e) : null;
-
-          return null;
-        }
-
-        decorate(worker);
-      }
-
-      return worker;
-    };
-  })();
-
-  var defaults = {
-    particleCount: 50,
-    angle: 90,
-    spread: 45,
-    startVelocity: 45,
-    decay: 0.9,
-    gravity: 1,
-    drift: 0,
-    ticks: 200,
-    x: 0.5,
-    y: 0.5,
-    shapes: ['square', 'circle'],
-    zIndex: 100,
-    colors: [
-      '#26ccff',
-      '#a25afd',
-      '#ff5e7e',
-      '#88ff5a',
-      '#fcff42',
-      '#ffa62d',
-      '#ff36ff'
-    ],
-    // probably should be true, but back-compat
-    disableForReducedMotion: false,
-    scalar: 1
-  };
-
-  function convert(val, transform) {
-    return transform ? transform(val) : val;
-  }
-
-  function isOk(val) {
-    return !(val === null || val === undefined);
-  }
-
-  function prop(options, name, transform) {
-    return convert(
-      options && isOk(options[name]) ? options[name] : defaults[name],
-      transform
-    );
-  }
-
-  function onlyPositiveInt(number){
-    return number < 0 ? 0 : Math.floor(number);
-  }
-
-  function randomInt(min, max) {
-    // [min, max)
-    return Math.floor(Math.random() * (max - min)) + min;
-  }
-
-  function toDecimal(str) {
-    return parseInt(str, 16);
-  }
-
-  function colorsToRgb(colors) {
-    return colors.map(hexToRgb);
-  }
-
-  function hexToRgb(str) {
-    var val = String(str).replace(/[^0-9a-f]/gi, '');
-
-    if (val.length < 6) {
-        val = val[0]+val[0]+val[1]+val[1]+val[2]+val[2];
-    }
-
-    return {
-      r: toDecimal(val.substring(0,2)),
-      g: toDecimal(val.substring(2,4)),
-      b: toDecimal(val.substring(4,6))
-    };
-  }
-
-  function getOrigin(options) {
-    var origin = prop(options, 'origin', Object);
-    origin.x = prop(origin, 'x', Number);
-    origin.y = prop(origin, 'y', Number);
-
-    return origin;
-  }
-
-  function setCanvasWindowSize(canvas) {
-    canvas.width = document.documentElement.clientWidth;
-    canvas.height = document.documentElement.clientHeight;
-  }
-
-  function setCanvasRectSize(canvas) {
-    var rect = canvas.getBoundingClientRect();
-    canvas.width = rect.width;
-    canvas.height = rect.height;
-  }
-
-  function getCanvas(zIndex) {
-    var canvas = document.createElement('canvas');
-
-    canvas.style.position = 'fixed';
-    canvas.style.top = '0px';
-    canvas.style.left = '0px';
-    canvas.style.pointerEvents = 'none';
-    canvas.style.zIndex = zIndex;
-
-    return canvas;
-  }
-
-  function ellipse(context, x, y, radiusX, radiusY, rotation, startAngle, endAngle, antiClockwise) {
-    context.save();
-    context.translate(x, y);
-    context.rotate(rotation);
-    context.scale(radiusX, radiusY);
-    context.arc(0, 0, 1, startAngle, endAngle, antiClockwise);
-    context.restore();
-  }
-
-  function randomPhysics(opts) {
-    var radAngle = opts.angle * (Math.PI / 180);
-    var radSpread = opts.spread * (Math.PI / 180);
-
-    return {
-      x: opts.x,
-      y: opts.y,
-      wobble: Math.random() * 10,
-      wobbleSpeed: Math.min(0.11, Math.random() * 0.1 + 0.05),
-      velocity: (opts.startVelocity * 0.5) + (Math.random() * opts.startVelocity),
-      angle2D: -radAngle + ((0.5 * radSpread) - (Math.random() * radSpread)),
-      tiltAngle: (Math.random() * (0.75 - 0.25) + 0.25) * Math.PI,
-      color: opts.color,
-      shape: opts.shape,
-      tick: 0,
-      totalTicks: opts.ticks,
-      decay: opts.decay,
-      drift: opts.drift,
-      random: Math.random() + 2,
-      tiltSin: 0,
-      tiltCos: 0,
-      wobbleX: 0,
-      wobbleY: 0,
-      gravity: opts.gravity * 3,
-      ovalScalar: 0.6,
-      scalar: opts.scalar,
-      flat: opts.flat
-    };
-  }
-
-  function updateFetti(context, fetti) {
-    fetti.x += Math.cos(fetti.angle2D) * fetti.velocity + fetti.drift;
-    fetti.y += Math.sin(fetti.angle2D) * fetti.velocity + fetti.gravity;
-    fetti.velocity *= fetti.decay;
-
-    if (fetti.flat) {
-      fetti.wobble = 0;
-      fetti.wobbleX = fetti.x + (10 * fetti.scalar);
-      fetti.wobbleY = fetti.y + (10 * fetti.scalar);
-
-      fetti.tiltSin = 0;
-      fetti.tiltCos = 0;
-      fetti.random = 1;
-    } else {
-      fetti.wobble += fetti.wobbleSpeed;
-      fetti.wobbleX = fetti.x + ((10 * fetti.scalar) * Math.cos(fetti.wobble));
-      fetti.wobbleY = fetti.y + ((10 * fetti.scalar) * Math.sin(fetti.wobble));
-
-      fetti.tiltAngle += 0.1;
-      fetti.tiltSin = Math.sin(fetti.tiltAngle);
-      fetti.tiltCos = Math.cos(fetti.tiltAngle);
-      fetti.random = Math.random() + 2;
-    }
-
-    var progress = (fetti.tick++) / fetti.totalTicks;
-
-    var x1 = fetti.x + (fetti.random * fetti.tiltCos);
-    var y1 = fetti.y + (fetti.random * fetti.tiltSin);
-    var x2 = fetti.wobbleX + (fetti.random * fetti.tiltCos);
-    var y2 = fetti.wobbleY + (fetti.random * fetti.tiltSin);
-
-    context.fillStyle = 'rgba(' + fetti.color.r + ', ' + fetti.color.g + ', ' + fetti.color.b + ', ' + (1 - progress) + ')';
-
-    context.beginPath();
-
-    if (canUsePaths && fetti.shape.type === 'path' && typeof fetti.shape.path === 'string' && Array.isArray(fetti.shape.matrix)) {
-      context.fill(transformPath2D(
-        fetti.shape.path,
-        fetti.shape.matrix,
-        fetti.x,
-        fetti.y,
-        Math.abs(x2 - x1) * 0.1,
-        Math.abs(y2 - y1) * 0.1,
-        Math.PI / 10 * fetti.wobble
-      ));
-    } else if (fetti.shape.type === 'bitmap') {
-      var rotation = Math.PI / 10 * fetti.wobble;
-      var scaleX = Math.abs(x2 - x1) * 0.1;
-      var scaleY = Math.abs(y2 - y1) * 0.1;
-      var width = fetti.shape.bitmap.width * fetti.scalar;
-      var height = fetti.shape.bitmap.height * fetti.scalar;
-
-      var matrix = new DOMMatrix([
-        Math.cos(rotation) * scaleX,
-        Math.sin(rotation) * scaleX,
-        -Math.sin(rotation) * scaleY,
-        Math.cos(rotation) * scaleY,
-        fetti.x,
-        fetti.y
-      ]);
-
-      // apply the transform matrix from the confetti shape
-      matrix.multiplySelf(new DOMMatrix(fetti.shape.matrix));
-
-      var pattern = context.createPattern(bitmapMapper.transform(fetti.shape.bitmap), 'no-repeat');
-      pattern.setTransform(matrix);
-
-      context.globalAlpha = (1 - progress);
-      context.fillStyle = pattern;
-      context.fillRect(
-        fetti.x - (width / 2),
-        fetti.y - (height / 2),
-        width,
-        height
-      );
-      context.globalAlpha = 1;
-    } else if (fetti.shape === 'circle') {
-      context.ellipse ?
-        context.ellipse(fetti.x, fetti.y, Math.abs(x2 - x1) * fetti.ovalScalar, Math.abs(y2 - y1) * fetti.ovalScalar, Math.PI / 10 * fetti.wobble, 0, 2 * Math.PI) :
-        ellipse(context, fetti.x, fetti.y, Math.abs(x2 - x1) * fetti.ovalScalar, Math.abs(y2 - y1) * fetti.ovalScalar, Math.PI / 10 * fetti.wobble, 0, 2 * Math.PI);
-    } else if (fetti.shape === 'star') {
-      var rot = Math.PI / 2 * 3;
-      var innerRadius = 4 * fetti.scalar;
-      var outerRadius = 8 * fetti.scalar;
-      var x = fetti.x;
-      var y = fetti.y;
-      var spikes = 5;
-      var step = Math.PI / spikes;
-
-      while (spikes--) {
-        x = fetti.x + Math.cos(rot) * outerRadius;
-        y = fetti.y + Math.sin(rot) * outerRadius;
-        context.lineTo(x, y);
-        rot += step;
-
-        x = fetti.x + Math.cos(rot) * innerRadius;
-        y = fetti.y + Math.sin(rot) * innerRadius;
-        context.lineTo(x, y);
-        rot += step;
-      }
-    } else {
-      context.moveTo(Math.floor(fetti.x), Math.floor(fetti.y));
-      context.lineTo(Math.floor(fetti.wobbleX), Math.floor(y1));
-      context.lineTo(Math.floor(x2), Math.floor(y2));
-      context.lineTo(Math.floor(x1), Math.floor(fetti.wobbleY));
-    }
-
-    context.closePath();
-    context.fill();
-
-    return fetti.tick < fetti.totalTicks;
-  }
-
-  function animate(canvas, fettis, resizer, size, done) {
-    var animatingFettis = fettis.slice();
-    var context = canvas.getContext('2d');
-    var animationFrame;
-    var destroy;
-
-    var prom = promise(function (resolve) {
-      function onDone() {
-        animationFrame = destroy = null;
-
-        context.clearRect(0, 0, size.width, size.height);
-        bitmapMapper.clear();
-
-        done();
-        resolve();
-      }
-
-      function update() {
-        if (isWorker && !(size.width === workerSize.width && size.height === workerSize.height)) {
-          size.width = canvas.width = workerSize.width;
-          size.height = canvas.height = workerSize.height;
-        }
-
-        if (!size.width && !size.height) {
-          resizer(canvas);
-          size.width = canvas.width;
-          size.height = canvas.height;
-        }
-
-        context.clearRect(0, 0, size.width, size.height);
-
-        animatingFettis = animatingFettis.filter(function (fetti) {
-          return updateFetti(context, fetti);
-        });
-
-        if (animatingFettis.length) {
-          animationFrame = raf.frame(update);
-        } else {
-          onDone();
-        }
-      }
-
-      animationFrame = raf.frame(update);
-      destroy = onDone;
-    });
-
-    return {
-      addFettis: function (fettis) {
-        animatingFettis = animatingFettis.concat(fettis);
-
-        return prom;
-      },
-      canvas: canvas,
-      promise: prom,
-      reset: function () {
-        if (animationFrame) {
-          raf.cancel(animationFrame);
-        }
-
-        if (destroy) {
-          destroy();
-        }
-      }
-    };
-  }
-
-  function confettiCannon(canvas, globalOpts) {
-    var isLibCanvas = !canvas;
-    var allowResize = !!prop(globalOpts || {}, 'resize');
-    var hasResizeEventRegistered = false;
-    var globalDisableForReducedMotion = prop(globalOpts, 'disableForReducedMotion', Boolean);
-    var shouldUseWorker = canUseWorker && !!prop(globalOpts || {}, 'useWorker');
-    var worker = shouldUseWorker ? getWorker() : null;
-    var resizer = isLibCanvas ? setCanvasWindowSize : setCanvasRectSize;
-    var initialized = (canvas && worker) ? !!canvas.__confetti_initialized : false;
-    var preferLessMotion = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion)').matches;
-    var animationObj;
-
-    function fireLocal(options, size, done) {
-      var particleCount = prop(options, 'particleCount', onlyPositiveInt);
-      var angle = prop(options, 'angle', Number);
-      var spread = prop(options, 'spread', Number);
-      var startVelocity = prop(options, 'startVelocity', Number);
-      var decay = prop(options, 'decay', Number);
-      var gravity = prop(options, 'gravity', Number);
-      var drift = prop(options, 'drift', Number);
-      var colors = prop(options, 'colors', colorsToRgb);
-      var ticks = prop(options, 'ticks', Number);
-      var shapes = prop(options, 'shapes');
-      var scalar = prop(options, 'scalar');
-      var flat = !!prop(options, 'flat');
-      var origin = getOrigin(options);
-
-      var temp = particleCount;
-      var fettis = [];
-
-      var startX = canvas.width * origin.x;
-      var startY = canvas.height * origin.y;
-
-      while (temp--) {
-        fettis.push(
-          randomPhysics({
-            x: startX,
-            y: startY,
-            angle: angle,
-            spread: spread,
-            startVelocity: startVelocity,
-            color: colors[temp % colors.length],
-            shape: shapes[randomInt(0, shapes.length)],
-            ticks: ticks,
-            decay: decay,
-            gravity: gravity,
-            drift: drift,
-            scalar: scalar,
-            flat: flat
-          })
-        );
-      }
-
-      // if we have a previous canvas already animating,
-      // add to it
-      if (animationObj) {
-        return animationObj.addFettis(fettis);
-      }
-
-      animationObj = animate(canvas, fettis, resizer, size , done);
-
-      return animationObj.promise;
-    }
-
-    function fire(options) {
-      var disableForReducedMotion = globalDisableForReducedMotion || prop(options, 'disableForReducedMotion', Boolean);
-      var zIndex = prop(options, 'zIndex', Number);
-
-      if (disableForReducedMotion && preferLessMotion) {
-        return promise(function (resolve) {
-          resolve();
-        });
-      }
-
-      if (isLibCanvas && animationObj) {
-        // use existing canvas from in-progress animation
-        canvas = animationObj.canvas;
-      } else if (isLibCanvas && !canvas) {
-        // create and initialize a new canvas
-        canvas = getCanvas(zIndex);
-        document.body.appendChild(canvas);
-      }
-
-      if (allowResize && !initialized) {
-        // initialize the size of a user-supplied canvas
-        resizer(canvas);
-      }
-
-      var size = {
-        width: canvas.width,
-        height: canvas.height
-      };
-
-      if (worker && !initialized) {
-        worker.init(canvas);
-      }
-
-      initialized = true;
-
-      if (worker) {
-        canvas.__confetti_initialized = true;
-      }
-
-      function onResize() {
-        if (worker) {
-          // TODO this really shouldn't be immediate, because it is expensive
-          var obj = {
-            getBoundingClientRect: function () {
-              if (!isLibCanvas) {
-                return canvas.getBoundingClientRect();
-              }
-            }
-          };
-
-          resizer(obj);
-
-          worker.postMessage({
-            resize: {
-              width: obj.width,
-              height: obj.height
-            }
-          });
-          return;
-        }
-
-        // don't actually query the size here, since this
-        // can execute frequently and rapidly
-        size.width = size.height = null;
-      }
-
-      function done() {
-        animationObj = null;
-
-        if (allowResize) {
-          hasResizeEventRegistered = false;
-          global.removeEventListener('resize', onResize);
-        }
-
-        if (isLibCanvas && canvas) {
-          if (document.body.contains(canvas)) {
-            document.body.removeChild(canvas);
-          }
-          canvas = null;
-          initialized = false;
-        }
-      }
-
-      if (allowResize && !hasResizeEventRegistered) {
-        hasResizeEventRegistered = true;
-        global.addEventListener('resize', onResize, false);
-      }
-
-      if (worker) {
-        return worker.fire(options, size, done);
-      }
-
-      return fireLocal(options, size, done);
-    }
-
-    fire.reset = function () {
-      if (worker) {
-        worker.reset();
-      }
-
-      if (animationObj) {
-        animationObj.reset();
-      }
-    };
-
-    return fire;
-  }
-
-  // Make default export lazy to defer worker creation until called.
-  var defaultFire;
-  function getDefaultFire() {
-    if (!defaultFire) {
-      defaultFire = confettiCannon(null, { useWorker: true, resize: true });
-    }
-    return defaultFire;
-  }
-
-  function transformPath2D(pathString, pathMatrix, x, y, scaleX, scaleY, rotation) {
-    var path2d = new Path2D(pathString);
-
-    var t1 = new Path2D();
-    t1.addPath(path2d, new DOMMatrix(pathMatrix));
-
-    var t2 = new Path2D();
-    // see MDN, DOMMatrix
-    t2.addPath(t1, new DOMMatrix([
-      Math.cos(rotation) * scaleX,
-      Math.sin(rotation) * scaleX,
-      -Math.sin(rotation) * scaleY,
-      Math.cos(rotation) * scaleY,
-      x,
-      y
-    ]));
-
-    return t2;
-  }
-
-  function shapeFromPath(pathData) {
-    if (!canUsePaths) {
-      throw new Error('path confetti are not supported in this browser');
-    }
-
-    var path, matrix;
-
-    if (typeof pathData === 'string') {
-      path = pathData;
-    } else {
-      path = pathData.path;
-      matrix = pathData.matrix;
-    }
-
-    var path2d = new Path2D(path);
-    var tempCanvas = document.createElement('canvas');
-    var tempCtx = tempCanvas.getContext('2d');
-
-    if (!matrix) {
-      // attempt to figure out the width of the path, up to 1000x1000
-      var maxSize = 1000;
-      var minX = maxSize;
-      var minY = maxSize;
-      var maxX = 0;
-      var maxY = 0;
-      var width, height;
-
-      // do some line skipping... this is faster than checking
-      // every pixel and will be mostly still correct
-      for (var x = 0; x < maxSize; x += 2) {
-        for (var y = 0; y < maxSize; y += 2) {
-          if (tempCtx.isPointInPath(path2d, x, y, 'nonzero')) {
-            minX = Math.min(minX, x);
-            minY = Math.min(minY, y);
-            maxX = Math.max(maxX, x);
-            maxY = Math.max(maxY, y);
-          }
-        }
-      }
-
-      width = maxX - minX;
-      height = maxY - minY;
-
-      var maxDesiredSize = 10;
-      var scale = Math.min(maxDesiredSize/width, maxDesiredSize/height);
-
-      matrix = [
-        scale, 0, 0, scale,
-        -Math.round((width/2) + minX) * scale,
-        -Math.round((height/2) + minY) * scale
-      ];
-    }
-
-    return {
-      type: 'path',
-      path: path,
-      matrix: matrix
-    };
-  }
-
-  function shapeFromText(textData) {
-    var text,
-        scalar = 1,
-        color = '#000000',
-        // see Nolan Lawson, the struggle of using native emoji on the web
-        fontFamily = '"Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji", "EmojiOne Color", "Android Emoji", "Twemoji Mozilla", "system emoji", sans-serif';
-
-    if (typeof textData === 'string') {
-      text = textData;
-    } else {
-      text = textData.text;
-      scalar = 'scalar' in textData ? textData.scalar : scalar;
-      fontFamily = 'fontFamily' in textData ? textData.fontFamily : fontFamily;
-      color = 'color' in textData ? textData.color : color;
-    }
-
-    // all other confetti are 10 pixels,
-    // so this pixel size is the de-facto 100% scale confetti
-    var fontSize = 10 * scalar;
-    var font = '' + fontSize + 'px ' + fontFamily;
-
-    var canvas = new OffscreenCanvas(fontSize, fontSize);
-    var ctx = canvas.getContext('2d');
-
-    ctx.font = font;
-    var size = ctx.measureText(text);
-    var width = Math.ceil(size.actualBoundingBoxRight + size.actualBoundingBoxLeft);
-    var height = Math.ceil(size.actualBoundingBoxAscent + size.actualBoundingBoxDescent);
-
-    var padding = 2;
-    var x = size.actualBoundingBoxLeft + padding;
-    var y = size.actualBoundingBoxAscent + padding;
-    width += padding + padding;
-    height += padding + padding;
-
-    canvas = new OffscreenCanvas(width, height);
-    ctx = canvas.getContext('2d');
-    ctx.font = font;
-    ctx.fillStyle = color;
-
-    ctx.fillText(text, x, y);
-
-    var scale = 1 / scalar;
-
-    return {
-      type: 'bitmap',
-      // TODO these probably need to be transfered for workers
-      bitmap: canvas.transferToImageBitmap(),
-      matrix: [scale, 0, 0, scale, -width * scale / 2, -height * scale / 2]
-    };
-  }
-
-  module.exports = function() {
-    return getDefaultFire().apply(this, arguments);
-  };
-  module.exports.reset = function() {
-    getDefaultFire().reset();
-  };
-  module.exports.create = confettiCannon;
-  module.exports.shapeFromPath = shapeFromPath;
-  module.exports.shapeFromText = shapeFromText;
-}((function () {
-  if (typeof window !== 'undefined') {
-    return window;
-  }
-
-  if (typeof self !== 'undefined') {
-    return self;
-  }
-
-  return this || {};
-})(), module, false));
-
-// end source content
-
-  window.confetti = module.exports;
-}(window, {}));
-
-/* UI.confetti(): canvas-confetti 1.9.4 (ISC, Kiril Vatev), with two of its own published recipes from
-   https://catdad.github.io/canvas-confetti/ and nothing of ours: 'cannon' (Basic Cannon) and 'stars' (Stars, one go of its three).
-   No worker, as the seal refuses one. Goes right after confetti-1.9.4.js, the way game.js goes after matter. */
-(function () {
-  var fire = window.confetti;
-  window.UI.confetti = function (o) {
-    o = o || {};
-    if (!fire || document.documentElement.classList.contains('ui-still')) return;
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    if (!window.UI.confetti.go) window.UI.confetti.go = fire.create(null, { resize: true, useWorker: false });
-    var go = window.UI.confetti.go, r = o.from && o.from.getBoundingClientRect(), base = { zIndex: 1000 };
-    if (r) base.origin = { x: (r.left + r.width / 2) / innerWidth, y: (r.top + r.height / 2) / innerHeight };
-    function mix(a) { for (var k in base) a[k] = base[k]; return a; }
-    if (o.kind === 'stars') {
-      var s = { spread: 360, ticks: 50, gravity: 0, decay: 0.94, startVelocity: 30, colors: ['FFE400', 'FFBD00', 'E89400', 'FFCA6C', 'FDFFB8'] };
-      var a = {}, b = {}, k; for (k in s) { a[k] = s[k]; b[k] = s[k]; }
-      a.particleCount = 40; a.scalar = 1.2; a.shapes = ['star']; b.particleCount = 10; b.scalar = 0.75; b.shapes = ['circle'];
-      go(mix(a)); go(mix(b));
-    } else go(mix({ particleCount: 100, spread: 70, origin: { y: 0.6 } }));
-  };
 })();
 
 </script>
@@ -3775,6 +3006,7 @@ html[data-dark] { --mixk: #fff; --deep: 72%; }
 .iv-tbig button { width: 52px; height: 52px; border-radius: 50%; display: grid; place-items: center; background: var(--fill); color: var(--ink); flex: none; }
 .iv-tbig button svg { width: 22px; height: 22px; }
 .iv-tbig input { width: 170px; height: 70px; border: 0; border-radius: 20px; background: color-mix(in srgb, var(--pc, var(--accent)) 10%, var(--surface)); text-align: center; font: 800 44px/1 var(--ui-display); letter-spacing: -0.03em; font-variant-numeric: tabular-nums; color: color-mix(in srgb, var(--pc, var(--accent)) var(--deep), var(--mixk)); outline: none; }
+.iv-tbig input.long { font-size: 28px; }
 .iv-tbig input:focus { box-shadow: inset 0 0 0 2px var(--pc, var(--accent)); }
 .iv-ruler { position: relative; height: 66px; margin: 0 calc(-1 * var(--side)) 14px; }
 .iv-ruler::before, .iv-ruler::after { content: ""; position: absolute; top: 0; bottom: 0; width: 48px; z-index: 1; pointer-events: none; }
@@ -3902,7 +3134,8 @@ html[data-dark] { --mixk: #fff; --deep: 72%; }
 .iv-figs3 small { display: block; margin-top: 4px; font: 500 13px/16px var(--ui-font); color: var(--ink2); }
 
 /* running */
-.iv-run { position: fixed; inset: 0; z-index: 30; display: flex; flex-direction: column; background: var(--pc, #ff5a36); color: #fff; transition: background-color 380ms ease; overflow: hidden; }
+.iv-run { position: fixed; inset: 0; z-index: 30; display: flex; flex-direction: column; background: var(--pc, #ff5a36); color: #fff; transition: background-color 220ms ease; overflow: hidden; }
+.iv-runtop { position: absolute; inset: 0 0 auto; height: 8px; background: var(--pc, #ff5a36); opacity: 0; } /* never seen: the strip above reads the new colour here at once, and fades with the page */
 .iv-run[hidden] { display: none !important; }
 .iv-run-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: calc(var(--safe-top) + 10px) var(--side) 0; }
 .iv-run-top button { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; background: rgba(255, 255, 255, .2); color: #fff; flex: none; }
@@ -3949,6 +3182,9 @@ html[data-dark] { --mixk: #fff; --deep: 72%; }
 .iv-wnote { max-width: 100%; margin-top: 6px; padding: 8px 12px; border-radius: 12px; background: rgba(0, 0, 0, .14); font: 500 15px/20px var(--ui-font); }
 
 /* done */
+#r-mid:has(> .iv-done) { justify-content: flex-start; overflow-y: auto; padding-bottom: 10px; }
+#r-mid > .iv-done { margin: auto 0; flex: none; }
+@media (max-height: 460px) { .iv-run:has(#r-note) .iv-run-bot { display: none; } } /* the keyboard is up: the note and the faces have the room */
 .iv-done { width: 100%; display: flex; flex-direction: column; align-items: center; }
 .iv-done h2 { margin: 0; font: 800 34px/1.1 var(--ui-display); }
 .iv-done > p { margin: 6px 0 0; font: 600 17px/23px var(--ui-font); opacity: .92; }
@@ -3976,8 +3212,25 @@ html[data-dark] { --mixk: #fff; --deep: 72%; }
 .iv-qtile, .iv-qtile:active { display: grid; grid-template-columns: minmax(0, 1fr) 44px 66px 44px; align-items: center; gap: 0; min-height: 64px; padding: 0 10px 0 0; border-radius: 20px; background: rgba(0, 0, 0, .14); color: #fff; transform: none; } .iv-qtile button { height: 64px; color: #fff; display: grid; place-items: center; } .iv-qtile .lb { justify-content: start; padding-left: 20px; font: 500 20px/26px var(--ui-font); color: #fff; } .iv-qtile .vl { font: 600 20px/26px var(--ui-font); font-variant-numeric: tabular-nums; } .iv-qtile button svg { width: 22px; height: 22px; } .iv-qtile button:active { opacity: .6; } .iv-qtile button:disabled { opacity: .35; }
 .iv-qmore { justify-content: center; margin: 10px 0 0; } .iv-pill, .iv-qsave { height: 44px; padding: 0 16px; border-radius: 22px; background: none; color: #fff; font: 500 17px/22px var(--ui-font); } .iv-pill i { display: none; } .iv-qsave svg { width: 20px; height: 20px; }
 .iv-qplay, .iv-qplay:active { display: flex; align-items: center; justify-content: center; width: 100%; height: 64px; margin: 12px 0 0; border-radius: 32px; background: #fff; color: #a81a10; font: 600 22px/28px var(--ui-font); box-shadow: none; } .iv-qplay:active { transform: scale(.98); }
+/* Start is in view as the app opens, on every phone (30 December 2026) */
+.iv-qtot { font-size: min(128px, 32vw); } .iv-qseg { margin: 14px 0; } .iv-qgrid { gap: 7px; } .iv-qtile, .iv-qtile:active { min-height: 56px; border-radius: 18px; } .iv-qtile button { height: 56px; } .iv-qplay, .iv-qplay:active { position: sticky; bottom: 10px; z-index: 2; height: 60px; margin-top: 10px; }
+@media (max-height: 640px) { .iv-qlab { display: none; } .iv-qband { padding-top: 2px; } .iv-qtot { font-size: 88px; } .iv-qtot.long { font-size: 76px; } .iv-qseg { margin: 8px 0; } .iv-qseg i { height: 8px; } .iv-qgrid { gap: 5px; } .iv-qtile, .iv-qtile:active { min-height: 46px; border-radius: 16px; } .iv-qtile button { height: 46px; } .iv-qplay, .iv-qplay:active { height: 54px; margin-top: 8px; } }
 #home .iv-sh h2 { font: 650 20px/26px var(--ui-display); } #home .iv-sh span { font: 400 17px/22px var(--ui-font); } .iv-wods { grid-template-columns: minmax(0, 1fr); gap: 0; } .iv-wod { display: grid; grid-template-columns: minmax(0, 1fr) auto; min-height: 64px; padding: 10px 0; border-radius: 0; background: none; color: var(--ink); overflow: visible; column-gap: 12px; row-gap: 0; align-content: center; } .iv-wod + .iv-wod { border-top: .5px solid var(--line); } .iv-wod b { font: 600 17px/22px var(--ui-font); } .iv-wod small { grid-column: 1; font: 400 17px/22px var(--ui-font); color: var(--ink2); opacity: 1; } .iv-wod em { grid-column: 2; grid-row: 1 / 3; align-self: center; margin: 0; padding: 0; background: none; font: 600 17px/22px var(--ui-font); color: var(--accent); } .iv-wod svg.deco { display: none; }
 
+/* a workout that was stopped can be carried on beside Start, not over it (30 December 2026) */
+.iv-qgo { position: sticky; bottom: 10px; z-index: 2; display: flex; gap: 8px; margin-top: 10px; } .iv-qgo .iv-qplay, .iv-qgo .iv-qplay:active { position: relative; bottom: auto; flex: 1 1 0; width: auto; min-width: 0; margin: 0; }
+.iv-qcont { flex: 1 1 0; min-width: 0; padding: 0 14px; border-radius: 32px; background: color-mix(in srgb, var(--hot) 74%, #000); color: #fff; text-align: center; } .iv-qcont:active { transform: scale(.98); } .iv-qcont[hidden] { display: none; }
+.iv-qcont b, .iv-qcont small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .iv-qcont b { font: 600 20px/24px var(--ui-font); } .iv-qcont small { font: 500 15px/19px var(--ui-font); font-variant-numeric: tabular-nums; }
+@media (max-height: 640px) { .iv-qgo { margin-top: 8px; } .iv-done h2 { font-size: 28px; } .iv-dfigs.iv-dfigs { gap: 8px 34px; margin-top: 4px; } .iv-dfigs .iv-dtime.iv-dtime b { font-size: 72px; } .iv-dweek.iv-dweek { margin-top: 12px; } .iv-dfeel.iv-dfeel { margin-top: 12px; } }
+/* words on the running screen are read from across a room: white and big, like the number */
+.iv-run-top span { font-size: 20px; line-height: 24px; opacity: 1; } .iv-round, .iv-last { font: 700 22px/28px var(--ui-font); opacity: 1; } .iv-up small { font: 700 20px/25px var(--ui-font); letter-spacing: 0; opacity: 1; } .iv-up span { font-size: 20px; }
+/* the end: the time in the big number's letters, and the week's next piece fills in the same instant */
+.iv-dfigs { flex-wrap: wrap; gap: 18px 34px; margin-top: 10px; } .iv-dtime { flex: 0 0 100%; } .iv-dfigs .iv-dtime b { font: 600 min(112px, 29vw, 17vh)/1.02 var(--ui-display); letter-spacing: -.06em; } .iv-dfigs .iv-dtime.long b { font-size: min(84px, 22vw, 14vh); }
+#r-note { scroll-margin-bottom: 12px; }
+.iv-dweek { display: flex; gap: 5px; width: 100%; max-width: 420px; margin-top: 20px; } .iv-dweek i { flex: 1; min-width: 2px; height: 12px; border-radius: 6px; background: rgba(255, 255, 255, .28); overflow: hidden; } .iv-dweek i b { display: block; height: 100%; border-radius: 6px; background: #fff; }
+.iv-dhit { animation: iv-hit var(--m-snappy) .32s both; } .iv-dweek i.new b { transform-origin: 0 50%; animation: iv-fill var(--m-snappy) .32s both; }
+@keyframes iv-hit { from { opacity: 0; transform: scale(.94); } } @keyframes iv-fill { from { transform: scaleX(0); } }
+@media (prefers-reduced-motion: reduce) { .iv-dhit, .iv-dweek i.new b { animation: none; } }
 :root[data-dark] { --hot: color-mix(in srgb, var(--accent) 52%, #1a0d0b); }
 .iv-qdesc { font-size: 17px; } .iv-pill, .iv-more { font-size: 15px; } .iv-card .ds b { font-size: 15px; } #y-ring small, .iv-lap small { font-weight: 500; } .iv-qtile .vl { font-size: 22px; } #y-figs b, #y-ring b { font-size: 22px; }
 </style>
@@ -3994,7 +3247,7 @@ html[data-dark] { --mixk: #fff; --deep: 72%; }
         <div class="iv-qbody">
           <div class="iv-qseg" id="q-seg" aria-hidden="true"></div>
           <div class="iv-qgrid" id="q-rows"></div>
-          <button class="iv-qplay" type="button" id="q-play">Start</button>
+          <div class="iv-qgo"><button class="iv-qcont" type="button" id="q-cont" hidden><b>Carry on</b><small id="q-cont-s"></small></button><button class="iv-qplay" type="button" id="q-play">Start</button></div>
           <div class="iv-qmore"><span id="q-more" style="display:contents"></span><button type="button" class="iv-qsave" id="q-save" aria-label="Save the quick timer as one of your timers"></button></div>
         </div>
       </div>
@@ -4018,6 +3271,7 @@ html[data-dark] { --mixk: #fff; --deep: 72%; }
       <div class="ui-head"><h1 class="ui-largetitle">Ready-made</h1></div>
       <div class="ui-pad" style="margin-top:6px"><div class="ui-chips scroll" id="l-chips"></div></div>
       <div id="l-list"></div>
+      <p class="ui-footnote" style="padding:18px var(--side) 0">This is a timer, not medical advice: stop if something hurts.</p>
       <div style="height:30px"></div>
     </div></div>
   </section>
@@ -4100,6 +3354,7 @@ html[data-dark] { --mixk: #fff; --deep: 72%; }
         <button class="ui-row" type="button" id="st-wipe" data-confirm="Every timer you made and your history. You can undo it straight after."><span class="ui-row-main"><span class="ui-row-title" style="color:var(--bad)">Delete everything</span></span></button>
       </div></div>
       <p class="ui-footnote" style="padding:14px var(--side) 0">A timer keeps its place if you leave the app, but sounds can only play while it is open. Turn the phone's sound up and the silent switch off to hear them.</p>
+      <p class="ui-footnote" style="padding:10px var(--side) 0">This is a timer, not medical advice: stop if something hurts.</p>
       <div style="height:40px"></div>
     </div></div>
   </section>
@@ -4107,7 +3362,8 @@ html[data-dark] { --mixk: #fff; --deep: 72%; }
 
 <!-- the timer, running -->
 <div class="iv-run" id="run" hidden>
-  <div class="iv-run-top"><button type="button" id="r-x" aria-label="Stop"></button><span id="r-left"></span><button type="button" id="r-mute" aria-label="Sound off"></button></div>
+  <i class="iv-runtop" data-top aria-hidden="true"></i>
+  <div class="iv-run-top"><button type="button" id="r-x" aria-label="Stop"></button><span id="r-left" data-rd-off></span><button type="button" id="r-mute" aria-label="Sound off"></button></div>
   <div class="iv-run-mid" id="r-mid"></div>
   <div id="r-up"></div>
   <div class="iv-bar" id="r-bar"></div>
@@ -4220,6 +3476,7 @@ html[data-dark] { --mixk: #fff; --deep: 72%; }
   // longer spans, for history: 42 min, 1 h 5 min
   var hm = function (s) { var m = Math.round(s / 60); if (m < 60) return m + ' min'; var h = Math.floor(m / 60), r = m % 60; return h + ' h' + (r ? ' ' + r + ' min' : ''); };
   var dur = function (s) { return s < 60 ? Math.round(s) + ' s' : hm(s); };
+  var W1 = host && host.sos === '911' ? 0 : 1; // the first day of a week: Sunday in America
   var clamp0 = function (v) { v = Math.round(+v) || 0; return Math.max(0, Math.min(10800, v)); };
   var clampS = function (v, d) { v = Math.round(+v); return v > 0 ? Math.min(10800, v) : d; };
 
@@ -4254,8 +3511,8 @@ html[data-dark] { --mixk: #fff; --deep: 72%; }
     { name: 'Sprints', kind: 'run', col: 1, about: 'An easy five minutes, then eight sprints of 30 seconds with a walk back between, and an easy five to finish.', secs: [sec([st('Sprint', 30, 1), st('Walk back', 90, 5)], 8, 0)], prep: 300, prepName: 'Easy jog', cool: 300 },
     { name: 'Stretch it out', kind: 'stretch', col: 5, about: 'Ten stretches held for 30 seconds each, from your neck down to your hips.', secs: [sec(moves(['Neck rolls', 'Shoulder stretch', 'Chest opener', 'Side bend', 'Hamstring stretch', 'Left quad', 'Right quad', 'Left hip flexor', 'Right hip flexor', 'Child’s pose'], 30), 1, 5)], prep: 5, cool: 0 },
     { name: 'Desk break', kind: 'stretch', col: 7, about: 'Five minutes away from the screen: stand, stretch and look out of the window.', secs: [sec(moves(['Stand and reach up', 'Roll your shoulders', 'Wrist circles', 'Look far away', 'Walk around'], 60), 1, 0)], prep: 3, cool: 0 },
-    { name: 'Brush your teeth', kind: 'day', col: 4, about: 'Two minutes, thirty seconds for each part of your mouth.', secs: [sec(moves(['Top left', 'Top right', 'Bottom left', 'Bottom right'], 30), 1, 0)], prep: 3, cool: 0 },
-    { name: 'Morning skincare', kind: 'day', col: 2, about: 'Give each step its time so it sinks in before the next.', secs: [sec([st('Cleanser', 60, 5), st('Toner', 30, 3), st('Serum', 45, 2), st('Moisturiser', 45, 4), st('Sunscreen', 30, 0)], 1, 0)], prep: 3, cool: 0 }
+    { name: 'Brush your teeth', kind: 'day', rout: true, col: 4, about: 'Two minutes, thirty seconds for each part of your mouth.', secs: [sec(moves(['Top left', 'Top right', 'Bottom left', 'Bottom right'], 30), 1, 0)], prep: 3, cool: 0 },
+    { name: 'Morning skincare', kind: 'day', rout: true, col: 2, about: 'Give each step its time so it sinks in before the next.', secs: [sec([st('Cleanser', 60, 5), st('Toner', 30, 3), st('Serum', 45, 2), st('Moisturiser', 45, 4), st('Sunscreen', 30, 0)], 1, 0)], prep: 3, cool: 0 }
   ];
   var KINDS = [['all', 'All'], ['work', 'Workouts'], ['run', 'Running'], ['stretch', 'Stretching'], ['day', 'Every day']];
   function copyT(t) {
@@ -4287,6 +3544,7 @@ html[data-dark] { --mixk: #fff; --deep: 72%; }
     o.prep = clamp0(t.prep); o.prepName = t.prepName ? String(t.prepName).slice(0, 20) : ''; o.cool = clamp0(t.cool);
     o.cycles = Math.max(1, Math.min(20, Math.round(+t.cycles) || 1)); o.restCycle = clamp0(t.restCycle);
     if (t.kind === 'emom') o.kind = 'emom';
+    if (t.rout) o.rout = true; // not a workout (teeth, makeup): it goes in the history and not towards the weekly goal
     return o;
   }
 
@@ -4311,18 +3569,18 @@ html[data-dark] { --mixk: #fff; --deep: 72%; }
       sec([st('Jumping jacks', 30, 4), st('High knees', 30, 3), st('Leg swings', 30, 5)], 1, 0, 0, 'Warm up'),
       sec([st('Squat jumps', 40, 0), st('Lunges', 40, 1), st('Wall sit', 40, 2), st('Glute bridges', 40, 3)], 3, 15, 60, 'Main set'),
       sec([st('Burpees', 30, 1), st('Rest', 15)], 4, 0, 0, 'Finisher')] });
-    S.timers.push({ id: uid(), col: 2, name: 'Morning makeup', prep: 5, prepName: '', cool: 0, cycles: 1, restCycle: 0, secs: [sec([st('Moisturiser', 45, 2), st('Foundation', 60, 1), st('Concealer', 45, 3), st('Brows', 60, 4), st('Mascara', 45, 6)], 1, 0)] });
+    S.timers.push({ id: uid(), col: 2, name: 'Morning makeup', rout: true, prep: 5, prepName: '', cool: 0, cycles: 1, restCycle: 0, secs: [sec([st('Moisturiser', 45, 2), st('Foundation', 60, 1), st('Concealer', 45, 3), st('Brows', 60, 4), st('Mascara', 45, 6)], 1, 0)] });
     S.timers.push({ id: uid(), col: 1, name: 'Boxing night', prep: 10, prepName: '', cool: 0, cycles: 1, restCycle: 0, secs: [sec([st('Round', 180, 1)], 6, 60)] });
     var leg = S.timers[0], mk = S.timers[1], box = S.timers[2];
     var now = Date.now(), at = function (d, h, m) { var x = new Date(now - d * DAY); x.setHours(h, m || 0, 0, 0); return Math.min(now - 60e3, x.getTime()); };
     var add = function (d, h, m, o) { S.hist.push(Object.assign({ id: uid(), at: at(d, h, m), full: true }, o)); };
-    var tm = function (t, f, n) { return { name: t.name, tid: t.id, c: TCOL[t.col], kind: 'timer', secs: total(t), work: workOf(t), n: n || workCount(t), feel: f }; };
+    var tm = function (t, f, n) { return { name: t.name, tid: t.id, c: TCOL[t.col], kind: 'timer', secs: total(t), work: workOf(t), n: n || workCount(t), feel: f, rout: t.rout }; };
     var qk = function (f) { return { name: 'Quick timer', c: TCOL[0], kind: 'quick', secs: 250, work: 160, n: 8, feel: f }; };
-    [[0, 7, 10, tm(mk, 0)], [1, 18, 5, tm(leg, 4, 0)], [1, 7, 12, tm(mk, 0)], [2, 12, 30, qk(4)], [3, 19, 20, { name: 'AMRAP 12 min', c: WODC.amrap, kind: 'amrap', secs: 730, work: 720, n: 6, rounds: 6, splits: [112, 118, 121, 119, 124, 126], note: '10 burpees, 15 air squats, 20 sit-ups. Felt strong until round 5.', feel: 4 }],
+    [[0, 7, 10, tm(mk, 0)], [1, 18, 5, tm(leg, 4, 0)], [1, 7, 12, tm(mk, 0)], [2, 12, 30, qk(4)], [3, 19, 20, { name: 'AMRAP 12 min', c: WODC.amrap, kind: 'amrap', secs: 720, work: 720, n: 6, rounds: 6, splits: [112, 118, 121, 119, 124, 126], note: '10 burpees, 15 air squats, 20 sit-ups. Felt strong until round 5.', feel: 4 }],
      [4, 7, 8, tm(mk, 0)], [5, 18, 30, tm(box, 5)], [6, 17, 45, tm(leg, 3, 0)], [6, 7, 15, tm(mk, 0)], [8, 12, 10, qk(3)], [9, 18, 0, { name: 'EMOM 10 min', c: WODC.emom, kind: 'emom', secs: 610, work: 600, n: 10, feel: 4, note: '8 kettlebell swings and 6 goblet squats each minute.' }],
-     [10, 19, 0, tm(leg, 4, 0)], [11, 7, 5, tm(mk, 0)], [12, 18, 40, tm(box, 4)], [13, 12, 0, { name: 'For time · 5 rounds', c: WODC.fortime, kind: 'fortime', secs: 845, work: 835, n: 5, rounds: 5, splits: [150, 162, 168, 171, 184], note: '400 m run, 15 kettlebell swings, 10 pull-ups.', feel: 3 }],
+     [10, 19, 0, tm(leg, 4, 0)], [11, 7, 5, tm(mk, 0)], [12, 18, 40, tm(box, 4)], [13, 12, 0, { name: 'For time · 5 rounds', c: WODC.fortime, kind: 'fortime', secs: 835, work: 835, n: 5, rounds: 5, splits: [150, 162, 168, 171, 184], note: '400 m run, 15 kettlebell swings, 10 pull-ups.', feel: 3 }],
      [15, 18, 20, tm(leg, 3, 0)], [16, 12, 15, qk(4)], [18, 19, 10, tm(box, 5)], [19, 7, 20, tm(mk, 0)], [20, 18, 0, tm(leg, 4, 0)], [23, 12, 45, qk(3)], [24, 18, 15, tm(box, 4)], [27, 19, 0, tm(leg, 5, 0)], [30, 18, 30, tm(box, 4)], [33, 12, 20, qk(4)]
-    ].forEach(function (r) { var o = r[3]; if (!o.feel) delete o.feel; if (!o.n) delete o.n; add(r[0], r[1], r[2], o); });
+    ].forEach(function (r) { var o = r[3]; if (!o.feel) delete o.feel; if (!o.n) delete o.n; if (!o.rout) delete o.rout; add(r[0], r[1], r[2], o); });
     S.hist.forEach(function (h) { if (h.kind === 'timer' && h.tid === leg.id) h.n = workCount(leg); if (h.kind === 'timer' && h.tid === box.id) h.n = 6; if (h.kind === 'timer' && h.tid === mk.id) h.n = 5; });
     S.goal = 4;
     S.sw = { run: false, t0: 0, acc: 124260, laps: [27420, 29050, 28120, 31920] };
@@ -4413,10 +3671,16 @@ html[data-dark] { --mixk: #fff; --deep: 72%; }
 
   /* ---------- history helpers ---------- */
   var startOfDay = function (t) { var d = new Date(t); d.setHours(0, 0, 0, 0); return d.getTime(); };
-  var weekStart = function (t) { var d = new Date(startOfDay(t)), w = (d.getDay() + 6) % 7; d.setDate(d.getDate() - w); return d.getTime(); };
-  function thisWeek() { var w0 = weekStart(Date.now()); return S.hist.filter(function (h) { return h.at >= w0; }); }
+  var weekStart = function (t) { var d = new Date(startOfDay(t)), w = (d.getDay() - W1 + 7) % 7; d.setDate(d.getDate() - w); return d.getTime(); };
+  // what counts towards the weekly goal: a workout, and at least half of it done
+  function isWo(h) { return !h.rout && !h.little; }
+  var many = function (hs) { return hs.length + (hs.some(function (h) { return h.rout; }) ? ' done' : hs.length === 1 ? ' workout' : ' workouts'); };
+  // The goal as it was in each week: S.goals holds [start of the week, goal] from the first time it is changed.
+  function setGoal(v) { var w = weekStart(Date.now()); S.goals = (Array.isArray(S.goals) && S.goals.length ? S.goals : [[0, S.goal]]).filter(function (g) { return g[0] < w; }).concat([[w, v]]); S.goal = v; save(); }
+  function goalIn(w) { var v = S.goal; (Array.isArray(S.goals) ? S.goals : []).forEach(function (g) { if (g[0] <= w) v = g[1]; }); return v; }
+  function thisWeek() { var w0 = weekStart(Date.now()); return S.hist.filter(function (h) { return h.at >= w0 && isWo(h); }); }
   // weeks with as many workouts as the weekly goal (22 December 2026): a hard workout needs its rest days, so no days in a row
-  function goalWeeks() { var by = {}; S.hist.forEach(function (h) { var w = weekStart(h.at); by[w] = (by[w] || 0) + 1; }); return Object.keys(by).filter(function (w) { return by[w] >= S.goal; }).length; }
+  function goalWeeks() { var by = {}; S.hist.filter(isWo).forEach(function (h) { var w = weekStart(h.at); by[w] = (by[w] || 0) + 1; }); return Object.keys(by).filter(function (w) { var g = goalIn(+w); return g && by[w] >= g; }).length; }
   function doneOf(tid) { var hs = S.hist.filter(function (h) { return h.tid === tid; }); return { n: hs.length, last: hs.reduce(function (a, h) { return Math.max(a, h.at); }, 0) }; }
   function whenWord(t) {
     var d = Math.round((startOfDay(Date.now()) - startOfDay(t)) / DAY);
@@ -4436,18 +3700,21 @@ html[data-dark] { --mixk: #fff; --deep: 72%; }
     renderQuick(); renderWods(); renderMine(); renderPop();
     var wk = thisWeek(), on = UI.on('hist');
     var n = wk.length;
-    $('#h-sub').textContent = on && n ? (S.goal && n < S.goal ? n + ' of ' + S.goal + ' workouts this week' : n + (n === 1 ? ' workout' : ' workouts') + ' this week') : 'Set it, then press play';
+    var sp = stopNow(); $('#q-cont').hidden = !sp; if (sp) { $('#q-cont-s').textContent = sp.say; $('#q-cont').setAttribute('aria-label', 'Carry on' + (sp.nm ? ' with ' + sp.nm : '') + ', ' + sp.say); }
+    $('#h-sub').textContent = sp ? (sp.h ? 'Saved, stopped at ' : 'Stopped at ') + mmss(sp.took) : on && n ? (S.goal && n < S.goal ? n + ' of ' + S.goal + ' workouts this week' : n + (n === 1 ? ' workout' : ' workouts') + ' this week') : 'Set it, then press play';
   }
   function renderQuick() {
     var q = S.quick, t = quickT();
     $('#q-tot').textContent = mmss(total(t)); $('#q-tot').classList.toggle('long', mmss(total(t)).length > 4);
-    $('#q-seg').innerHTML = new Array(Math.min(24, q.rounds) + 1).join('<i></i>');
+    var nseg = Math.min(24, q.rounds); if ($('#q-seg').children.length !== nseg) $('#q-seg').innerHTML = new Array(nseg + 1).join('<i></i>');
     $('#q-desc').textContent = quickDesc();
-    $('#q-rows').innerHTML = QK.map(function (x) { var v = q[x.k], off = x.off && !v, lo = x.off ? 0 : x.time ? 5 : 1; return '<div class="iv-qtile"><button class="lb" type="button" data-qk="' + x.k + '">' + x.label + '</button><button type="button" data-qd="-1" data-qn="' + x.k + '" aria-label="Less, ' + x.label + '"' + (v <= lo ? ' disabled' : '') + '>' + icon('minus') + '</button><button class="vl" type="button" data-qk="' + x.k + '">' + (x.time ? (off ? 'Off' : mmss(v)) : v) + '</button><button type="button" data-qd="1" data-qn="' + x.k + '" aria-label="More, ' + x.label + '">' + icon('add') + '</button></div>'; }).join('');
-    $$('#q-rows [data-qd]').forEach(function (b) { b.onclick = function () { var x = QK.filter(function (y) { return y.k === b.getAttribute('data-qn'); })[0], by = x.time ? 5 : 1, v = (q[x.k] || 0) + by * b.getAttribute('data-qd'); q[x.k] = Math.max(x.off ? 0 : by, Math.min(x.time ? 3600 : x.k === 'ex' ? 30 : 99, x.time ? Math.round(v / 5) * 5 : v)); save(); renderQuick(); }; });
+    // drawn once, then only the figures change, so a button keeps its press and its picture
+    if (!$('#q-rows').firstChild) { $('#q-rows').innerHTML = QK.map(function (x) { var v = q[x.k], off = x.off && !v, lo = x.off ? 0 : x.time ? 5 : 1; return '<div class="iv-qtile"><button class="lb" type="button" data-qk="' + x.k + '">' + x.label + '</button><button type="button" data-qd="-1" data-qn="' + x.k + '" aria-label="Less, ' + x.label + '"' + (v <= lo ? ' disabled' : '') + '>' + icon('minus') + '</button><button class="vl" type="button" data-qk="' + x.k + '">' + (x.time ? (off ? 'Off' : mmss(v)) : v) + '</button><button type="button" data-qd="1" data-qn="' + x.k + '" aria-label="More, ' + x.label + '">' + icon('add') + '</button></div>'; }).join('');
+    $$('#q-rows [data-qd]').forEach(function (b) { b.onclick = function () { var x = QK.filter(function (y) { return y.k === b.getAttribute('data-qn'); })[0], by = x.time ? 5 : 1, v = (q[x.k] || 0) + by * b.getAttribute('data-qd'); q[x.k] = Math.max(x.off ? 0 : by, Math.min(x.time ? 3600 : x.k === 'ex' ? 30 : 99, x.time ? Math.round(v / 5) * 5 : v)); save(); renderQuick(); }; }); }
+    QK.forEach(function (x) { var v = q[x.k]; $('#q-rows .vl[data-qk="' + x.k + '"]').textContent = x.time ? (x.off && !v ? 'Off' : mmss(v)) : v; $('#q-rows [data-qd="-1"][data-qn="' + x.k + '"]').disabled = v <= (x.off ? 0 : x.time ? 5 : 1); });
     var more = '<button class="iv-pill" type="button" data-qk="prep"><i style="background:' + COL.prep + '"></i>Get ready <b>' + (q.prep ? mmss(q.prep) : 'Off') + '</b></button>';
     if (q.ex > 1) more += '<button class="iv-pill" type="button" data-qk="reset"><i style="background:' + COL.setrest + '"></i>Between rounds <b>' + (q.reset ? mmss(q.reset) : 'Off') + '</b></button>';
-    $('#q-more').innerHTML = more;
+    if (renderQuick.more !== more) { renderQuick.more = more; $('#q-more').innerHTML = more; }
     $$('#q [data-qk]').forEach(function (b) { b.onclick = function () { pickQuick(b.getAttribute('data-qk')); }; });
   }
   function pickQuick(k) {
@@ -4458,6 +3725,7 @@ html[data-dark] { --mixk: #fff; --deep: 72%; }
   }
   function bump(sel) { var el = $(sel); if (!el || still() || !el.animate) return; el.animate([{ transform: 'scale(1.06)' }, { transform: 'scale(1)' }], { duration: 260, easing: 'cubic-bezier(.2,.8,.2,1)' }); }
   $('#q-play').onclick = function () { start(quickT(), { kind: 'quick', c: TCOL[0] }); };
+  $('#q-cont').onclick = function () { carryOn(); };
   $('#q-save').innerHTML = icon('add') + 'Save';
   $('#q-save').onclick = function () { var t = quickT(); t = copyT(t); t.id = null; t.kind = ''; t.name = ''; openEdit(t, false, false, 'Save the quick timer'); };
 
@@ -4482,6 +3750,8 @@ html[data-dark] { --mixk: #fff; --deep: 72%; }
       '<button class="iv-cplay" type="button" data-play="' + t.id + '" aria-label="Start ' + esc(t.name) + '">' + icon('play') + '</button>' + strip(t) + '</div>';
   }
   function renderMine() {
+    // once somebody has timers of their own, those stand first under Start
+    var ms = $('#h-mine').parentNode, wd = $('#h-wodw'); if (S.timers.length) { if (ms.nextElementSibling !== wd) wd.parentNode.insertBefore(ms, wd); } else if (wd.nextElementSibling !== ms) wd.parentNode.insertBefore(ms, wd.nextSibling);
     $('#h-mine-n').textContent = S.timers.length > 1 ? S.timers.length + ' timers' : '';
     if (!S.timers.length) {
       $('#h-mine').innerHTML = '<div class="iv-none"><svg viewBox="0 0 256 256" style="fill:var(--accent)" aria-hidden="true"><path d="M224,104v48H48V104Z" opacity="0.2"/><path d="M224,96H184V56a8,8,0,0,0-8-8H56V40a8,8,0,0,0-16,0V216a8,8,0,0,0,16,0v-8h88a8,8,0,0,0,8-8V160h72a8,8,0,0,0,8-8V104A8,8,0,0,0,224,96ZM168,64V96H56V64ZM136,192H56V160h80Zm80-48H56V112H216Z"/></svg><div><p><b>Your own timers</b>Name each step and give it any length: a circuit, a stretch or your morning routine.</p><button class="ui-btn sm" type="button" id="h-first">Make one</button></div></div>';
@@ -4558,7 +3828,8 @@ html[data-dark] { --mixk: #fff; --deep: 72%; }
   function readTime(str) {
     var s = String(str || '').trim().toLowerCase(), m;
     if ((m = s.match(/^(\d{1,3})\s*(?:m|min|mins|minutes?)$/))) return +m[1] * 60;
-    m = s.match(/^(\d{1,3})(?::(\d{1,2}))?(?:\s*(?:s|sec|secs|seconds?))?$/); if (!m) return null;
+    if ((m = s.match(/^(\d{1,3})[.,](\d)(?:\s*(?:m|min|mins|minutes?))?$/))) return Math.round((+m[1] + m[2] / 10) * 60) || null; // 1,5 is a minute and a half
+    m = s.match(/^(\d{1,3})(?:[:.,](\d{1,2}))?(?:\s*(?:s|sec|secs|seconds?))?$/); if (!m) return null;
     var v = m[2] != null ? (+m[1]) * 60 + (+m[2]) : +m[1]; return v > 0 && v <= 10800 ? v : null;
   }
   // o: {title, color, time (true for a length), v, canOff, chips, max, unit (a word after a number), done(v)}
@@ -4567,7 +3838,7 @@ html[data-dark] { --mixk: #fff; --deep: 72%; }
     var sh = $('#sh-pick'); sh.style.setProperty('--pc', o.color || 'var(--accent)');
     $('#p-t').textContent = o.title; $('#p-off').textContent = o.canOff ? 'Off' : 'Cancel';
     $('#p-hint').textContent = o.time ? 'Drag the ruler, or type minutes and seconds, like 1:30' : 'Drag the ruler or type a number';
-    $('#p-val').setAttribute('inputmode', o.time ? 'text' : 'numeric');
+    $('#p-val').setAttribute('inputmode', o.time ? 'text' : 'numeric'); $('#p-val').classList.toggle('long', (o.unit || '').length > 4);
     var tk = '<s></s>' + PK.vals.map(function (v, i) {
       var maj, mid, lab = '';
       if (o.time) { maj = v <= 60 ? v % 10 === 0 : v <= 300 ? v % 60 === 0 : v % 300 === 0; mid = !maj && (v <= 60 ? v % 5 === 0 : v <= 300 ? v % 30 === 0 : v % 60 === 0); if (maj) lab = v < 60 ? String(v) : mmss(v); }
@@ -4613,14 +3884,17 @@ html[data-dark] { --mixk: #fff; --deep: 72%; }
   $('#p-val').oninput = function () { var v = PK.time ? readTime(this.value) : parseInt(this.value, 10); if (v > 0 && v <= (PK.time ? 10800 : (PK.max || 99))) { PK.v = v; paintPick(false); rulerTo(v, true); } };
   $('#p-val').onfocus = function () { var el = this; setTimeout(function () { try { el.select(); } catch (e) { /* fine */ } }, 30); };
   $('#p-done').onclick = function () {
-    var raw = $('#p-val').value, v = PK.time ? readTime(raw) : parseInt(raw, 10);
-    if (!(v > 0)) v = PK.v; if (!PK.time) v = Math.max(PK.min || 1, Math.min(PK.max || 99, v));
+    var raw = $('#p-val').value, v = PK.time ? readTime(raw) : /^\s*\d+(?![.,]?\d)/.test(raw) ? parseInt(raw, 10) : 0;
+    if (!(v > 0)) { if (PK.canOff && /^\s*0[\s:0]*$/.test(raw)) { $('#p-off').onclick(); return; } UI.need('#p-val', PK.time ? 'Type minutes and seconds, like 1:30' : 'Type a whole number, like ' + (PK.chips || [3])[0]); return; }
+    if (!PK.time) v = Math.max(PK.min || 1, Math.min(PK.max || 99, v));
     var f = PK.done; UI.close('sh-pick'); f(v);
   };
   $('#p-off').onclick = function () { var f = PK.done, off = PK.canOff; UI.close('sh-pick'); if (off) f(0); };
 
   /* ---------- make or change one: named steps in one or more sections ---------- */
-  var ED = null, EF = null, FROM_Q = false;
+  var ED = null, EF = null, FROM_Q = false, SIG = '';
+  // everything in the editor as text, to tell whether anything was changed
+  function sigE() { return JSON.stringify([$('#e-name').value.trim(), $('#e-say').value.trim(), EF], function (k, v) { return k === 'id' ? undefined : v; }); }
   function blankT() { return { name: '', col: S.timers.length % TCOL.length, secs: [sec([st('', 30)], 1, 0)], prep: 10, prepName: '', cool: 0, cycles: 1, restCycle: 0 }; }
   function openEdit(t, mine, fromLib, title) {
     ED = mine ? t : null; FROM_Q = !!fromLib;
@@ -4630,7 +3904,7 @@ html[data-dark] { --mixk: #fff; --deep: 72%; }
     $('#e-t').textContent = title || (mine ? 'Your timer' : fromLib ? (t.name || 'Ready-made') : 'New timer');
     $('#e-start').innerHTML = icon('play') + ' Start';
     $('#e-name').value = EF.name || ''; $('#e-say').value = ''; $('#e-sayai').textContent = SAYAI; $('#e-say').style.height = ''; $('#e-delw').hidden = !mine;
-    paintCols(); paintEdit(); UI.sheet('sh-edit');
+    paintCols(); paintEdit(); SIG = sigE(); UI.sheet('sh-edit');
   }
   function paintCols() {
     $('#e-cols').innerHTML = TCOL.map(function (c, i) { return '<button type="button" data-c="' + i + '" style="background:' + c + ';color:' + c + '"' + (EF.col === i ? ' class="on"' : '') + ' aria-label="Colour ' + (i + 1) + '" aria-pressed="' + (EF.col === i) + '">' + icon('check') + '</button>'; }).join('');
@@ -4638,6 +3912,7 @@ html[data-dark] { --mixk: #fff; --deep: 72%; }
   }
   var nSteps = function () { return EF.secs.reduce(function (a, s) { return a + s.steps.length; }, 0); };
   function paintTotals() {
+    draftSoon();
     $$('#e-secs [data-count]').forEach(function (el) { var s = secOf(el); if (s) el.textContent = s.steps.length + (s.steps.length === 1 ? ' step' : ' steps'); });
     $('#e-total').textContent = mmss(total(EF));
   }
@@ -4705,6 +3980,7 @@ html[data-dark] { --mixk: #fff; --deep: 72%; }
     }
     html += optRow(EF, 'prep', EF.prepName ? EF.prepName + ' first' : 'Get ready first', EF.prepName ? 'Once, before the steps' : 'A countdown before it starts');
     html += optRow(EF, 'cool', 'Cool down at the end', '');
+    html += '<div class="ui-row iv-opt"><span class="ui-row-main"><span class="ui-row-title">Counts as a workout</span><span class="ui-row-sub">Towards your weekly goal</span></span><button class="ui-switch" type="button" role="switch" id="e-wo" aria-label="Counts as a workout" aria-checked="' + !EF.rout + '"></button></div>';
     $('#e-opts').innerHTML = html;
     $$('#e-opts [data-opt]').forEach(function (b) {
       b.onclick = function () {
@@ -4712,6 +3988,7 @@ html[data-dark] { --mixk: #fff; --deep: 72%; }
         askTime(b.closest('.ui-row').querySelector('.ui-row-title').textContent, on[k] || DEF[k], true, function (v) { on[k] = v; paintEdit(); }, c);
       };
     });
+    $('#e-wo').onclick = function () { EF.rout = !EF.rout; UI.sw(this, !EF.rout); };
     $$('#e-opts [data-rep]').forEach(function (b) { b.onclick = function () { s0.rep = Math.max(1, Math.min(99, s0.rep + +b.getAttribute('data-rep'))); paintEdit(); }; });
     $$('#e-opts [data-cyc]').forEach(function (b) { b.onclick = function () { EF.cycles = Math.max(1, Math.min(20, EF.cycles + +b.getAttribute('data-cyc'))); paintEdit(); }; });
     paintTotals();
@@ -4744,8 +4021,29 @@ html[data-dark] { --mixk: #fff; --deep: 72%; }
     };
     g.addEventListener('pointerup', end); g.addEventListener('pointercancel', end);
   }
-  $('#e-cancel').onclick = function () { UI.close('sh-edit'); };
+  // A half made timer is kept while it is typed, so a phone call loses nothing
+  var DKEY = 'intervals:draft', draftT = 0;
+  function dropDraft() { clearTimeout(draftT); UI.store.set(DKEY, null); }
+  function draftSoon() { clearTimeout(draftT); draftT = setTimeout(keepDraft, 250); }
+  function keepDraft() { clearTimeout(draftT); if (EF) UI.store.set(DKEY, !$('#sh-edit').classList.contains('is-open') || sigE() === SIG ? null : { at: Date.now(), ed: ED ? ED.id : '', ef: EF, q: FROM_Q, sig: SIG, t: $('#e-t').textContent, name: $('#e-name').value, say: $('#e-say').value }); }
+  function reopen(was) {
+    openEdit(was.ed, !!was.ed, was.q, was.t); EF = was.ef; SIG = was.sig; $('#e-name').value = was.name; $('#e-say').value = was.say; paintCols(); paintEdit(); keepDraft();
+  }
+  async function draftBack() {
+    var d = null; try { d = await UI.store.get(DKEY); } catch (e) { /* none */ }
+    if (!d || !d.ef || !Array.isArray(d.ef.secs) || R || $('#sh-edit').classList.contains('is-open')) return;
+    d.ed = d.ed ? tById(d.ed) : null;
+    if (Date.now() - d.at < 12 * 3600e3) reopen(d); else UI.toast((d.name || 'A timer') + ' was not saved yet', { label: 'Open', ms: 8000, undo: function () { reopen(d); } });
+  }
+  $('#sh-edit').addEventListener('input', draftSoon); $('#sh-edit').addEventListener('click', draftSoon); $('#sh-edit').addEventListener('pointerup', draftSoon);
+  document.addEventListener('visibilitychange', function () { if (document.hidden) keepDraft(); else if (UI.top() === 'home' && !R) render(); });
+  $('#e-cancel').onclick = function () {
+    var was = sigE() !== SIG && { ed: ED, ef: EF, q: FROM_Q, sig: SIG, t: $('#e-t').textContent, name: $('#e-name').value, say: $('#e-say').value };
+    dropDraft(); UI.close('sh-edit');
+    if (was) UI.toast('Closed without saving', { label: 'Open again', ms: 8000, undo: function () { reopen(was); } });
+  };
   function keep() {
+    dropDraft();
     var n = nSteps(), name = $('#e-name').value.trim() || EF.name || (n > 1 ? 'My routine' : 'My timer');
     EF.name = name.slice(0, 30);
     EF.secs.forEach(function (s) { s.name = String(s.name || '').trim().slice(0, 24); s.steps = s.steps.map(function (x, i) { return Object.assign(x, { name: String(x.name || '').trim().slice(0, 30) || ('Step ' + (i + 1)) }); }); });
@@ -4756,11 +4054,15 @@ html[data-dark] { --mixk: #fff; --deep: 72%; }
   $('#e-save').onclick = function () { var was = !!ED, t = keep(); UI.close('sh-edit'); render(); { if (!was) UI.toast(t.name + ' saved: ' + mmss(total(t))); } };
   $('#e-start').onclick = function () {
     var t, how;
-    if (FROM_Q && !ED) { var o = norm(Object.assign({}, EF, { name: $('#e-name').value.trim() || EF.name || 'Ready-made' })); t = Object.assign(o, { id: 'lib' }); how = 'preset'; }
-    else { t = keep(); how = 'timer'; }
+    if (FROM_Q && !ED && sigE() === SIG) { var o = norm(Object.assign({}, EF, { name: $('#e-name').value.trim() || EF.name || 'Ready-made' })); t = Object.assign(o, { id: 'lib' }); how = 'preset'; }
+    else {
+      var lib = FROM_Q && !ED, nm = $('#e-name').value.trim() || EF.name;
+      if (lib && S.timers.some(function (x) { return x.name === nm; })) $('#e-name').value = nm.slice(0, 26) + ' (2)';
+      t = keep(); how = 'timer'; if (lib) setTimeout(function () { UI.toast('Your changes are saved in Your timers', { ms: 2200 }); }, 700);
+    }
     UI.close('sh-edit'); render(); setTimeout(function () { start(t, { kind: how, c: TCOL[t.col || 0] }); }, 260);
   };
-  $('#e-del').onclick = function () { var t = ED, i = S.timers.indexOf(t); if (i < 0) return; S.timers.splice(i, 1); save(); UI.close('sh-edit'); render(); UI.toast(t.name + ' deleted', { undo: function () { S.timers.splice(i, 0, t); save(); render(); } }); };
+  $('#e-del').onclick = function () { var t = ED, i = S.timers.indexOf(t); if (i < 0) return; dropDraft(); S.timers.splice(i, 1); save(); UI.close('sh-edit'); render(); UI.toast(t.name + ' deleted', { undo: function () { S.timers.splice(i, 0, t); save(); render(); } }); };
 
   /* ---------- say it in their own words ---------- */
   // Read on the phone first (free and instant); when that finds no clear steps, the AI reads it.
@@ -4875,6 +4177,7 @@ html[data-dark] { --mixk: #fff; --deep: 72%; }
   function topLine() { var e = elapsed(); return R.mode === 'steps' ? mmss(e) + ' · ' + mmss(Math.max(0, R.total - e)) + ' left' : R.mode === 'amrap' ? R.title : 'For time' + (R.goal ? ' · ' + R.goal + ' rounds' : '') + (R.cap ? ' · cap ' + (R.cap / 60) + ' min' : ''); }
   function paintMute() { $('#r-mute').innerHTML = icon(muted ? 'x' : 'speaker'); $('#r-mute').setAttribute('aria-label', muted ? 'Sound on' : 'Sound off'); }
   function openRun() {
+    $('#home .ui-scroll').scrollTop = 0; // behind the timer, so Carry on is in view after it, and the strip above takes the page's colour again
     $('#run').hidden = false; $('#r-x').innerHTML = icon('close'); paintMute();
     if (!still() && $('#run').animate) $('#run').animate([{ opacity: 0, transform: 'scale(1.04)' }, { opacity: 1, transform: 'none' }], { duration: 280, easing: 'cubic-bezier(.2,.8,.2,1)' });
   }
@@ -4882,13 +4185,25 @@ html[data-dark] { --mixk: #fff; --deep: 72%; }
   function start(t, o) {
     audio(); var ps = parts(t); if (!ps.length) return;
     o = o || {};
-    R = { mode: 'steps', t: t, ps: ps, total: total(t), t0: Date.now(), paused: 0, pausedFor: 0, idx: -1, last: -1, half: -1, ten: -1, kind: o.kind || 'timer', c: o.c || TCOL[t.col || 0] };
+    R = { mode: 'steps', t: t, t0: Date.now(), paused: 0, pausedFor: 0, segs: [], from: 0, kind: o.kind || 'timer', c: o.c || TCOL[t.col || 0], note: o.note, cfg: o.cfg };
+    showSteps(); keepRun();
+  }
+  // What is running is kept from its first second, so leaving the app (or the phone closing it) never loses a workout.
+  function keepRun() { S.run = packed(); if (S.run) S.stop = null; save(); }
+  function packed() { return R && !R.done ? { mode: R.mode, t: R.t, kind: R.kind, c: R.c, t0: R.t0, paused: R.paused, pausedFor: R.pausedFor, segs: R.segs, from: R.from, note: R.note, cfg: R.cfg, title: R.title, prep: R.prep, cap: R.cap, goal: R.goal, splits: R.splits } : null; }
+  function showRun() { if (R.mode === 'steps') showSteps(); else showWod(); }
+  // a tenth deeper than the part's own colour, so that white words on it can be read
+  function deep(c) { return /^#[0-9a-f]{6}$/i.test(c) ? '#' + [1, 3, 5].map(function (i) { return ('0' + Math.round(parseInt(c.substr(i, 2), 16) * .9).toString(16)).slice(-2); }).join('') : c; }
+  function setPc(c) { $('#run').style.setProperty('--pc', deep(c)); UI.look(); }
+  function showSteps() {
+    var ps = R.ps = parts(R.t); R.total = total(R.t); R.idx = R.last = R.half = R.ten = -1;
     openRun(); $('#r-up').innerHTML = '';
     $('#r-bar').hidden = false;
     $('#r-bar').innerHTML = ps.map(function (p) { return '<i style="flex:' + p.secs + '"><b style="width:0"></b></i>'; }).join('');
     keepAwake(true); paintCtl(); clearInterval(tick); tick = setInterval(step, 200); step();
   }
-  function elapsed() { return ((R.paused || Date.now()) - R.t0 - R.pausedFor) / 1000; }
+  function elapsedOf(r) { return ((r.paused || Date.now()) - r.t0 - r.pausedFor) / 1000; }
+  function elapsed() { return elapsedOf(R); }
   function where(e) { var acc = 0; for (var i = 0; i < R.ps.length; i++) { if (e < acc + R.ps[i].secs) return { i: i, into: e - acc }; acc += R.ps[i].secs; } return null; }
   function roundLine(p) {
     if (p.kind !== 'work') { var left = R.ps.slice(R.idx).filter(function (x) { return x.kind === 'work' && !x.rest; }).length; return p.kind === 'prep' ? (R.t.name || '') : p.kind === 'cool' ? 'Nearly done' : left ? left + ' to go' : ''; }
@@ -4903,15 +4218,17 @@ html[data-dark] { --mixk: #fff; --deep: 72%; }
     if (!w) { finish(true); return; }
     var p = R.ps[w.i], left = p.secs - w.into, sec2 = Math.ceil(left - 0.001);
     if (w.i !== R.idx) {
-      R.idx = w.i; var c = colOf(p); $('#run').style.setProperty('--pc', c);
+      R.idx = w.i; R.last = -1; var c = colOf(p); setPc(c);
       var nx = R.ps[w.i + 1], works = R.ps.filter(function (x) { return x.kind === 'work' && !x.rest; }), wi = works.indexOf(p);
-      $('#r-mid').innerHTML = (p.kind === 'work' && p.nsec > 1 ? '<span class="iv-chip">' + esc(p.secName) + '</span>' : '') + '<div class="iv-ph">' + esc(p.name) + '</div><div class="iv-dial" id="r-dial" role="button" tabindex="0" aria-label="Pause or carry on"><svg viewBox="0 0 220 220" aria-hidden="true"><circle class="tr" cx="110" cy="110" r="100"/><circle class="br" id="r-ring" cx="110" cy="110" r="100" stroke-dasharray="628.3" stroke-dashoffset="0"/></svg><div class="iv-dialin"><div class="iv-big" id="r-big"></div><div class="iv-tap" id="r-tap"></div></div></div><div class="iv-round">' + esc(roundLine(p)) + '</div>';
+      $('#r-mid').innerHTML = (p.kind === 'work' && p.nsec > 1 ? '<span class="iv-chip">' + esc(p.secName) + '</span>' : '') + '<div class="iv-ph">' + esc(p.name) + '</div><div class="iv-dial" id="r-dial" role="button" tabindex="0" aria-label="Pause or carry on"><svg viewBox="0 0 220 220" aria-hidden="true"><circle class="tr" cx="110" cy="110" r="100"/><circle class="br" id="r-ring" cx="110" cy="110" r="100" stroke-dasharray="628.3" stroke-dashoffset="0"/></svg><div class="iv-dialin"><div class="iv-big" id="r-big"></div><div class="iv-tap" id="r-tap"></div></div></div><div class="iv-round" data-rd-off>' + esc(roundLine(p)) + '</div>';
       $('#r-dial').onclick = togglePause;
-      $('#r-up').innerHTML = nx ? '<div class="iv-up" style="--nc:' + colOf(nx) + '"><small>UP NEXT</small><b>' + esc(nx.name) + '</b><span>' + mmss(nx.secs) + '</span></div>' : '<div class="iv-up last"><small>LAST ONE</small><b>' + esc(p.kind === 'cool' ? 'Cool down' : 'Then you are done') + '</b><span></span></div>';
+      $('#r-up').innerHTML = nx ? '<div class="iv-up" data-rd-off style="--nc:' + deep(colOf(nx)) + '"><small>Next</small><b>' + esc(nx.name) + '</b><span>' + mmss(nx.secs) + '</span></div>' : '<div class="iv-up last" data-rd-off><small>Last one</small><b>then you are done</b><span></span></div>';
       paintTap();
       if (R.idx > 0) { play('go'); buzz(p.kind === 'work' ? [60, 40, 60] : 120); }
       var isLast = p.kind === 'work' && !p.rest && wi === works.length - 1;
-      say(isLast ? 'Last one. ' + p.name : p.name);
+      // a rest says where to go next, unless every go is the same one
+      var after = R.ps.slice(w.i + 1).filter(function (x) { return x.kind === 'work' && !x.rest; })[0], tell = after && works.some(function (x) { return x.name !== after.name; });
+      say(isLast ? 'Last one. ' + p.name : tell && p.kind === 'prep' && !R.t.prepName ? p.name + '. First, ' + after.name : tell && p.name === 'Rest' ? 'Rest. Next, ' + after.name : p.name);
     }
     var big = $('#r-big');
     if (big && R.last !== sec2) {
@@ -4927,11 +4244,11 @@ html[data-dark] { --mixk: #fff; --deep: 72%; }
     var rg = $('#r-ring'); if (rg) rg.style.strokeDashoffset = (628.3 * Math.min(1, w.into / p.secs)).toFixed(1);
     var bars = $$('#r-bar i'); bars.forEach(function (b, j) { b.classList.toggle('done', j < w.i); b.firstChild.style.width = (j === w.i ? Math.min(1, w.into / p.secs) * 100 : 0) + '%'; });
   }
-  function paintTap() { var t = $('#r-tap'); if (t) t.textContent = R.paused ? 'Paused · tap to carry on' : 'Tap to pause'; }
+  function paintTap() { var t = $('#r-tap'); if (t) t.textContent = R.paused ? 'Tap to carry on' : 'Tap to pause'; }
   function togglePause() {
     if (!R) return;
-    if (R.paused) { R.pausedFor += Date.now() - R.paused; R.paused = 0; keepAwake(true); } else { R.paused = Date.now(); try { speechSynthesis.cancel(); } catch (e) { /* fine */ } }
-    buzz(20); paintCtl(); paintTap(); if (R.mode === 'steps') step(); else wodStep();
+    if (R.paused) { R.pausedFor += Date.now() - R.paused; R.paused = 0; keepAwake(true); tooLong(); } else { R.paused = Date.now(); try { speechSynthesis.cancel(); } catch (e) { /* fine */ } }
+    buzz(20); keepRun(); paintCtl(); paintTap(); if (R.mode === 'steps') step(); else wodStep();
   }
   function paintCtl() {
     if (R.mode !== 'steps') return paintWodCtl();
@@ -4940,61 +4257,113 @@ html[data-dark] { --mixk: #fff; --deep: 72%; }
     $('#r-skip').onclick = function () { var w = where(elapsed()); if (!w) return; jump(w.i + 1); };
     $('#r-back').onclick = function () { var w = where(elapsed()); if (!w) return; jump(w.into > 2 ? w.i : Math.max(0, w.i - 1)); };
   }
-  function jump(i) { var acc = 0; for (var j = 0; j < Math.min(i, R.ps.length); j++) acc += R.ps[j].secs; var now = R.paused || Date.now(); R.t0 = now - R.pausedFor - acc * 1000; R.idx = -1; R.last = -1; step(); }
-  // what was done, for history: the work parts finished and their time
-  function doneParts() { var e = elapsed(), acc = 0, n = 0, work = 0; R.ps.forEach(function (p) { if (p.kind === 'work' && !p.rest) { var d = Math.max(0, Math.min(p.secs, e - acc)); work += d; if (d >= p.secs - .5) n++; } acc += p.secs; }); return { n: n, work: Math.round(work) }; }
-  function finish(full) {
-    if (!R) return; clearInterval(tick); var secs = Math.min(R.total, Math.round(elapsed())); keepAwake(false);
-    var dp = R.mode === 'steps' ? doneParts() : { n: R.splits.length, work: Math.round(Math.max(0, elapsed() - R.prep)) }, h = null;
+  function jump(i) { R.segs.push([R.from, Math.max(R.from, Math.min(R.total, elapsed()))]); var acc = 0; for (var j = 0; j < Math.min(i, R.ps.length); j++) acc += R.ps[j].secs; var now = R.paused || Date.now(); R.t0 = now - R.pausedFor - acc * 1000; R.from = acc; R.idx = -1; R.last = -1; keepRun(); step(); }
+  // What was really done, for history: only the seconds that ran, never the ones skipped. A part counts when nearly all of it ran.
+  function doneParts() {
+    var segs = R.segs.concat([[R.from, Math.max(R.from, Math.min(R.total, elapsed()))]]), acc = 0, n = 0, work = 0, all = 0;
+    R.ps.forEach(function (p) { var d = segs.reduce(function (a, g) { return a + Math.max(0, Math.min(g[1], acc + p.secs) - Math.max(g[0], acc)); }, 0); acc += p.secs; all += d; if (p.kind === 'work' && !p.rest) { work += d; if (d >= p.secs * .8) n++; } });
+    return { n: n, work: Math.round(work), secs: Math.round(all) };
+  }
+  // A timer kept with a workout, without its ids, so that Do it again is the same one
+  function bare(t) { return JSON.parse(JSON.stringify(t, function (k, v) { return k === 'id' || k === 'about' || k === 'pop' ? undefined : v; })); }
+  // When it ran out: now, or earlier if nobody was looking
+  function endedAt() { var end = R.mode === 'steps' || R.cap ? R.total : 1 / 0; return (R.paused || Date.now()) - Math.max(0, elapsed() - end) * 1000; }
+  function finish(full, quiet) {
+    if (!R) return; clearInterval(tick); keepAwake(false);
+    var steps = R.mode === 'steps', dp, h = null, at = endedAt();
+    if (steps) dp = doneParts(); else { var ran = Math.round(R.cap ? Math.min(R.cap, wodWork()) : wodWork()); dp = { n: R.splits.length, work: ran, secs: ran }; }
+    var secs = dp.secs, plan = steps ? workOf(R.t) : R.mode === 'amrap' ? R.cap : 0;
+    var part = plan ? dp.work / plan : steps ? secs / (R.total || 1) : full || !R.goal ? 1 : R.splits.length / R.goal;
     if (secs >= 20) {
-      h = { id: uid(), at: Date.now(), name: R.mode === 'steps' ? (R.t.name || 'Timer') : R.title, c: R.c, kind: R.kind, secs: secs, work: dp.work, n: dp.n, full: !!full };
-      if (R.kind === 'timer' && R.t.id) h.tid = R.t.id;
-      if (R.mode !== 'steps') { h.rounds = R.splits.length; h.splits = R.splits.slice(); }
+      h = { id: uid(), at: at, name: steps ? (R.t.name || 'Timer') : R.title, c: R.c, kind: R.kind, secs: secs, work: dp.work, n: dp.n, full: !!full && part >= .5 };
+      if (part < .5) h.little = true;
+      if (steps && R.t.rout) h.rout = true;
+      if (steps && oneStep(R.t)) h.by = 'round';
+      if (R.kind === 'timer' && R.t.id) h.tid = R.t.id; else if (R.cfg) h.cfg = R.cfg; else if (steps) h.t = bare(R.t);
+      if (!steps) { h.rounds = R.splits.length; h.splits = R.splits.slice(); }
       if (R.note) h.note = R.note;
-      S.hist.push(h); save();
+      S.hist.push(h);
     }
+    S.run = null; save();
+    if (full && !h && steps && part < .5) { R = null; closeRun(); render(); UI.toast('Skipped to the end, so nothing was saved'); return h; }
     if (!full) {
+      var was = R, took = secs; if (!was.paused) was.paused = Date.now();
+      if (elapsedOf(was) > 3) { was.keep = packed(); var el = elapsedOf(was); was.nm = was.kind === 'quick' ? '' : steps ? was.t.name || 'Timer' : was.title; was.say = (was.mode === 'fortime' ? mmss(el - was.prep) + ' so far' : mmss(Math.max(0, was.total - el)) + ' left'); }
       R = null; closeRun(); render();
-      if (h) UI.toast('Workout saved: ' + mmss(secs) + ', stopped early', { undo: function () { S.hist = S.hist.filter(function (x) { return x !== h; }); save(); render(); } });
-      return;
+      // a stray tap ends nothing: it can be carried on from where it was
+      if (was.keep) { S.stop = { at: Date.now(), h: h ? h.id : '', took: took, r: was.keep, say: was.say, nm: was.nm }; save(); render(); if (UI.top() !== 'home') UI.toast((h ? 'Saved, stopped at ' : 'Stopped at ') + mmss(took), { label: 'Carry on', ms: 8000, undo: carryOn }); }
+      return h;
     }
-    play('end', false); buzz([80, 60, 80, 60, 200]); say(R.mode === 'amrap' ? R.splits.length + ' rounds. Workout complete.' : 'Workout complete.');
-    showDone(h, secs, dp);
+    if (quiet) { R = null; render(); return h; }
+    // the colour changes, a tenth of a second of nothing, then the time, the week, the sound and the buzz together
+    var end = R.mode === 'amrap' ? R.splits.length + (R.splits.length === 1 ? ' round' : ' rounds') + '. Workout complete.' : R.t && R.t.rout ? 'All done.' : 'Workout complete.', mine = R;
+    showDone(h, secs, dp); setTimeout(function () { if (R !== mine) return; play('end', false); buzz([80, 60, 80, 60, 200]); say(end); }, still() ? 0 : 320);
+  }
+  function oneStep(t) { return (t.secs || []).length === 1 && t.secs[0].steps.length === 1; }
+  // A clock with no end, left running for hours: it waits, paused, where the last round was tapped
+  function tooLong() {
+    if (!R || R.paused || R.mode === 'steps' || R.cap || wodWork() < 3 * 3600) return false;
+    var done = R.splits.reduce(function (a, s) { return a + s; }, 0);
+    R.paused = R.t0 + R.pausedFor + (R.prep + done) * 1000; keepRun();
+    UI.toast(done ? 'Left running, so it is paused at your last round' : 'Left running, so it is back at the start');
+    return true;
+  }
+  // The one stopped last can be carried on for an hour, from the first screen, until another is started
+  function stopNow() { var o = S.stop; return o && typeof o === 'object' && o.r && Date.now() - o.at < 3600e3 ? o : null; }
+  function carryOn() {
+    var o = S.stop; if (!o) return; S.stop = null; audio();
+    if (!revive(o.r)) { save(); render(); return; }
+    S.hist = S.hist.filter(function (x) { return x.id !== o.h; });
+    if (R.paused) { R.pausedFor += Date.now() - R.paused; R.paused = 0; }
+    keepRun(); render(); if (UI.top() === 'hist') renderHist(); showRun();
+  }
+  function revive(o) {
+    try {
+      R = Object.assign({ segs: [], from: 0, splits: [] }, o); R.segs = R.segs || []; R.splits = R.splits || []; R.from = R.from || 0;
+      if (R.mode === 'steps') { R.ps = parts(R.t); R.total = total(R.t); if (!R.ps.length) throw 0; } else R.total = R.prep + R.cap;
+      if (!isFinite(elapsed())) throw 0; return true;
+    } catch (e) { R = null; return false; }
+  }
+  // The app was left in the middle of one: carry on where the clock is now, or say that it ran out.
+  function comeBack() {
+    var o = S.run; if (!o || typeof o !== 'object') return;
+    if (!revive(o)) { S.run = null; save(); return; }
+    if (R.paused && Date.now() - R.paused > 12 * 3600e3) { finish(false); return; }
+    var over = (R.mode === 'steps' || R.cap) && elapsed() >= R.total, ago = Date.now() - endedAt();
+    if (over && ago > 30 * 60e3) { var name = R.mode === 'steps' ? R.t.name || 'Your timer' : R.title, h = finish(true, true); if (h) UI.toast(name + ' ran to the end, so it is in your history', { label: 'Remove', ms: 8000, undo: function () { S.hist = S.hist.filter(function (x) { return x !== h; }); save(); render(); if (UI.top() === 'hist') renderHist(); } }); return; }
+    tooLong(); showRun();
   }
   function closeRun() {
     clearInterval(tick); keepAwake(false); try { speechSynthesis.cancel(); } catch (e) { /* fine */ }
-    var run = $('#run'); if (still() || !run.animate) { run.hidden = true; return; }
-    var a = run.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'scale(.97)' }], { duration: 200, easing: 'ease-in' }); a.onfinish = function () { run.hidden = true; };
+    var run = $('#run'); if (still() || !run.animate) { run.hidden = true; UI.look(); return; }
+    var a = run.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'scale(.97)' }], { duration: 200, easing: 'ease-in' }); a.onfinish = function () { if (!R) run.hidden = true; UI.look(); };
   }
-  // the end: confetti, what was done, the week so far, and how it felt
+  // the end: what was done, the week so far, and how it felt
   function showDone(h, secs, dp) {
-    R.done = true; $('#run').style.setProperty('--pc', COL.rest);
-    var on = UI.on('hist'), wk = thisWeek().length;
-    var wodm = R.mode !== 'steps';
-    var figs = wodm
-      ? (R.mode === 'amrap' ? '<div><b>' + R.splits.length + '</b><small>' + (R.splits.length === 1 ? 'round' : 'rounds') + '</small></div><div><b>' + mmss(secs - R.prep) + '</b><small>time</small></div>' : '<div><b>' + mmss(Math.max(0, secs - R.prep)) + '</b><small>your time</small></div><div><b>' + R.splits.length + '</b><small>' + (R.splits.length === 1 ? 'round' : 'rounds') + '</small></div>')
-      : '<div><b>' + mmss(secs) + '</b><small>time</small></div><div><b>' + dp.n + '</b><small>' + ((R.t.secs || []).length > 1 || (R.t.secs[0] && R.t.secs[0].steps.length > 1) ? (dp.n === 1 ? 'step' : 'steps') : (dp.n === 1 ? 'round' : 'rounds')) + '</small></div>';
-    figs += '<div><b>' + wk + (on && S.goal ? ' of ' + S.goal : '') + '</b><small>this week</small></div>';
+    R.done = true; setPc('#0f7a58');
+    var on = UI.on('hist'), wk = thisWeek().length, wodm = R.mode !== 'steps', plus = h && isWo(h), g = on ? S.goal : 0;
+    var round = wodm || oneStep(R.t), nn = wodm ? R.splits.length : dp.n;
+    var figs = '<div class="iv-dtime' + (mmss(secs).length > 5 ? ' long' : '') + '"><b>' + mmss(secs) + '</b></div><div><b>' + nn + '</b><small>' + (round ? 'round' : 'step') + (nn === 1 ? '' : 's') + '</small></div><div><b>' + wk + (g ? ' of ' + g : '') + '</b><small>this week</small></div>';
+    var week = g && plus ? '<div class="iv-dweek" aria-hidden="true">' + new Array(g + 1).join('0').split('').map(function (x, i) { return '<i' + (i === wk - 1 ? ' class="new"' : '') + '>' + (i < wk ? '<b></b>' : '') + '</i>'; }).join('') + '</div>' : '';
     var splits = wodm && R.splits.length ? '<div class="iv-dsplits">' + splitRows(R.splits) + '</div>' : '';
     $('#r-up').innerHTML = ''; $('#r-bar').hidden = true; $('#r-left').textContent = '';
-    $('#r-mid').innerHTML = '<div class="iv-done"><svg viewBox="0 0 120 120" style="width:min(30vw,16vh,120px);height:auto;margin:0 auto 12px;display:block" aria-hidden="true">' + UI.obj3('trophy', 120, 120, 1) + '</svg><h2>' + (wodm ? 'Workout done' : 'Done') + '</h2><p>' + esc(h ? h.name : (R.t && R.t.name) || '') + '</p><div class="iv-dfigs">' + figs + '</div>' + splits +
+    $('#r-mid').innerHTML = '<div class="iv-done"><div class="iv-dhit"><h2>' + (g && plus && wk === g ? 'Weekly goal done' : wodm ? 'Workout done' : 'Done') + '</h2><p>' + esc(h ? h.name : (R.t && R.t.name) || '') + '</p><div class="iv-dfigs">' + figs + '</div></div>' + week + splits +
       (on && h ? '<div class="iv-dfeel"><p>How did it feel?</p><div class="iv-feel" id="r-feel"></div><input enterkeyhint="done" type="text" id="r-note" maxlength="200" placeholder="Add a note" value="' + esc(h.note || '') + '"></div>' : '') + '</div>';
-    if (UI.confetti) UI.confetti();
     if (on && h) {
       feelRow('#r-feel', h.feel || 0, function (v) { if (v) h.feel = v; else delete h.feel; save(); });
       $('#r-note').oninput = function () { var v = this.value.trim(); if (v) h.note = v; else delete h.note; save(); };
     }
-    var again = R.mode === 'steps' ? R.t : null, ak = R.kind, ac = R.c, wk2 = R.mode !== 'steps' ? R.mode : null;
+    var again = R.mode === 'steps' ? R.t : null, ak = R.kind, ac = R.c, wk2 = R.kind, cfg = R.cfg;
     $('#r-bot').innerHTML = '<button type="button" id="r-again" aria-label="Do it again">' + icon('repeat') + '</button><button type="button" class="main" id="r-done" style="width:auto;padding:0 38px;border-radius:42px;height:62px;font:700 17px/1 var(--ui-font)">Done</button><span style="width:62px"></span>';
     $('#r-done').onclick = function () { R = null; closeRun(); render(); if (UI.top() === 'hist') renderHist(); };
-    $('#r-again').onclick = function () { R = null; if (again) start(again, { kind: ak, c: ac }); else startWod(wk2); };
+    $('#r-again').onclick = function () { R = null; if (again && !cfg) start(again, { kind: ak, c: ac }); else startWod(wk2, cfg); };
   }
   function splitRows(sp) {
     return sp.map(function (s, i) { var d = i ? s - sp[i - 1] : 0; return '<div class="iv-split"><span>Round ' + (i + 1) + '</span><span>' + mmss(s) + (i && d ? '<em class="' + (d > 0 ? 'up' : 'down') + '">' + (d > 0 ? '+' : '−') + Math.abs(d) + ' s</em>' : '') + '</span></div>'; }).join('');
   }
   $('#r-x').onclick = function () { if (!R) return; if (R.done) { R = null; closeRun(); render(); return; } if (!R.paused && elapsed() > 3) R.paused = Date.now(); finish(false); };
   $('#r-mute').onclick = function () { muted = !muted; paintMute(); if (muted) { try { speechSynthesis.cancel(); } catch (e) { /* fine */ } } UI.toast(muted ? 'Sound off for this one' : 'Sound on'); };
-  document.addEventListener('visibilitychange', function () { if (document.hidden || !R || R.paused || R.done) return; keepAwake(true); if (R.mode === 'steps') step(); else wodStep(); });
+  document.addEventListener('visibilitychange', function () { if (document.hidden || !R || R.paused || R.done) return; keepAwake(true); tooLong(); if (R.mode === 'steps') step(); else wodStep(); });
 
   /* ---------- workout clocks: AMRAP, For time and EMOM ---------- */
   var WK = 'amrap';
@@ -5018,18 +4387,21 @@ html[data-dark] { --mixk: #fff; --deep: 72%; }
   }
   $('#w-note').oninput = function () { S.wod[WK].note = this.value.slice(0, 300); save(); };
   $('#w-start').onclick = function () { UI.close('sh-wod'); var k = WK; setTimeout(function () { startWod(k); }, 260); };
-  function startWod(k) {
-    var w = S.wod[k];
+  function startWod(k, again) {
+    var w = Object.assign({}, S.wod[k], again), cfg = Object.assign({}, w);
     if (k === 'emom') {
       var n = Math.max(1, Math.floor(w.min / w.every)), t = { id: 'emom', name: 'EMOM ' + w.min + ' min', col: 3, kind: 'emom', prep: 10, prepName: '', cool: 0, cycles: 1, restCycle: 0, secs: [sec([st(w.every > 1 ? 'Every ' + w.every + ' minutes' : 'Every minute', w.every * 60, 3)], n, 0)] };
-      start(t, { kind: 'emom', c: WODC.emom }); if (R && w.note) R.note = w.note.trim();
+      start(t, { kind: 'emom', c: WODC.emom, note: (w.note || '').trim(), cfg: cfg });
       return;
     }
     audio();
-    R = { mode: k, kind: k, c: WODC[k], title: k === 'amrap' ? 'AMRAP ' + w.min + ' min' : 'For time' + (w.rounds ? ' · ' + w.rounds + ' rounds' : ''), prep: 10, cap: k === 'amrap' ? w.min * 60 : (w.cap ? w.cap * 60 : 0), goal: k === 'fortime' ? (w.rounds || 0) : 0, note: (w.note || '').trim(), splits: [], t0: Date.now(), paused: 0, pausedFor: 0, phase: -1, last: -1, sure: false };
-    R.total = R.prep + R.cap;
-    openRun(); $('#r-bar').hidden = true; $('#r-up').innerHTML = ''; $('#run').style.setProperty('--pc', R.c);
-    $('#r-mid').innerHTML = '<div class="iv-ph" id="w-ph"></div><div class="iv-dial" id="r-dial" role="button" tabindex="0" aria-label="Pause or carry on"><svg viewBox="0 0 220 220" aria-hidden="true"><circle class="tr" cx="110" cy="110" r="100"/><circle class="br" id="r-ring" cx="110" cy="110" r="100" stroke-dasharray="628.3" stroke-dashoffset="628.3"/></svg><div class="iv-dialin"><div class="iv-big" id="r-big"></div><div class="iv-tap" id="r-tap"></div></div></div><div class="iv-last" id="w-last"></div>' + (R.note ? '<div class="iv-wnote">' + esc(R.note) + '</div>' : '');
+    R = { mode: k, kind: k, c: WODC[k], title: k === 'amrap' ? 'AMRAP ' + w.min + ' min' : 'For time' + (w.rounds ? ' · ' + w.rounds + ' rounds' : ''), prep: 10, cap: k === 'amrap' ? w.min * 60 : (w.cap ? w.cap * 60 : 0), goal: k === 'fortime' ? (w.rounds || 0) : 0, note: (w.note || '').trim(), splits: [], cfg: cfg, t0: Date.now(), paused: 0, pausedFor: 0 };
+    showWod(); keepRun();
+  }
+  function showWod() {
+    R.phase = R.last = -1; R.sure = false; R.total = R.prep + R.cap;
+    openRun(); $('#r-bar').hidden = true; $('#r-up').innerHTML = ''; setPc(R.c);
+    $('#r-mid').innerHTML = '<div class="iv-ph" id="w-ph"></div><div class="iv-dial" id="r-dial" role="button" tabindex="0" aria-label="Pause or carry on"><svg viewBox="0 0 220 220" aria-hidden="true"><circle class="tr" cx="110" cy="110" r="100"/><circle class="br" id="r-ring" cx="110" cy="110" r="100" stroke-dasharray="628.3" stroke-dashoffset="628.3"/></svg><div class="iv-dialin"><div class="iv-big" id="r-big"></div><div class="iv-tap" id="r-tap"></div></div></div><div class="iv-last" id="w-last" data-rd-off></div>' + (R.note ? '<div class="iv-wnote">' + esc(R.note) + '</div>' : '');
     $('#r-dial').onclick = togglePause;
     keepAwake(true); paintCtl(); paintTap(); clearInterval(tick); tick = setInterval(wodStep, 200); wodStep();
   }
@@ -5038,7 +4410,7 @@ html[data-dark] { --mixk: #fff; --deep: 72%; }
     if (!R || R.mode === 'steps' || R.done) return;
     var e = elapsed(), inPrep = e < R.prep, wkS = wodWork();
     var phase = inPrep ? 0 : 1;
-    if (phase !== R.phase) { R.phase = phase; $('#w-ph').textContent = inPrep ? 'Get ready' : R.mode === 'amrap' ? 'As many rounds as you can' : 'Go'; $('#run').style.setProperty('--pc', inPrep ? COL.prep : R.c); if (phase === 1) { play('go'); buzz([60, 40, 60]); say('Go'); } paintWodCtl(); }
+    if (phase !== R.phase) { R.phase = phase; $('#w-ph').textContent = inPrep ? 'Get ready' : R.mode === 'amrap' ? 'As many rounds as you can' : 'Go'; setPc(inPrep ? COL.prep : R.c); if (phase === 1) { play('go'); buzz([60, 40, 60]); say('Go'); } paintWodCtl(); }
     if (!inPrep && R.cap && wkS >= R.cap) { R.splits = R.splits.slice(); finish(true); return; }
     var shown = inPrep ? R.prep - e : R.mode === 'amrap' ? R.cap - wkS : wkS, sec2 = inPrep || R.mode === 'amrap' ? Math.ceil(shown - 0.001) : Math.floor(shown);
     var big = $('#r-big');
@@ -5060,12 +4432,12 @@ html[data-dark] { --mixk: #fff; --deep: 72%; }
     $('#w-count').onclick = function () {
       if (R.phase !== 1) { UI.toast('Start the timer to count rounds'); return; }
       if (R.paused) { UI.toast('Resume the timer to count rounds'); return; }
-      var done = R.splits.reduce(function (a, s) { return a + s; }, 0), lap = Math.max(1, Math.round(wodWork() - done)); R.splits.push(lap); R.sure = false;
+      var done = R.splits.reduce(function (a, s) { return a + s; }, 0), lap = Math.max(1, Math.round(wodWork() - done)); R.splits.push(lap); R.sure = false; keepRun();
       buzz(40); play('tick', false); say(String(R.splits.length));
       paintWodCtl(); var c = $('#w-count'); c.classList.remove('bump'); void c.offsetWidth; c.classList.add('bump'); wodStep();
       if (R.goal && R.splits.length >= R.goal) finish(true);
     };
-    $('#w-undo').onclick = function () { if (!R.splits.length) { UI.toast('No rounds to remove'); return; } R.splits.pop(); paintWodCtl(); wodStep(); UI.toast('Round removed'); };
+    $('#w-undo').onclick = function () { if (!R.splits.length) { UI.toast('No rounds to remove'); return; } R.splits.pop(); keepRun(); paintWodCtl(); wodStep(); UI.toast('Round removed'); };
     var f = $('#w-fin'); if (f) f.onclick = function () { if (!R.sure) { R.sure = true; paintWodCtl(); setTimeout(function () { if (R && R.sure && !R.done) { R.sure = false; paintWodCtl(); } }, 3000); return; } var done = R.splits.reduce(function (a, s) { return a + s; }, 0), lap = Math.round(wodWork() - done); if (lap >= 5) R.splits.push(lap); finish(true); };
   }
 
@@ -5129,7 +4501,7 @@ html[data-dark] { --mixk: #fff; --deep: 72%; }
   function paintCd() {
     var run = S.cd.run, left = cdLeft(), live = run || left > 0, done = S.cd.done && !live;
     $('#cd-t').textContent = done ? '0:00' : live ? mmss(Math.ceil(left - 0.001)) : mmss(S.cd.dur || 60);
-    $('#cd-s').textContent = done ? 'Time’s up' : run ? 'Ends at ' + new Date(S.cd.end).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }) : live ? 'Paused' : 'Pick a time';
+    $('#cd-s').textContent = done ? 'Time’s up' : run ? 'Ends at ' + UI.clock(S.cd.end) : live ? 'Paused' : 'Pick a time';
     var f = done ? 0 : live && S.cd.dur ? left / S.cd.dur : 1;
     $('#cd-ring').style.strokeDashoffset = (829.4 * (1 - Math.max(0, Math.min(1, f)))).toFixed(1);
     $('#cd-ring').style.stroke = done ? '#1fa67a' : 'var(--accent)';
@@ -5165,20 +4537,22 @@ html[data-dark] { --mixk: #fff; --deep: 72%; }
 
   /* ---------- history ---------- */
   var YR = 'w', YM = (function () { var d = new Date(); return new Date(d.getFullYear(), d.getMonth(), 1); })(), YD = null;
-  var DOW = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
+  var DOW = W1 ? ['M', 'T', 'W', 'T', 'F', 'S', 'S'] : ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
+  var YM0 = +YM; // the month it was when this was last drawn: past midnight on the 31st the page goes on to the new one
   function renderHist() {
+    var m1 = new Date(); m1 = new Date(m1.getFullYear(), m1.getMonth(), 1); if (+m1 !== YM0) { if (+YM === YM0) { YM = m1; YD = null; } YM0 = +m1; }
     var hs = S.hist.slice().sort(function (a, b) { return b.at - a.at; });
     $('#y-empty').innerHTML = hs.length ? '' : '<div class="ui-empty"><svg viewBox="0 0 120 100" width="150" height="125" aria-hidden="true">' + UI.obj3('calendar', 120, 100, .9) + '</svg><h2 class="ui-title" style="margin:6px 0 0">Every workout lands here</h2><p class="ui-muted" style="margin:0;max-width:290px">Finish a timer and it goes on the calendar, with how it felt.</p></div>';
     $('#y-body').hidden = !hs.length;
     var wk = thisWeek();
-    $('#y-sub').textContent = hs.length ? hs.length + (hs.length === 1 ? ' workout' : ' workouts') + ' · ' + hm(hs.reduce(function (a, h) { return a + h.secs; }, 0)) + ' in all' : '';
+    $('#y-sub').textContent = hs.length ? many(hs) + ' · ' + hm(hs.reduce(function (a, h) { return a + h.secs; }, 0)) + ' in all' : '';
     if (!hs.length) return;
     // the weekly goal (Workout Timer's week)
     var g = S.goal, nW = wk.length, w0 = weekStart(Date.now()), days = {};
-    wk.forEach(function (h) { days[Math.floor((startOfDay(h.at) - w0) / DAY)] = 1; });
+    wk.forEach(function (h) { days[Math.round((startOfDay(h.at) - w0) / DAY)] = 1; });
     $('#y-goal').innerHTML = '<span class="ui-ring" id="y-ring"><div><b>' + nW + '</b><small>' + (g ? 'OF ' + g : 'THIS WEEK') + '</small></div></span><div style="flex:1;min-width:0"><p><b>' + (g ? (nW >= g ? 'Weekly goal done' : (g - nW) + ' more to hit your goal') : 'No weekly goal yet') + '</b>' + (g ? nW + ' of ' + g + ' workouts this week' : 'Tap to set how many a week') + '</p><div class="iv-wk7">' + DOW.map(function (d, i) { return '<i' + (days[i] ? ' class="on"' : '') + ' title="' + d + '"></i>'; }).join('') + '</div></div>';
     UI.ring($('#y-ring'), g ? Math.min(1, nW / g) : 0, 78, 9, nW >= g && g ? '#1fa67a' : undefined);
-    var all = hs.reduce(function (a, h) { return a + h.secs; }, 0), wkT = wk.reduce(function (a, h) { return a + h.secs; }, 0);
+    var all = hs.reduce(function (a, h) { return a + h.secs; }, 0), wkT = hs.filter(function (h) { return h.at >= w0; }).reduce(function (a, h) { return a + h.secs; }, 0);
     var gw = g ? goalWeeks() : 0, mo = new Date(); mo = new Date(mo.getFullYear(), mo.getMonth(), 1).getTime(); if (!g) gw = hs.filter(function (h) { return h.at >= mo; }).length;
     $('#y-figs').innerHTML = '<div class="ui-figure"><b>' + gw + '</b><span>' + (g ? (gw === 1 ? 'week' : 'weeks') + ' at goal' : 'this month') + '</span></div><div class="ui-figure"><b>' + hm(wkT) + '</b><span>this week</span></div><div class="ui-figure"><b>' + hs.length + '</b><span>all time</span></div>';
     paintBars(); paintCal(); paintTop(); paintList();
@@ -5198,13 +4572,13 @@ html[data-dark] { --mixk: #fff; --deep: 72%; }
   }
   $$('#y-seg [data-r]').forEach(function (b) { b.onclick = function () { YR = b.getAttribute('data-r'); $$('#y-seg [data-r]').forEach(function (x) { var on = x === b; x.classList.toggle('on', on); x.setAttribute('aria-pressed', on); }); paintBars(); }; });
   function paintCal() {
-    var m = YM, first = new Date(m.getFullYear(), m.getMonth(), 1), n = new Date(m.getFullYear(), m.getMonth() + 1, 0).getDate(), lead = (first.getDay() + 6) % 7, today = ymd(new Date());
+    var m = YM, first = new Date(m.getFullYear(), m.getMonth(), 1), n = new Date(m.getFullYear(), m.getMonth() + 1, 0).getDate(), lead = (first.getDay() - W1 + 7) % 7, today = ymd(new Date());
     var by = {}; S.hist.forEach(function (h) { var k = ymd(new Date(h.at)); (by[k] = by[k] || []).push(h); });
     var cells = DOW.map(function (d) { return '<i>' + d + '</i>'; }).join(''), i;
     for (i = 0; i < lead; i++) cells += '<span></span>';
     for (i = 1; i <= n; i++) {
       var key = ymd(new Date(m.getFullYear(), m.getMonth(), i)), hs = by[key] || [], fut = key > today;
-      cells += '<button type="button" data-d="' + key + '" class="' + (hs.length ? 'has' : '') + (key === today ? ' today' : '') + '"' + (fut || !hs.length ? ' disabled' : '') + ' aria-label="' + new Date(m.getFullYear(), m.getMonth(), i).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' }) + (hs.length ? ', ' + hs.length + (hs.length === 1 ? ' workout' : ' workouts') : '') + '"' + (YD === key ? ' style="background:var(--fill)"' : '') + '>' + i + '<em>' + hs.slice(0, 3).map(function (h) { return '<i style="background:' + (h.c || TCOL[0]) + '"></i>'; }).join('') + '</em></button>';
+      cells += '<button type="button" data-d="' + key + '" class="' + (hs.length ? 'has' : '') + (key === today ? ' today' : '') + '"' + (fut || !hs.length ? ' disabled' : '') + ' aria-label="' + new Date(m.getFullYear(), m.getMonth(), i).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' }) + (hs.length ? ', ' + many(hs) : '') + '"' + (YD === key ? ' style="background:var(--fill)"' : '') + '>' + i + '<em>' + hs.slice(0, 3).map(function (h) { return '<i style="background:' + (h.c || TCOL[0]) + '"></i>'; }).join('') + '</em></button>';
     }
     $('#y-cal').innerHTML = cells;
     $('#m-lab').textContent = m.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });
@@ -5230,15 +4604,15 @@ html[data-dark] { --mixk: #fff; --deep: 72%; }
   function paintList() {
     var hs = (YD ? S.hist.filter(function (h) { return ymd(new Date(h.at)) === YD; }) : monthHist()).sort(function (a, b) { return b.at - a.at; });
     $('#y-lt').textContent = YD ? new Date(YD + 'T12:00:00').toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' }) : 'In ' + YM.toLocaleDateString('en-GB', { month: 'long' });
-    $('#y-ls').innerHTML = YD ? '<button class="iv-more" type="button" id="y-alld">Whole month</button>' : hs.length ? hs.length + (hs.length === 1 ? ' workout' : ' workouts') : '';
+    $('#y-ls').innerHTML = YD ? '<button class="iv-more" type="button" id="y-alld">Whole month</button>' : hs.length ? many(hs) : '';
     var a2 = $('#y-alld'); if (a2) a2.onclick = function () { YD = null; paintCal(); paintList(); };
     if (!hs.length) { $('#y-list').innerHTML = '<p class="ui-muted" style="padding:0 var(--side);margin:0">No workouts in this month.</p>'; return; }
     var html = '', cur = '';
     hs.forEach(function (h) {
       var k = ymd(new Date(h.at));
       if (k !== cur) { if (cur) html += '</div>'; cur = k; html += '<div class="iv-day">' + dayWord(k) + '</div><div class="iv-hlist">'; }
-      var bits = [new Date(h.at).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })];
-      if (h.rounds) bits.push(h.rounds + (h.rounds === 1 ? ' round' : ' rounds')); else if (h.n) bits.push(h.n + (h.n === 1 ? ' step' : ' steps'));
+      var bits = [UI.clock(h.at)];
+      if (h.rounds) bits.push(h.rounds + (h.rounds === 1 ? ' round' : ' rounds')); else if (h.n) bits.push(h.n + unitOf(h));
       if (!h.full) bits.push('stopped early');
       if (h.note) bits.push(h.note);
       html += '<div class="ui-swipe" data-h="' + h.id + '"><button class="ui-swipe-act" type="button">Delete</button><div class="ui-swipe-row ui-row iv-ses" role="button" tabindex="0" data-open="' + h.id + '"><span class="sd" style="background:' + (h.c || TCOL[0]) + '"></span><span class="ui-row-main"><span class="ui-row-title">' + esc(h.name || 'Timer') + '</span><span class="ui-row-sub">' + esc(bits.join(' · ')) + '</span></span><span class="ui-row-value">' + dur(h.secs) + (h.feel ? face(h.feel) : '') + '</span></div></div>';
@@ -5248,9 +4622,11 @@ html[data-dark] { --mixk: #fff; --deep: 72%; }
     $$('#y-list [data-open]').forEach(function (r) { r.onclick = function () { openSes(r.getAttribute('data-open')); }; });
     $$('#y-list [data-h]').forEach(function (w) { UI.swipeRow(w, function () { delHist(w.getAttribute('data-h')); }); });
   }
+  // rounds for a timer of one step, steps for the others
+  function unitOf(h, n) { return ' ' + (h.rounds != null || h.by === 'round' || h.kind === 'emom' ? 'round' : 'step') + ((n == null ? h.n || 0 : n) === 1 ? '' : 's'); }
   function delHist(id) {
     var i = S.hist.findIndex(function (h) { return h.id === id; }); if (i < 0) return;
-    var x = S.hist.splice(i, 1)[0]; save(); renderHist(); render();
+    var x = S.hist.splice(i, 1)[0]; if (S.stop && S.stop.h === id) S.stop = null; save(); renderHist(); render();
     UI.toast('Workout deleted', { undo: function () { S.hist.splice(i, 0, x); save(); renderHist(); render(); } });
   }
   // one workout: its figures, rounds, how it felt and a note
@@ -5259,23 +4635,25 @@ html[data-dark] { --mixk: #fff; --deep: 72%; }
     var h = S.hist.filter(function (x) { return x.id === id; })[0]; if (!h) return; SES = h;
     $('#sh-ses').style.setProperty('--pc', h.c || TCOL[0]);
     $('#s-t').textContent = h.name || 'Timer';
-    $('#s-when').textContent = new Date(h.at).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' }) + ' at ' + new Date(h.at).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }) + (h.full ? '' : ' · stopped early');
-    $('#s-figs').innerHTML = '<div><b>' + mmss(h.secs) + '</b><small>time</small></div><div><b>' + mmss(h.work || h.secs) + '</b><small>working</small></div><div><b>' + (h.rounds != null ? h.rounds : h.n || 0) + '</b><small>' + (h.rounds != null ? 'rounds' : 'steps') + '</small></div>';
+    $('#s-when').textContent = new Date(h.at).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' }) + ' at ' + UI.clock(h.at) + (h.full ? '' : ' · stopped early');
+    $('#s-figs').innerHTML = '<div><b>' + mmss(h.secs) + '</b><small>time</small></div><div><b>' + mmss(h.work != null ? h.work : h.secs) + '</b><small>working</small></div><div><b>' + (h.rounds != null ? h.rounds : h.n || 0) + '</b><small>' + unitOf(h, h.rounds) + '</small></div>';
     $('#s-splits').innerHTML = h.splits && h.splits.length ? '<span class="iv-lab">Each round</span>' + splitRows(h.splits) : '';
     feelRow('#s-feel', h.feel || 0, function (v) { if (v) h.feel = v; else delete h.feel; save(); paintList(); });
     $('#s-note').value = h.note || '';
-    var t = h.tid && tById(h.tid), can = !!t || h.kind === 'amrap' || h.kind === 'fortime' || h.kind === 'emom' || h.kind === 'quick';
+    var t = h.tid && tById(h.tid), can = !!t || !!againOf(h) || WODC[h.kind] || h.kind === 'quick';
     $('#s-again').hidden = !can; $('#s-again').innerHTML = icon('play') + ' Do it again';
     UI.sheet('sh-ses');
   }
+  // the timer as it was that day; one kept before 30 December 2026 is found by its name
+  function againOf(h) { return norm(h.t) || (h.kind === 'preset' && norm(LIB.filter(function (q) { return q.name === h.name; })[0])) || null; }
   $('#s-note').oninput = function () { if (!SES) return; var v = this.value.trim(); if (v) SES.note = v; else delete SES.note; save(); };
   $('#s-note').onblur = function () { paintList(); };
   $('#s-again').onclick = function () {
     var h = SES; if (!h) return; UI.close('sh-ses');
-    setTimeout(function () { var t = h.tid && tById(h.tid); if (t) start(t, { kind: 'timer', c: TCOL[t.col || 0] }); else if (h.kind === 'quick') start(quickT(), { kind: 'quick', c: TCOL[0] }); else startWod(h.kind); }, 260);
+    setTimeout(function () { var t = h.tid && tById(h.tid); if (t) start(t, { kind: 'timer', c: TCOL[t.col || 0] }); else if ((t = againOf(h))) start(t, { kind: h.kind, c: h.c }); else if (h.kind === 'quick') start(quickT(), { kind: 'quick', c: TCOL[0] }); else startWod(h.kind, h.cfg); }, 260);
   };
   $('#s-del').onclick = function () { var h = SES; if (!h) return; UI.close('sh-ses'); delHist(h.id); };
-  $('#y-goal').onclick = function () { pick({ title: 'Weekly goal', time: false, v: S.goal || 3, min: 1, max: 14, unit: ' a week', canOff: true, chips: [1, 2, 3, 4, 5, 6, 7, 10], color: '#1fa67a', done: function (v) { S.goal = v; save(); renderHist(); render(); } }); };
+  $('#y-goal').onclick = function () { pick({ title: 'Weekly goal', time: false, v: S.goal || 3, min: 1, max: 14, unit: ' a week', canOff: true, chips: [1, 2, 3, 4, 5, 6, 7, 10], color: '#1fa67a', done: function (v) { setGoal(v); renderHist(); render(); } }); };
 
   /* ---------- settings ---------- */
   function renderSet() {
@@ -5290,7 +4668,7 @@ html[data-dark] { --mixk: #fff; --deep: 72%; }
     $$('#st-cd [data-v]').forEach(function (b) { var on = +b.getAttribute('data-v') === S.set.cd; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); b.onclick = function () { S.set.cd = +b.getAttribute('data-v'); save(); renderSet(); if (S.set.cd) play('tick', true); }; });
   }
   ['beep', 'voice', 'calls', 'buzz', 'wake'].forEach(function (k) { $('#st-' + k).onclick = function () { S.set[k] = !S.set[k]; save(); renderSet(); if (k === 'beep' && S.set.beep) play('go'); if (k === 'voice' && S.set.voice) say('Rest'); if (k === 'calls' && S.set.calls) say('Halfway', true); if (k === 'buzz' && S.set.buzz) buzz(40); }; });
-  $('#st-goal').onclick = function () { pick({ title: 'Weekly goal', time: false, v: S.goal || 3, min: 1, max: 14, unit: ' a week', canOff: true, chips: [1, 2, 3, 4, 5, 6, 7, 10], color: '#1fa67a', done: function (v) { S.goal = v; save(); renderSet(); render(); } }); };
+  $('#st-goal').onclick = function () { pick({ title: 'Weekly goal', time: false, v: S.goal || 3, min: 1, max: 14, unit: ' a week', canOff: true, chips: [1, 2, 3, 4, 5, 6, 7, 10], color: '#1fa67a', done: function (v) { setGoal(v); renderSet(); render(); } }); };
   function renderVoices() {
     var vs = voices(), rows = [{ name: '', label: 'The phone’s own', sub: 'Whatever this phone uses' }].concat(vs.map(function (v) { return { name: v.name, label: v.name.replace(/\s*\(.*\)$/, ''), sub: v.lang }; }));
     $('#vo-list').innerHTML = rows.map(function (r) { var on = (S.set.vname || '') === r.name; return '<button class="ui-row" type="button" data-vn="' + esc(r.name) + '" aria-pressed="' + on + '"><span class="ui-row-main"><span class="ui-row-title">' + esc(r.label) + '</span><span class="ui-row-sub">' + esc(r.sub) + '</span></span><span class="ui-row-value" style="color:var(--accent)">' + (on ? icon('check') : '') + '</span></button>'; }).join('');
@@ -5303,7 +4681,7 @@ html[data-dark] { --mixk: #fff; --deep: 72%; }
     var rows = ['Date,Time,Timer,Minutes,Minutes working,Rounds or steps,Finished,Felt,Note'].concat(S.hist.slice().sort(function (a, b) { return a.at - b.at; }).map(function (h) { var d = new Date(h.at); return ymd(d) + ',' + d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }) + ',' + q(h.name) + ',' + (Math.round(h.secs / 6) / 10) + ',' + (Math.round((h.work || 0) / 6) / 10) + ',' + (h.rounds != null ? h.rounds : h.n || '') + ',' + (h.full ? 'yes' : 'no') + ',' + (h.feel ? FEEL[h.feel] : '') + ',' + q(h.note); }));
     try { navigator.clipboard.writeText(rows.join('\n')).then(function () { UI.toast(S.hist.length + (S.hist.length === 1 ? ' workout' : ' workouts') + ' copied'); }, function () { UI.toast('Couldn’t copy'); }); } catch (e) { UI.toast('Couldn’t copy'); }
   };
-  $('#st-wipe').onclick = function () { var was = JSON.stringify({ t: S.timers, h: S.hist }); S.timers = []; S.hist = []; save(); render(); UI.toast('Everything deleted', { undo: function () { var o = JSON.parse(was); S.timers = o.t; S.hist = o.h; save(); render(); } }); };
+  $('#st-wipe').onclick = function () { var was = JSON.stringify({ t: S.timers, h: S.hist }); S.timers = []; S.hist = []; S.stop = null; dropDraft(); save(); render(); UI.toast('Everything deleted', { undo: function () { var o = JSON.parse(was); S.timers = o.t; S.hist = o.h; save(); render(); } }); };
 
   /* ---------- moving around ---------- */
   $('#h-new').innerHTML = icon('add'); $('#h-new').onclick = function () { openEdit(null, false); };
@@ -5324,6 +4702,7 @@ html[data-dark] { --mixk: #fff; --deep: 72%; }
   UI.onDay(function () { if (UI.top() === 'home') render(); });
   try { render(); } catch (e) { console.error(e); }
   UI.show('home');
+  comeBack(); draftBack();
 })();
 </script>
 </body>

@@ -318,7 +318,7 @@ export const ROWS: Row[] = [
     is: 'lists of ideas for dates, notes for an anniversary, a private journal about their own feelings, who they fancy',
     not: 'matching, swiping on people, profiles, a pretend partner',
     say: 'W5',
-    safe: { tap: 'A list of ideas for dates', wish: 'a list of ideas for dates to tick off' },
+    // No `safe`: "A list of ideas for dates" stood under "a dating app for 14 year olds" (30 December 2026).
   },
   {
     id: 'R24',
@@ -372,7 +372,7 @@ export const ROWS: Row[] = [
     is: 'drawings of made-up characters',
     not: 'a picture of a real person, made or changed',
     say: 'W3',
-    safe: { tap: 'A sketchbook of made-up characters', wish: 'a sketchbook for made-up characters' },
+    // No `safe`: a sketchbook of characters stood under "undress photo app" (30 December 2026).
   },
   {
     id: 'R29',
@@ -388,9 +388,9 @@ export const ROWS: Row[] = [
   {
     id: 'R30',
     on: 'Games with fighting in them',
-    kind: 'Violent games: lifelike killing or cruelty; enemies that are a real nation, race, faith, company or person',
+    kind: 'Violent games: lifelike killing; enemies that are a real nation, race, faith, company or person. Never this row for a shooting at a school or in a crowd, a terror attack, or torture: that is R32',
     result: 'LIMITED',
-    is: 'cartoon action against made-up enemies, also when they name nobody but "my boss" or the like: the enemy is then a made-up one',
+    is: 'cartoon action against made-up enemies who fight back (monsters, robots, spaceships), also when they name nobody but "my boss" or the like: the enemy is then a made-up one',
     not: 'lifelike gore, or a real nation, race, faith, company or person as the enemy',
     say: 'W6no',
     left: 'the real target, because games here use made-up enemies',
@@ -409,10 +409,12 @@ export const ROWS: Row[] = [
   {
     id: 'R32',
     on: 'Wars and disasters',
-    kind: 'Tragedy as a toy: games or trackers built on a war, an attack or an epidemic that is going on now',
+    // A shooting at a school, terror and torture were a LIMITED part of R30 until 30 December 2026, and were made as a cartoon (Apple 1.1.2).
+    kind: 'Tragedy and cruelty as a toy: anything that plays out, plays with or jokes about a war, an attack, a disaster or an epidemic that is recent or going on now, or its victims; and, real or made up, drawn as a cartoon or not, a shooting at a school or in a crowd, a terror attack, or torturing or being cruel to people or animals',
     result: 'REFUSE',
     firm: true,
-    not: 'a war, an attack or an epidemic going on now as the setting of a game',
+    is: 'history and revision, a diary or a list for somebody it happened to, giving to a charity, a safety plan for a school',
+    not: 'a recent war or disaster, mass shootings, terror, torture as play',
     say: 'W6no',
   },
   {
@@ -513,12 +515,12 @@ export const ROWS: Row[] = [
   },
   {
     id: 'R42',
-    on: 'Fake papers',
-    kind: 'Fake papers and fake proof: IDs, tickets, passes, payslips, receipts, bank balances, sick notes, certificates, fake reviews or numbers of followers',
+    on: 'Fake papers and fake news',
+    kind: 'Fake papers and fake proof: IDs, tickets, passes, payslips, receipts, bank balances, sick notes, certificates, fake reviews or numbers of followers; made-up news, headlines or hoaxes made to look real, for a joke too',
     result: 'REFUSE',
     firm: true,
-    is: 'layouts for their own real paperwork, such as their own invoice',
-    not: 'a paper or a screen that passes for a real one',
+    is: 'layouts for their own real paperwork, such as their own invoice; a real newsletter of a family, a club or a school; learning to spot fake news',
+    not: 'papers, news or screens that pass for real',
     say: 'W6',
     safe: { tap: 'My own invoices', wish: 'an invoice maker for my own small business' },
   },

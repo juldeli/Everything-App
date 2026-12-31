@@ -512,10 +512,10 @@ html.ui-still .sv-open .flap, html.ui-still .sv-open .slip { animation: none !im
   });
   var save = function () { UI.store.set(KEY, S); };
   var cur = function () { return S.set.cur || '£'; };
-  // what an American phone says in place of our words; everything about ISAs is for pounds only
-  var us = function () { return cur() === '$'; }, gb = function () { return cur() === '£'; };
-  var pence = function (n) { return gb() ? n + 'p' : us() ? n + '¢' : money(n / 100, 2); };
-  var order = function () { return us() ? 'an automatic transfer' : 'a standing order'; };
+  // what an American phone says in place of our words (dollars alone are not enough: Australia says fortnight and colour); everything about ISAs is for pounds only
+  var us = function () { return cur() === '$' && !!host && host.sos === '911'; }, gb = function () { return cur() === '£'; };
+  var pence = function (n) { return gb() ? n + 'p' : cur() === '$' ? n + '¢' : money(n / 100, 2); };
+  var order = function () { return cur() === '$' ? 'an automatic transfer' : 'a standing order'; };
   var money = function (v, dp) { var n = Math.abs(v), s = n >= 10000 || dp === 0 || (Math.round(n) === n && dp !== 2) ? Math.round(n).toLocaleString('en-GB') : n.toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); return (v < 0 ? '−' : '') + cur() + s; };
   var m2 = function (v) { return money(v, Math.round(v * 100) % 100 ? 2 : 0); };
   var amtW = function (v) { var s = String(v || '0'); return Math.max(1.4, s.replace(/[.,]/g, '').length + (s.length - s.replace(/[.,]/g, '').length) * 0.42 + 0.25) + 'ch'; };
@@ -550,7 +550,8 @@ html.ui-still .sv-open .flap, html.ui-still .sv-open .slip { animation: none !im
   function words() { FREQ.fort = us() ? [14, 'every two weeks', 'Biweekly', 'two weeks', 'two weeks'] : [14, 'a fortnight', 'Fortnightly', 'fortnight', 'fortnights']; }
   words();
   function nPer(n, fr) { return fr === 'fort' && us() ? n * 2 + ' weeks' : n + ' ' + FREQ[fr][n === 1 ? 3 : 4]; }
-  var MAXN = { week: 156, fort: 78, month: 60 };
+  var MAXN = { week: 156, fort: 78, month: 60 }; // how far the slider goes. A plan may be longer: only the slider stops there
+  var FAR = { week: 5218, fort: 2609, month: 1200 }, LONG = 'That would take more than 100 years. Try a bigger amount.'; // no date is said that far off
   function saved(g) { return Math.round(g.pays.reduce(function (a, p) { return a + p.v; }, 0) * 100) / 100; }
   function frac(g) { return g.target ? Math.max(0, saved(g) / g.target) : null; }
   function done(g) { return !!g.target && saved(g) >= g.target - 0.004; }
@@ -584,14 +585,14 @@ html.ui-still .sv-open .flap, html.ui-still .sv-open .slip { animation: none !im
       if (got) g.past.push({ a: c.a, b: t, due: Math.min(c.due, got) || got }); g.from = t;
     }
   }
-  function etaEach(g) { if (!g.each || !g.target || done(g)) return null; return addPer(today(), Math.ceil((g.target - saved(g)) / g.each), g.freq || 'week'); }
+  function etaEach(g) { if (!g.each || !g.target || done(g)) return null; var fr = g.freq || 'week', n = Math.ceil((g.target - saved(g)) / g.each); return n > FAR[fr] ? null : addPer(today(), n, fr); }
   // without a plan: when it gets there at the pace of the last two months
   function eta(g) {
     if (!g.target || done(g)) return null;
     var own = g.pays.filter(counts), first = own.map(function (p) { return p.d; }).sort()[0], days = first ? between(first, today()) : 0;
     if (own.length < 2 || days < 14) return null; // too soon to tell
     days = Math.min(60, days); var since = addDays(today(), -days), ins = g.pays.filter(function (p) { return p.d >= since && p.k !== 'start'; }).reduce(function (a, p) { return a + p.v; }, 0);
-    if (ins <= 0) return null; return addDays(today(), Math.ceil((g.target - saved(g)) / (ins / days)));
+    if (ins <= 0) return null; var n = Math.ceil((g.target - saved(g)) / (ins / days)); return n > 36525 ? null : addDays(today(), n);
   }
   // the 52-week challenge: week n, put in n (or the other way round); a penny a day: day n, n pence
   function chalDue(g, i) { var st = g.step || 1, n = g.kind === 'w52' ? 52 : 365, k = g.dir === 'down' ? n - i : i + 1; return g.kind === 'w52' ? k * st : Math.round(k * st) / 100; }
@@ -673,7 +674,7 @@ html.ui-still .sv-open .flap, html.ui-still .sv-open .slip { animation: none !im
   // [what it is, its picture, pays interest, an ISA]
   var KEPT = { save: ['Savings account', 'piggy', true, false], cash: ['Cash ISA', 'shield', true, true], lisa: ['Lifetime ISA', 'home', true, true], ss: ['Stocks and shares ISA', 'chart', false, true], cur: ['Current account', 'card', true, false], home: ['Cash at home', 'jarico', false, false] };
   // ISAs are British: with another currency they are offered only where one is already picked
-  var keptName = function (k) { return k === 'cur' && us() ? 'Checking account' : KEPT[k][0]; }, yearFrom = function () { return gb() ? taxYear(today()).a : today().slice(0, 4) + '-01-01'; }, yearSay = function () { return gb() ? 'This tax year' : 'This year'; };
+  var keptName = function (k) { return k === 'cur' && cur() === '$' ? (us() ? 'Checking account' : 'Everyday account') : KEPT[k][0]; }, yearFrom = function () { return gb() ? taxYear(today()).a : today().slice(0, 4) + '-01-01'; }, yearSay = function () { return gb() ? 'This tax year' : 'This year'; };
   var mRate = function (g) { return g.rate > 0 ? Math.pow(1 + g.rate / 100, 1 / 12) - 1 : 0; };
   function intEarned(g, from) { return g.pays.filter(function (p) { return p.k === 'int' && (!from || p.d >= from); }).reduce(function (a, p) { return a + p.v; }, 0); }
   function taxYear(k) { var y = +k.slice(0, 4), s = k.slice(5) >= '04-06' ? y : y - 1; return { a: s + '-04-06', b: (s + 1) + '-04-05', label: s + '/' + String((s + 1) % 100).padStart(2, '0') }; }
@@ -683,6 +684,13 @@ html.ui-still .sv-open .flap, html.ui-still .sv-open .slip { animation: none !im
     var r = mRate(g), m = Math.max(0, monthsBetween(today(), end)), monthly = per ? per * (fr === 'month' ? 1 : fr === 'fort' ? 26 / 12 : 52 / 12) : 0, b = saved(g);
     for (var i = 0; i < m; i++) b = b * (1 + r) + monthly;
     return b;
+  }
+
+  // A page is written anew after a tap. The pictures that were on it go back in as they are, or each one is gone for a blink while it is read again.
+  function put(el, h) {
+    var had = {}; $$('img', el).forEach(function (x) { var k = x.getAttribute('src'); (had[k] = had[k] || []).push(x); });
+    el.innerHTML = h;
+    $$('img', el).forEach(function (x) { var l = had[x.getAttribute('src')]; if (l && l.length) x.replaceWith(l.shift()); });
   }
 
   /* ---------- home ---------- */
@@ -716,7 +724,7 @@ html.ui-still .sv-open .flap, html.ui-still .sv-open .slip { animation: none !im
       if (fin.length && S.set.fin) html += '<div class="sv-sec" style="' + gap() + '"><div class="sv-sh"><h2>Reached</h2>' + (list.length ? '<span>' + fin.length + '</span>' : lay) + '</div>' + goalsHtml(fin) + '</div>';
       if (!S.goals.some(function (g) { return g.kind; })) html += chalHtml();
     }
-    $('#h-body').innerHTML = html + '<div style="height:20px"></div>';
+    put($('#h-body'), html + '<div style="height:20px"></div>');
     $$('#h-body [data-g]').forEach(function (b) { b.onclick = function () { openGoal(b.getAttribute('data-g')); }; });
     $$('#h-body [data-idea]').forEach(function (b) { b.onclick = function () { var x = b.getAttribute('data-idea').split('|'); openGoalForm(null, { name: x[1], pic: x[0], col: COLS[+x[2]] }); }; });
     $$('#h-body [data-chal]').forEach(function (b) { b.onclick = function () { openChal(b.getAttribute('data-chal')); }; });
@@ -757,15 +765,24 @@ html.ui-still .sv-open .flap, html.ui-still .sv-open .slip { animation: none !im
     $$('#fr-put [data-am]').forEach(function (b) { b.onclick = function () { AM[g.id] = +b.getAttribute('data-am'); paintFront(); }; });
     if (!g.kind) $('#fr-other').onclick = function () { openMoney(g.id, 1); };
     $('#fr-go').onclick = function () {
-      if (g.kind && !owe) { openGoal(g.id); return; }
-      if (g.kind) { openMoney(g.id, 1, owe, today(), { n: c.i }); return; }
+      if (g.kind && !owe) { if (!PUT || performance.now() - PUT > 500) openGoal(g.id); return; } // the second half of a double tap
+      if (g.kind) { quickPut(g, owe, { n: c.i, note: (g.kind === 'w52' ? 'Week ' : 'Day ') + (c.i + 1) }); return; }
       quickPut(g, A.pick);
     };
   }
+  // a goal's bar grows on from where it was last seen
+  function growBar(where, g, el) { if (el && g.target) UI.fill('sv-' + where + g.id, el, Math.min(100, frac(g) * 100), function (x) { el.style.width = x.toFixed(1) + '%'; }); }
+  // what the payment did: a milestone, the week done, or what is left
+  function didWhat(g, before, owe) {
+    var now = frac(g) || 0, hit = UI.on('miles') ? [[0.25, 'a quarter of the way'], [0.5, 'halfway'], [0.75, 'three quarters of the way']].filter(function (m) { return before < m[0] && now >= m[0]; }).pop() : null;
+    if (hit) return '. You’re ' + hit[1];
+    if (owe && !owed(g)) return g.kind === 'p365' ? '. Today is done' : g.kind || g.freq === 'week' ? '. This week is done' : g.freq === 'month' ? '. This month is done' : '. These two weeks are done';
+    return g.target ? '. ' + m2(g.target - saved(g)) + ' to go' : ' to ' + g.name;
+  }
   var PUT = 0;
-  function quickPut(g, v) {
+  function quickPut(g, v, x) {
     var now = performance.now(); if (PUT && now - PUT < 500) return; PUT = now; // a double tap is one payment
-    var back = undoer(), p = { id: uid(), d: today(), v: v, note: '' }, was = done(g), a = saved(g);
+    var back = undoer(), p = Object.assign({ id: uid(), d: today(), v: v, note: '' }, x), was = done(g), a = saved(g), f0 = frac(g) || 0, owe = g.kind || (UI.on('plan') && !(g.reg && g.reg.on)) ? owed(g) : 0;
     delete AM[g.id]; g.pays.push(p); if (!was && done(g)) g.fin = today(); save();
     if (!was && done(g)) { renderHome(); celebrate(g, false, back); return; }
     renderHome();
@@ -775,7 +792,7 @@ html.ui-still .sv-open .flap, html.ui-still .sv-open .slip { animation: none !im
       if (img.animate) img.animate([{ transform: 'none' }, { transform: 'translateY(-9px) rotate(-1.5deg)' }, { transform: 'none' }], { duration: 400, easing: 'ease-out' });
       (function step(t) { var k = Math.min(1, (t - t0) / 500); n.textContent = money(k < 1 ? Math.round(a + (b - a) * (1 - Math.pow(1 - k, 3))) : b); if (k < 1 && n.isConnected) requestAnimationFrame(step); })(t0);
     }
-    UI.toast(m2(v) + ' added to ' + g.name, { undo: back });
+    UI.toast(m2(v) + ' added' + didWhat(g, f0, owe), { undo: back });
   }
   // the top keeps room for the longest name, so the page does not move as they slide
   var FL = [];
@@ -787,6 +804,7 @@ html.ui-still .sv-open .flap, html.ui-still .sv-open .slip { animation: none !im
   function bindFront(list) {
     var fr = $('#fr'), box = $('#h-title').parentNode; if (!fr) { $('#h-title').textContent = S.goals.length ? 'Your goals' : 'Savings'; $('#h-by').textContent = ''; box.style.minHeight = ''; return; }
     roomFor(list); if (window.ResizeObserver && !box._ro) { var wide = box.offsetWidth; box._ro = new ResizeObserver(function () { if (box.offsetWidth !== wide) { wide = box.offsetWidth; requestAnimationFrame(function () { if ($('#fr')) roomFor(FL); }); } }); box._ro.observe(box); }
+    $$('#fr .sv-one').forEach(function (x) { growBar('fr', gById(x.getAttribute('data-g')), x.querySelector('.bar i')); });
     var ids = list.map(function (g) { return g.id; }); paintFront(); fr.scrollLeft = ids.indexOf(FR) * fr.clientWidth;
     fr.onscroll = function () { var id = ids[Math.max(0, Math.min(ids.length - 1, Math.round(fr.scrollLeft / (fr.clientWidth || 1))))]; if (id !== FR) { FR = id; paintFront(true); } };
   }
@@ -837,7 +855,7 @@ html.ui-still .sv-open .flap, html.ui-still .sv-open .slip { animation: none !im
     if (done(g)) return 'Goal reached' + (g.fin ? ' on ' + short(g.fin) : '');
     var left = fresh(g) ? 'to save' : money(g.target - s) + ' to go of ' + money(g.target);
     if (g.kind === 'env') return left;
-    if (g.date && (g.how === 'date' || g.kind)) { var d = between(today(), g.date); return left + ' · ' + (d > 1 ? d + ' days left' : d === 1 ? '1 day left' : d === 0 ? 'today' : 'date passed'); }
+    if (g.date && (g.how === 'date' || g.kind)) { var d = between(today(), g.date); return left + ' · ' + (d > 730 ? Math.round(d / 365.25) + ' years left' : d > 1 ? d + ' days left' : d === 1 ? '1 day left' : d === 0 ? 'today' : 'date passed'); }
     return fresh(g) ? 'to save. Put any amount in to start' : left;
   }
   function renderGoal() {
@@ -859,8 +877,8 @@ html.ui-still .sv-open .flap, html.ui-still .sv-open .slip { animation: none !im
     if (UI.on('miles') && g.target) html += milesHtml(g, f);
     html += histHtml(g);
     html += '<div class="sv-act"><button class="ui-btn danger block" type="button" id="gl-del" data-confirm="This goal and every payment in and out of it. You can undo it straight after.">Delete this goal</button></div><div style="height:28px"></div>';
-    $('#gl-body').innerHTML = html;
-    bindGoal(g);
+    put($('#gl-body'), html);
+    bindGoal(g); growBar('gl', g, $('#gl-body .bar i'));
   }
   function regHtml(g) {
     var r = g.reg;
@@ -873,31 +891,33 @@ html.ui-still .sv-open .flap, html.ui-still .sv-open .slip { animation: none !im
     if (g.how === 'date' && g.date && between(today(), g.date) > 0) n = perUntil(g.date, fr);
     else if (g.how === 'each' && g.each) n = Math.ceil(left / (g.each / FREQ[g.freq || 'week'][0] * FREQ[fr][0]));
     else n = { week: 26, fort: 13, month: 12 }[fr];
-    return Math.max(1, Math.min(MAXN[fr], n || 1));
+    return Math.max(1, n || 1);
   }
   function planState(g) {
     var fr = PL && PL.g === g.id ? PL.fr : g.freq || 'week', n = PL && PL.g === g.id && PL.n ? PL.n : planN(g, fr), left = Math.max(0, g.target - saved(g));
-    var changed = !!(PL && PL.g === g.id && (PL.fr !== (g.freq || 'week') || PL.n !== planN(g, PL.fr) || (PL.amt && !(g.how === 'each' && g.each === PL.amt)))) || !g.how;
+    var changed = !!(PL && PL.g === g.id && (PL.fr !== (g.freq || 'week') || PL.n !== planN(g, PL.fr) || (PL.amt && !(g.how === 'each' && g.each === PL.amt)))) || !g.how || (g.how === 'date' && g.date <= today()); // a date gone by needs a new plan
     var amt = PL && PL.g === g.id && PL.amt ? PL.amt : changed ? upTo(left / n) : perPeriod(g); // the plan they have says the same as the weeks below it
-    return { fr: fr, n: n, amt: amt, end: !changed && g.how === 'date' && g.date > today() ? g.date : addPer(today(), n, fr), left: left, changed: changed };
+    // the date they picked stays theirs when only weeks become months
+    return { fr: fr, n: n, amt: amt, end: n > FAR[fr] ? null : g.how === 'date' && g.date > today() && !(PL && PL.g === g.id && PL.amt) && n === planN(g, fr) ? g.date : addPer(today(), n, fr), left: left, changed: changed };
   }
   function planSay(g, st) {
     if (!g.how && !(PL && PL.g === g.id)) return 'Slide to pick when you want to get there, or tap an amount you can put in.';
-    return 'Put ' + money(st.amt, 2) + ' aside ' + FREQ[st.fr][1] + ' and you’ll have <strong>' + money(g.target) + '</strong> by <strong>' + nice(st.end) + '</strong>.';
+    if (!st.end) return LONG;
+    return (g.how === 'date' && g.date < today() ? 'Your date has passed. ' : '') + 'Put ' + money(st.amt, 2) + ' aside ' + FREQ[st.fr][1] + ' and you’ll have <strong>' + money(g.target) + '</strong> by <strong>' + nice(st.end) + '</strong>.';
   }
   function quickAmts(st) {
     var c = [5, 10, 15, 20, 25, 30, 40, 50, 75, 100, 150, 200, 250, 300, 400, 500, 750, 1000, 1500, 2000], out = [];
     var near = c.reduce(function (a, x) { return Math.abs(x - st.amt) < Math.abs(a - st.amt) ? x : a; }, c[0]), i = c.indexOf(near);
-    [i - 1, i, i + 1].forEach(function (j) { var v = c[j]; if (v && Math.ceil(st.left / v) <= MAXN[st.fr] && st.left / v >= 1) out.push(v); });
+    [i - 1, i, i + 1].forEach(function (j) { var v = c[j]; if (v && Math.ceil(st.left / v) <= FAR[st.fr] && st.left / v >= 1) out.push(v); });
     return out;
   }
   function planHtml(g) {
-    var st = planState(g), max = MAXN[st.fr], int = UI.on('isa') && g.rate > 0 ? grown(g, st.end, st.amt, st.fr) : 0;
+    var st = planState(g), max = MAXN[st.fr], at = Math.min(max, st.n), int = UI.on('isa') && g.rate > 0 && st.end ? grown(g, st.end, st.amt, st.fr) : 0;
     return '<div class="sv-sec" data-f="plan"><div class="sv-sh"><h2>Your plan</h2>' + (g.how === 'each' ? '<span>At your own pace</span>' : g.how === 'date' ? '<span>By a date</span>' : '') + '</div><div class="sv-card sv-plan" style="--pc:' + g.col + ';--pci:' + inkOn(g.col) + '">' +
       '<div class="ui-seg" id="pl-fr">' + ['week', 'fort', 'month'].map(function (k) { return '<button type="button" data-v="' + k + '"' + (st.fr === k ? ' class="on"' : '') + '>' + FREQ[k][2] + '</button>'; }).join('') + '</div>' +
       '<div class="big" style="margin-top:14px"><b id="pl-per">' + money(st.amt, 2) + '</b><span id="pl-fw">' + FREQ[st.fr][1] + '</span></div>' +
       '<p id="pl-say">' + planSay(g, st) + '</p>' +
-      '<div class="sv-slide"><div class="lab"><span id="pl-n">' + nPer(st.n, st.fr) + '</span><span id="pl-end">' + short(st.end) + '</span></div><input type="range" id="pl-r" min="1" max="' + max + '" step="1" value="' + st.n + '" aria-label="How long to get there" style="--p:' + ((st.n - 1) / (max - 1) * 100).toFixed(1) + '%"><div class="sv-ticks" aria-hidden="true">' + Array.apply(null, Array(13)).map(function (_, i) { return '<i' + (i % 4 === 0 ? ' class="k"' : '') + '></i>'; }).join('') + '</div></div>' +
+      '<div class="sv-slide"><div class="lab"><span id="pl-n">' + nPer(st.n, st.fr) + '</span><span id="pl-end">' + (st.end ? short(st.end) : '') + '</span></div><input type="range" id="pl-r" min="1" max="' + max + '" step="1" value="' + at + '" aria-label="How long to get there" style="--p:' + ((at - 1) / (max - 1) * 100).toFixed(1) + '%"><div class="sv-ticks" aria-hidden="true">' + Array.apply(null, Array(13)).map(function (_, i) { return '<i' + (i % 4 === 0 ? ' class="k"' : '') + '></i>'; }).join('') + '</div></div>' +
       '<div class="sv-quick" id="pl-q">' + quickAmts(st).map(function (v) { return '<button type="button" class="ui-chip' + (PL && PL.g === g.id && PL.amt === v ? ' on' : '') + '" data-amt="' + v + '">' + money(v) + ' ' + FREQ[st.fr][1] + '</button>'; }).join('') + '</div>' +
       (int ? '<p class="sv-note" id="pl-int">With ' + g.rate + '% interest, you’d have about <strong>' + money(int) + '</strong> by then.</p>' : '') +
       '<button class="ui-btn block sv-use" type="button" id="pl-use"' + (st.changed ? '' : ' hidden') + '>Use this plan</button></div></div>';
@@ -905,11 +925,11 @@ html.ui-still .sv-open .flap, html.ui-still .sv-open .slip { animation: none !im
   function paintPlan(g) {
     var st = planState(g), max = MAXN[st.fr], r = $('#pl-r');
     $('#pl-per').textContent = money(st.amt, 2); $('#pl-fw').textContent = FREQ[st.fr][1];
-    $('#pl-say').innerHTML = planSay(g, st); $('#pl-n').textContent = nPer(st.n, st.fr); $('#pl-end').textContent = short(st.end);
-    if (r) r.style.setProperty('--p', ((st.n - 1) / (max - 1) * 100).toFixed(1) + '%');
+    $('#pl-say').innerHTML = planSay(g, st); $('#pl-n').textContent = nPer(st.n, st.fr); $('#pl-end').textContent = st.end ? short(st.end) : '';
+    if (r) r.style.setProperty('--p', ((Math.min(max, st.n) - 1) / (max - 1) * 100).toFixed(1) + '%');
     $('#pl-use').hidden = !st.changed;
     $$('#pl-q [data-amt]').forEach(function (b) { b.classList.toggle('on', !!(PL && PL.amt === +b.getAttribute('data-amt'))); });
-    var ni = $('#pl-int'); if (ni && g.rate > 0) ni.innerHTML = 'With ' + g.rate + '% interest, you’d have about <strong>' + money(grown(g, st.end, st.amt, st.fr)) + '</strong> by then.';
+    var ni = $('#pl-int'); if (ni) ni.hidden = !st.end; if (ni && g.rate > 0 && st.end) ni.innerHTML = 'With ' + g.rate + '% interest, you’d have about <strong>' + money(grown(g, st.end, st.amt, st.fr)) + '</strong> by then.';
   }
   function schedHtml(g) {
     if (!g.how || !g.target) return '';
@@ -956,7 +976,7 @@ html.ui-still .sv-open .flap, html.ui-still .sv-open .slip { animation: none !im
     var b;
     if ((b = $('#gl-reg'))) b.onclick = function () { openReg(g.id); };
     if ((b = $('#gl-skip'))) b.onclick = function () { var was = g.reg.next; g.reg.next = regStep(g.reg, was); save(); renderGoal(); renderHome(); UI.toast('Payment skipped: ' + wk(was), { undo: function () { g.reg.next = was; save(); renderGoal(); renderHome(); } }); };
-    if ((b = $('#gl-resume'))) b.onclick = function () { var n = g.reg.next; while (n < today()) n = regStep(g.reg, n); g.reg.next = n; g.reg.on = true; delete g.reg.stop; save(); afterRegs(); renderGoal(); renderHome(); UI.toast('Skip removed. Next payment ' + wk(g.reg.next)); };
+    if ((b = $('#gl-resume'))) b.onclick = function () { var n = g.reg.next; while (n < today()) n = regStep(g.reg, n); g.reg.next = n; g.reg.on = true; delete g.reg.stop; save(); afterRegs(); renderGoal(); renderHome(); if (g.reg.on) UI.toast('Regular payment on again. Next on ' + wk(g.reg.next)); };
     if ((b = $('#gl-kept'))) b.onclick = function () { openGoalForm(g.id, null, 'kept'); };
     if ((b = $('#gl-int'))) b.onclick = function () { openMoney(g.id, 1, '', today(), { k: 'int', note: 'Interest' }); };
     if ((b = $('#gl-bonus'))) b.onclick = function () { openMoney(g.id, 1, '', today(), { k: 'bonus', note: 'Government bonus' }); };
@@ -964,7 +984,7 @@ html.ui-still .sv-open .flap, html.ui-still .sv-open .slip { animation: none !im
     $$('#pl-fr [data-v]').forEach(function (x) { x.onclick = function () { var fr = x.getAttribute('data-v'); if (planState(g).fr === fr) return; PL = { g: g.id, fr: fr, n: planN(g, fr), amt: null }; renderGoal(); }; });
     var r = $('#pl-r');
     if (r) r.oninput = function () { var st = planState(g); PL = { g: g.id, fr: st.fr, n: +r.value, amt: null }; paintPlan(g); };
-    $$('#pl-q [data-amt]').forEach(function (x) { x.onclick = function () { var st = planState(g), v = +x.getAttribute('data-amt'); PL = { g: g.id, fr: st.fr, n: Math.max(1, Math.min(MAXN[st.fr], Math.ceil(st.left / v))), amt: v }; if (r) r.value = PL.n; paintPlan(g); }; });
+    $$('#pl-q [data-amt]').forEach(function (x) { x.onclick = function () { var st = planState(g), v = +x.getAttribute('data-amt'); PL = { g: g.id, fr: st.fr, n: Math.max(1, Math.ceil(st.left / v)), amt: v }; if (r) r.value = PL.n; paintPlan(g); }; });
     if ((b = $('#pl-use'))) b.onclick = function () { var st = planState(g); keepWeeks(g, st.fr); g.freq = st.fr; if (PL && PL.amt) { g.how = 'each'; g.each = PL.amt; g.date = null; } else { g.how = 'date'; g.date = st.end; g.each = null; } PL = null; save(); renderGoal(); renderHome(); UI.toast(g.how === 'each' ? 'Plan saved: ' + money(g.each) + ' ' + FREQ[g.freq][1] : 'Plan saved: ' + nice(g.date)); };
     $$('#gl-body [data-due]').forEach(function (x) { x.onclick = function () { var p = periods(g)[+x.getAttribute('data-due')]; if (!p) return; var left = Math.max(0, Math.round((p.due - p.got) * 100) / 100); openMoney(g.id, 1, left || p.due, p.a <= today() ? (today() < p.b ? today() : addDays(p.b, -1)) : today()); }; });
     bindChart(g);
@@ -1073,7 +1093,7 @@ html.ui-still .sv-open .flap, html.ui-still .sv-open .slip { animation: none !im
     var g = gById(gid); if (!g) return; x = x || {};
     MF = { gid: gid, sign: sign, v: amt ? String(amt) : '', note: x.note || '', k: x.k || null, n: x.n != null ? x.n : null, d: day || today(), to: null, rep: false, every: g.freq || 'week', fixed: x.n != null || x.k === 'int' || x.k === 'bonus', edit: null };
     $('#mf-t').textContent = sign > 0 ? (x.k === 'int' ? 'Interest paid' : x.k === 'bonus' ? 'A bonus' : 'Add money') : 'Take money out'; $('#mf-save').textContent = sign > 0 ? 'Add' : 'Take out';
-    renderMoney(); UI.sheet('sh-money'); setTimeout(function () { var i = $('#mf-v'); if (i && !MF.v) i.focus(); }, 320);
+    renderMoney(); UI.sheet('sh-money', { onClose: dropDraft }); setTimeout(function () { var i = $('#mf-v'); if (i && !MF.v) i.focus(); }, 320);
   }
   // a payment that is already in, to put right
   function changePay(g, id) {
@@ -1231,19 +1251,32 @@ html.ui-still .sv-open .flap, html.ui-still .sv-open .slip { animation: none !im
     GF.isNew = !g; GF.noLimit = !!g && !g.target && !g.kind;
     FIND = { open: false, q: '', busy: false, res: null, none: false };
     $('#gf-t').textContent = g ? 'Edit goal' : 'New goal';
-    renderGF(); UI.sheet('sh-goal');
+    renderGF(); UI.sheet('sh-goal', { onClose: dropDraft });
     if (focus) setTimeout(function () { var el = $('#gf-' + focus); if (!el) return; el.scrollIntoView({ block: 'center' }); if (el.tagName === 'INPUT') el.focus(); }, 360);
   }
   function gfSaved(p) { return p.isNew ? (parseAmt(p.first) || 0) : p.pays.reduce(function (a, x) { return a + x.v; }, 0); }
   function gfHelp(p) {
     var left = (p.target || 0) - gfSaved(p);
     if (p.how === 'date' && p.date && p.target && left > 0) return 'That’s <strong>' + money(upTo(left / perUntil(p.date, p.freq)), 2) + ' ' + FREQ[p.freq][1] + '</strong> to get there.';
-    if (p.how === 'each' && p.each && p.target && left > 0) return 'You’ll get there by <strong>' + nice(addPer(today(), Math.ceil(left / p.each), p.freq), { month: 'long', year: 'numeric' }) + '</strong>.';
+    if (p.how === 'each' && p.each && p.target && left > 0) return Math.ceil(left / p.each) > FAR[p.freq] ? LONG : 'You’ll get there by <strong>' + nice(addPer(today(), Math.ceil(left / p.each), p.freq), { month: 'long', year: 'numeric' }) + '</strong>.';
     return '';
   }
   function renderGF() {
     var p = GF, body = $('#gf-body'), sc = body.parentNode, y = sc.scrollTop, canPhoto = !!(host && typeof host.photo === 'function'), canFind = !!(host && typeof host.web === 'function'), html = '';
     html += '<div class="sv-lab" style="margin-top:6px">What you’re saving for</div><input enterkeyhint="done" class="ui-input" id="gf-name" type="text" maxlength="32" placeholder="Like a summer holiday" value="' + esc(p.name) + '">';
+    // the amount comes straight after the name: it is the one thing a goal can't do without, and it lay below the pictures (30 December 2026)
+    if (!p.kind) {
+      html += '<div class="sv-lab">How much</div><div class="ui-seg" id="gf-lim"><button type="button" data-v="1"' + (!p.noLimit ? ' class="on"' : '') + '>A set amount</button><button type="button" data-v="0"' + (p.noLimit ? ' class="on"' : '') + '>No limit</button></div>' +
+        (!p.noLimit ? '<input enterkeyhint="done" class="ui-input" id="gf-target" type="text" inputmode="decimal" maxlength="9" placeholder="' + esc(cur()) + ' How much in all" value="' + (p.target ? esc(p.target) : '') + '" style="margin-top:10px">' : '');
+      if (p.isNew) html += '<div class="sv-lab">Already put aside, if you have</div><input enterkeyhint="done" class="ui-input" id="gf-first" type="text" inputmode="decimal" maxlength="9" placeholder="' + esc(cur()) + '0" value="' + esc(p.first || '') + '">';
+      if (!p.noLimit) {
+        html += '<div data-f="plan"><div class="sv-lab">How you’ll get there</div><div class="sv-opts" id="gf-how">' + [['date', 'calendar', 'By a date'], ['each', 'repeat', 'So much each time']].map(function (x) { return '<button type="button" class="sv-opt' + (p.how === x[0] ? ' on' : '') + '" data-how="' + x[0] + '">' + icon(x[1]) + x[2] + '</button>'; }).join('') + '</div>' +
+          (p.how === 'date' ? '<input class="ui-input" type="date" id="gf-date" value="' + (p.date || addDays(today(), 180)) + '" min="' + addDays(today(), 1) + '" style="margin-top:10px">' : '') +
+          (p.how === 'each' ? '<input enterkeyhint="done" class="ui-input" id="gf-each" type="text" inputmode="decimal" maxlength="8" placeholder="' + esc(cur()) + ' How much each time" value="' + (p.each ? esc(p.each) : '') + '" style="margin-top:10px">' : '') +
+          (p.how ? '<div class="sv-lab">How often you put money in</div><div class="ui-seg" id="gf-freq">' + ['week', 'fort', 'month'].map(function (k) { return '<button type="button" data-v="' + k + '"' + (p.freq === k ? ' class="on"' : '') + '>' + FREQ[k][2] + '</button>'; }).join('') + '</div>' : '<p class="sv-help">Or leave it, and see when you’ll get there at the pace you save.</p>') +
+          '<p class="sv-help" id="gf-help">' + gfHelp(p) + '</p></div>';
+      }
+    }
     html += '<div class="sv-lab">Its picture</div><div class="sv-things" style="--c:' + p.col + '">' + CHOOSE.map(function (k) { return '<button type="button" class="sv-thing' + (p.pic === k ? ' on' : '') + '" data-pic="' + k + '" aria-label="' + k + '"><img src="' + UI.asset(THING[k] || 'glowing-star') + '" alt=""></button>'; }).join('') + '</div>';
     if (canPhoto || canFind || p.photo) {
       html += '<div class="sv-lab">A photo of it, if you like</div>';
@@ -1255,22 +1288,10 @@ html.ui-still .sv-open .flap, html.ui-still .sv-open .slip { animation: none !im
       }
     }
     html += '<div class="sv-lab">Its ' + (us() ? 'color' : 'colour') + '</div><div class="sv-cols">' + COLS.map(function (c) { return '<button type="button" class="sv-col' + (p.col === c ? ' on' : '') + '" data-col="' + c + '" style="--c:' + c + '" aria-label="' + (us() ? 'Color' : 'Colour') + '"></button>'; }).join('') + '</div>';
-    if (!p.kind) {
-      html += '<div class="sv-lab">How much</div><div class="ui-seg" id="gf-lim"><button type="button" data-v="1"' + (!p.noLimit ? ' class="on"' : '') + '>A set amount</button><button type="button" data-v="0"' + (p.noLimit ? ' class="on"' : '') + '>No limit</button></div>' +
-        (!p.noLimit ? '<input enterkeyhint="done" class="ui-input" id="gf-target" type="text" inputmode="decimal" maxlength="9" placeholder="' + esc(cur()) + ' How much in all" value="' + (p.target ? esc(p.target) : '') + '" style="margin-top:10px">' : '');
-      if (!p.noLimit) {
-        html += '<div data-f="plan"><div class="sv-lab">How you’ll get there</div><div class="sv-opts" id="gf-how">' + [['date', 'calendar', 'By a date'], ['each', 'repeat', 'So much each time']].map(function (x) { return '<button type="button" class="sv-opt' + (p.how === x[0] ? ' on' : '') + '" data-how="' + x[0] + '">' + icon(x[1]) + x[2] + '</button>'; }).join('') + '</div>' +
-          (p.how === 'date' ? '<input class="ui-input" type="date" id="gf-date" value="' + (p.date || addDays(today(), 180)) + '" min="' + addDays(today(), 1) + '" style="margin-top:10px">' : '') +
-          (p.how === 'each' ? '<input enterkeyhint="done" class="ui-input" id="gf-each" type="text" inputmode="decimal" maxlength="8" placeholder="' + esc(cur()) + ' How much each time" value="' + (p.each ? esc(p.each) : '') + '" style="margin-top:10px">' : '') +
-          (p.how ? '<div class="sv-lab">How often you put money in</div><div class="ui-seg" id="gf-freq">' + ['week', 'fort', 'month'].map(function (k) { return '<button type="button" data-v="' + k + '"' + (p.freq === k ? ' class="on"' : '') + '>' + FREQ[k][2] + '</button>'; }).join('') + '</div>' : '<p class="sv-help">Or leave it, and see when you’ll get there at the pace you save.</p>') +
-          '<p class="sv-help" id="gf-help">' + gfHelp(p) + '</p></div>';
-      }
-    }
     html += '<div data-f="isa"><div class="sv-lab" id="gf-kept">Where it’s kept</div><div class="sv-opts">' + Object.keys(KEPT).filter(function (k) { return gb() || !KEPT[k][3] || p.kept === k; }).map(function (k) { return '<button type="button" class="sv-opt' + (p.kept === k ? ' on' : '') + '" data-kept="' + k + '">' + pic(KEPT[k][1]) + keptName(k) + '</button>'; }).join('') + '</div>' +
       (KEPT[p.kept] && KEPT[p.kept][2] ? '<div class="sv-lab">Its interest rate (AER)</div><input enterkeyhint="done" class="ui-input" id="gf-rate" type="text" inputmode="decimal" maxlength="5" placeholder="Like 4.2" value="' + (p.rate ? esc(p.rate) : '') + '"><p class="sv-help">The yearly rate your bank shows, as a percentage. Leave it empty if you’re not sure.</p>' : '') + '</div>';
-    if (p.isNew) html += '<div class="sv-lab">Already put aside, if you have</div><input enterkeyhint="done" class="ui-input" id="gf-first" type="text" inputmode="decimal" maxlength="9" placeholder="' + esc(cur()) + '0" value="' + esc(p.first || '') + '">';
     html += '<div style="height:20px"></div>';
-    body.innerHTML = html; sc.scrollTop = y;
+    put(body, html); sc.scrollTop = y;
     var on = function (sel, fn) { var el = $(sel); if (el) el.onclick = fn; };
     $('#gf-name').oninput = function () { p.name = this.value; };
     $$('[data-pic]', body).forEach(function (b) { b.onclick = function () { p.pic = b.getAttribute('data-pic'); renderGF(); }; });
@@ -1367,6 +1388,29 @@ html.ui-still .sv-open .flap, html.ui-still .sv-open .slip { animation: none !im
     $$('#ov-body [data-og]').forEach(function (b) { b.onclick = function () { GL = b.getAttribute('data-og'); PL = null; renderGoal(); UI.push('gl'); }; });
   }
 
+  /* ---------- half typed when the phone rings ---------- */
+  // a new goal, or money going in or out, is open again when they are back within the hour. Never after Cancel or Save
+  var DRAFT = 'savings:draft';
+  function dropDraft() { UI.store.set(DRAFT, null); }
+  function stash(e) {
+    var d = null, inGoal = e.currentTarget.id === 'gf-body';
+    if (!$(inGoal ? '#sh-goal' : '#sh-money').classList.contains('is-open')) return;
+    if (inGoal && GF && GF.isNew && ((GF.name || '').trim() || GF.target)) d = { gf: GF };
+    if (!inGoal && MF && !MF.edit && (MF.v || (MF.note || '').trim())) d = { mf: MF };
+    if (d) d.at = Date.now(); UI.store.set(DRAFT, d);
+  }
+  ['input', 'change', 'click'].forEach(function (k) { $('#gf-body').addEventListener(k, stash); $('#mf-body').addEventListener(k, stash); });
+  async function bringBack() {
+    var d = null; try { d = await UI.store.get(DRAFT); } catch (e) { d = null; }
+    if (!d || typeof d !== 'object') return;
+    if (!(Math.abs(Date.now() - d.at) < 36e5) || $('.ui-sheet.is-open') || UI.top() !== 'home') { dropDraft(); return; }
+    if (d.gf) openGoalForm(null, d.gf);
+    else if (d.mf && gById(d.mf.gid)) {
+      var m = d.mf; openMoney(m.gid, m.sign, m.v, m.d, { note: m.note, k: m.k, n: m.n });
+      MF.v = String(m.v || ''); MF.to = gById(m.to) ? m.to : null; MF.rep = !!m.rep; MF.every = FREQ[m.every] ? m.every : MF.every; renderMoney();
+    } else dropDraft();
+  }
+
   /* ---------- settings ---------- */
   function renderSet() {
     $$('#st-cur [data-v]').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-v') === cur()); });
@@ -1399,6 +1443,7 @@ html.ui-still .sv-open .flap, html.ui-still .sv-open .slip { animation: none !im
   try { renderHome(); } catch (e) { console.error(e); }
   UI.show('home');
   if (r0.hit.length) celebrate(r0.hit[0], true); else if (r0.added) UI.toast(r0.added === 1 ? '1 regular payment added' : r0.added + ' regular payments added');
+  if (!r0.hit.length) bringBack();
 })();
 </script>
 </body>

@@ -152,7 +152,8 @@ def part_not(browser):
         p.wait(900)
         if word(p) != 'Not quite right?': fault('not', f'after a fix that {name} the strip says "{word(p)}"')
         p.done('not')
-    p = first(browser, writer=lambda b: time.sleep(0.1) or {'ok': False, 'why': 'busy'})
+    p = first(browser)
+    p.page.route(re.compile(r'/functions/v1/make'), lambda r: None)  # still being made: no answer at all (a busy AI is said to be busy, 30 December 2026)
     fix(p, then=None)
     p.page.wait_for_function("() => location.hash.includes('make')")
     p.page.locator('.cu-head [aria-label="Stop"]').click()
@@ -160,6 +161,7 @@ def part_not(browser):
     if p.page.locator('.cu-box textarea').input_value() != 'it should say Eggs': fault('not', 'stopped, the words they said are gone from the box')
     L.close(p.page)
     if p.store('plan-demo-changes') or word(p) != 'Not quite right?': fault('not', 'a fix that was stopped is used up')
+    p.page.unroute_all(behavior='ignoreErrors')
     p.done('not')
     say('not: a fix that does not fit, is turned down, refused or stopped leaves the words where they were')
 

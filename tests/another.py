@@ -258,7 +258,7 @@ def part_gone(browser):
                     words = p.page.evaluate("() => document.querySelector('#app').innerText + ' ' + [...document.querySelectorAll('#app [aria-label], #app [title]')].map((e) => (e.getAttribute('aria-label') || '') + ' ' + (e.title || '')).join(' ')")
                     if NOT_THERE.search(words): fault(where, f'{screen}: still says "{NOT_THERE.search(words).group(0)}"')
                     if p.page.locator('.h-mine, .mg-ready, [aria-label="My mini apps"]').count(): fault(where, f'{screen}: an old button is still there')
-                    top = p.page.locator('.h-top .h-lib').count()
+                    top = p.page.locator('.h-top .h-lib:visible').count()
                     if top != (1 if screen == 'library' or n or site or 'apple' in address else 0): fault(where, f'{screen}: {top} buttons at the top right')
                 p.done(where)
     say('gone: no "Ready now", no button with three lines, no words about ready-made apps, on the first screen or in the library')
@@ -343,6 +343,7 @@ def part_where(browser):
     wait(p, '.h-start .h-box')
     p.page.wait_for_timeout(900)
     p.finger('.h-start .h-box')  # the starts come once they are in the box
+    p.page.wait_for_timeout(500)  # timing: why — the box slides up to the top first, and the starts with it
     p.finger('.h-chip:has-text("Planner")')
     p.page.wait_for_timeout(300)
     # and who it is for: the plain word alone opens our planner at once, and nobody is asked about Claude (since 0.99)

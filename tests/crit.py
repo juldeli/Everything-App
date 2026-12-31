@@ -256,6 +256,13 @@ def strip(b):
         check(max(abs(i - j) for i, j in zip(p, q)) <= 6, f'{app}: the Back bar is {p} and the page under it {q}'); check(max(abs(i - j) for i, j in zip(p, r)) <= 6, f'{app}: our strip is {r} and the Back bar {p}')
         a.do(S(200)); im = a.pic(); p, r = im.getpixel((300, int(y) - 6)), im.getpixel((300, int(a.top() * 2) - 6)); a.shot('back-scrolled-' + app); check(max(abs(i - j) for i, j in zip(p, r)) <= 6, f'{app}, scrolled: our strip is {r} and the Back bar {p}'); a.close()
 
+    # Closed over a white page that was scrolled a little, a blue screen takes its colour with it (30 December 2026: the strip stayed blue).
+    a = App(b, 'flashcards'); a.do(J("document.querySelector('.fc-setcard').click()"), WAIT(900)); white = a.strip()
+    a.f.locator('#set .ui-scroll').first.evaluate("(e) => { e.scrollTop = 60; }"); a.ph.page.wait_for_timeout(500); scrolled = a.strip()  # timing: the move this test watches is over by then
+    a.js("() => document.querySelector('#set [data-mode=flash]').click()"); a.ph.page.wait_for_timeout(1100); over = a.strip()  # timing: the move this test watches is over by then
+    a.f.locator('#flash .ui-nav-l button').first.click(); a.ph.page.wait_for_timeout(1200); now = a.strip(); a.shot('strip-flashcards')  # timing: the move this test watches is over by then
+    check(over != white, f'flashcards: the screen over the set is {over}, the same as the set, so this shows nothing'); check(white == scrolled == now, f'flashcards: over a set the strip is {white}, scrolled {scrolled}, and {now} once a screen over it is closed'); a.close()
+
 
 def bg(b):
     src = open(os.path.join(ROOT, 'src/lib/make.ts'), encoding='utf-8').read(); code = re.search(r'function flat\(c\)\{.*?function bgAt\(\)\{.*?\}(?=function vis)', src).group(0).replace('\\\\', '\\')

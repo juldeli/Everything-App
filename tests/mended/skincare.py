@@ -134,3 +134,73 @@ def words_moved_to_another_day_are_saved_once(a):
 def a_day_only_looked_at_is_not_changed(a):
     "A look at another day and back must save the one day."
     a.open(_data(TWO, diary=OLD)); _tab(a, 'diary'); a.tap(css='[data-dq="4"]'); a.tap('Yesterday'); a.tap(css='[data-ek="2026-12-15"]'); a.tap(css='#en-save'); a.yes(_s(a)['diary']['2026-12-14'] == OLD['2026-12-14'] and _s(a)['diary']['2026-12-15']['r'] == 4 and 'days saved' not in a.text(), str(_s(a)['diary']))
+
+# ---------- 30 December 2026, the afternoon ----------
+def _who(a, who, data=None):
+    a.open(data or 'empty'); a.page.add_init_script("new MutationObserver((m, o) => { const e = document.documentElement; if (e) { e.setAttribute('data-who', '%s'); o.disconnect(); } }).observe(document, { childList: true })" % who); a.page.reload(); a.wait(900)
+
+def under_18_no_retinol_or_glycolic_routine(a):
+    "Somebody of 12 who tapped Fine lines got a retinol routine, and Texture or Dullness a glycolic acid."
+    _who(a, 'young'); t = a.text(); a.yes(not any(x in t for x in ('Fine lines', 'Texture', 'Dullness', 'etinol')), t[:600]); a.yes('Breakouts' in t, 'Breakouts is gone too')
+    a.tap('Breakouts'); a.tap(css='#t-plan'); t = a.text(); a.yes('BHA' in t and 'etinol' not in t and 'glycolic' not in t, t[:500])
+    _who(a, 'young', _data(TWO, set={'skin': '', 'ease': True, 'conc': ['lines', 'texture', 'dull', 'breakouts'], 'preg': False})); a.tap(css='[data-half=pm]'); a.tap(css='[data-edit]'); t = a.text()
+    a.yes('For your breakouts' in t and 'fine lines' not in t and 'texture' not in t and 'dullness' not in t, 'what was picked before still brings the step: ' + t[:500])
+
+def under_18_what_they_add_stays(a):
+    "A product a teenager was given by a doctor must stay, and one can be added."
+    _who(a, 'young', _data(TWO + [_p('r', 'treatment', 'Adapalene gel', act=['ret'], am=False)])); a.tap(css='[data-half=pm]'); a.yes('Adapalene gel' in a.text(), 'their own product is gone'); _tab(a, 'shelf'); a.tap(css='#sh-add'); a.yes(a.count('[data-act=ret]'), 'retinol cannot be marked')
+
+def a_grown_up_still_has_every_choice(a):
+    "Leaving things out for the young must not take them from anybody else."
+    _who(a, 'grown'); t = a.text(); a.yes(all(x in t for x in ('Fine lines', 'Texture', 'Dullness', 'With retinol')), t[:600])
+
+def delete_everything_takes_what_was_said_of_their_skin(a):
+    "Pregnant or breastfeeding, the skin type and the goals stayed after Delete everything."
+    was = {'skin': 'Dry', 'ease': False, 'conc': ['redness'], 'preg': True}; a.open(_data(TWO, set=was)); a.tap(css='[data-settings]'); a.yes('about your skin' in a.js("document.querySelector('#st-wipe').dataset.confirm"), 'the question does not say so')
+    a.js("document.querySelector('#st-wipe').removeAttribute('data-confirm')"); a.tap(css='#st-wipe'); got = _s(a)['set']; a.yes(got['preg'] is False and got['skin'] == '' and got['conc'] == [], str(got))
+    a.tap(css='.ui-toast button'); a.yes(_s(a)['set'] == was and len(_s(a)['prods']) == 2, 'undo did not bring it back'); a.tap(css='[data-settings]'); a.yes(a.js("document.querySelector('#st-preg').getAttribute('aria-checked')") == 'true', 'the switch does not show it')
+
+def a_mask_goes_on_when_they_come_back(a):
+    "Leaving in the middle of step by step lost the step and the ten minutes of a mask."
+    a.open(_data([_p('c', 'cleanser', am=False), _p('k', 'mask', 'Clay Mask', am=False)]), at='2026-12-15T20:00'); a.tap('Start, step by step'); a.tap(css='#pl-done'); a.tap(css='#pl-time'); a.reopen(); a.yes('Step 2 of 2' in a.text(), a.text()[:200])
+    m = _words(a, '#pl-left'); a.yes(m.startswith('9:'), 'the time left is ' + m); a.hours(0.2); a.yes(_words(a, '#pl-left') == 'Ready', _words(a, '#pl-left')); a.tap('Back'); a.reopen(); a.yes(not a.count('#pl-done:visible') and a.count('#t-half'), 'it opens again after Back')
+
+def an_old_routine_does_not_come_back(a):
+    "Step by step left at night must not be on the screen in the morning."
+    a.open(_data(TWO), at='2026-12-15T20:00'); a.tap('Start, step by step'); a.days(1); a.yes('Step 1' not in a.text(), a.text()[:200])
+
+def ticks_from_step_by_step_are_there_after_a_swipe(a):
+    "Swiping back out of step by step showed the steps as not done."
+    a.open(_data(TWO)); a.tap('Start, step by step'); a.tap(css='#pl-done'); a.js("UI.pop()"); a.wait(700); a.yes(a.count('#today .sk-step.done') == 1 and '1 of 2 done' in _words(a, '#t-date'), _words(a, '#t-date'))
+
+def a_product_half_typed_is_there_after_a_call(a):
+    "A product half typed was gone when the phone rang."
+    a.open(_data(TWO)); _tab(a, 'shelf'); a.tap(css='#sh-add'); a.type('Aveeno cream', css='#pf-name'); a.type('12.', css='#pf-price'); a.reopen(); a.yes(a.js("document.querySelector('#pf-name') && document.querySelector('#pf-name').value") == 'Aveeno cream', 'the name is gone'); a.yes(a.js("document.querySelector('#pf-price').value") == '12.', 'the price is gone')
+    a.tap(css='#pf-save'); a.yes(len(_s(a)['prods']) == 3 and 'typed' not in _s(a)['prods'][2], 'it was not saved right'); a.wait(800); a.reopen(); a.yes(not a.count('.ui-sheet.is-open'), 'it comes back after Save')
+    _tab(a, 'shelf'); a.tap(css='#sh-add'); a.type('Oops', css='#pf-name'); a.tap(css='[data-close=sh-prod]'); a.wait(800); a.reopen(); a.yes(not a.count('.ui-sheet.is-open'), 'it comes back after Cancel')
+
+def a_diary_note_half_typed_is_there_after_a_call(a):
+    "A note half typed in the diary was gone when the phone rang."
+    a.open(_data(TWO, diary=OLD)); _tab(a, 'diary'); a.tap(css='[data-dq="4"]'); a.type('Itchy chin', css='#en-note'); a.reopen(); a.yes(a.js("document.querySelector('#en-note') && document.querySelector('#en-note').value") == 'Itchy chin', 'the note is gone'); a.tap(css='#en-save'); a.yes(_s(a)['diary']['2026-12-15'] == {'r': 4, 'c': [], 'f': [], 'z': [], 'note': 'Itchy chin', 'ph': None}, str(_s(a)['diary']))
+
+def words_for_a_day_with_no_face_are_asked_about(a):
+    "A note for today with no face picked was lost when yesterday was saved, or deleted, in the same sheet."
+    for how in ('#en-save', '#en-del'):
+        a.open(_data(TWO, diary=OLD)); _tab(a, 'diary'); a.tap(css='#dy-add'); a.type('Calm today', css='#en-note'); a.tap('Yesterday'); a.js("document.querySelectorAll('[data-confirm]').forEach(e => e.removeAttribute('data-confirm'))"); a.tap(css=how)
+        a.yes(a.js("document.querySelector('#en-note').value") == 'Calm today' and a.count('.ui-sheet.is-open'), how + ': the words are gone'); a.tap(css='[data-er="5"]'); a.tap(css='#en-save'); d = _s(a)['diary']
+        a.yes(d['2026-12-15']['note'] == 'Calm today' and ('2026-12-14' in d) == (how == '#en-save'), how + ': ' + str(d))
+
+def the_questions_stay_where_they_are(a):
+    "Picking a skin type pushed the next question down."
+    a.open(); y = "document.querySelector('[data-qc]').getBoundingClientRect().y"; was = a.js(y); a.tap('Dry'); a.yes(a.js(y) == was and 'Feels tight' in a.text(), f'{was} became {a.js(y)}')
+
+def an_american_date_has_the_month_first(a):
+    "An American phone read Tuesday 15 December."
+    a.open(us=True); a.yes('December 15' in a.text(), a.text()[:80])
+
+def their_own_cream_takes_the_place_of_ours(a):
+    "Adding their own moisturiser to a routine of ours left two moisturisers in it."
+    a.open(); a.tap(css='[data-tpl=basic]'); a.tap(css='.sk-tick', nth=1); _tab(a, 'shelf'); a.tap(css='#sh-add'); a.tap(css='[data-ty=moisturiser]'); a.type('E45 cream', css='#pf-name'); a.tap(css='#pf-save')
+    n = lambda: [p['name'] for p in _s(a)['prods'] if p['type'] == 'moisturiser']; a.yes(n() == ['E45 cream'], str(n())); _tab(a, 'today'); a.yes('1 of 3 done' in _words(a, '#t-date') and 'E45 cream' in a.text(), 'the tick was lost: ' + _words(a, '#t-date'))
+    _tab(a, 'shelf'); a.tap(css='#sh-add'); a.tap(css='[data-ty=moisturiser]'); a.type('Night cream', css='#pf-name'); a.tap(css='#pf-save'); a.yes(n() == ['E45 cream', 'Night cream'], 'a second one of their own must be added: ' + str(n()))
+    _tab(a, 'shelf'); a.tap(css='#sh-add'); a.tap(css='[data-ty=spf]'); a.type('Factor 50', css='#pf-name'); a.tap(css='#pf-save'); a.tap('Keep both'); a.yes([p['name'] for p in _s(a)['prods'] if p['type'] == 'spf'] == ['Sunscreen', 'Factor 50'] and len({p['id'] for p in _s(a)['prods']}) == 5, 'Keep both does not keep both')

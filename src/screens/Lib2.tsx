@@ -37,7 +37,7 @@ import { StillFrame } from '../pieces/Still';
 import { isModel } from '../lib/models';
 import type { Tool } from '../recipe/types';
 import { Blob } from '../ui/kit';
-import { AnimName, AnotherRow, AppPeek, CardOptions, HID, Home, HoldMenu, LibFoot, LibTop, type LibLook, PEEK_W, askHold, drawLibrary, markStyle, useCards, useFirstPlans, useHold, useLib, useLook } from './Home';
+import { AnimName, AnotherRow, AppPeek, CardOptions, HID, Home, HoldMenu, LibFoot, LibTop, type LibLook, PEEK_W, Runs, askHold, drawLibrary, markStyle, useCards, useFirstPlans, useHold, useLib, useLook } from './Home';
 import { useCalmFrame } from './Journey';
 import { LockMark, PlanLine } from './Locked';
 import { ToolHost } from './ToolHost';
@@ -319,7 +319,7 @@ function Lib2({ tools, ai, look }: { tools: Tool[]; ai: boolean; look: LibLook }
   const newest = tools.slice().reverse();
   const last = newest.find((t) => t.id === lastId);
   const all = last ? [last, ...newest.filter((t) => t !== last)] : newest;
-  useCalmFrame();
+  useCalmFrame(useContext(Runs) !== 'off');
   useFirstPlans(all);
   const cards = useCards(tools, ai);
   const wide = useWide(all, lastId);
@@ -419,6 +419,7 @@ const ON = 130; // and is back this long after the app has set off for it
 let stages = 0;
 let fresh = NATIVE; // no Stage has been up yet
 let letGo: (() => void) | null = null; // the router's "something is moving", while it is this
+let soonUp = ''; // the app that is about to grow, whose page is put up once it moves (Stage)
 let start: ((id: string, open: boolean) => boolean) | null = null; // the Stage that is up: is there a card to come out of, or to go back into? It gets ready as it answers
 const home = (x: string[]): boolean => !x[0] || x[0] === 'x';
 moveYourself((from, to) => {
@@ -474,7 +475,7 @@ function Coat({ tool, kind }: { tool: Tool; kind: Spot['kind'] }) {
   return <i className={cx('lb-coat', kind === 'mark' && look.app && 'h-mk')} style={kind === 'mark' ? (look.app ? markStyle(look.acc) : undefined) : { background: look.app ? (kind === 'page' ? still?.tint : still?.bg) || look.bg : undefined }} />;
 }
 
-export default function Stage({ tool, route }: { tool?: Tool; route: Route }) {
+export default function Stage({ tool, route, kept }: { tool?: Tool; route: Route; /** Put up and not shown: another screen is over it (App.tsx). */ kept?: boolean }) {
   const want = tool?.id || '';
   const [held, setHeld] = useState(want); // the app whose page is up: until it is back in its card, too
   const [near, setNear] = useState({ id: '', n: 0 }); // a card that is being touched: its picture stands over it, not to be seen yet
@@ -488,6 +489,10 @@ export default function Stage({ tool, route }: { tool?: Tool; route: Route }) {
   const tools = useStore<Tool[]>('tools', NO_TOOLS);
   const look = useLib(tools.length);
   if (want && want !== held) setHeld(want);
+  // An app's page takes longer to put up than anything else a tap asks for, and the card's picture lies over it at first: so the picture goes, and the page is
+  // put up under it a moment later (30 December 2026; a tap waited 64 to 89 ms on Julian's iPhone before anything moved, and most of it was this).
+  const [, setUp2] = useState(0);
+  const page = !!held && soonUp !== held;
   const id = want || held || near.id;
   const shown = tools.find((t) => t.id === id);
   const root = useRef<HTMLDivElement>(null);
@@ -579,10 +584,13 @@ export default function Stage({ tool, route }: { tool?: Tool; route: Route }) {
     const pic = el?.querySelector<HTMLElement>('.lb-fix'); // (never the one that is moved: that one is the phone's while it is on its way)
     const kind = now.current.spot?.kind;
     if (!el || !pic) return;
+    const none = () => !over.current?.querySelector('.ap-hosted'); // the app's page is not put up yet: what lies over it stays
     if (kind === 'page') {
       const go2 = (late = false) => {
         const under = over.current?.querySelector('.ap-last');
-        if (off && !late && under && !drawnIn.current.has(under)) return void ((heard.current = () => go2()), later(400, () => go2(true))); // the page under it is not drawn yet
+        if (off && none()) return later(16, () => go2(late));
+        const needs = off ? under : el.querySelector('iframe');
+        if (!late && needs && !drawnIn.current.has(needs)) return void ((heard.current = () => go2()), later(400, () => go2(true))); // what is about to be seen is not drawn yet
         heard.current = () => undefined;
         // Not to be seen, and yet drawn: one that was hidden came back empty for a frame, because a browser draws nothing of a sealed page that is hidden.
         el.style.opacity = off ? '0.004' : '1';
@@ -598,17 +606,22 @@ export default function Stage({ tool, route }: { tool?: Tool; route: Route }) {
       const v = animate(+(e.style.opacity || 1), off ? 0 : 1, { duration: s, ease: 'linear', onUpdate: (o) => void (e.style.opacity = String(o)) });
       stopFade.current = () => v.stop();
     };
+    if (off && none()) return later(16, () => uncover(off, Math.max(1, ms - 16)));
     later(ms, () => fade(off ? pic : el, 0.06));
     later(ms + 70, () => (stopFade.current(), ((off ? pic : el).style.opacity = off ? '0' : '1'), fade(off ? el : pic, 0.08)));
   };
 
   // ---------- getting ready ----------
   // A finger on a card gets the picture that will grow ready under it, a moment before it lets go.
+  const madeOf = useRef<string | undefined>(undefined); // the picture that stands ready
   const stand = (x: string): boolean => {
     if (now.current.want || now.current.held) return false; // on its way already
     const at = x ? measure(x) : null;
-    const was = now.current.spot;
-    const same = !!was && !!at && JSON.stringify(was) === JSON.stringify(at);
+    // The one that was made ready under the finger is the one that goes, though the card has given a little under it meanwhile: only where it stands is measured
+    // again. (Made anew, its picture was drawn a second time, and every tap waited for that; 30 December 2026.)
+    const card = stillNow(x, markOf(drawn(keptAs(x)), read<string | null>('app-font:' + x, null), read<string | null>('app-accent:' + x, null)))?.card;
+    const same = !!at && now.current.spot?.kind === at.kind && madeOf.current === card;
+    madeOf.current = card;
     flushSync(() => {
       setNear((o) => (at && o.id === x && same ? o : { id: at ? x : '', n: o.n + 1 }));
       if (at) setSpot(at);
@@ -620,10 +633,13 @@ export default function Stage({ tool, route }: { tool?: Tool; route: Route }) {
     const at = e.target as Element;
     const card = at.closest<HTMLElement>('[data-tid], [data-hero]');
     touched.current = card;
-    if (!card || at.closest('.lb-dots') || want || held || !moves() || calm()) return;
-    const x = card.dataset.tid || card.dataset.hero || '';
+    const x = card?.dataset.tid || card?.dataset.hero || '';
+    if (!card || at.closest('.lb-dots') || want || held === x || !moves() || calm()) return;
     const from = e.nativeEvent;
-    const t = window.setTimeout(() => stand(x), 50);
+    const t = window.setTimeout(() => {
+      if (now.current.held && !now.current.want && !now.current.rest && glide.left() < 12) flushSync(() => end(false)); // the one before is home but for a hair's breadth
+      stand(x);
+    }, 50);
     const stop = (q: PointerEvent) => {
       if (q.type === 'pointermove' && Math.hypot(q.clientX - from.clientX, q.clientY - from.clientY) < 8) return;
       window.clearTimeout(t);
@@ -665,12 +681,21 @@ export default function Stage({ tool, route }: { tool?: Tool; route: Route }) {
     fresh = false;
     start = (x, to) => {
       const n = now.current;
-      if (to) return n.held === x || stand(x); // (`held`: on its way back into its card, it turns round)
-      if (!getTools().some((t) => t.id === x) || !root.current?.querySelector('.ap-hosted')) return false; // removed, or its page is not up
+      if (to) {
+        if (n.held === x) return true; // on its way back into its card, it turns round
+        // Another one is still on its way home: a new move stops the one before. (Until 30 December 2026 the browser changed the two screens instead, for more
+        // than a second after an app had been closed: the one before leapt, and the new one did not come out of its card.)
+        if (n.held && !n.want) flushSync(() => end(false));
+        const ok = stand(x);
+        if (ok) soonUp = x;
+        return ok;
+      }
+      if (!getTools().some((t) => t.id === x) || !(soonUp === x || root.current?.querySelector('.ap-hosted'))) return false; // removed, or its page is not up
       if (n.rest) {
         touched.current = null;
         if (read('last-open', '') !== x) write('last-open', x); // it is the first in the library
         window.clearTimeout(put.current);
+        stood.current = !!behind.current?.childElementCount;
         flushSync(() => setLib(true));
         if (!measure(x)) return false;
       }
@@ -679,13 +704,28 @@ export default function Stage({ tool, route }: { tool?: Tool; route: Route }) {
     return () => {
       stages--;
       start = null;
+      soonUp = '';
       window.clearTimeout(put.current);
       timers.current.forEach((t) => window.clearTimeout(t));
       landed();
     };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // The page of an app that has begun to grow, once the first picture of the move is out.
+  const putUp = () => {
+    const f = () => {
+      window.clearTimeout(late);
+      if (!soonUp) return;
+      soonUp = '';
+      flushSync(() => setUp2((n) => n + 1));
+      if (now.current.open && !now.current.rest) stopGoes(true); // (from the library's name to its strip, which was not there before)
+    };
+    const late = window.setTimeout(f, 100); // (put away meanwhile, a page is given no pictures)
+    requestAnimationFrame(() => window.setTimeout(f, 0));
+  };
+  const stood = useRef(false); // the library was there before it was asked for: nothing in it has to find its place first
   const end = (to: boolean) => {
+    soonUp = '';
     window.clearTimeout(put.current);
     setAt(now.current.want);
     setRest(true);
@@ -727,8 +767,14 @@ export default function Stage({ tool, route }: { tool?: Tool; route: Route }) {
       root.current?.querySelectorAll('.lb-scroll, .lb-pages, .lb-row, .h-bans').forEach((e) => e.scrollTo({ left: 0, top: 0 }));
       setSpot(measure(before));
     }
-    setWait(true);
     setRest(false);
+    // A finger has had its picture made ready: it goes in the very picture that answers the tap.
+    if (to && soonUp === want && [...(cover.current?.querySelectorAll('iframe') || [])].every((e) => drawnIn.current.has(e))) {
+      setOpen(true);
+      uncover(true, OFF);
+      return putUp();
+    }
+    setWait(true);
   }, [want]); // eslint-disable-line react-hooks/exhaustive-deps
   // It starts as soon as what is needed is drawn, which with a finger there first it is; never later than nine frames. Opening: the picture on its card. Going
   // back: that, and the pictures on the other cards.
@@ -743,10 +789,10 @@ export default function Stage({ tool, route }: { tool?: Tool; route: Route }) {
   }, []);
   useLayoutEffect(() => {
     if (!wait) return;
-    let frames = 0;
+    let frames = !open || stood.current ? 2 : 0;
     let over2 = false;
     const go2 = (late: boolean) => {
-      const need = [...(root.current?.querySelectorAll('.lb-cover iframe' + (open ? ', .lb-under .h-peek-last, .lb-under .lb-page' : '')) || [])];
+      const need = [...(root.current?.querySelectorAll(open ? (now.current.spot?.kind === 'page' ? '' : '.lb-cover iframe, ') + '.lb-under .h-peek-last, .lb-under .lb-page' : '.lb-cover iframe') || [])];
       if (over2 || frames < 2 || (!late && need.some((e) => !drawnIn.current.has(e)))) return;
       over2 = true;
       const to = !open;
@@ -756,12 +802,14 @@ export default function Stage({ tool, route }: { tool?: Tool; route: Route }) {
         setOpen(to);
       });
       uncover(to, to ? OFF : ON);
+      if (to) putUp();
     };
     heard.current = () => go2(false);
-    // (Two frames, so that the library has seen where it stands before it is somewhere else.)
-    let f = requestAnimationFrame(() => ((frames = 1), (f = requestAnimationFrame(() => ((frames = 2), go2(false))))));
+    if (frames) queueMicrotask(() => go2(false));
+    // (Two frames for a library that has only just been put up, so that it has seen where it stands.)
+    let f = requestAnimationFrame(() => (f = requestAnimationFrame(() => ((frames = 2), go2(false)))));
     const late = window.setTimeout(() => ((frames = 2), go2(true)), glide.flying ? 60 : 150); // let go by a finger, it is in the air already
-    return () => (cancelAnimationFrame(f), window.clearTimeout(late), void (heard.current = () => undefined));
+    return () => ((over2 = true), cancelAnimationFrame(f), window.clearTimeout(late), void (heard.current = () => undefined));
   }, [wait]); // eslint-disable-line react-hooks/exhaustive-deps
   // Our full stop goes along: from "Everything." over the library to the E in the app's strip, and back (lib/stop.ts).
   const stopGoes = (to: boolean) => {
@@ -780,7 +828,7 @@ export default function Stage({ tool, route }: { tool?: Tool; route: Route }) {
     const box = root.current;
     if (!box) return;
     glide.size(box.offsetWidth, box.offsetHeight);
-    if (rest && held) return void (pull || glide.clear(true));
+    if (rest && held && soonUp !== held) return void (pull || glide.clear(true));
     if (!over.current) return void glide.clear(false);
     if (rest || wait) {
       if (glide.flying && letGo) begun();
@@ -803,7 +851,8 @@ export default function Stage({ tool, route }: { tool?: Tool; route: Route }) {
   // What is heavy may start once it is there to the eye.
   useEffect(() => {
     if (rest || wait) return;
-    const t = window.setTimeout(landed, THERE);
+    // Turned round before the app itself had started, it is not started on the way home, only to be put away.
+    const t = window.setTimeout(() => (open || over.current?.querySelector('.ap-frame')) && landed(), THERE);
     const late = window.setTimeout(() => end(open), 1600); // turned round before it had gone anywhere: there is no move to hear the end of
     return () => (window.clearTimeout(t), window.clearTimeout(late));
   }, [rest, wait, open]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -872,14 +921,22 @@ export default function Stage({ tool, route }: { tool?: Tool; route: Route }) {
   };
 
   const back = () => (history.length > 1 ? history.back() : go(''));
+  // Neither is drawn anew because the box round it moves.
+  const host = useMemo(() => (shown ? <ToolHost tool={shown} route={route} /> : null), [shown, route]);
+  const library = useMemo(() => <Home />, []);
   const away = !!want && rest && at === want; // the app is the whole screen
+  useEffect(() => {
+    if (away) root.current?.querySelectorAll('.lb-scroll, .lb-pages, .lb-row, .h-bans').forEach((e) => e.scrollTo({ left: 0, top: 0 })); // the app that is open is the first in it
+  }, [away]);
+  const had = useRef(false); // the library has been seen: from then on it stays put up
+  if (!away) had.current = true;
   const pics = look === '1' || look === '2' || look === '3';
   return (
     <>
-      <div className="lb-stage" ref={root}>
+      <div className="lb-stage" ref={root} hidden={kept} inert={kept}>
         <i className="lb-st" aria-hidden="true" />
         <div className="lb-under" ref={behind} inert={away} data-off={away && !pull ? '' : undefined} data-quiet={been.current ? '' : undefined} onPointerDown={press}>
-          {(!away || lib) && <Home />}
+          <Runs.Provider value={away ? 'off' : kept || held ? 'hold' : 'calm'}>{(!away || lib || had.current) && library}</Runs.Provider>
         </div>
         <div className="lb-shade" ref={shade} aria-hidden="true" />
         {shown && (
@@ -887,7 +944,7 @@ export default function Stage({ tool, route }: { tool?: Tool; route: Route }) {
             className="lb-over"
             key={id + near.n}
             ref={over}
-            data-rest={rest && held ? '' : undefined}
+            data-rest={rest && page ? '' : undefined}
             data-pull={pull ? '' : undefined}
             data-wait={(wait && !open) || !held ? '' : undefined}
             data-none={spot?.kind === 'none' && !rest ? '' : undefined}
@@ -901,9 +958,9 @@ export default function Stage({ tool, route }: { tool?: Tool; route: Route }) {
             }}
           >
             <div className="lb-page2">
-              <div className="lb-fix">{held && <ToolHost tool={shown} route={route} />}</div>
+              <div className="lb-fix">{page && host}</div>
             </div>
-            {spot && spot.kind !== 'none' && !(rest && held) && (
+            {spot && spot.kind !== 'none' && !(rest && page) && (
               <div
                 className="lb-cover"
                 aria-hidden="true"
@@ -925,7 +982,7 @@ export default function Stage({ tool, route }: { tool?: Tool; route: Route }) {
           </div>
         )}
       </div>
-      <Taker tools={away ? (tool && moves() ? [tool] : []) : pics ? tools : NO_TOOLS} open={away} />
+      <Taker tools={kept ? NO_TOOLS : away ? (tool && moves() ? [tool] : []) : pics ? tools : NO_TOOLS} open={away} />
     </>
   );
 }

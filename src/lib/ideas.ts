@@ -346,7 +346,7 @@ export const IDEAS: readonly Idea[] = [
   // use 2: judgement. Money goes in at payday, or once a week.
   // pay 1: Loot under $1,000 a month [A], 9,300 ratings [S]. Banks give savings pots away.
   {
-    key: 'kit-savings', kind: 'savings', model: 'savings', words: 'savings jar that fills as I save', area: 'money', form: 'challenge', use: 2, pay: 1,
+    key: 'kit-savings', kind: 'savings', model: 'savings', words: 'savings goal I can watch grow', area: 'money', form: 'challenge', use: 2, pay: 1,
     tags: ['savings', 'savings goal', 'savings jar', 'savings pot', 'money box', 'saving for', 'save for'],
     near: ['budget', 'subs', 'meals', 'trip'],
     ends: { tracker: 'for my savings' }, glow: '#7fc4a6',

@@ -90,6 +90,8 @@ svg.ui-i.sm { width: 18px; height: 18px; } svg.ui-i.lg { width: 28px; height: 28
 .ui-screen.is-under { transform: translateX(-28%); filter: brightness(.94); pointer-events: none; }
 .ui-screen.is-in { transform: translateX(100%); }
 :root[data-dark] .ui-screen.is-under { filter: brightness(.7); }
+/* What is on its way out takes no more taps, and lets none through to what is under it: a second tap on Save kept the thing twice (30 December 2026). */
+.ui-screen.is-in > *, .ui-sheet:not(.is-open) > * { pointer-events: none; }
 .ui-scroll { flex: 1; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; padding-bottom: calc(32px + var(--safe-bottom)); scrollbar-width: none; }
 .ui-scroll::-webkit-scrollbar { display: none; }
 .has-tabbar .ui-scroll { padding-bottom: calc(96px + var(--safe-bottom)); }
@@ -153,6 +155,7 @@ a.ui-row { color: inherit; text-decoration: none; }
 button.ui-row:active, a.ui-row:active, .ui-row.is-tap:active { background: var(--fill); transition-duration: 0ms; }
 .ui-row-icon { color: var(--ink2); display: grid; place-items: center; width: 24px; }
 html[data-ai] .ui-scroll > .ui-seg { margin-left: var(--side); margin-right: var(--side); } /* the search box and the list beside it bring their own margin; a picker did not, and ran to the edge (tree names, 26 December 2026) */
+html[data-ai] .ui-row-icon:empty { display: none; } /* a place kept for an icon that is not there pushed the names in (30 December 2026) */
 html[data-ai] .ui-row-icon:not(.ui-tile) { width: auto; min-width: 24px; flex: none; } /* a 40 point disc in it pushed over the words (a dog walk log, 26 December 2026) */
 .ui-row-main { flex: 1; min-width: 0; }
 .ui-row-title { display: block; font: 400 17px/22px var(--ui-font); overflow: hidden; text-overflow: ellipsis; }
@@ -165,6 +168,17 @@ html[data-ai] .ui-row-icon:not(.ui-tile) { width: auto; min-width: 24px; flex: n
 
 /* swipe a row left to reveal Delete */
 .ui-swipe { position: relative; overflow: hidden; }
+/* In an app the AI wrote (30 December 2026, twelve used for a week): full-width rows start where their heading does (they stood 16 points in), rows that swipe
+   have their hairline as well, a button's words start at the left, and a picker and the search box under it do not touch. */
+:where(html[data-ai]) .ui-list.ui-plain:not([data-in]) { margin-left: 0; margin-right: 0; border-radius: 0; }
+html[data-ai] .ui-list > .ui-swipe + .ui-swipe .ui-row::before { content: ""; position: absolute; top: 0; right: 0; left: 16px; height: .5px; background: var(--line); }
+html[data-ai] .ui-list.ui-plain > .ui-swipe + .ui-swipe .ui-row::before { left: var(--side); }
+html[data-ai] .ui-list.ui-plain[data-in] > .ui-swipe + .ui-swipe .ui-row::before { left: 0; }
+:where(html[data-ai]) button.ui-row-main { text-align: left; }
+:where(html[data-ai] .ui-seg) + :is(.ui-search, .ui-chips), :where(html[data-ai] :is(.ui-search, .ui-chips)) + :is(.ui-seg, .ui-search) { margin-top: 12px; }
+/* a row's handle for dragging it (UI.sort) */
+.ui-grip { flex: none; width: 44px; height: 44px; margin: -8px -10px -8px 0; touch-action: none; cursor: grab; background: linear-gradient(var(--ink3), var(--ink3)) center 17px / 18px 1.5px no-repeat, linear-gradient(var(--ink3), var(--ink3)) center / 18px 1.5px no-repeat, linear-gradient(var(--ink3), var(--ink3)) center 26px / 18px 1.5px no-repeat; }
+.ui-lifted { position: relative; z-index: 3; background: var(--surface); box-shadow: var(--shadow-lift); border-radius: 12px; }
 /* The Delete layer is hidden until the row moves: at rest its colour showed through the soft edge of a rounded corner (fresh-eyes review, 21 Dec). */
 .ui-swipe:not(.is-sw) .ui-swipe-act { visibility: hidden; }
 .ui-swipe-act { position: absolute; top: 0; bottom: 0; right: 0; width: 96px; display: grid; place-items: center; background: var(--bad); color: #fff; font: 600 15px/20px var(--ui-font); }
@@ -187,6 +201,8 @@ button.ui-card:active { transform: scale(.98); transition-duration: 60ms; }
 }
 .ui-btn:active { transform: scale(.97); opacity: .86; transition-duration: 60ms; }
 .ui-btn[disabled] { opacity: .38; pointer-events: none; }
+/* with the phone's larger text a button takes a second line before it leaves its card (30 December 2026: Shopping's first one left the phone). :where, so an app's own size wins */
+.ui-btn:where(:root[data-big] *):where(:not(.sm, .md)) { height: auto; min-height: 48px; max-width: 100%; padding-top: 8px; padding-bottom: 8px; white-space: normal; }
 .ui-btn.block { display: flex; width: 100%; }
 .ui-btn.md { height: 44px; padding: 0 18px; font-size: 16px; }
 .ui-btn.sm { height: 34px; padding: 0 14px; font: 600 15px/20px var(--ui-font); border-radius: min(var(--r-btn), 999px); }
@@ -237,6 +253,8 @@ html[data-ai] [data-band] .ui-chip.on { background: #fff !important; color: var(
 .ui-stepper { display: inline-flex; align-items: center; background: var(--fill); border-radius: min(var(--r-seg), 16px); overflow: hidden; }
 .ui-stepper button { width: 46px; height: 32px; display: grid; place-items: center; color: var(--ink); }
 .ui-stepper button:active { background: var(--fill2); }
+html[data-ai] .ui-stepper button { height: 44px; } /* the full height for a thumb (30 December 2026: 32 points for wet hands in a darkroom) */
+html[data-ai] .ui-settings .ui-stepper button { height: 36px; }
 .ui-stepper span { min-width: 34px; text-align: center; font: 600 15px/20px var(--ui-font); font-variant-numeric: tabular-nums; }
 
 /* fields */
@@ -276,6 +294,7 @@ textarea.ui-input { height: auto; min-height: 120px; padding: 12px 14px; resize:
 .ui-backdrop.is-open { opacity: 1; }
 /* While it fades out it no longer catches taps: a tap straight after closing a sheet reaches what is under it. */
 .ui-backdrop:not(.is-open) { pointer-events: none; }
+.ui-spot { position: fixed; z-index: 59; width: 96px; height: 96px; margin: -48px 0 0 -48px; } /* the second of two quick taps beside a sheet ends here (kit.js, backdrop) */
 .ui-sheet {
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 41; max-height: calc(100% - 44px - var(--safe-top));
   display: flex; flex-direction: column; background: var(--surface2); border-radius: 32px 32px 0 0;
@@ -297,6 +316,8 @@ textarea.ui-input { height: auto; min-height: 120px; padding: 12px 14px; resize:
 .ui-sheet .ui-list { background: var(--bg); }
 .ui-sheet .ui-plain, :root[data-dark] .ui-sheet .ui-plain { background: transparent; } /* a plain list has no box, on a sheet as well */
 .ui-sheet .ui-list .ui-row { background: transparent; }
+html[data-ai] .ui-sheet-body { --surface: var(--bg); } /* a card or a tile on a sheet is not the sheet's own colour: ten choices stood there as loose words (30 December 2026) */
+html[data-ai][data-dark] .ui-sheet-body { --surface: var(--fill); }
 :root[data-dark] .ui-sheet { background: var(--surface); }
 :root[data-dark] .ui-sheet .ui-list { background: var(--fill); }
 .ui-pad { padding-left: var(--side); padding-right: var(--side); }
@@ -356,6 +377,8 @@ textarea.ui-input { height: auto; min-height: 120px; padding: 12px 14px; resize:
 .ui-cal-d.on.today span { box-shadow: 0 0 0 2px var(--bg), 0 0 0 3.5px var(--accent); }
 .ui-cal-d.fut span { color: var(--ink3); opacity: .45; }
 .ui-cal-d[disabled] { cursor: default; }
+.ui-cal-d em { font: 500 10px/12px var(--ui-font); font-style: normal; color: var(--ink2); max-width: 46px; overflow: hidden; white-space: nowrap; margin-top: 1px; }
+.ui-cal-d:has(em) { height: 56px; align-content: center; }
 .ui-cal-d.sel span { box-shadow: 0 0 0 2px var(--bg), 0 0 0 3.5px var(--ink); }
 
 /* ---------- the week along the top (UI.week) ---------- */
@@ -449,9 +472,9 @@ html.ui-still .ui-dots .new i { animation: none; }
 /* ---------- bars by day (UI.bars) and a line over time (UI.line) ---------- */
 .ui-bars-plot { position: relative; display: flex; align-items: flex-end; gap: var(--bar-gap, 10px); border-bottom: 1px solid var(--line); }
 .ui-bars-col { position: relative; flex: 1 1 0; min-width: 0; height: 100%; display: flex; align-items: flex-end; }
-.ui-bars-col > i { display: flex; flex-direction: column-reverse; width: 100%; height: 0; max-width: 40px; margin: 0 auto; min-height: 0; border-radius: 8px 8px 0 0; background: var(--accent); overflow: hidden; transition: height 560ms var(--ease); }
+.ui-bars-col > i { display: flex; flex-direction: column-reverse; width: 100%; max-width: 40px; margin: 0 auto; min-height: 0; border-radius: 8px 8px 0 0; background: var(--accent); overflow: hidden; transform-origin: 50% 100%; }
 .ui-bars-col > i.nil, .ui-bars-col > i:has(> em) { background: none; } /* the bar's own colour never shows round the edge of its parts */
-.ui-bars.is-in .ui-bars-col > i { height: var(--h); }
+.ui-bars.is-up .ui-bars-col { overflow: hidden; } /* it comes up from under the line (UI.bars) */
 .ui-bars-col > i > em { display: block; width: 100%; min-height: 0; }
 .ui-bars-col > i > em + em { border-bottom: 1.5px solid var(--surface); }
 .ui-bars-col.over > i { background: var(--warn); }
@@ -538,14 +561,18 @@ html.ui-still .ui-dots .new i { animation: none; }
 /* Switching tabs fades the new screen in, and a pane chosen with a segmented control slides in from the side it was
    chosen on (UI.show, UI.panes): nothing snaps (Julian, 16 December: "no animations, just nothing"). */
 @keyframes ui-fade { from { opacity: 0; } }
+@keyframes ui-tab-in { from { opacity: var(--o, 0); } }
+@keyframes ui-tab-out { from { opacity: var(--o, 1); } to { opacity: 0; } }
 @keyframes ui-pane-r { from { opacity: 0; transform: translateX(28px); } }
 @keyframes ui-pane-l { from { opacity: 0; transform: translateX(-28px); } }
-.ui-screen.ui-enter { animation: ui-fade 240ms cubic-bezier(.2, .7, .3, 1) both; z-index: 1; }
-.ui-screen[hidden].ui-leaving { display: flex !important; pointer-events: none; } /* stays underneath while the next tab arrives */
+.ui-screen.ui-enter { animation: ui-tab-in 240ms cubic-bezier(.2, .7, .3, 1) both; z-index: 1; }
+.ui-screen[hidden].ui-leaving { display: flex !important; pointer-events: none; z-index: -1; } /* stays underneath while the next tab arrives */
+.ui-screen.ui-leaving.ui-enter { z-index: 0; } /* and one that was itself still coming in lies between the two */
+.ui-screen.ui-leaving.ui-out { animation: ui-tab-out 240ms cubic-bezier(.2, .7, .3, 1) both; z-index: 2; }
 .ui-pane.from-r { animation: ui-pane-r var(--m-smooth) both; }
 .ui-pane.from-l { animation: ui-pane-l var(--m-smooth) both; }
 html.ui-still .ui-screen.ui-enter, html.ui-still .ui-pane.from-r, html.ui-still .ui-pane.from-l { animation: none; }
-@media (prefers-reduced-motion: reduce) { .ui-screen.ui-enter, .ui-pane.from-r, .ui-pane.from-l { animation: ui-fade 120ms linear both; } }
+@media (prefers-reduced-motion: reduce) { .ui-screen.ui-leaving.ui-out { animation-duration: 120ms; } .ui-screen.ui-enter, .ui-pane.from-r, .ui-pane.from-l { animation: ui-fade 120ms linear both; } }
 @media (hover: hover) { button.ui-row:hover, .ui-choice:hover { background: var(--fill); } .ui-btn:hover { filter: brightness(1.04); } }
 .ui-hide { display: none !important; }
 }
@@ -619,8 +646,8 @@ html[data-setlook=cards] .ui-settings .ui-row-icon.ui-tile.is-bad { background: 
 :root[data-dark] .ui-seg-thumb { background: var(--fill2); }
 .ui-seg.has-thumb button.on { background: transparent; box-shadow: none; }
 .ui-seg button:active { transform: scale(.96); transition: transform 60ms; }
-.ui-chip.on.is-new { animation: ui-pop var(--m-bouncy); }
-html.ui-still .ui-chip.on.is-new { animation: none; } /* checks measure a chosen chip at rest (21 Dec: the walk caught it mid-pop; must sit outside the kit layer, like the pop) */
+.ui-chip.on.is-new, .ui-tick.on.is-new { animation: ui-pop var(--m-bouncy); }
+html.ui-still .ui-chip.on.is-new, html.ui-still .ui-tick.on.is-new { animation: none; } /* checks measure a chosen chip at rest (21 Dec: the walk caught it mid-pop; must sit outside the kit layer, like the pop) */
 @keyframes ui-pop { from { transform: scale(.9); } }
 .ui-rolled-up { animation: ui-roll-up var(--m-snappy); }
 .ui-rolled-down { animation: ui-roll-down var(--m-snappy); }
@@ -629,7 +656,7 @@ html.ui-still .ui-chip.on.is-new { animation: none; } /* checks measure a chosen
 .ui-switch { transition: background-color 220ms ease; }
 .ui-row-value, .ui-figure b { transition: color 200ms ease; }
 button:not(:disabled):active svg.ui-i { transition: transform 80ms; }
-@media (prefers-reduced-motion: reduce) { .ui-seg-thumb { transition: none; } .ui-chip.on.is-new, .ui-rolled-up, .ui-rolled-down { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .ui-seg-thumb, .ui-ring .bar, .ui-wring .b { transition: none; } .ui-chip.on.is-new, .ui-tick.on.is-new, .ui-rolled-up, .ui-rolled-down { animation: none; } }
 
 /* Inside Everything, the home bar floats at the top right (0.43): the nav bar leaves it room and its title sits on the
    left; nothing tall enough to reach under it. kit.js moves anything else out of its way. */

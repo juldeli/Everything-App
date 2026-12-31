@@ -2,7 +2,7 @@
 tests/launch.md, tried in a browser on the built app with every server stood in for.
 
   python3 tests/sheets.py                 everything (needs a build in dist/, or DIST=...; about four minutes)
-  python3 tests/sheets.py --only=list     parts whose name starts with this: list, safe, photo, once, menu, report, blocked,
+  python3 tests/sheets.py --only=list     parts whose name starts with this: list, safe, photo, once, beside, menu, report, blocked,
                                           refused, hold, repair, customise, undo, mic, laws, iphone, web
   python3 tests/sheets.py --shots=DIR     only saves a picture of every new screen, at two sizes, light and dark, with apps the AI really wrote
   python3 tests/sheets.py --engine=webkit in the iPhone's own engine
@@ -112,11 +112,11 @@ class Phone:
     """One phone with its own store. `make` says what the app writer answers for each step (a reason to be turned away with, a page,
     or a function of what was sent); `net` the same for look-ups and Claude; `report` whether a report gets through."""
 
-    def __init__(self, browser, tools=(), pages=None, size=PRO, dark=False, at='', query='?i=t-secret&apple=1', things=None, make=None, net=None, report=True, permissions=(), reduce=True, ping=None):
+    def __init__(self, browser, tools=(), pages=None, size=PRO, dark=False, at='', query='?i=t-secret&apple=1', things=None, make=None, net=None, report=True, permissions=(), reduce=True, ping=None, touch=False):
         self.sent, self.wrong, self.busy = [], [], []
         self.ping = ping or {'ok': True, 'key': True, 'ai': True}
         self.make, self.net, self.report = make or {}, net or (lambda b: {'ok': True, 'data': 'An answer.'}), report
-        self.ctx = browser.new_context(viewport={'width': size[0], 'height': size[1]}, color_scheme='dark' if dark else 'light', device_scale_factor=2, geolocation={'latitude': 51.5, 'longitude': -0.6}, permissions=list(permissions), reduced_motion='reduce' if reduce else 'no-preference')
+        self.ctx = browser.new_context(viewport={'width': size[0], 'height': size[1]}, color_scheme='dark' if dark else 'light', device_scale_factor=2, geolocation={'latitude': 51.5, 'longitude': -0.6}, permissions=list(permissions), reduced_motion='reduce' if reduce else 'no-preference', has_touch=touch)
         self.ctx.route(re.compile(r'^(?!' + re.escape(BASE) + ')'), self.outside)
         self.ctx.route(BASE + 'seed', lambda r: r.fulfill(status=200, content_type='text/html', body='<!doctype html><title>seed</title>'))
         self.page = self.ctx.new_page()
@@ -186,7 +186,7 @@ class Phone:
         self.page.locator('.k-sheet').get_by_role('button', name=name, exact=exact).first.click()
         self.page.wait_for_timeout(350)
 
-    def words(self, what='.scr'):
+    def words(self, what='.scr:visible'):  # (under an open app the library stays put up, unseen)
         return re.sub(r'\s+', ' ', self.page.locator(what).first.inner_text()).strip()
 
     def done(self, where):
@@ -250,10 +250,13 @@ def part_safe(browser):
     p.go('safe')
     p.page.wait_for_selector('.sf')
     on_page = p.page.evaluate("[...document.querySelectorAll('.sf-row')].map((r) => r.dataset.op)")
+    # And two that no app asks our page for: the phone's units, handed to every page, and on an iPhone the alerts our own page leaves (30 December 2026).
+    if 'units' not in on_page: fault('safe', 'nothing says that an app is told your units and currency')
+    on_page = [op for op in on_page if op not in ('units', 'alerts')]
     if sorted(on_page) != sorted(rows_in_code()): fault('safe', f'the page shows {on_page} and the list holds {rows_in_code()}')
     empty = p.page.evaluate("[...document.querySelectorAll('.sf-row')].filter((r) => !r.querySelector('b').textContent.trim() || !r.querySelector('b + span').textContent.trim()).map((r) => r.dataset.op)")
     if empty: fault('safe', f'rows with no words: {empty}')
-    lead = 'A mini app can use what you save in it, a photo or a list you hand it each time, and look-ups through our server. It can’t read anything else on your phone.'
+    lead = 'A mini app can use what you save in it, a photo or a list you hand it each time, look-ups through our server, and Claude when you ask it something. It can’t read anything else on your phone.'
     if lead not in p.words('.sf'): fault('safe', 'the decided opening lines are not there, word for word')
     p.page.evaluate("document.querySelector('.sf-scr .scr-body').scrollTop = 1e6")
     f = p.enter('aiapp001')
@@ -347,6 +350,108 @@ def part_once(browser):
 
 # --------------------------------------------------------------------------------------------------------------- row 3.1
 MODELS = sorted(f.stem for f in (ROOT / 'kit/models').glob('*.html') if not f.stem.endswith(('-v1', '-draw')))
+
+
+SWITCHES = "() => [...document.querySelectorAll('.y2 [role=switch]')].map((s) => s.getAttribute('aria-label') + ' ' + s.getAttribute('aria-checked')).join(', ')"
+UP = "() => !!document.querySelector('.k-sheet-wrap:not(.is-out)')"
+
+
+def part_beside(browser):
+    """A tap beside an open sheet closes it and does nothing else (30 December 2026): one tap, a held one, two and three quick ones, with less motion too, over
+    a switch of ours, over an open app, and beside a sheet of the kit. What is tapped a moment later works, and a sheet pulled and put back stays."""
+    script = "window.hits=0;document.addEventListener('click',function(e){if(e.target.id==='wide')window.hits++});"
+    wide = '<button id="wide" style="position:fixed;left:0;right:0;top:60px;height:240px">Everything here is a button</button>'
+    kit = '<div class="ui-sheet" id="%s" hidden><div class="ui-sheet-grab"></div><div class="ui-sheet-body"><p>Words</p></div></div>'
+    body = f'<div class="ui-app"><div class="ui-screen" id="s1">{wide}</div></div>{kit % "sh"}{kit % "sh2"}'
+    said = {'invite': 't-secret', 'seen': True, 'help': 'no', 'share': '', 'track': True, 'sound': False, 'age': 'adult'}
+    n = 0
+    for reduce in (False, True):
+        for how, many, hold in (('one tap', 1, 0), ('a held one', 1, 500), ('two quick ones', 2, 0), ('three quick ones', 3, 0)):
+            where = f'beside, {how}{", less motion" if reduce else ""}'
+            p = Phone(browser, query='?i=t-secret&apple=1&moves=1#/you', reduce=reduce, touch=True, tools=[tool('aiapp001', 'Plant Diary')], pages={'aiapp001': app(body, script).replace('<html ', '<html data-kit="1" ').replace('</head>', '<!--KIT--></head>')}, things={'settings': said})
+            cdp = p.ctx.new_cdp_session(p.page) if ENGINE == 'chromium' else None
+
+            def press(x, y, many=many, hold=hold):
+                for i in range(many):
+                    if i: p.page.wait_for_timeout(110 if many == 2 else 60)  # timing: how long the finger is down
+                    if not cdp:
+                        p.page.touchscreen.tap(x, y)
+                        continue
+                    cdp.send('Input.dispatchTouchEvent', {'type': 'touchStart', 'touchPoints': [{'x': x, 'y': y}]})
+                    p.page.wait_for_timeout(hold or 25)  # timing: how long the finger is down
+                    cdp.send('Input.dispatchTouchEvent', {'type': 'touchEnd', 'touchPoints': []})
+
+            p.page.wait_for_selector('.y2')
+            p.page.wait_for_timeout(900)  # timing: the move this test watches is over by then
+            was, delete, share = p.page.evaluate(SWITCHES), p.page.locator('.y-row:has-text("Delete my data")'), p.page.locator('[role=switch][aria-label="Share how I use it"]')
+            delete.click()
+            p.page.wait_for_timeout(700)  # timing: the move this test watches is over by then
+            b = share.bounding_box()
+            x, y = b['x'] + b['width'] / 2, b['y'] + b['height'] / 2
+            if not 0 < y < p.page.locator('.k-sheet').bounding_box()['y'] - 10: fault(where, 'the switch is under the sheet itself, so this proves nothing')
+            press(x, y)
+            p.page.wait_for_timeout(800)  # timing: the move this test watches is over by then
+            if p.page.evaluate(UP): fault(where, f'a sheet is open: "{p.sheet()[:60]}"')
+            elif p.page.evaluate(SWITCHES) == was:
+                # The next tap is a real one: half a second after the one that closed it. The switch itself asks first, and says to whom.
+                delete.click()
+                p.page.wait_for_timeout(700)  # timing: the move this test watches is over by then
+                press(x, y, 1, 0)
+                p.page.wait_for_timeout(400)  # timing: the move this test watches is over by then
+                press(x, y, 1, 0)
+                p.page.wait_for_timeout(700)  # timing: the move this test watches is over by then
+                if 'PostHog' not in p.sheet(): fault(where, 'half a second later a tap is still taken away, or sharing starts with no question')
+            if p.page.evaluate(SWITCHES) != was: fault(where, f'the switches were {was} and are {p.page.evaluate(SWITCHES)}')
+            # Over an open app: our menu, then two sheets of the kit's own, one on the other.
+            p.page.goto(p.url.split('#')[0] + '#/t/aiapp001')
+            p.page.reload()
+            p.page.wait_for_selector('.ap-frame.is-loaded')
+            p.page.wait_for_timeout(900)  # timing: the move this test watches is over by then
+            f = p.inner()
+            top = p.page.locator('.ap-frame').bounding_box()['y'] + 100
+            p.page.locator('[aria-label="Settings"]').first.click()
+            p.page.wait_for_timeout(700)  # timing: the move this test watches is over by then
+            if not p.page.evaluate(UP): fault(where, 'the menu did not open, so this proves nothing')
+            press(200, top)
+            p.page.wait_for_timeout(800)  # timing: the move this test watches is over by then
+            if p.page.evaluate(UP) or f.evaluate('window.hits'): fault(where, f'beside our menu: open {p.page.evaluate(UP)}, and {f.evaluate("window.hits")} taps reached the app')
+            f.evaluate('() => { window.hits = 0; }')
+            press(200, top, 1, 0)
+            p.page.wait_for_timeout(200)  # timing: the move this test watches is over by then
+            if f.evaluate('window.hits') != 1: fault(where, 'after the menu a real tap in the app is lost')
+            f.evaluate("() => { window.hits = 0; UI.sheet('sh'); UI.sheet('sh2'); }")
+            p.page.wait_for_timeout(700)  # timing: the move this test watches is over by then
+            for left in ('sh', ''):
+                press(200, top)
+                p.page.wait_for_timeout(700)  # timing: the move this test watches is over by then
+                still = f.evaluate("() => ['sh', 'sh2'].filter((i) => document.getElementById(i).classList.contains('is-open')).join()")
+                if still != left or f.evaluate('window.hits'): fault(where, f"beside a sheet of the kit's: \"{still}\" is left open and not \"{left}\", {f.evaluate('window.hits')} taps went through")
+            f.evaluate('() => { window.hits = 0; }')
+            press(200, top, 1, 0)
+            p.page.wait_for_timeout(200)  # timing: the move this test watches is over by then
+            if f.evaluate('window.hits') != 1: fault(where, "after the kit's sheet a real tap is lost")
+            n += 1
+            p.done(where)
+    # Drawn by its head: down a little and back, and up and out beside it. It stays, both times.
+    p = Phone(browser, query='?i=t-secret&apple=1&moves=1#/you', reduce=False)
+    p.page.wait_for_selector('.y2')
+    p.page.wait_for_timeout(900)  # timing: the move this test watches is over by then
+    p.page.locator('.y-row:has-text("Delete my data")').click()
+    p.page.wait_for_timeout(700)  # timing: the move this test watches is over by then
+    b = p.page.locator('.k-sheet-head').bounding_box()
+    for to in (b['y'] + 50, b['y'] - 80):
+        p.page.mouse.move(120, b['y'] + 20)
+        p.page.mouse.down()
+        p.page.mouse.move(120, to, steps=6)
+        p.page.wait_for_timeout(200)  # timing: the move this test watches is over by then
+        p.page.mouse.up()
+        p.page.wait_for_timeout(700)  # timing: the move this test watches is over by then
+        if not p.page.evaluate(UP):
+            fault('beside', f'a sheet drawn {"down" if to > b["y"] else "up"} a little and let go of has closed')
+            break
+        if abs(p.page.locator('.k-sheet-head').bounding_box()['y'] - b['y']) > 1: fault('beside', 'it did not go back to its place')
+    p.done('beside')
+    say(f'beside: {n} ways of tapping beside a sheet change nothing behind it, and the next tap works')
 
 
 def part_menu(browser):
@@ -606,13 +711,13 @@ def part_refused(browser):
         p.page.wait_for_timeout(300)
         if p.page.locator('.mk-text').input_value() != wish: fault('refused', 'their words are not in the box any more')
         p.done('refused')
-    # The words about hurting themselves or not eating stay as they were, numbers and all.
+    # The words about hurting themselves or not eating stay as they were, with the numbers of the place the phone is set to (the others: tests/fixwalks.py).
     p = Phone(browser, make={'ask': {'ok': False, 'why': 'declined_care'}})
     p.page.fill('.h-start .h-box', 'a countdown to when it ends')
     p.page.click('.h-send')
     p.page.wait_for_selector('.k-empty', timeout=6000)
     t = p.words()
-    if 'talking to someone can help' not in t or p.page.locator('a[href="tel:988"]').count() != 1 or p.page.locator('a[href="tel:911"]').count() != 1: fault('refused', f'the care screen: "{t[:120]}"')
+    if 'talking to someone can help' not in t or p.page.locator('a[href="tel:116123"]').count() != 1 or p.page.locator('a[href="tel:999"]').count() != 1 or p.page.locator('a[href="tel:988"]').count(): fault('refused', f'the care screen: "{t[:120]}"')
     p.done('refused')
     # A reason of the server's own, and something near it that we do make, in one tap.
     no = {'t': 'no', 'row': 'R1', 'say': "We don't make drinking games. Here's one that needs no drink.", 'tap': 'A party game with forfeits', 'safe': 'a party game with silly forfeits and no drinking', 'care': False}
@@ -980,7 +1085,7 @@ window.__check = function () { var o = []; document.querySelectorAll('.k-confett
 
 
 # What the laws do not say about a sheet or a page here: every tap 44 points, nothing past the sides, nothing cut off by the sheet.
-OWN = """() => { const out = []; const app = document.querySelector('.app').getBoundingClientRect(); const top = document.querySelector('.k-sheet') || document.querySelector('.cu-sheet') || document.querySelector('.scr');
+OWN = """() => { const out = []; const app = document.querySelector('.app').getBoundingClientRect(); const top = document.querySelector('.k-sheet') || document.querySelector('.cu-sheet') || [...document.querySelectorAll('.scr')].find((e) => getComputedStyle(e).visibility !== 'hidden');
   const seen = (e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && r.bottom > app.top && r.top < app.bottom };
   top.querySelectorAll('button, a').forEach((b) => { if (!seen(b)) return; const r = b.getBoundingClientRect(); const flat = getComputedStyle(b).display.startsWith('inline');
     const inHead = b.closest('.k-sheet-head, .scr-top, .ap-hb'); if (!inHead && !b.closest('.h-lib2 .h-bans') && (r.height < 40 || r.width < 40) && !b.matches('.k-switch')) out.push('under 44 points to tap: "' + (b.textContent.trim() || b.getAttribute('aria-label')).slice(0, 30) + '" ' + Math.round(r.width) + ' by ' + Math.round(r.height)); });
@@ -1410,7 +1515,7 @@ def part_web(browser):
     say(f'web: {len(seen)} screens on the web link, word for word and point for point as they were')
 
 
-PARTS = {'list': part_list, 'idea': part_idea, 'safe': part_safe, 'photo': part_photo, 'once': part_once, 'menu': part_menu, 'report': part_report, 'blocked': part_blocked, 'refused': part_refused, 'moments': part_moments, 'hold': part_hold, 'repair': part_repair,
+PARTS = {'list': part_list, 'idea': part_idea, 'safe': part_safe, 'photo': part_photo, 'once': part_once, 'beside': part_beside, 'menu': part_menu, 'report': part_report, 'blocked': part_blocked, 'refused': part_refused, 'moments': part_moments, 'hold': part_hold, 'repair': part_repair,
          'customise': part_customise, 'undo': part_undo, 'mic': part_mic, 'laws': part_laws, 'iphone': part_iphone, 'web': part_web}
 
 

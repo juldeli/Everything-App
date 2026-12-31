@@ -3,25 +3,26 @@
 // that was turned off. All go to the same place as a report always did (lib/report.ts, table `reports`), which is read every day.
 //
 // With no connection it is kept on the phone and goes by itself later: when the connection is back, or the next time Everything is opened. Of a
-// report only which app, its name, the reason and their words are kept, never the page a second time. After a week it is let go.
+// report only which app, its name, the reason and their words are kept, never the page a second time: only if the app is removed before it went is
+// its page put with it (30 December 2026: such a report came with nothing to look at). After a week it is let go.
 import { useSyncExternalStore } from 'react';
 import { STORE, VERSION } from '../config';
 import { type Reason, reportOf, sendReport } from './report';
 import { read, write } from './store';
-import { getTools } from './tools';
+import { beforeGone, getTools } from './tools';
 
 /** `app`: a report of an app. `no`: we said no to a wish; `ask` is that wish, which the line by the button says goes with it. `off`: this phone was turned off. */
 export type Letter = { of: 'app'; id: string; reason: Reason; note: string } | { of: 'no'; ask: string } | { of: 'off' } | /** What would make it better. `about`: the app they were in, or ''. */ { of: 'idea'; note: string; about: string };
-type Kept = Letter & { at: number; name?: string };
+type Kept = Letter & { at: number; name?: string; /** What it was, for an app that was removed before its report went. */ was?: { what: 'app' | 'tool'; name: string; body: string } };
 const KEY = 'to-send';
 const WEEK = 7 * 86400000;
 /** What we do with each, under "Sent." */
 const SAID = { app: 'We’ll look within 24 hours.', no: 'We’ll take another look.', off: 'We’ll take another look.', idea: 'Thank you. We read every one.' };
 
-async function put(l: Letter & { name?: string }): Promise<boolean> {
+async function put(l: Omit<Kept, 'at'> & Letter): Promise<boolean> {
   if (l.of === 'app') {
     const tool = getTools().find((t) => t.id === l.id);
-    if (!tool) return sendReport({ what: 'app', reason: l.reason, name: l.name || '', body: '', note: l.note }); // removed since: what was wrong with it still counts
+    if (!tool) return sendReport({ what: 'app', reason: l.reason, name: l.name || '', body: '', ...l.was, note: l.note }); // removed since: what was wrong with it still counts
     return sendReport({ ...reportOf(tool), reason: l.reason, note: l.note }, l.id);
   }
   if (l.of === 'idea') return sendReport({ what: 'tool', reason: 'other', name: `Idea, ${VERSION}${l.name ? ', ' + l.name : ''}`, body: '', note: l.note });
@@ -59,6 +60,11 @@ const again = (): void => {
   wait = Math.min(wait * 2, 3600000);
 };
 const onWay = new Set<number>();
+beforeGone.push((id) => {
+  const all = read<Kept[]>(KEY, []);
+  const tool = getTools().find((t) => t.id === id);
+  if (tool && all.some((l) => l.of === 'app' && l.id === id)) write(KEY, all.map((l) => (l.of === 'app' && l.id === id ? { ...l, was: reportOf(tool) } : l)));
+});
 
 let going = false;
 /** Whatever is still waiting, one after another. What does not go now stays. */

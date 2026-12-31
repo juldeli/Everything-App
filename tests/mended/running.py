@@ -255,3 +255,97 @@ def another_run_does_not_offer_start_while_one_is_going(a):
     "During a run, the page of another week's run said Start, and opened the run that was going."
     _go(a); _on(a, 6); a.tap(css='#g-min'); a.tap(css='#wks > *', nth=3); a.tap(css='#pp-body [data-r]', wait=1000)
     a.yes(a.js("document.querySelector('#pr-go').textContent") == 'Back to run', 'it offers Start'); a.tap(css='#pr-go', wait=1000); a.yes(a.count('#g-end') and 'Week 1 · Run 1' in a.text(), 'it does not go back to the run')
+
+
+def _loc(a):
+    "A stand-in GPS: __fix(m) moves them m metres"
+    a.page.add_init_script("window.host.location = { start: (f) => { window.__loc = f; }, stop: () => {} }")
+    a.page.reload(); a.wait(900)
+
+
+FIX = "window.__at = 51.5; window.__fix = (m) => { window.__at += m / 111195; __loc && __loc({ lat: window.__at, lon: -0.12, acc: 8, t: Date.now() }); }; __fix(0)"
+
+
+def a_slow_race_goes_on_to_its_distance(a):
+    "Somebody running 5K in 40 minutes was told to cool down after 30, before the end."
+    d = _was(5, 'k5'); d[K]['plan']['done'].update({'5-0': 'a', '5-1': 'b'}); a.open(d); _loc(a); a.tap(css='#nx-go'); a.js(FIX); a.wait(300)
+    for i in range(15): a.page.clock.fast_forward(20000); a.js('__fix(20)')
+    said = lambda: a.js("document.querySelector('#dial').innerText")
+    for i in range(96): a.page.clock.fast_forward(20000); a.js('__fix(42)')  # 32 minutes, 4.03 km
+    a.yes('Race' in said() and '0.9' in said() and 'km to go' in said(), f'after 32 minutes of the race it says {said()!r}')
+    for i in range(30):
+        a.page.clock.fast_forward(20000); a.js('__fix(42)')
+        if 'Cool' in said(): break
+    a.yes(20 < i < 28, f'it did not end at 5K: {i}, {said()!r}'); _end(a); r = _runs(a)[-1]
+    a.yes(r.get('w') == 5 and 4.95 <= r['rkm'] <= 5.1 and 2300 < r['rs'] < 2480, f'the race is not kept whole: {r}')
+
+
+def a_race_ends_if_they_stand_still(a):
+    "A race that waits for its distance must not wait for ever."
+    d = _was(5, 'k5'); d[K]['plan']['done'].update({'5-0': 'a', '5-1': 'b'}); a.open(d); _loc(a); a.tap(css='#nx-go'); a.js(FIX); a.wait(300)
+    for i in range(90): a.page.clock.fast_forward(20000); a.js('__fix(40)')
+    seen = 'km to go' in a.js("document.querySelector('#dial').innerText")
+    for i in range(80):
+        a.page.clock.fast_forward(20000)
+        if not a.count('#g-end') or 'Race' not in a.js("document.querySelector('#dial').innerText"): break
+    a.yes(seen and i < 75, 'the race never ends, or never says how far is left')
+
+
+def the_coach_says_each_kilometre(a):
+    "The coach never said how far you had gone."
+    a.open({K: {'plan': None, 'noplan': True, 'runs': [], 'unit': 'km'}}); _loc(a); a.js("window.__said = []; UI.canSay = () => true; UI.say = (t) => __said.push(t); 0")
+    a.tap(css='#n-run'); a.js(FIX); a.wait(300)
+    for i in range(38): a.page.clock.fast_forward(20000); a.js('__fix(56)')
+    s = a.js('__said'); a.yes([x[:12] for x in s if 'kilomet' in x] == ['1 kilometre ', '2 kilometres'] and '6 minutes' in ' '.join(s), f'it said {s}')
+
+
+def a_free_run_has_no_skip(a):
+    "A free run had a Skip button that only said there was nothing to skip."
+    a.open(); a.tap('Just log my runs'); a.tap(css='#n-run'); a.yes(not a.count('#g-skip') and a.count('#g-end') and a.count('#g-play'), 'Skip is there, or End and Pause are not')
+    _on(a, 6); _end(a); a.tap(css='#sv-save'); a.js("document.querySelector('[data-plan=c25k]').click()"); a.wait(600); a.tap(css='#pp-go'); a.tap(css='#nx-go'); a.yes(a.count('#g-skip'), 'a guided run has lost its Skip')
+
+
+def _r(t, s=1800, km=5): return {'id': str(t), 't': int(datetime.datetime.fromisoformat(t).timestamp() * 1000), 's': s, 'km': km, 'feel': ''}
+
+
+def progress_begins_with_this_week(a):
+    "Nothing said how far you had run this week; Progress began with an empty ring."
+    d = {K: {'plan': None, 'noplan': True, 'unit': 'km', 'runs': [_r('2026-12-13T09:00', km=4), _r('2026-12-14T08:00'), _r('2026-12-15T07:00', 1500)]}}
+    a.open(d); _tab(a, 'prog'); t = a.js("(document.querySelector('#g-now-sec') || {}).innerText || ''")  # a Tuesday
+    a.yes('10km' in t and '5:30 /km' in t and 'Last week 4 km' in t, f'it says {t!r}')
+    a.open(d, us=True); _tab(a, 'prog'); t = a.js("(document.querySelector('#g-now-sec') || {}).innerText || ''"); a.yes('14' in t and 'Last week' not in t, f'in America the week begins on Sunday: {t!r}')
+    a.days(7); _tab(a, 'prog'); t = a.js("(document.querySelector('#g-now-sec') || {}).innerText || ''"); a.yes('No run yet' in t and 'Last week 14 km' in t, f'a week with no run says {t!r}')
+
+
+def a_first_run_is_one_run_and_no_wall_of_not_yet(a):
+    "After the first run Progress said '1 runs in all', with four dashes and five times Not yet."
+    a.open({K: {'plan': None, 'noplan': True, 'unit': 'km', 'runs': [_r('2026-12-15T07:00', km=0)]}}); _tab(a, 'prog'); t = a.text()
+    a.yes('1 runs' not in t and '1 run in all' in t.replace('\n', ' '), 'it says 1 runs'); a.yes(t.count('Not yet') == 1 and 'on an average run' not in t, 'rows with nothing in them')
+
+
+def the_day_after_a_run_is_for_rest(a):
+    "The plan asks for a rest day between runs, and offered the next run the same evening with no word of it."
+    a.open(_was(0, runs=[_r('2026-12-15T07:00')])); a.yes('You ran today. Rest tomorrow' in a.text(), 'nothing on the day itself')
+    a.days(1); a.yes('Rest today' in a.text(), 'nothing on the day after'); a.days(1); a.yes('Rest' not in a.text() and 'You ran' not in a.text(), 'it still says rest two days later')
+
+
+def a_run_that_ends_says_what_is_left_of_the_week(a):
+    "Run 3 done with run 1 still to do said the week was completed."
+    d = _was(0); d[K]['plan']['done'] = {'0-1': 'b'}; a.open(d); a.tap(css='#week [data-r]', nth=2); a.tap(css='#pr-go', wait=1200); _on(a, 31); a.wait(1200)
+    t = a.js("document.querySelector('#sv-cap').textContent"); a.yes('1 more this week' in t and a.count('.rn-wkd i') == 3, f'it says {t!r}')
+
+
+def an_empty_list_of_runs_has_a_button(a):
+    "The empty Runs page only had a small plus in the corner."
+    a.open(); _tab(a, 'runs'); a.yes(a.count('#r-first'), 'no button'); a.tap(css='#r-first') if a.count('#r-first') else None; a.yes(a.count('#sv-save'), 'it opens nothing')
+
+
+def the_week_before_the_clocks_change_keeps_its_runs(a):
+    "Weeks were counted in hours, so after the clocks changed a run late on Sunday sat in the wrong week."
+    a.open({K: {'plan': None, 'noplan': True, 'unit': 'km', 'runs': [_r('2026-03-22T23:30', km=7)]}}, at='2026-04-01T09:00'); _tab(a, 'prog')
+    got = a.js("[...document.querySelectorAll('#g-bars .ui-bars-col')].map(e => e.title)"); a.yes([x for x in got if x.endswith(': 7')] == ['16: 7'], f'the run is in {got}')
+
+
+def a_plan_run_typed_in_has_no_pace_with_the_walks_in(a):
+    "Typing the distance of a run with walks showed a pace that counted the walking."
+    a.open(_was(0)); a.tap(css='#nx-see'); a.tap(css='#pr-mark', wait=1000); a.type('3', css='#sv-dist'); a.yes(a.js("document.querySelector('#sv-pace').textContent") == '', 'it shows a pace')

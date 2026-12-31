@@ -27,7 +27,7 @@ export const RISE_APPS: readonly RiseApp[] = [
   app('shopping', 'shopping list', '#dcebc6', '#1c2811', 'shopping groceries grocery list supermarket food', ['basket', -10, 404, 118, -10], ['tomato', 262, 118, 84, 12], ['avocado', 266, 330, 76, 14]),
   app('savings', 'savings pot for Portugal', '#fdd3c1', '#3a190f', 'savings save saving money budget pot goal', ['coin', 264, 134, 88, 12], ['sunglasses', -16, 214, 92, -14], ['palm', 264, 380, 112, 8]),
   app('planner', 'planner for my week', '#c8e6da', '#0d2c22', 'planner plan week day schedule timetable calendar diary todo tasks', ['clock', 262, 138, 96, 10], ['calendar', -12, 396, 112, -8]),
-  app('flashcards', 'flashcard app for Spanish', '#d1dcfd', '#141e48', 'flashcard flashcards cards spanish french vocab revision revise exam exams study language', ['books', -10, 398, 112, -8], ['graduation', 262, 116, 104, 10], ['pencil', 264, 356, 72, 6]),
+  app('flashcards', 'flashcards for Spanish', '#d1dcfd', '#141e48', 'flashcard flashcards cards spanish french vocab revision revise exam exams study language', ['books', -10, 398, 112, -8], ['graduation', 262, 116, 104, 10], ['pencil', 264, 356, 72, 6]),
   app('chores', 'chore chart for the kids', '#fbe6a6', '#30260b', 'chore chores kids children jobs cleaning family', ['broom', 264, 148, 104, 8], ['teddy', -10, 402, 112, -8], ['star', -4, 150, 62, -14]),
   app('countdown', 'countdown to Lisbon', '#cbe2f5', '#0f2537', 'countdown holiday trip travel days flight', ['plane', -8, 120, 100, -6], ['luggage', 264, 398, 112, 8], ['camera', -10, 322, 74, -12]),
   app('books', 'log of the books I read', '#ecdcc4', '#2b1d10', 'book books read reading novel novels library log', ['book', -12, 398, 114, -8], ['glasses', 262, 128, 100, 10], ['cup', 266, 372, 86, 6]),
@@ -107,13 +107,16 @@ export class Rise {
   private seen = 0;
   private want = -1;
   private hands: HTMLElement;
-  constructor(private e: RiseEls, first: number, private told: (i: number) => void) {
+  /** `peek`: its things look out from behind the phone once it stands there. Until then they are behind it: they stood there for half a second, went, and came
+   *  out again (30 December 2026). */
+  constructor(private e: RiseEls, first: number, private told: (i: number) => void, private peek = false) {
     this.at = first;
     this.hands = Object.assign(document.createElement('i'), { className: 'ri-hand' });
     this.now = this.make(first);
     this.put(this.now);
     e.screen.append(this.now.el, this.hands);
     e.things.append(this.now.box);
+    if (peek) this.now.things.forEach((t, k) => (t.style.transform = this.hid(this.now, k)));
     this.paint(first);
   }
 
@@ -129,7 +132,7 @@ export class Rise {
     const el = div('ri-app');
     const round = (c: string) => div('ri-flood', { background: c, left: HIT.x - FLOOD / 2 + 'px', top: HIT.y - FLOOD / 2 + 'px', width: FLOOD + 'px', height: FLOOD + 'px' });
     const flood = [round('var(--h-coral)'), round(a.top)];
-    const bare = div('ri-bare', { backgroundImage: `url(${pic(a)})` });
+    const bare = div('ri-bare', { backgroundImage: `url(${pic(a)})`, backgroundColor: a.top }); // (its colour before its picture is unpacked: never an empty black phone)
     const sheet = `url(${pic(a, '-p')})`;
     const size = `${(a.sheet[0] * F).toFixed(2)}px ${(a.sheet[1] * F).toFixed(2)}px`;
     const bits = a.bits.map(([x, y, w, h, sx, sy]) =>
@@ -188,17 +191,21 @@ export class Rise {
   }
   /** The one whose words stand in the box. */
   saying = 0;
-  start(slid = false): void {
+  /** They look out, as the screen opens, whether or not somebody writes already. */
+  look(): void {
+    if (!this.peek) return;
+    this.peek = false;
+    this.now.things.forEach((t, k) => {
+      this.out(this.now, t, k, 60);
+      t.style.transform = '';
+    });
+  }
+  start(): void {
     if (this.on) return;
-
     this.on = true;
     if (!moves()) return;
     this.e.scr.classList.toggle('ri-moves', !calm());
     if (calm()) return this.slow();
-    if (!this.seen && !slid) {
-      // (Not on a screen that slid in: they came with it, and would go and come again.)
-      this.now.things.forEach((t, k) => this.out(this.now, t, k, 60)); // they look out from behind the phone as the screen opens
-    }
     this.say((this.at + 1) % RISE_APPS.length, !this.seen);
   }
   /** Whoever is here is doing something: nothing new begins. What is on its way arrives. */
@@ -283,6 +290,11 @@ export class Rise {
     });
   }
 
+  /** Where a thing is when it is behind the phone. */
+  private hid(l: Layer, k: number): string {
+    const [, x, y] = RISE_APPS[l.i].things[k];
+    return T((PHONE.w / 2 - x) * 0.86, (PHONE.h / 2 - y) * 0.16, 0.5);
+  }
   /** A thing comes out from behind the phone, and goes back in. */
   private out(l: Layer, t: HTMLElement, k: number, wait: number): void {
     const [, x, y] = RISE_APPS[l.i].things[k];
@@ -326,6 +338,7 @@ export class Rise {
     const k = s.width / SCR.w;
     const from = { x: b.left + b.width / 2 - o.left, y: b.top + b.height / 2 - o.top };
     const to = { x: s.left - o.left + HIT.x * k, y: s.top - o.top + HIT.y * k };
+    this.aim = to;
     const D = 40;
     const small = 0.62;
     const fly = quick ? 0 : 470;
@@ -383,11 +396,24 @@ export class Rise {
     this.seen++;
     this.told(i);
     this.settle(l, last + 760);
-    const used = this.use(l, last + 420);
-    if (!this.on) return;
-    // 4. Then the words are wiped, and the next wish begins. After two rounds it rests: nobody is looking, and a phone has better things to do.
-    if (this.seen >= RISE_APPS.length * 2) return this.after(used, () => this.stop());
-    this.after(used, () => this.wipe(() => this.say((i + 1) % RISE_APPS.length)));
+    // How it is used is worked out a moment later: with the change itself it was one long stop, just as our full stop leaves the button (30 December 2026).
+    const soon = 180;
+    this.after(soon, () => {
+      const used = this.use(l, last + 420 - soon);
+      if (!this.on) return;
+      // 4. Then the words are wiped, and the next wish begins. After two rounds it rests: nobody is looking, and a phone has better things to do.
+      if (this.seen >= RISE_APPS.length * 2) return this.after(used, () => this.stop());
+      this.after(used, () => this.wipe(() => this.say((i + 1) % RISE_APPS.length)));
+    });
+  }
+  // Where our full stop is on its way to.
+  private aim = { x: 0, y: 0 };
+  /** The phone goes to another place, `x` and `y` its middle there, while our full stop is in the air: it goes along, or it would land where the phone was. */
+  follow(x: number, y: number, k: number, how: KeyframeAnimationOptions): void {
+    const to = { x, y: y + (PHONE.edge + HIT.y - PHONE.h / 2) * k };
+    this.e.scr.querySelectorAll<HTMLElement>('.ri-dot').forEach((d) => {
+      d.animate([{ translate: getComputedStyle(d).translate }, { translate: `${(to.x - this.aim.x).toFixed(1)}px ${(to.y - this.aim.y).toFixed(1)}px` }], { ...how, fill: 'forwards' });
+    });
   }
   private wipe(then: () => void): void {
     const { type } = this.e;

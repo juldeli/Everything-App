@@ -2,7 +2,7 @@
 import { useCallback } from 'react';
 import { read, remove, useStore, write } from './store';
 import { type Hue, type Tool, checkTool } from '../recipe/types';
-import { alertsSet, reminderOf, setReminder } from './native';
+import { alertsSet, reminderOf, setReminder, unring } from './native';
 import { APP_LINKS } from '../config';
 
 const NONE: Tool[] = [];
@@ -58,11 +58,16 @@ export function saveTool(t: Tool): void {
 
 // Everything kept beside an app the AI wrote: its page, the one before it, and every answer, colour, row brought in and
 // yes the person gave it. All of it goes when the app is removed (until 22 December the rows brought in, and more, stayed).
-const BESIDE = ['app', 'app-prev', 'app-past', 'app-plan', 'app-plan-prev', 'app-setup', 'app-reveal', 'app-moment', 'app-import', 'app-font', 'app-accent', 'app-tour', 'app-ideas-used', 'app-ideas-off', 'app-place', 'app-ai', 'app-stuck', 'app-left', 'app-left-ok', 'app-room', 'app-reported', 'try-hint', 'app-top', 'app-kind', ...(APP_LINKS ? ['app-link'] : [])];
+const BESIDE = ['app', 'app-prev', 'app-past', 'app-plan', 'app-plan-prev', 'app-setup', 'app-reveal', 'app-moment', 'app-import', 'app-font', 'app-accent', 'app-tour', 'app-ideas-used', 'app-ideas-off', 'app-place', 'app-ai', 'app-stuck', 'app-left', 'app-left-ok', 'app-room', 'app-reported', 'reminder-was', 'try-hint', 'app-top', 'app-kind', ...(APP_LINKS ? ['app-link'] : [])];
+
+/** Told of an app just before it goes, while its page is still there: a report of it that waits for a signal takes the page with it (lib/post.ts). */
+export const beforeGone: ((id: string) => void)[] = [];
 
 export function removeTool(id: string): void {
+  for (const f of beforeGone) f(id);
   if (reminderOf(id)) void setReminder({ id, name: '' }, null); // however it is removed, its daily reminder stops
   void alertsSet({ id, name: '' }, []);
+  void unring(id);
   write('tools', getTools().filter((t) => t.id !== id));
   remove('d:' + id);
   for (const k of BESIDE) remove(k + ':' + id);

@@ -112,3 +112,65 @@ def no_colour_is_asked_for_that_changes_nothing(a):
 def a_new_rhythm_starts_from_the_last_one(a):
     "Rent changed from every month to every week still waited for next month."
     a.open(_data(_g(items=[_x('r', 'Rent', 90, 'flat0', rep='r1')], reps=[{'id': 'r1', 'every': 'month', 'day': 10, 'next': '2027-01-10', 'on': True, 'x': _x('r', 'Rent', 90, 'flat0')}]))); _group(a, 'flat'); a.tap(css='#g-list [data-x]'); a.tap(css='#d-edit'); a.wait(400); a.tap(css='#x-rep [data-r=week]'); a.tap(css='#x-save'); a.yes('next 17 Dec' in _words(a, '#g-body'), _words(a, '#g-body'))
+
+def _val(a, css): return a.js(f"document.querySelector('{css}').value")
+def _has(a, css): return a.js(f"!!document.activeElement && document.activeElement.matches('{css}')")
+def _enter(a): a.page.keyboard.press('Enter'); a.wait(300)
+
+def a_cost_half_typed_is_there_after_a_phone_call(a):
+    "Taxi, 18.40, paid by Sam: gone when the phone rang and they came back."
+    a.open(_data(_g(items=PIZZA))); _group(a, 'flat'); _cost(a, 'Taxi home', '18.40', save=False); a.tap(css='#x-by [data-p=flat1]'); a.reopen()
+    a.yes(a.count('#sh-exp') == 1, 'the cost is gone')
+    if a.count('#sh-exp'): a.yes(_val(a, '#x-what') == 'Taxi home' and _val(a, '#x-amt') == '18.40' and a.count('#x-by [data-p=flat1].on') == 1, 'not as it was left'); a.tap(css='#x-save'); x = _kept(a)[0]['items'][-1]; a.yes(x['t'] == 'Taxi home' and x['amt'] == 18.4 and x['by'] == 'flat1', str(x))
+    a.reopen(); a.yes(a.count('#sh-exp') == 0 and len(_kept(a)[0]['items']) == 3, 'it came back after it was saved')
+    _group(a, 'flat'); _cost(a, 'Bus', '3', save=False); a.tap(css='#x-cancel'); a.reopen(); a.yes(a.count('#sh-exp') == 0, 'it came back after Cancel')
+    _group(a, 'flat'); _cost(a, 'Bus', '3', save=False); a.days(1); a.yes(a.count('#sh-exp') == 0, 'yesterday is still in the way')
+
+def a_change_half_typed_changes_that_cost(a):
+    "(Goes with the one above.) A change cut short by a call must change its own cost, not add a second."
+    a.open(_data(_g(items=PIZZA))); _group(a, 'flat'); a.tap(css='#g-list [data-x="flat|t"]'); a.tap(css='#d-edit'); a.wait(400); _fill(a, '#x-amt', '36'); a.reopen(); a.yes(a.count('#sh-exp') == 1, 'the change is gone')
+    if a.count('#sh-exp'): a.tap(css='#x-save'); i = _kept(a)[0]['items']; a.yes(len(i) == 2 and i[1]['amt'] == 36, str(i))
+
+def a_new_group_half_typed_is_there_after_a_phone_call(a):
+    "Three names typed for a trip were gone after a call."
+    a.open(); a.tap(css='#h-first'); _fill(a, '#n-name', 'Lisbon trip'); _fill(a, '#n-people input', 'Maya'); a.reopen(); a.yes(a.count('#sh-grp') == 1, 'the group is gone')
+    if a.count('#sh-grp'): a.yes(_val(a, '#n-people input') == 'Maya', 'Maya is gone'); a.tap(css='#n-save'); a.wait(500); g = _kept(a); a.yes(len(g) == 1 and g[0]['name'] == 'Lisbon trip' and g[0]['ic'] == 'luggage', str(g)); a.reopen(); a.yes(a.count('#sh-grp') == 0, 'it came back after it was made')
+
+def with_one_group_the_plus_goes_straight_to_the_cost(a):
+    "With one group, the + still asked where the cost goes, every time; and a cost never said which group it was for."
+    a.open(_data(_g(items=PIZZA))); a.tap(css='#home [data-add]'); a.wait(400); a.yes(a.count('#sh-pick') == 0 and a.count('#sh-exp') == 1, 'it asks first'); a.yes('Flat' in _words(a, '#x-where'), 'it does not say where')
+    _fill(a, '#x-what', 'Lunch'); _fill(a, '#x-amt', '14'); a.tap(css='#x-where'); a.wait(400); a.tap(css='#k-body [data-f=Priya]'); a.wait(700); a.yes('Just you and Priya' in _words(a, '#x-where') and _val(a, '#x-what') == 'Lunch' and _val(a, '#x-amt') == '14', 'the words were lost on the way')
+    a.tap(css='#x-save'); a.yes([g['name'] for g in _kept(a)] == ['Flat', 'Priya'] and len(_kept(a)[1]['items']) == 1, str([g['name'] for g in _kept(a)]))
+
+def the_group_used_last_comes_first(a):
+    "With several groups the oldest one always stood first."
+    a.open(_data(_g('old', items=[_x('o', 'Bus', 3, 'old0', g='old')]), _g('trip', items=[_x('n', 'Bus', 3, 'trip0', g='trip', at=1797000000000)]) )); a.tap(css='#home [data-add]'); a.wait(400); a.yes('Trip' in _words(a, '#k-body .bl-grp'), _words(a, '#k-body .bl-grp'))
+
+def return_goes_to_the_next_box(a):
+    "What, then how much: two boxes and three taps, because Return only put the keyboard away. The same for each name in a group."
+    a.open(_data(_g())); _group(a, 'flat'); a.tap(css='#g-first'); a.wait(500); a.yes(_has(a, '#x-what'), 'the first box has no cursor'); a.page.keyboard.type('Pizza'); _enter(a); a.yes(_has(a, '#x-amt'), 'Return does not go to the amount'); a.page.keyboard.type('12.50'); a.tap(css='#x-save'); a.yes(_kept(a)[0]['items'][0]['amt'] == 12.5, 'not saved')
+    a.open(); a.tap('A night out'); a.wait(500)
+    for n in ('Sam', 'Priya', 'Ollie'): a.page.keyboard.type(n); _enter(a)
+    _enter(a); a.tap(css='#n-save'); a.wait(500); a.yes([p['name'] for p in _kept(a)[0]['people']] == ['You', 'Sam', 'Priya', 'Ollie'], str(_kept(a)[0]['people']))
+
+def a_group_holds_no_two_of_one_name(a):
+    "Two Sams in one group were counted as one friend, with their money added together."
+    a.open(); a.tap('A night out'); a.wait(500); _fill(a, '#n-people [data-pn="1"]', 'Sam'); _fill(a, '#n-people [data-pn="2"]', 'sam '); a.tap(css='#n-save'); a.yes(a.count('#sh-grp') == 1 and 'two called' in a.text(), 'two Sams were let in')
+
+def owed_as_much_as_you_owe_is_not_all_square(a):
+    "Owed 10 by Sam and owing Alex 10, it said All square over a line that said otherwise."
+    a.open(_data(_g(names=('Sam',), items=[_x('t', 'Taxi', 20, 'flat0', n=2)]), _g('al', ('Alex',), [_x('l', 'Lunch', 20, 'al1', **SOLO)], solo=True))); h = _words(a, '.bl-hero'); a.yes('All square' not in h and 'Even' in h and '£10.00 owed to you' in h, h)
+
+def a_tucked_away_group_comes_back_with_a_new_debt(a):
+    "Rent repeated in a settled group that was tucked away: the debt was real and the group stayed hidden."
+    a.open(_data(_g(items=[], arch=True, reps=[{'id': 'r1', 'every': 'month', 'day': 20, 'next': '2026-12-20', 'on': True, 'x': _x('r', 'Rent', 900, 'flat0')}]), _g('done', arch=True))); a.yes(a.count('#h-arch') == 1 and '2 settled' in _words(a, '#h-arch'), 'not tucked away to start with')
+    a.days(7); a.yes('1 settled' in _words(a, '#h-arch') and a.count('#h-body [data-g=flat]') == 1, _words(a, '#h-body'))
+
+def pictures_stay_when_a_page_is_written_anew(a):
+    "Every tap wrote the page anew and its pictures were read again: gone for a blink."
+    a.open(_data(_g(items=PIZZA))); _group(a, 'flat'); a.js("(window.__p = document.querySelector('#g-head img'), 1)"); a.tap(css='#g-view [data-v=bal]'); a.yes(a.js("window.__p.isConnected"), 'the picture was thrown away')
+    a.tap(css='#g-view [data-v=exp]'); a.tap(css='#g-add'); a.js("(window.__p = document.querySelector('#x-cat img'), 1)"); _fill(a, '#x-what', 'Taxi'); a.yes(a.js("window.__p.isConnected"), 'ten pictures are read again with every letter')
+
+def both_bars_start_on_the_middle_line(a):
+    "In Balances the green bar began 10 points beside the line the red one ended on."
+    a.open(_data(_g(items=PIZZA))); _group(a, 'flat'); a.tap(css='#g-view [data-v=bal]'); v = a.js("[document.querySelector('.bl-bal .l i').getBoundingClientRect().right, document.querySelector('.bl-bal .r i').getBoundingClientRect().left]"); a.yes(abs(v[0] - v[1]) < 1.5, str(v))

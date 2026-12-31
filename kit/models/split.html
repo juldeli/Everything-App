@@ -380,6 +380,9 @@ html[data-dark] { --owed: #3ecf9b; --owe: #ff8c55; --lift: 0 0 0 .5px var(--line
 .bl-gband { height: calc(var(--safe-top) + 62px); background: none; } .bl-gband.ph { height: calc(var(--safe-top) + 150px); } .bl-gband:not(.ph) .bl-glass { background: var(--surface); color: var(--ink); -webkit-backdrop-filter: none; backdrop-filter: none; }
 .bl-gband:not(.ph) + .bl-ghead { margin-top: 0; } .bl-ghead .bl-pic, .bl-ghead .bl-av.lg { box-shadow: none; } .bl-gband.ph + .bl-ghead .bl-pic { box-shadow: 0 0 0 4px var(--bg); } .bl-ghead h1 { font: 700 28px/34px var(--ui-font); }
 .bl-first, .bl-start { box-shadow: none; }
+.bl-bal { gap: 0; } /* both bars start on the one middle line */
+.bl-where { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; margin-top: 8px; text-align: left; color: var(--ink); font: 600 17px/22px var(--ui-font); } .bl-where[hidden] { display: none; }
+.bl-where .bl-pic, .bl-where .bl-av { width: 28px; height: 28px; font-size: 13px; border-radius: 8px; } .bl-where .bl-av { border-radius: 50%; } .bl-where .n { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .bl-where .go { flex: none; color: var(--accent); font-size: 15px; }
 </style>
 </head>
 <body>
@@ -466,7 +469,8 @@ html[data-dark] { --owed: #3ecf9b; --owe: #ff8c55; --lift: 0 0 0 .5px var(--line
   <div class="ui-sheet-body"><div class="ui-pad">
     <div class="ui-seg" id="x-kind"><button type="button" data-k="cost" class="on">A cost</button><button type="button" data-k="in">Money in</button></div>
     <p class="bl-check" id="x-kindsay" style="margin-top:8px"></p>
-    <input enterkeyhint="done" class="ui-input" id="x-what" type="text" maxlength="40" placeholder="What was it? Pizza, train tickets…" style="margin-top:12px">
+    <button class="bl-where" type="button" id="x-where" hidden></button>
+    <input enterkeyhint="next" class="ui-input" id="x-what" type="text" maxlength="40" placeholder="What was it? Pizza, train tickets…" style="margin-top:12px">
     <div class="bl-amtrow"><button class="bl-curb" type="button" id="x-curb" aria-label="Currency"><span id="x-sym">£</span></button><div class="ui-bigfield"><input enterkeyhint="done" id="x-amt" type="text" inputmode="decimal" placeholder="0.00" aria-label="Amount"></div></div>
     <div id="x-fxw"><div class="bl-fx" id="x-fx"></div></div>
     <span class="bl-lab" id="x-bylab">Paid by</span>
@@ -554,12 +558,12 @@ html[data-dark] { --owed: #3ecf9b; --owe: #ff8c55; --lift: 0 0 0 .5px var(--line
   <div class="ui-sheet-grab"></div>
   <div class="ui-sheet-head"><button class="ui-navbtn" type="button" id="n-cancel">Cancel</button><h2 id="n-t">New group</h2><button class="ui-navbtn strong" type="button" id="n-save">Make</button></div>
   <div class="ui-sheet-body"><div class="ui-pad">
-    <input enterkeyhint="done" class="ui-input" id="n-name" type="text" maxlength="30" placeholder="Flat 4B, Lisbon trip, Friday nights…">
-    <span class="bl-lab">Picture</span>
-    <div class="bl-icons" id="n-icons"></div>
+    <input enterkeyhint="next" class="ui-input" id="n-name" type="text" maxlength="30" placeholder="Flat 4B, Lisbon trip, Friday nights…">
     <span class="bl-lab">Who’s in it</span>
     <div class="bl-people" id="n-people"></div>
     <button class="ui-btn gray block" type="button" id="n-addp" style="margin-top:10px"></button>
+    <span class="bl-lab">Picture</span>
+    <div class="bl-icons" id="n-icons"></div>
     <div class="ui-list" style="margin:18px 0 0">
       <button class="ui-row" type="button" id="n-cur"><span class="ui-row-main"><span class="ui-row-title">Currency</span><span class="ui-row-sub">What everything in this group is counted in</span></span><span class="ui-row-value" id="n-cur-v"></span></button>
       <div class="ui-row"><span class="ui-row-main"><span class="ui-row-title">Fewer payments</span><span class="ui-row-sub">Settle up in as few payments as possible</span></span><button class="ui-switch" type="button" role="switch" id="n-simp" aria-label="Fewer payments"></button></div>
@@ -595,7 +599,7 @@ html[data-dark] { --owed: #3ecf9b; --owe: #ff8c55; --lift: 0 0 0 .5px var(--line
   <div class="ui-sheet-head"><button class="ui-navbtn" type="button" data-close="sh-friend">Cancel</button><h2>With a friend</h2><button class="ui-navbtn strong" type="button" id="w-go">Next</button></div>
   <div class="ui-sheet-body"><div class="ui-pad">
     <p class="bl-check" style="margin-top:0">A cost between just the two of you, outside any group.</p>
-    <input enterkeyhint="done" class="ui-input" id="w-name" type="text" maxlength="20" placeholder="Their name" style="margin-top:10px">
+    <input enterkeyhint="next" class="ui-input" id="w-name" type="text" maxlength="20" placeholder="Their name" style="margin-top:10px">
     <div class="bl-chips" id="w-known" style="margin-top:12px"></div>
     <div style="height:18px"></div>
   </div></div>
@@ -694,7 +698,14 @@ html[data-dark] { --owed: #3ecf9b; --owe: #ff8c55; --lift: 0 0 0 .5px var(--line
     g.pays.forEach(function (p) { back(p.from); back(p.to); });
   });
   S.v = 2;
-  var save = function () { UI.store.set(KEY, S); };
+  // a settled group that was tucked away comes back when somebody owes something in it again
+  var wake = function () { S.groups.forEach(function (g) { if (g.arch && settle(g).length) g.arch = undefined; }); };
+  var save = function () { wake(); UI.store.set(KEY, S); };
+  // A screen is written anew after a tap. Its pictures go back in as they are, or each is gone for a blink while it is read again.
+  function put(css, h) {
+    var el = $(css), had = {}; [].forEach.call(el.querySelectorAll('img'), function (x) { var k = x.outerHTML; (had[k] = had[k] || []).push(x); });
+    el.innerHTML = h; [].forEach.call(el.querySelectorAll('img'), function (x) { var l = had[x.outerHTML]; if (l && l.length) x.replaceWith(l.shift()); });
+  }
   var groupOf = function (id) { return S.groups.filter(function (g) { return g.id === id; })[0]; };
   var personOf = function (g, id) { return g.people.filter(function (p) { return p.id === id; })[0]; };
   var pname = function (g, id) { var p = personOf(g, id); return p ? (p.me ? S.me : p.name) : 'Someone'; };
@@ -852,13 +863,13 @@ html[data-dark] { --owed: #3ecf9b; --owe: #ff8c55; --lift: 0 0 0 .5px var(--line
     X(bd, 'Present from all of us', 45, B[0].id, 'gift', 52); Y(bd, B[1].id, B[0].id, 15, 50); Y(bd, B[2].id, B[0].id, 15, 49);
     save();
   }
-  runReps();
+  runReps(); wake();
 
   /* ---------- Groups ---------- */
   var FIL = 'all', SHOWARCH = false;
   function hero(o) {
     var on = Math.abs(o.bal) > .005;
-    return '<div class="bl-hero' + (on && o.bal < 0 ? ' owe' : '') + '"><h1>' + (on ? o.bal > 0 ? 'You’re owed' : 'You owe' : 'Balances') + '</h1><b data-roll>' + (on ? money(o.bal, o.c) : 'All square') + '</b>' +
+    return '<div class="bl-hero' + (on && o.bal < 0 ? ' owe' : '') + '"><h1>' + (on ? o.bal > 0 ? 'You’re owed' : 'You owe' : o.owed > .005 ? 'In all you’re' : 'Balances') + '</h1><b data-roll>' + (on ? money(o.bal, o.c) : o.owed > .005 ? 'Even' : 'All square') + '</b>' +
       (o.owed > .005 && o.owe > .005 ? '<p>' + money(o.owed, o.c) + ' owed to you, ' + money(o.owe, o.c) + ' you owe</p>' : '') + '</div>';
   }
   var others = function (o) { return o.others.length ? '<p class="bl-note">Plus ' + o.others.map(function (x) { return (x.v > 0 ? 'you’re owed ' : 'you owe ') + money(x.v, x.c); }).join(' and ') + ' in other currencies.</p>' : ''; };
@@ -883,8 +894,8 @@ html[data-dark] { --owed: #3ecf9b; --owe: #ff8c55; --lift: 0 0 0 .5px var(--line
   function groupCard(g) {
     var v = myBal(g), n = g.items.length;
     var last = g.items.reduce(function (a, x) { return x.date > a ? x.date : a; }, '');
-    var sub = g.people.length + ' people' + (n ? ', last cost ' + ago(last) : ', nothing added yet');
-    return '<button class="bl-grp" type="button" data-g="' + g.id + '">' + gpic(g) + '<span class="m"><b>' + esc(g.name) + '</b><small>' + sub + '</small></span><span class="bl-amt">' + balText(v, g.cur) + '</span></button>';
+    var sub = n ? 'Last cost ' + ago(last) : 'Nothing added yet';
+    return '<button class="bl-grp" type="button" data-g="' + g.id + '">' + gpic(g) + '<span class="m"><b>' + esc(g.name) + '</b><small>' + sub + '</small></span><span class="bl-amt">' + (n || g.pays.length ? balText(v, g.cur) : '') + '</span></button>';
   }
   function balText(v, code) { return v > .005 ? '<small class="pos">you’re owed</small><b class="pos">' + money(v, code) + '</b>' : v < -.005 ? '<small class="neg">you owe</small><b class="neg">' + money(v, code) + '</b>' : '<small class="zero">settled up</small>'; }
   function renderHome() {
@@ -913,7 +924,7 @@ html[data-dark] { --owed: #3ecf9b; --owe: #ff8c55; --lift: 0 0 0 .5px var(--line
     if (gs.length) h += '<div class="bl-sec first">' + (pick.length ? '<div class="bl-list">' + pick.sort(function (a, b) { return Math.abs(myBal(b)) - Math.abs(myBal(a)); }).map(groupCard).join('') + '</div>' : '<p class="bl-note" style="padding-top:4px">No groups here.</p>') + '</div>';
     if (arch.length) h += '<button class="bl-fold ui-fold" type="button" id="h-arch" aria-expanded="' + SHOWARCH + '">' + icon('check') + (arch.length === 1 ? '1 settled group' : arch.length + ' settled groups') + icon('forward') + '</button>' + '<div class="ui-grow"><div><div class="bl-list" style="margin-top:10px">' + arch.map(groupCard).join('') + '</div></div></div>';
     h += '<div style="padding:16px var(--side) 0"><button class="ui-btn gray block" type="button" id="h-new">' + icon('add') + ' Make a group</button></div><div style="height:24px"></div>';
-    $('#h-body').innerHTML = h;
+    put('#h-body', h);
     $$('#h-body [data-g]').forEach(function (b) { b.onclick = function () { openGroup(b.getAttribute('data-g')); }; });
     $$('#h-fil [data-f]').forEach(function (b) { b.onclick = function () { FIL = b.getAttribute('data-f'); renderHome(); }; });
     if ($('#h-arch')) $('#h-arch').onclick = function () { SHOWARCH = !SHOWARCH; };
@@ -933,7 +944,7 @@ html[data-dark] { --owed: #3ecf9b; --owe: #ff8c55; --lift: 0 0 0 .5px var(--line
     var sec = function (t, l) { return l.length ? '<div class="bl-sec"><div class="bl-sh"><h2>' + t + '</h2><span>' + l.length + '</span></div><div class="bl-box">' + l.map(row).join('') + '</div></div>' : ''; };
     h += sec('Owe you', owed) + sec('You owe', owe) + sec('Settled up', even);
     h += '<div style="padding:16px var(--side) 0"><button class="ui-btn gray block" type="button" id="f-new">' + icon('add') + ' Add a cost with a friend</button></div><div style="height:24px"></div>';
-    $('#f-body').innerHTML = h;
+    put('#f-body', h);
     $$('#f-body [data-f]').forEach(function (b) { b.onclick = function () { openFriend(b.getAttribute('data-f')); }; });
     $('#f-new').onclick = function () { openFriendNew(); };
   }
@@ -986,7 +997,7 @@ html[data-dark] { --owed: #3ecf9b; --owe: #ff8c55; --lift: 0 0 0 .5px var(--line
     if (lastD) h += '</div>';
     if (!list.length) h += '<p class="bl-note" style="padding-top:16px">Nothing matches.</p>';
     if (list.length > 120) h += '<p class="bl-note">Showing the latest 120. Search to find older ones.</p>';
-    $('#a-list').innerHTML = h + '<div style="height:24px"></div>';
+    put('#a-list', h + '<div style="height:24px"></div>');
     wireRows('#a-list');
   }
 
@@ -1003,7 +1014,7 @@ html[data-dark] { --owed: #3ecf9b; --owe: #ff8c55; --lift: 0 0 0 .5px var(--line
       '<div class="bl-you">' + (v > .005 ? 'You’re owed <b class="pos">' + money(v, g.cur) + '</b> in all' : v < -.005 ? 'You owe <b class="neg">' + money(v, g.cur) + '</b> in all' : g.items.length ? 'You’re settled up' : 'Nothing added yet') +
       lines.slice(0, 3).map(function (t) { return '<span class="ln">' + (t.to === me ? esc(pname(g, t.from)) + ' owes you <b class="pos">' + money(t.amt, g.cur) + '</b>' : 'You owe ' + esc(pname(g, t.to)) + ' <b class="neg">' + money(t.amt, g.cur) + '</b>') + '</span>'; }).join('') + (lines.length > 3 ? '<span class="ln">and ' + (lines.length - 3) + ' more</span>' : '') + '</div></div>' +
       '<div class="bl-pills">' + (plan.length ? '<button type="button" class="main' + (v >= -.005 ? ' ok' : '') + '" id="g-up">' + icon('swap') + 'Settle up</button><button type="button" id="g-nudge">' + icon('bell') + 'Remind</button>' : '<button type="button" id="g-pay">' + icon('wallet') + 'Record a payment</button>') + '<button type="button" id="g-share">' + icon('share') + 'Share</button></div>';
-    $('#g-head').innerHTML = h;
+    put('#g-head', h);
     $$('#g-view [data-v]').forEach(function (x) { var on = x.getAttribute('data-v') === VIEW; x.classList.toggle('on', on); x.setAttribute('aria-pressed', on); });
     if (VIEW === 'tot' && !UI.on('tot')) VIEW = 'exp';
     $('#g-add').hidden = VIEW !== 'exp' || !(g.items.length || g.pays.length); // it lay over the Paid buttons, and beside the empty page's own button
@@ -1035,6 +1046,7 @@ html[data-dark] { --owed: #3ecf9b; --owe: #ff8c55; --lift: 0 0 0 .5px var(--line
     if ($('#g-q')) { $('#g-q').value = GQ; $('#g-q').oninput = function () { GQ = this.value; spendList(g); }; }
     wireStops(g); spendList(g);
   }
+  var JUST = null, just = function (id) { JUST = id; setTimeout(function () { if (JUST === id) JUST = null; }, 900); }; // the one just added comes in with a small move
   function spendList(g) {
     var q = GQ.trim().toLowerCase(), rows = feed([g]).filter(function (r) { if (!q) return true; var w = r.x ? r.x.t + ' ' + catOf(r.x.cat).t + ' ' + pname(g, r.x.by) + ' ' + (r.x.note || '') : pname(g, r.p.from) + ' ' + pname(g, r.p.to) + ' payment'; return w.toLowerCase().indexOf(q) >= 0; });
     var h = '', lastM = '', months = {};
@@ -1042,11 +1054,11 @@ html[data-dark] { --owed: #3ecf9b; --owe: #ff8c55; --lift: 0 0 0 .5px var(--line
     rows.forEach(function (r) {
       var m = r.k.slice(0, 7);
       if (m !== lastM) { if (lastM) h += '</div>'; h += '<div class="bl-month"><span>' + parse(r.k).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' }) + '</span>' + (months[m] ? '<b>' + money(months[m], g.cur) + ' spent</b>' : '') + '</div><div class="bl-box bl-rows">'; lastM = m; }
-      h += '<div class="ui-swipe" data-sw="' + (r.x ? 'x' : 'p') + '|' + (r.x || r.p).id + '"><button class="ui-swipe-act" type="button">Delete</button><div class="ui-swipe-row">' + expRow(r, { day: true }) + '</div></div>';
+      h += '<div class="ui-swipe' + ((r.x || r.p).id === JUST ? ' ui-rise' : '') + '" data-sw="' + (r.x ? 'x' : 'p') + '|' + (r.x || r.p).id + '"><button class="ui-swipe-act" type="button">Delete</button><div class="ui-swipe-row">' + expRow(r, { day: true }) + '</div></div>';
     });
     if (lastM) h += '</div>';
     if (!rows.length) h = '<p class="bl-note" style="padding-top:16px">Nothing matches.</p>';
-    $('#g-list').innerHTML = h;
+    put('#g-list', h);
     wireRows('#g-list');
     $$('#g-list [data-sw]').forEach(function (w) { UI.swipeRow(w, function () { var p = w.getAttribute('data-sw').split('|'); if (p[0] === 'x') delCost(g, p[1]); else delPay(g, p[1]); }); });
   }
@@ -1055,8 +1067,8 @@ html[data-dark] { --owed: #3ecf9b; --owe: #ff8c55; --lift: 0 0 0 .5px var(--line
   }
   // everything one tap can change in a group, to put back with Undo: its costs, and the ones that repeat
   function before(g) {
-    var was = JSON.stringify([g.items, g.reps || []]), had = S.groups.indexOf(g) >= 0;
-    return function () { var w = JSON.parse(was), i = S.groups.indexOf(g); g.items = w[0]; g.reps = w[1]; if (!had && i >= 0 && !g.pays.length) S.groups.splice(i, 1); save(); refresh(); };
+    var was = JSON.stringify([g.items, g.reps || []]), arch = g.arch, had = S.groups.indexOf(g) >= 0;
+    return function () { var w = JSON.parse(was), i = S.groups.indexOf(g); g.items = w[0]; g.reps = w[1]; g.arch = arch; if (!had && i >= 0 && !g.pays.length) S.groups.splice(i, 1); save(); refresh(); };
   }
   // a cost that repeats is asked about first, as a calendar does: this one, or the next ones too
   function delCost(g, id) {
@@ -1087,7 +1099,7 @@ html[data-dark] { --owed: #3ecf9b; --owe: #ff8c55; --lift: 0 0 0 .5px var(--line
     // who pays next: whoever has paid least for their share
     if (g.people.length > 2 && plan.length) { var low = g.people.slice().sort(function (a, c) { return (b[a.id] || 0) - (b[c.id] || 0); })[0]; if (low && (b[low.id] || 0) < -.005) h += '<div class="bl-next">' + av(g, low.id) + '<span class="m"><b>' + esc(low.me ? 'You' : low.name) + (low.me ? ' could pay next' : ' could pay next') + '</b>' + (low.me ? 'You’ve paid the least for your share, so the next round is yours.' : esc(low.name) + ' has paid the least for their share, so the next round is theirs.') + '</span></div>'; }
     h += '<div style="padding:16px var(--side) 0"><button class="ui-btn gray block" type="button" id="g-pay2">' + icon('wallet') + ' Record a payment</button></div>';
-    $('#g-body').innerHTML = h;
+    put('#g-body', h);
     if ($('#g-simp')) { UI.sw($('#g-simp'), g.simp !== false); $('#g-simp').onclick = function () { g.simp = g.simp === false; save(); renderGroup(); renderHome(); }; }
     wireUp('#g-body', g, plan);
     $('#g-pay2').onclick = function () { openPay(g, {}); };
@@ -1165,14 +1177,51 @@ html[data-dark] { --owed: #3ecf9b; --owe: #ff8c55; --lift: 0 0 0 .5px var(--line
     o = o || {};
     var ids = g.people.map(function (p) { return p.id; });
     XF = { g: g, x: x || null, kind: x ? x.kind || 'cost' : 'cost', cur: x && x.cur ? x.cur : g.cur, rate: x && x.rate ? x.rate : null, rateOwn: !!(x && x.rateOwn), by: x ? x.by : (o.by || meOf(g)), multi: !!(x && x.byx), byx: x && x.byx ? JSON.parse(JSON.stringify(x.byx)) : {},
-      split: x && x.split ? JSON.parse(JSON.stringify(x.split)) : { mode: 'eq', who: ids.slice() }, cat: x ? x.cat : null, catSet: !!x, date: x ? x.date : today(), rep: '', ph: x ? x.ph || null : null, odd: x && !o.dup ? x.odd : g.items.length };
+      split: x && x.split ? JSON.parse(JSON.stringify(x.split)) : { mode: 'eq', who: ids.slice() }, cat: x ? x.cat : null, catSet: !!x, date: x ? x.date : today(), rep: '', ph: x ? x.ph || null : null, odd: x && !o.dup ? x.odd : g.items.length, pick: !!o.pick };
     if (!XF.split.who) XF.split.who = ids.slice();
     if (x && x.rep) { var r = (g.reps || []).filter(function (y) { return y.id === x.rep && y.on !== false; })[0]; if (r) XF.rep = r.every; }
     $('#x-t').textContent = x ? 'Change cost' : g.solo ? 'With ' + g.people.filter(function (p) { return !p.me; })[0].name : 'Add a cost'; $('#x-save').textContent = x ? 'Save' : 'Add'; $('#x-del').hidden = !x;
-    $('#x-what').value = x ? x.t : (o.t || ''); $('#x-amt').value = x ? (x.orig || x.amt).toFixed(dec(XF.cur)) : ''; $('#x-note').value = x ? x.note || '' : '';
+    $('#x-what').value = x ? x.t : (o.t || ''); $('#x-amt').value = x ? (x.orig || x.amt).toFixed(dec(XF.cur)) : o.amt || ''; $('#x-note').value = x ? x.note || '' : o.note || '';
+    if (!x && o.ph) XF.ph = o.ph;
     if (o.dup) { XF.x = null; XF.date = today(); $('#x-t').textContent = 'Add a cost'; $('#x-save').textContent = 'Add'; $('#x-del').hidden = true; XF.rep = ''; }
-    paintExp(); UI.sheet('sh-exp');
-    if (XF.cur !== g.cur && !XF.rate) getRate();
+    showExp(); if (XF.x) stashOff = JSON.stringify(expNow());
+    if (!x && !o.t) cursor('#x-what', 'sh-exp'); else if (!x && !o.amt) cursor('#x-amt', 'sh-exp');
+  }
+  function showExp() { paintExp(); UI.sheet('sh-exp', { onClose: dropDraft }); if (XF.cur !== XF.g.cur && !XF.rate) getRate(); }
+  // the first empty box has the cursor once the sheet is up, unless they were quicker
+  function cursor(css, sheet) { setTimeout(function () { var i = $(css), a = document.activeElement; if (i && $('#' + sheet).classList.contains('is-open') && !i.value && !(a && /^(INPUT|TEXTAREA)$/.test(a.tagName))) i.focus({ preventScroll: true }); }, 380); }
+  function onEnter(css, fn) { $(css).addEventListener('keydown', function (e) { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); fn(); } }); }
+  onEnter('#x-what', function () { $('#x-amt').focus(); });
+
+  /* a cost or a new group half typed when the phone rings is there again when they come back within the hour, never after Cancel or Save */
+  var DRAFT = 'split:draft', stashOff = '';
+  function dropDraft() { UI.store.set(DRAFT, null); }
+  function expNow() {
+    var o = { g: XF.g.id, solo: S.groups.indexOf(XF.g) < 0 ? pname(XF.g, (XF.g.people.filter(function (p) { return !p.me; })[0] || {}).id) : '', x: XF.x ? XF.x.id : '', what: $('#x-what').value, amt: $('#x-amt').value, note: $('#x-note').value };
+    ['kind', 'cur', 'rate', 'rateOwn', 'rateDay', 'by', 'multi', 'byx', 'split', 'cat', 'catSet', 'date', 'rep', 'ph', 'pick'].forEach(function (k) { o[k] = XF[k]; }); return o;
+  }
+  function stashExp() {
+    if (!XF || !$('#sh-exp').classList.contains('is-open')) return; var o = expNow();
+    if (XF.x ? JSON.stringify(o) === stashOff : !(o.what.trim() || o.amt || o.note.trim())) { dropDraft(); return; }
+    o.at = Date.now(); UI.store.set(DRAFT, o);
+  }
+  function stashGrp() {
+    if (!NF || !$('#sh-grp').classList.contains('is-open')) return; var n = $('#n-name').value;
+    if (NF.g || !(NF.people.some(function (p) { return !p.me && p.name.trim(); }) || (n.trim() && n !== NF.was))) return;
+    UI.store.set(DRAFT, { grp: 1, name: n, was: NF.was, auto: NF.auto, ic: NF.ic, col: NF.col, photo: NF.photo, cur: NF.cur, simp: NF.simp, people: NF.people, at: Date.now() });
+  }
+  ['input', 'change', 'click'].forEach(function (k) { $('#sh-exp .ui-sheet-body').addEventListener(k, stashExp); $('#sh-grp .ui-sheet-body').addEventListener(k, stashGrp); });
+  async function bringBack() {
+    var o = null; try { o = await UI.store.get(DRAFT); } catch (e) { o = null; }
+    if (!o || typeof o !== 'object') return;
+    if (!(Math.abs(Date.now() - o.at) < 36e5) || document.querySelector('.ui-sheet.is-open')) { dropDraft(); return; }
+    if (o.grp) { if (!Array.isArray(o.people)) { dropDraft(); return; } NF = { g: null, auto: !!o.auto, was: o.was, ic: GICONS[o.ic] ? o.ic : 'bill', col: o.col || 0, photo: o.photo || null, cur: CUR[o.cur] ? o.cur : S.code, simp: o.simp !== false, arch: false, people: o.people }; showGrp(o.name || ''); return; }
+    var g = groupOf(o.g) || (o.solo ? soloWith(o.solo, true) : null), x = g && o.x ? g.items.filter(function (y) { return y.id === o.x; })[0] : null;
+    if (!g || (o.x && !x)) { dropDraft(); return; }
+    openExp(g, x, { t: o.what || ' ', amt: o.amt || ' ', pick: o.pick }); // a value, so that no box takes the cursor
+    if (groupOf(o.g)) ['by', 'multi', 'byx', 'split'].forEach(function (k) { if (o[k] != null) XF[k] = o[k]; });
+    ['kind', 'cur', 'rate', 'rateOwn', 'rateDay', 'cat', 'catSet', 'date', 'rep', 'ph'].forEach(function (k) { if (o[k] !== undefined) XF[k] = o[k]; });
+    $('#x-what').value = o.what || ''; $('#x-amt').value = o.amt || ''; $('#x-note').value = o.note || ''; paintExp(); if (XF.cur !== g.cur && !XF.rate) getRate();
   }
   var amtNow = function () { return readAmt($('#x-amt').value); };
   // the cost in the group's money
@@ -1182,6 +1231,9 @@ html[data-dark] { --owed: #3ecf9b; --owe: #ff8c55; --lift: 0 0 0 .5px var(--line
     $$('#x-kind [data-k]').forEach(function (b) { var on = b.getAttribute('data-k') === XF.kind; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); b.onclick = function () { XF.kind = b.getAttribute('data-k'); paintExp(); }; });
     $('#x-kindsay').textContent = XF.kind === 'in' ? 'Money the group got back, like a deposit or a refund. Whoever got it owes everyone their part.' : '';
     $('#x-kindsay').hidden = XF.kind !== 'in';
+    // opened from the + on a tab, it says where the cost goes
+    var wh = $('#x-where'); wh.hidden = !XF.pick;
+    if (XF.pick) { var pal = g.solo ? g.people.filter(function (p) { return !p.me; })[0].name : ''; put('#x-where', (g.solo ? avName(pal) : gpic(g)) + '<span class="n">' + esc(g.solo ? 'Just you and ' + pal : g.name) + '</span><span class="go">Change</span>'); }
     $('#x-what').placeholder = XF.kind === 'in' ? 'What was it? Deposit back, a refund…' : 'What was it? Pizza, train tickets…';
     $('#x-sym').innerHTML = esc(sym(c)) + (c !== g.cur ? ' <small>' + c + '</small>' : '');
     var canFx = UI.on('fx'); $('#x-curb').disabled = !canFx; $('#x-curb').setAttribute('aria-label', canFx ? 'Currency: ' + ((CUR[c] || [])[1] || c) + '. Change it' : 'Currency');
@@ -1214,7 +1266,7 @@ html[data-dark] { --owed: #3ecf9b; --owe: #ff8c55; --lift: 0 0 0 .5px var(--line
       b.onclick = function () { if (m === sp.mode) return; sp.mode = m; if (m === 'ex' && !sp.ex) sp.ex = {}; if (m === 'sh' && !sp.sh) { sp.sh = {}; (sp.who || ids).forEach(function (id) { sp.sh[id] = 1; }); } if (m === 'pc' && !sp.pc) { sp.pc = {}; var on2 = (sp.who || ids).filter(function (id) { return ids.indexOf(id) >= 0; }), each = Math.floor(10000 / on2.length) / 100; on2.forEach(function (id, i) { sp.pc[id] = i === on2.length - 1 ? r2(100 - each * (on2.length - 1)) : each; }); } paintExp(); };
     });
     $('#x-mode').hidden = !canSh;
-    paintSplit(); paintCats(); paintWhen(); paintRep(); paintPhoto(); checkExp();
+    paintSplit(); paintCats(); paintWhen(); paintRep(); paintPhoto(); checkExp(); stashExp();
   }
   function paintSplit() {
     var g = XF.g, sp = XF.split, ids = g.people.map(function (p) { return p.id; }), h = '';
@@ -1248,7 +1300,7 @@ html[data-dark] { --owed: #3ecf9b; --owe: #ff8c55; --lift: 0 0 0 .5px var(--line
   var readAmtSigned = function (s) { return UI.num(s) || 0; };
   function paintCats() {
     var cur = XF.cat || guessCat($('#x-what').value) || 'other';
-    $('#x-cat').innerHTML = CATS.map(function (c) { var on = c.id === cur; return '<button type="button" data-c="' + c.id + '"' + (on ? ' class="on"' : '') + ' aria-pressed="' + on + '"><span class="bl-cat" style="--cc:' + c.c + '">' + c.ic + '</span>' + c.t + '</button>'; }).join('');
+    put('#x-cat', CATS.map(function (c) { var on = c.id === cur; return '<button type="button" data-c="' + c.id + '"' + (on ? ' class="on"' : '') + ' aria-pressed="' + on + '"><span class="bl-cat" style="--cc:' + c.c + '">' + c.ic + '</span>' + c.t + '</button>'; }).join(''));
     $$('#x-cat [data-c]').forEach(function (b) { b.onclick = function () { XF.cat = b.getAttribute('data-c'); XF.catSet = true; paintCats(); }; });
   }
   function paintWhen() {
@@ -1290,7 +1342,8 @@ html[data-dark] { --owed: #3ecf9b; --owe: #ff8c55; --lift: 0 0 0 .5px var(--line
     var i = $('#x-ownr'); i.focus();
     $('#x-ownok').onclick = function () { var v = readAmt(i.value); if (!v) { UI.need('#x-ownr', 'Type the rate'); return; } XF.rate = v; XF.rateOwn = true; paintExp(); };
   }
-  $('#x-cancel').onclick = function () { UI.close('sh-exp'); };
+  $('#x-cancel').onclick = function () { UI.close('sh-exp'); dropDraft(); };
+  $('#x-where').onclick = function () { openPick({ t: $('#x-what').value, amt: $('#x-amt').value, note: $('#x-note').value, ph: XF.ph }); };
   $('#x-save').onclick = function () {
     var g = XF.g, t = $('#x-what').value.trim(), A = amtNow(), sp = XF.split, ids = g.people.map(function (p) { return p.id; });
     if (!t) { UI.need('#x-what', XF.kind === 'in' ? 'What was it?' : 'What was it for?'); return; }
@@ -1318,10 +1371,10 @@ html[data-dark] { --owed: #3ecf9b; --owe: #ff8c55; --lift: 0 0 0 .5px var(--line
     }
     if (S.groups.indexOf(g) < 0) S.groups.push(g);
     if (!XF.x) g.items.push(x);
-    save(); UI.close('sh-exp'); var catchUp = runReps(); refresh();
+    save(); UI.close('sh-exp'); dropDraft(); var catchUp = runReps(); if (!was) just(x.id); refresh();
     UI.toast(was ? x.t + ' updated' : x.t + ' added' + (catchUp ? ', and the repeats due' : ''), { undo: undo });
   };
-  $('#x-del').onclick = function () { var g = XF.g, x = XF.x; if (!x) return; UI.close('sh-exp'); UI.close('sh-det'); delCost(g, x.id); };
+  $('#x-del').onclick = function () { var g = XF.g, x = XF.x; if (!x) return; UI.close('sh-exp'); dropDraft(); UI.close('sh-det'); delCost(g, x.id); };
 
   /* ---------- a cost's details ---------- */
   var DX = null;
@@ -1385,7 +1438,7 @@ html[data-dark] { --owed: #3ecf9b; --owe: #ff8c55; --lift: 0 0 0 .5px var(--line
     if (YF.from === YF.to) { UI.toast('Select two different people'); return; }
     var was = YF.p ? JSON.parse(JSON.stringify(YF.p)) : null, p = YF.p || { id: uid(), at: Date.now() };
     p.from = YF.from; p.to = YF.to; p.amt = rnd(A, dec(g.cur)); p.how = YF.how; p.date = YF.date;
-    if (!YF.p) g.pays.push(p);
+    if (!YF.p) { g.pays.push(p); just(p.id); }
     save(); UI.close('sh-pay'); refresh(); if (YF.after) YF.after();
     var done = !settle(g).length && g.items.length;
     if (done && !was) party();
@@ -1426,30 +1479,40 @@ html[data-dark] { --owed: #3ecf9b; --owe: #ff8c55; --lift: 0 0 0 .5px var(--line
     $$('#u-body [data-paid]').forEach(function (b) { b.onclick = function () { var r = rows[+b.getAttribute('data-paid')]; if (r) openPay(r.g, { from: r.t.from, to: r.t.to, amt: r.t.amt, after: paintUp }); }; });
     $$('#u-body [data-nudge]').forEach(function (b) { b.onclick = function () { var r = rows[+b.getAttribute('data-nudge')]; if (r) copy(nudge(r.g, r.t), 'Copied. Paste it to ' + pname(r.g, r.t.from)); }; });
   }
-  // confetti when a group is all square
-  function party() { if (UI.confetti) UI.confetti(); }
+  // all square: the tick comes up, no more than that
+  function party() { $$('.bl-even > svg').forEach(function (e) { e.classList.add('ui-rise'); }); }
 
   /* ---------- a group: its name, picture, colour and people ---------- */
   var NF = null;
-  function openGrp(g, start) {
+  function openGrp(g, start, carry) {
     NF = g ? { g: g, ic: g.ic, col: g.col || 0, photo: g.photo || null, cur: g.cur, simp: g.simp !== false, arch: !!g.arch, people: g.people.map(function (p) { return { id: p.id, name: p.name, me: !!p.me }; }) }
-      : { g: null, auto: !start, ic: start ? start[1] : 'bill', col: start ? start[2] : (S.groups.length % GCOLS.length), photo: null, cur: S.code, simp: S.simp !== false, arch: false, people: [{ id: uid(), name: 'You', me: true }, { id: uid(), name: '' }, { id: uid(), name: '' }] };
-    $('#n-t').textContent = g ? 'Edit group' : 'New group'; $('#n-save').textContent = g ? 'Save' : 'Make';
-    $('#n-name').value = g ? g.name : start ? start[0] : ''; $('#n-del').hidden = !g; $('#n-csv').hidden = !g; $('#n-archw').hidden = !g;
-    paintGrp(); UI.sheet('sh-grp');
+      : { g: null, carry: carry, was: start ? start[0] : '', auto: !start, ic: start ? start[1] : 'bill', col: start ? start[2] : (S.groups.length % GCOLS.length), photo: null, cur: S.code, simp: S.simp !== false, arch: false, people: [{ id: uid(), name: 'You', me: true }, { id: uid(), name: '' }, { id: uid(), name: '' }] };
+    showGrp(g ? g.name : start ? start[0] : ''); if (!g) cursor(start ? '#n-people [data-pn]' : '#n-name', 'sh-grp');
   }
+  function showGrp(name) {
+    var g = NF.g;
+    $('#n-t').textContent = g ? 'Edit group' : 'New group'; $('#n-save').textContent = g ? 'Save' : 'Make';
+    $('#n-name').value = name; $('#n-del').hidden = !g; $('#n-csv').hidden = !g; $('#n-archw').hidden = !g;
+    paintGrp(); UI.sheet('sh-grp', { onClose: g ? null : dropDraft });
+  }
+  // Return goes on to the next name, and makes room for one more after the last
+  function nextName(i) {
+    var l = $$('#n-people [data-pn]'), here = l[i]; if (here && !here.value.trim()) { here.blur(); return; }
+    if (l[i + 1]) l[i + 1].focus(); else $('#n-addp').click();
+  }
+  onEnter('#n-name', function () { nextName(-1); });
   var inUse = function (g, id) { return g && (g.items.some(function (x) { return x.by === id || (x.byx && x.byx[id]) || (shares(g, x)[id] || 0) > 0; }) || g.pays.some(function (p) { return p.from === id || p.to === id; }) || (g.reps || []).some(function (r) { return r.on !== false && (r.x.by === id || (r.x.byx && r.x.byx[id]) || (shares(g, r.x)[id] || 0) > 0); })); };
   function paintGrp() {
     if (NF.auto) NF.ic = guessIc($('#n-name').value, NF.cur);
     var c = GCOLS[NF.col], can = host && typeof host.photo === 'function';
     $('#n-icons').style.setProperty('--c', c);
-    $('#n-icons').innerHTML = Object.keys(GICONS).map(function (k) { var on = !NF.photo && NF.ic === k; return '<button type="button" data-i="' + k + '"' + (on ? ' class="on"' : '') + ' aria-pressed="' + on + '" aria-label="' + k + '">' + GICONS[k] + '</button>'; }).join('') + (can || NF.photo ? '<button type="button" data-i="photo"' + (NF.photo ? ' class="on"' : '') + ' aria-pressed="' + !!NF.photo + '" aria-label="A photo">' + (NF.photo ? '<img alt="" src="' + NF.photo + '">' : icon('camera')) + '</button>' : '');
+    put('#n-icons', Object.keys(GICONS).map(function (k) { var on = !NF.photo && NF.ic === k; return '<button type="button" data-i="' + k + '"' + (on ? ' class="on"' : '') + ' aria-pressed="' + on + '" aria-label="' + k + '">' + GICONS[k] + '</button>'; }).join('') + (can || NF.photo ? '<button type="button" data-i="photo"' + (NF.photo ? ' class="on"' : '') + ' aria-pressed="' + !!NF.photo + '" aria-label="A photo">' + (NF.photo ? '<img alt="" src="' + NF.photo + '">' : icon('camera')) + '</button>' : ''));
     $$('#n-icons [data-i]').forEach(function (b) { b.onclick = async function () { var k = b.getAttribute('data-i'); if (k !== 'photo') { NF.auto = false; NF.ic = k; NF.photo = null; paintGrp(); return; } if (!can) return; try { var p = await host.photo(); if (p && p.thumb) { NF.photo = p.thumb; paintGrp(); } } catch (e) { /* fine */ } }; });
     $('#n-people').innerHTML = NF.people.map(function (p, i) {
-      if (p.me) return '<div class="bl-prow"><span class="bl-av me">' + esc(S.me.charAt(0).toUpperCase()) + '</span><span class="you">' + esc(S.me) + ' <span style="color:var(--ink2);font-weight:500">(you)</span></span></div>';
-      return '<div class="bl-prow">' + avName(p.name || '?') + '<input enterkeyhint="done" class="ui-input" type="text" maxlength="20" data-pn="' + i + '" value="' + esc(p.name) + '" placeholder="Their name" aria-label="Name"><button type="button" data-px="' + i + '" aria-label="Take ' + esc(p.name || 'them') + ' out">' + icon('close') + '</button></div>';
+      if (p.me) return '<div class="bl-prow"><span class="bl-av me">' + esc(S.me.charAt(0).toUpperCase()) + '</span><span class="you">' + esc(S.me) + (S.me === 'You' ? '' : ' <span style="color:var(--ink2);font-weight:500">(you)</span>') + '</span></div>';
+      return '<div class="bl-prow">' + avName(p.name || '?') + '<input enterkeyhint="next" class="ui-input" type="text" maxlength="20" data-pn="' + i + '" value="' + esc(p.name) + '" placeholder="Their name" aria-label="Name"><button type="button" data-px="' + i + '" aria-label="Take ' + esc(p.name || 'them') + ' out">' + icon('close') + '</button></div>';
     }).join('');
-    $$('#n-people [data-pn]').forEach(function (inp) { inp.oninput = function () { var p = NF.people[+inp.getAttribute('data-pn')]; p.name = inp.value; var a = inp.previousElementSibling; if (a) a.outerHTML = avName(p.name || '?'); }; });
+    $$('#n-people [data-pn]').forEach(function (inp, at) { inp.onkeydown = function (e) { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); nextName(at); } }; inp.oninput = function () { var p = NF.people[+inp.getAttribute('data-pn')]; p.name = inp.value; var a = inp.previousElementSibling; if (a) a.outerHTML = avName(p.name || '?'); }; });
     $$('#n-people [data-px]').forEach(function (b) { b.onclick = function () { var i = +b.getAttribute('data-px'), p = NF.people[i]; if (NF.g && inUse(NF.g, p.id)) { UI.toast('Can’t remove ' + (p.name || 'them') + '. Take them out of the costs first'); return; } NF.people.splice(i, 1); paintGrp(); }; });
     $('#n-addp').innerHTML = icon('add') + ' Add someone';
     $('#n-cur-v').textContent = NF.cur + ' ' + sym(NF.cur);
@@ -1460,13 +1523,16 @@ html[data-dark] { --owed: #3ecf9b; --owe: #ff8c55; --lift: 0 0 0 .5px var(--line
   $('#n-cur').onclick = function () { if (NF.g && NF.g.items.length) { UI.toast('You can only change the currency before adding costs'); return; } openCur(NF.cur, function (c) { NF.cur = c; paintGrp(); }); };
   $('#n-simp').onclick = function () { NF.simp = !NF.simp; paintGrp(); };
   $('#n-arch').onclick = function () { if (!NF.arch && NF.g && settle(NF.g).length) { UI.toast('Can’t archive this group. Settle up first'); return; } NF.arch = !NF.arch; paintGrp(); };
-  $('#n-cancel').onclick = function () { UI.close('sh-grp'); };
+  $('#n-cancel').onclick = function () { UI.close('sh-grp'); if (!NF.g) dropDraft(); };
   $('#n-csv').onclick = function () { if (NF.g) copy(csv([NF.g]), 'Copied. Paste it into a spreadsheet'); };
   $('#n-save').onclick = function () {
     var n = $('#n-name').value.trim(); if (!n) { UI.need('#n-name', 'Give it a name'); return; }
     // a name rubbed out takes nobody out of their costs, just as the cross beside it doesn't
     var gap = NF.people.findIndex(function (p) { return !p.me && !p.name.trim() && inUse(NF.g, p.id); });
     if (gap >= 0) { UI.need('#n-people [data-pn="' + gap + '"]', (pname(NF.g, NF.people[gap].id)) + ' is in some costs, so they need a name'); return; }
+    // two of one name in a group would be counted as one friend
+    var twin = NF.people.findIndex(function (p, i) { return !p.me && fkey(p.name) && NF.people.some(function (q, j) { return j < i && !q.me && fkey(q.name) === fkey(p.name); }); });
+    if (twin >= 0) { UI.need('#n-people [data-pn="' + twin + '"]', 'There are two called ' + NF.people[twin].name.trim() + '. Add a letter to tell them apart'); return; }
     var ps = NF.people.filter(function (p) { return p.me || p.name.trim(); });
     if (ps.length < 2) { var e = $('#n-people [data-pn]'); if (e) UI.need(e, 'Add at least one other person'); else UI.toast('Add at least one other person'); return; }
     var g = NF.g, isNew = !g;
@@ -1474,8 +1540,8 @@ html[data-dark] { --owed: #3ecf9b; --owe: #ff8c55; --lift: 0 0 0 .5px var(--line
     g.name = n.slice(0, 30); g.ic = NF.ic; g.col = NF.col; g.photo = NF.photo || undefined; g.cur = NF.cur; g.simp = NF.simp; g.arch = NF.arch || undefined;
     g.people = ps.map(function (p) { return p.me ? (g.people || []).filter(function (x) { return x.me; })[0] || { id: p.id, name: 'You', me: true } : { id: p.id, name: p.name.trim().slice(0, 20) }; });
     if (isNew) S.groups.push(g);
-    save(); UI.close('sh-grp');
-    if (isNew) setTimeout(function () { openGroup(g.id); }, 200); else refresh(); // its page says to add the first cost; a message lay over that button
+    save(); UI.close('sh-grp'); if (isNew) dropDraft(); var carry = NF.carry;
+    if (isNew) setTimeout(function () { openGroup(g.id); if (carry) openExp(g, null, carry); }, 200); else refresh(); // its page says to add the first cost; a message lay over that button
   };
   $('#n-del').onclick = function () {
     var g = NF.g; if (!g) return; var i = S.groups.indexOf(g); if (i < 0) return;
@@ -1495,27 +1561,33 @@ html[data-dark] { --owed: #3ecf9b; --owe: #ff8c55; --lift: 0 0 0 .5px var(--line
   $('#c-find').oninput = paintCur;
 
   /* ---------- where a new cost goes ---------- */
-  function openPick() {
-    var gs = S.groups.filter(function (g) { return !g.solo && !g.arch; });
+  // had: what was typed already, when the place is changed half way
+  function openPick(had) {
+    var last = function (g) { return g.items.reduce(function (a, x) { return Math.max(a, x.at || 0); }, 0); }, o = Object.assign({ pick: true }, had);
+    var gs = S.groups.filter(function (g) { return !g.solo && !g.arch; }).sort(function (a, b) { return last(b) - last(a); }); // the one used last comes first
+    var go = function (fn) { UI.close('sh-pick'); if (had) UI.close('sh-exp'); setTimeout(fn, 240); };
+    // one group and nobody else: straight to the cost, which says where it goes
+    if (!had && gs.length === 1 && !S.groups.some(function (g) { return g.solo; })) { openExp(gs[0], null, o); return; }
     if (!gs.length && !UI.on('friends')) { openGrp(null); return; }
-    if (gs.length === 1 && !UI.on('friends')) { openExp(gs[0], null); return; }
     var fs = UI.on('friends') ? friends().slice(0, 6) : [];
     $('#k-body').innerHTML = (gs.length ? '<span class="bl-lab" style="margin-top:0">A group</span><div class="bl-list" style="padding:0">' + gs.map(function (g) { return '<button class="bl-grp" type="button" data-g="' + g.id + '" style="--c:' + GCOLS[g.col || 0] + ';align-items:center;padding:10px">' + gpic(g) + '<span class="m"><b>' + esc(g.name) + '</b><small>' + g.people.length + ' people</small></span></button>'; }).join('') + '</div>' : '') +
       (UI.on('friends') ? '<span class="bl-lab">Just you and a friend</span><div class="bl-chips">' + fs.map(function (f) { return '<button type="button" data-f="' + esc(f.name) + '">' + avName(f.name) + esc(f.name) + '</button>'; }).join('') + '<button type="button" data-f="">' + icon('add') + 'Someone else</button></div>' : '') +
       '<button class="ui-btn gray block" type="button" id="k-new" style="margin-top:18px">' + icon('add') + ' A new group</button><div style="height:18px"></div>';
-    $$('#k-body [data-g]').forEach(function (b) { b.onclick = function () { var g = groupOf(b.getAttribute('data-g')); UI.close('sh-pick'); setTimeout(function () { openExp(g, null); }, 240); }; });
-    $$('#k-body [data-f]').forEach(function (b) { b.onclick = function () { var n = b.getAttribute('data-f'); UI.close('sh-pick'); setTimeout(function () { if (n) openExp(soloWith(n, true), null); else openFriendNew(); }, 240); }; });
-    $('#k-new').onclick = function () { UI.close('sh-pick'); setTimeout(function () { openGrp(null); }, 240); };
+    $$('#k-body [data-g]').forEach(function (b) { b.onclick = function () { var g = groupOf(b.getAttribute('data-g')); go(function () { openExp(g, null, o); }); }; });
+    $$('#k-body [data-f]').forEach(function (b) { b.onclick = function () { var n = b.getAttribute('data-f'); go(function () { if (n) openExp(soloWith(n, true), null, o); else openFriendNew(had); }); }; });
+    $('#k-new').onclick = function () { go(function () { openGrp(null, null, had); }); };
     UI.sheet('sh-pick');
   }
-  function openFriendNew() {
-    $('#w-name').value = '';
+  var WC = null;
+  function openFriendNew(had) {
+    WC = Object.assign({ pick: true }, had); $('#w-name').value = '';
     var fs = friends().slice(0, 8);
     $('#w-known').innerHTML = fs.map(function (f) { return '<button type="button" data-f="' + esc(f.name) + '">' + avName(f.name) + esc(f.name) + '</button>'; }).join('');
     $$('#w-known [data-f]').forEach(function (b) { b.onclick = function () { $('#w-name').value = b.getAttribute('data-f'); $('#w-go').click(); }; });
-    UI.sheet('sh-friend');
+    UI.sheet('sh-friend'); if (!fs.length) cursor('#w-name', 'sh-friend');
   }
-  $('#w-go').onclick = function () { var n = $('#w-name').value.trim(); if (!n) { UI.need('#w-name', 'Type their name'); return; } if (fkey(n) === fkey(S.me) || fkey(n) === 'you') { UI.need('#w-name', 'Type their name, not yours'); return; } var g = soloWith(n, true); UI.close('sh-friend'); setTimeout(function () { openExp(g, null); }, 240); };
+  onEnter('#w-name', function () { $('#w-go').click(); });
+  $('#w-go').onclick = function () { var n = $('#w-name').value.trim(); if (!n) { UI.need('#w-name', 'Type their name'); return; } if (fkey(n) === fkey(S.me) || fkey(n) === 'you') { UI.need('#w-name', 'Type their name, not yours'); return; } var g = soloWith(n, true); UI.close('sh-friend'); setTimeout(function () { openExp(g, null, WC); }, 240); };
 
   /* ---------- one friend: what you owe each other, everywhere ---------- */
   var CF = null;
@@ -1548,7 +1620,7 @@ html[data-dark] { --owed: #3ecf9b; --owe: #ff8c55; --lift: 0 0 0 .5px var(--line
     gs.forEach(function (x) { var me = meOf(x.g); x.g.items.forEach(function (c) { var sh = shares(x.g, c), pd = payers(x.g, c); var them = (sh[x.p.id] || pd[x.p.id]), mine = (sh[me] || pd[me]); if (them && mine) shared.push({ g: x.g, x: c, k: c.date, at: c.at || 0 }); }); });
     shared.sort(function (a, b) { return a.k < b.k ? 1 : a.k > b.k ? -1 : b.at - a.at; });
     if (shared.length) h += '<div class="bl-sec"><div class="bl-sh"><h2>Shared costs</h2><span>' + shared.length + '</span></div><div class="bl-box bl-rows">' + shared.slice(0, 10).map(function (r) { return expRow(r, { place: true, day: true }); }).join('') + '</div>' + (shared.length > 10 ? '<p class="bl-note">The latest 10. Open a group for the rest.</p>' : '') + '</div>';
-    $('#p-head').innerHTML = h; $('#p-body').innerHTML = '';
+    put('#p-head', h); $('#p-body').innerHTML = '';
     wireBack('#p-head'); wireRows('#p-head'); if (solo) wireStops(solo, '#p-head');
     $$('#p-head [data-pedit]').forEach(function (b) { b.onclick = openRen; });
     $('#p-add').hidden = !rows.length && !shared.length;
@@ -1590,7 +1662,7 @@ html[data-dark] { --owed: #3ecf9b; --owe: #ff8c55; --lift: 0 0 0 .5px var(--line
   UI.onDay(refresh);
   document.addEventListener('visibilitychange', function () { if (!document.hidden && runReps()) refresh(); });
   try { renderHome(); } catch (e) { console.error(e); }
-  UI.show('home');
+  UI.show('home'); bringBack();
 })();
 </script>
 </body>

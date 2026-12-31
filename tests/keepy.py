@@ -49,7 +49,7 @@ HINT = "(document.querySelector('.kp-hint') || {}).textContent || ''"
 class Touch:
     """A browser whose pages are phones with a touch screen."""
     def __init__(self, b): self.b = b
-    def new_context(self, **k): return self.b.new_context(has_touch=True, is_mobile=True, **k)
+    def new_context(self, **k): return self.b.new_context(**{**k, "has_touch": True, "is_mobile": True})
 
 
 def at_wait(b, size=PRO, query=PLAIN, calm=False):

@@ -150,6 +150,8 @@ svg.ui-i.sm { width: 18px; height: 18px; } svg.ui-i.lg { width: 28px; height: 28
 .ui-screen.is-under { transform: translateX(-28%); filter: brightness(.94); pointer-events: none; }
 .ui-screen.is-in { transform: translateX(100%); }
 :root[data-dark] .ui-screen.is-under { filter: brightness(.7); }
+/* What is on its way out takes no more taps, and lets none through to what is under it: a second tap on Save kept the thing twice (30 December 2026). */
+.ui-screen.is-in > *, .ui-sheet:not(.is-open) > * { pointer-events: none; }
 .ui-scroll { flex: 1; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; padding-bottom: calc(32px + var(--safe-bottom)); scrollbar-width: none; }
 .ui-scroll::-webkit-scrollbar { display: none; }
 .has-tabbar .ui-scroll { padding-bottom: calc(96px + var(--safe-bottom)); }
@@ -247,6 +249,8 @@ button.ui-card:active { transform: scale(.98); transition-duration: 60ms; }
 }
 .ui-btn:active { transform: scale(.97); opacity: .86; transition-duration: 60ms; }
 .ui-btn[disabled] { opacity: .38; pointer-events: none; }
+/* with the phone's larger text a button takes a second line before it leaves its card (30 December 2026: Shopping's first one left the phone). :where, so an app's own size wins */
+.ui-btn:where(:root[data-big] *):where(:not(.sm, .md)) { height: auto; min-height: 48px; max-width: 100%; padding-top: 8px; padding-bottom: 8px; white-space: normal; }
 .ui-btn.block { display: flex; width: 100%; }
 .ui-btn.md { height: 44px; padding: 0 18px; font-size: 16px; }
 .ui-btn.sm { height: 34px; padding: 0 14px; font: 600 15px/20px var(--ui-font); border-radius: min(var(--r-btn), 999px); }
@@ -336,6 +340,7 @@ textarea.ui-input { height: auto; min-height: 120px; padding: 12px 14px; resize:
 .ui-backdrop.is-open { opacity: 1; }
 /* While it fades out it no longer catches taps: a tap straight after closing a sheet reaches what is under it. */
 .ui-backdrop:not(.is-open) { pointer-events: none; }
+.ui-spot { position: fixed; z-index: 59; width: 96px; height: 96px; margin: -48px 0 0 -48px; } /* the second of two quick taps beside a sheet ends here (kit.js, backdrop) */
 .ui-sheet {
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 41; max-height: calc(100% - 44px - var(--safe-top));
   display: flex; flex-direction: column; background: var(--surface2); border-radius: 32px 32px 0 0;
@@ -509,9 +514,9 @@ html.ui-still .ui-dots .new i { animation: none; }
 /* ---------- bars by day (UI.bars) and a line over time (UI.line) ---------- */
 .ui-bars-plot { position: relative; display: flex; align-items: flex-end; gap: var(--bar-gap, 10px); border-bottom: 1px solid var(--line); }
 .ui-bars-col { position: relative; flex: 1 1 0; min-width: 0; height: 100%; display: flex; align-items: flex-end; }
-.ui-bars-col > i { display: flex; flex-direction: column-reverse; width: 100%; height: 0; max-width: 40px; margin: 0 auto; min-height: 0; border-radius: 8px 8px 0 0; background: var(--accent); overflow: hidden; transition: height 560ms var(--ease); }
+.ui-bars-col > i { display: flex; flex-direction: column-reverse; width: 100%; max-width: 40px; margin: 0 auto; min-height: 0; border-radius: 8px 8px 0 0; background: var(--accent); overflow: hidden; transform-origin: 50% 100%; }
 .ui-bars-col > i.nil, .ui-bars-col > i:has(> em) { background: none; } /* the bar's own colour never shows round the edge of its parts */
-.ui-bars.is-in .ui-bars-col > i { height: var(--h); }
+.ui-bars.is-up .ui-bars-col { overflow: hidden; } /* it comes up from under the line (UI.bars) */
 .ui-bars-col > i > em { display: block; width: 100%; min-height: 0; }
 .ui-bars-col > i > em + em { border-bottom: 1.5px solid var(--surface); }
 .ui-bars-col.over > i { background: var(--warn); }
@@ -598,14 +603,18 @@ html.ui-still .ui-dots .new i { animation: none; }
 /* Switching tabs fades the new screen in, and a pane chosen with a segmented control slides in from the side it was
    chosen on (UI.show, UI.panes): nothing snaps (Julian, 16 December: "no animations, just nothing"). */
 @keyframes ui-fade { from { opacity: 0; } }
+@keyframes ui-tab-in { from { opacity: var(--o, 0); } }
+@keyframes ui-tab-out { from { opacity: var(--o, 1); } to { opacity: 0; } }
 @keyframes ui-pane-r { from { opacity: 0; transform: translateX(28px); } }
 @keyframes ui-pane-l { from { opacity: 0; transform: translateX(-28px); } }
-.ui-screen.ui-enter { animation: ui-fade 240ms cubic-bezier(.2, .7, .3, 1) both; z-index: 1; }
-.ui-screen[hidden].ui-leaving { display: flex !important; pointer-events: none; } /* stays underneath while the next tab arrives */
+.ui-screen.ui-enter { animation: ui-tab-in 240ms cubic-bezier(.2, .7, .3, 1) both; z-index: 1; }
+.ui-screen[hidden].ui-leaving { display: flex !important; pointer-events: none; z-index: -1; } /* stays underneath while the next tab arrives */
+.ui-screen.ui-leaving.ui-enter { z-index: 0; } /* and one that was itself still coming in lies between the two */
+.ui-screen.ui-leaving.ui-out { animation: ui-tab-out 240ms cubic-bezier(.2, .7, .3, 1) both; z-index: 2; }
 .ui-pane.from-r { animation: ui-pane-r var(--m-smooth) both; }
 .ui-pane.from-l { animation: ui-pane-l var(--m-smooth) both; }
 html.ui-still .ui-screen.ui-enter, html.ui-still .ui-pane.from-r, html.ui-still .ui-pane.from-l { animation: none; }
-@media (prefers-reduced-motion: reduce) { .ui-screen.ui-enter, .ui-pane.from-r, .ui-pane.from-l { animation: ui-fade 120ms linear both; } }
+@media (prefers-reduced-motion: reduce) { .ui-screen.ui-leaving.ui-out { animation-duration: 120ms; } .ui-screen.ui-enter, .ui-pane.from-r, .ui-pane.from-l { animation: ui-fade 120ms linear both; } }
 @media (hover: hover) { button.ui-row:hover, .ui-choice:hover { background: var(--fill); } .ui-btn:hover { filter: brightness(1.04); } }
 .ui-hide { display: none !important; }
 }
@@ -679,8 +688,8 @@ html[data-setlook=cards] .ui-settings .ui-row-icon.ui-tile.is-bad { background: 
 :root[data-dark] .ui-seg-thumb { background: var(--fill2); }
 .ui-seg.has-thumb button.on { background: transparent; box-shadow: none; }
 .ui-seg button:active { transform: scale(.96); transition: transform 60ms; }
-.ui-chip.on.is-new { animation: ui-pop var(--m-bouncy); }
-html.ui-still .ui-chip.on.is-new { animation: none; } /* checks measure a chosen chip at rest (21 Dec: the walk caught it mid-pop; must sit outside the kit layer, like the pop) */
+.ui-chip.on.is-new, .ui-tick.on.is-new { animation: ui-pop var(--m-bouncy); }
+html.ui-still .ui-chip.on.is-new, html.ui-still .ui-tick.on.is-new { animation: none; } /* checks measure a chosen chip at rest (21 Dec: the walk caught it mid-pop; must sit outside the kit layer, like the pop) */
 @keyframes ui-pop { from { transform: scale(.9); } }
 .ui-rolled-up { animation: ui-roll-up var(--m-snappy); }
 .ui-rolled-down { animation: ui-roll-down var(--m-snappy); }
@@ -689,7 +698,7 @@ html.ui-still .ui-chip.on.is-new { animation: none; } /* checks measure a chosen
 .ui-switch { transition: background-color 220ms ease; }
 .ui-row-value, .ui-figure b { transition: color 200ms ease; }
 button:not(:disabled):active svg.ui-i { transition: transform 80ms; }
-@media (prefers-reduced-motion: reduce) { .ui-seg-thumb { transition: none; } .ui-chip.on.is-new, .ui-rolled-up, .ui-rolled-down { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .ui-seg-thumb, .ui-ring .bar, .ui-wring .b { transition: none; } .ui-chip.on.is-new, .ui-tick.on.is-new, .ui-rolled-up, .ui-rolled-down { animation: none; } }
 
 /* Inside Everything, the home bar floats at the top right (0.43): the nav bar leaves it room and its title sits on the
    left; nothing tall enough to reach under it. kit.js moves anything else out of its way. */
@@ -1102,7 +1111,8 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
   // decimals too. Why, and the same lines for our own pages: src/lib/num.ts.
   function num(v, measured) {
     if (typeof v === 'number') return isFinite(v) ? v : null;
-    var s = String(v == null ? '' : v).replace(/[\u2212\u2013]/g, '-'), m = /(?:\d|[.,](?=\d))(?:[\d.,]|['\u2019\s](?=\d{3}(?!\d)))*/.exec(s); if (!m) return null;
+    var s = String(v == null ? '' : v).replace(/[\u0660-\u0669\u06f0-\u06f9\u0966-\u096f\uff10-\uff19]/g, function (c) { var n = c.charCodeAt(0); return (n >> 4 === 0x96 ? n - 6 : n) & 15; }) // Arabic, Persian, Hindi and Japanese digits
+      .replace(/\u066b/g, '.').replace(/\u066c/g, '').replace(/[\u2212\u2013]/g, '-'), m = /(?:\d|[.,](?=\d))(?:[\d.,]|['\u2019\s](?=\d{3}(?!\d)))*/.exec(s); if (!m) return null;
     var t = m[0].replace(/['\u2019\s]/g, '').replace(/[.,]+$/, ''), c = t.split(',').length - 1, p = t.split('.').length - 1;
     if (c && p) t = t.lastIndexOf(',') > t.lastIndexOf('.') ? t.replace(/\./g, '').replace(',', '.') : t.replace(/,/g, '');
     else if (c > 1 && !/^\d{1,3}(,\d{2,3})*,\d{3}$/.test(t)) return null;
@@ -1158,6 +1168,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
   // An app saves every measure in kilos, grams, centimetres, metres, kilometres, millilitres or °C, and shows it the person's way: the phone's own to begin with
   // (host.units, src/lib/units.ts), then whichever they pick here, kept with the app. 26 December 2026: somebody was asked for his height in centimetres.
   var AMERICA = !!window.host && host.sos === '911'; // for clocks and calendars: somebody in Leeds who weighs in pounds still reads 14:30
+  var FIRST = AMERICA ? 0 : 1; // the day their week starts on: 0 Sunday, 1 Monday
   var WAY = window.host && /^(us|uk)$/.test(host.units) ? host.units : 'metric';
   // kind: [the metric unit, the other one, how many of it in one, its decimals, true where the UK has the other one too]
   var MEASURE = { weight: ['kg', 'lb', 2.20462, 0], food: ['g', 'oz', 1 / 28.3495, 1], height: ['cm', 'ft', 1 / 30.48, 0, true], length: ['cm', 'in', 1 / 2.54, 1], room: ['m', 'ft', 3.28084, 0], distance: ['km', 'mi', 0.621371, 1, true], drink: ['ml', 'fl oz', 1 / 29.5735, 0], heat: ['°C', '°F', 1.8, 0] };
@@ -1169,7 +1180,10 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
   // £, $ or €: the phone's own (host.money), which the person can change wherever an app lets them pick
   var money = { local: function () { return window.host && /^[$€]$/.test(host.money) ? host.money : '£'; } };
   // Who to call, in words written for the UK, for a phone from there (host.sos, src/lib/units.ts; 26 December 2026: a parent there was told to call 111)
+  // 'away' is a phone from anywhere else but the UK: no number of ours is right there, so it says who to call and never a number (30 December 2026: 111 and 999 in Australia).
   function sos(t) {
+    if (window.host && host.sos === 'away') return String(t).replace(/Samaritans(?: (?:free )?on)? 116 123/g, 'a helpline where you live').replace(/ Outside the UK, call your local emergency number\./g, '')
+      .replace(/999 or go to A&E|\b999\b/g, 'your local emergency number').replace(/your GP or NHS 111|\b(?:NHS )?111\b/g, 'your doctor').replace(/\bGP surgery\b/g, 'doctor’s surgery').replace(/\bGPs\b/g, 'doctors').replace(/\bGP\b/g, 'doctor');
     if (!window.host || host.sos !== '911') return t;
     return String(t).replace(/Samaritans(?: (?:free )?on)? 116 123/g, '988, free, any time').replace(/your GP or NHS 111|\b(NHS )?111\b/g, function (m, a, i, all) { return /or $/.test(all.slice(0, i)) || /call $/i.test(all.slice(0, i)) || /GP/.test(m) ? 'your doctor' : m; })
       .replace(/999 or go to A&E/g, '911 or go to the emergency room').replace(/\b999\b/g, '911').replace(/ Outside the UK, call your local emergency number\./g, '').replace(/\bGPs\b/g, 'doctors').replace(/\bGP\b/g, 'doctor');
@@ -1218,8 +1232,9 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
   /* ---------------- screens ---------------- */
   var stack = [];
   function $(id) { return typeof id === 'string' ? doc.getElementById(id) : id; }
+  // Only the last time it left counts: closed, opened and closed again within half a second, the first closing put the page away while it still slid (30 December 2026).
   function after(el, ms, fn) {
-    var done = false, finish = function () { if (done) return; done = true; el.removeEventListener('transitionend', onEnd); fn(); };
+    var n = el._left = (el._left || 0) + 1, done = false, finish = function () { if (done) return; done = true; el.removeEventListener('transitionend', onEnd); if (el._left === n) fn(); };
     var onEnd = function (e) { if (e.target === el) finish(); };
     el.addEventListener('transitionend', onEnd); setTimeout(finish, ms + 60);
   }
@@ -1231,17 +1246,22 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
     var s = doc.querySelector('.ui-app > .ui-screen:not([hidden])') || doc.querySelector('.ui-screen:not([hidden])');
     if (s && s.id) { stack = [s.id]; watchNav(s); }
   }
+  function gone(x) { clearTimeout(x._leave); x.classList.remove('ui-leaving', 'ui-out', 'ui-enter'); }
   function show(id) {
-    var was = stack[stack.length - 1];
+    var was = stack[stack.length - 1], see = function (x) { return x && /ui-(enter|out)/.test(x.className) ? +getComputedStyle(x).opacity : 1; };
+    var half = was && was !== id && stack.length === 1 ? see($(was)) : 1, mine = $(id).classList.contains('ui-out') ? see($(id)) : 0; // read before either is put away
     stack.forEach(function (s) { var e = $(s); if (e) { e.hidden = true; e.inert = false; e.style.zIndex = ''; e.classList.remove('is-under', 'is-in'); } });
     var old = was && was !== id && stack.length === 1 ? $(was) : null;
     stack = [id]; var el = $(id); el.hidden = false; el.inert = false; watchNav(el); told();
     // another tab: the new screen fades in rather than snapping (first open and the same tab again stay still)
     if (was && was !== id && el) {
       // The one they leave stays underneath until the new one is there: with it gone at once the page was empty for a moment (30 December 2026). It counts as hidden all the while.
-      [].forEach.call(doc.querySelectorAll('.ui-leaving'), function (x) { x.classList.remove('ui-leaving'); });
-      if (old && old !== el) { old.classList.add('ui-leaving'); clearTimeout(old._leave); old._leave = setTimeout(function () { old.classList.remove('ui-leaving'); }, 300); }
-      el.classList.remove('ui-enter'); void el.offsetWidth; el.classList.add('ui-enter'); clearTimeout(el._enter); el._enter = setTimeout(function () { el.classList.remove('ui-enter'); }, 400);
+      // Tapped again half way it goes on from there: back to the one underneath, the one on top fades out from where it is; on to a third, both stay under it (30 December 2026: the page blinked).
+      var back = half < 1 && el.classList.contains('ui-leaving') && !mine;
+      if (half === 1) [].forEach.call(doc.querySelectorAll('.ui-leaving'), function (x) { if (x !== old) gone(x); });
+      clearTimeout(el._leave); el.classList.remove('ui-leaving', 'ui-out', 'ui-enter');
+      if (old && old !== el) { old.classList.add('ui-leaving'); if (back) { old.classList.remove('ui-enter'); old.style.setProperty('--o', half); old.classList.add('ui-out'); } clearTimeout(old._leave); old._leave = setTimeout(function () { gone(old); }, back ? 250 : 300); }
+      if (!back) { el.style.setProperty('--o', mine); void el.offsetWidth; el.classList.add('ui-enter'); clearTimeout(el._enter); el._enter = setTimeout(function () { el.classList.remove('ui-enter'); }, 400); }
     }
     if (toastEl && toastEl.classList.contains('is-open')) placeToast();
     return el;
@@ -1318,14 +1338,15 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
     if (quiet) { void el.offsetWidth; el.style.transition = ''; if (prev) prev.style.transition = ''; }
     return el;
   }
-  function pop() {
+  function pop(how) {
     seed();
     if (stack.length < 2) return;
     var id = stack.pop(), el = $(id), prev = $(stack[stack.length - 1]);
-    el.style.transform = ''; prev.style.transform = ''; prev.inert = false; told();
+    if (how && how.ms) { el.style.transition = 'transform ' + how.css; prev.style.transition = 'transform ' + how.css + ', filter ' + how.css; setTimeout(function () { if (!prev._held) prev.style.transition = ''; if (!el._held) el.style.transition = ''; }, how.ms + 60); }
+    el.style.transform = ''; prev.style.transform = ''; prev.style.filter = ''; prev.inert = false; told();
     el.classList.add('is-in'); prev.classList.remove('is-under'); if (toastEl && toastEl.classList.contains('is-open')) placeToast();
     // hide it once it has slid away, unless it was opened again meanwhile
-    after(el, msOf('--t-screen'), function () { if (stack.indexOf(id) < 0) { el.hidden = true; el.style.zIndex = ''; el.classList.remove('is-in'); } });
+    after(el, msOf('--t-screen'), function () { if (stack.indexOf(id) < 0) { el.hidden = true; el.style.zIndex = ''; el.classList.remove('is-in'); } snugSoon(); /* the page beneath, once it stands still and nothing lies on it */ });
   }
   function top() { seed(); return stack[stack.length - 1]; }
   function watchNav(el) {
@@ -1338,29 +1359,44 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
       nav.classList.toggle('is-scrolled', sc.scrollTop > edge);
     }, { passive: true });
   }
+  // How fast the finger was at the end, in points a millisecond, from the last 90 of them: [[place, time], ...]
+  function speed(last, now) { var a = last[0], z = last[last.length - 1]; return a && z[1] > a[1] && now - z[1] < 90 ? (z[0] - a[0]) / (z[1] - a[1]) : 0; }
+  // The rest of the way at the speed of the finger: the start of the curve is as steep as the finger was fast, (speed x time) / way to go.
+  function carry(v, way, out) {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return null;
+    var ms = out ? 300 : 420, k = way ? Math.max(1, Math.min(6, v * ms / way)) : 1, x1 = Math.min(0.3, 0.9 / k);
+    return { ms: ms, css: ms + 'ms cubic-bezier(' + x1.toFixed(3) + ', ' + (x1 * k).toFixed(3) + ', ' + (out ? '.3, 1' : '.1, 1') + ')' };
+  }
   // swipe from the left edge to go back, following the finger
   (function () {
-    var sx = 0, sy = 0, el = null, prev = null, w = 0, on = false, t0 = 0, lastX = 0;
+    var sx = 0, sy = 0, el = null, prev = null, w = 0, on = false, had = 0, dx = 0, dim = 1, last = [];
     doc.addEventListener('touchstart', function (e) {
       if (stack.length < 2 || e.touches.length !== 1 || doc.querySelector('.ui-sheet.is-open')) return;
       var x = e.touches[0].clientX; if (x > 24) return;
       el = $(stack[stack.length - 1]); prev = $(stack[stack.length - 2]); w = el.offsetWidth;
-      sx = x; sy = e.touches[0].clientY; lastX = x; t0 = Date.now(); on = false;
+      sx = x; sy = e.touches[0].clientY; dx = 0; last = []; on = false;
     }, { passive: true });
     doc.addEventListener('touchmove', function (e) {
       if (!el) return;
-      var dx = e.touches[0].clientX - sx, dy = e.touches[0].clientY - sy;
-      if (!on) { if (Math.abs(dy) > Math.abs(dx) || dx < 6) { if (Math.abs(dy) > 10) el = null; return; } on = true; el.style.transition = prev.style.transition = 'none'; }
-      lastX = e.touches[0].clientX; var f = Math.max(0, Math.min(1, dx / w));
-      el.style.transform = 'translateX(' + (f * 100) + '%)'; prev.style.transform = 'translateX(' + (-28 + 28 * f) + '%)';
+      var x = e.touches[0].clientX, dy = e.touches[0].clientY - sy;
+      if (!on) {
+        if (Math.abs(dy) > Math.abs(x - sx) || x - sx < 6) { if (Math.abs(dy) > 10) el = null; return; }
+        // From where the page is, also when it is caught while it still slides in
+        var m = getComputedStyle(el).transform; had = m && m !== 'none' ? Math.max(0, new DOMMatrixReadOnly(m).m41) : 0;
+        on = true; sx = x; el._held = prev._held = true; el.style.transition = prev.style.transition = 'none'; dim = root.hasAttribute('data-dark') ? 0.7 : 0.94;
+      }
+      last = last.filter(function (k) { return e.timeStamp - k[1] < 90; }); last.push([x, e.timeStamp]);
+      dx = Math.max(0, Math.min(w, had + x - sx)); var f = dx / w;
+      el.style.transform = 'translateX(' + (f * 100) + '%)'; prev.style.transform = 'translateX(' + (-28 + 28 * f) + '%)'; prev.style.filter = 'brightness(' + (dim + (1 - dim) * f).toFixed(3) + ')';
     }, { passive: true });
-    var end = function () {
+    var end = function (e) {
       if (!el) return; var cur = el, pr = prev; el = null;
       if (!on) return;
-      cur.style.transition = pr.style.transition = '';
-      var dx = lastX - sx, v = dx / Math.max(1, Date.now() - t0);
-      if (dx > w * 0.35 || v > 0.6) { requestAnimationFrame(function () { pop(); }); }
-      else { cur.style.transform = ''; pr.style.transform = ''; }
+      cur._held = pr._held = false; void cur.offsetWidth; cur.style.transition = pr.style.transition = '';
+      // As a sheet: where the finger's speed would carry it says whether it goes back, and it goes on at that speed.
+      var v = speed(last, e.timeStamp), out = e.type === 'touchend' && dx + v * 499 > w / 2;
+      if (out) { var how = carry(v, w - dx, true); requestAnimationFrame(function () { pop(how); }); }
+      else { cur.style.transform = pr.style.transform = pr.style.filter = ''; }
     };
     doc.addEventListener('touchend', end); doc.addEventListener('touchcancel', end);
     window.addEventListener('blur', end);
@@ -1370,8 +1406,8 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
   var openSheets = [];
   // For VoiceOver and a keyboard: an open sheet is where they are, what is under it cannot be wandered into, and closing it
   // puts them back on the button that opened it (the last one tapped: an iPhone does not focus a button when it is tapped).
-  var tapped = null, veiled = null;
-  doc.addEventListener('click', function (e) { tapped = e.target && e.target.closest ? e.target.closest('button, a, [role="button"]') : null; }, true);
+  var tapped = null, tapAt = 0, veiled = null;
+  doc.addEventListener('click', function (e) { tapped = e.target && e.target.closest ? e.target.closest('button, a, [role="button"]') : null; tapAt = Date.now(); }, true);
   function into(el) {
     el.setAttribute('aria-modal', 'true'); if (!el.hasAttribute('tabindex')) el.tabIndex = -1;
     if (!el._from) el._from = tapped;
@@ -1386,7 +1422,11 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
   }
   function backdrop() {
     var b = doc.querySelector('.ui-backdrop');
-    if (!b) { b = doc.createElement('div'); b.className = 'ui-backdrop'; b.hidden = true; doc.body.appendChild(b); b.addEventListener('click', function () { slipped(openSheets[openSheets.length - 1]); closeSheet(); }); }
+    if (!b) { b = doc.createElement('div'); b.className = 'ui-backdrop'; b.hidden = true; doc.body.appendChild(b); b.addEventListener('click', function (e) {
+      // the second of two quick taps neither closes the sheet under this one nor lands on what is behind: for a moment that spot takes none, and any other does (30 December 2026)
+      if (e.detail) { var spot = doc.createElement('div'); spot.className = 'ui-spot'; spot.style.left = e.clientX + 'px'; spot.style.top = e.clientY + 'px'; spot.onclick = function (x) { x.stopPropagation(); }; doc.body.appendChild(spot); setTimeout(function () { spot.remove(); }, 350); }
+      slipped(openSheets[openSheets.length - 1]); closeSheet();
+    }); }
     return b;
   }
   function openSheet(id, opts) {
@@ -1442,13 +1482,11 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
       if (openSheets.length === 1) { var b = backdrop(); b.style.transition = 'none'; b.style.opacity = String(Math.max(0, 1 - dy / el.offsetHeight)); }
     };
     var end = function (e) {
-      if (!on) return; on = false; el.classList.remove('is-drag'); var b = backdrop(); b.style.transition = b.style.opacity = '';
-      var a = last[0], z = last[last.length - 1], v = z[1] > a[1] && e.timeStamp - z[1] < 90 ? (z[0] - a[0]) / (z[1] - a[1]) : 0, h = el.offsetHeight, out = dy + v * 499 > h / 2;
-      // The start of the curve is as steep as the finger was fast: (speed x time) / way to go.
-      var ms = out ? 300 : 420, way = out ? h * 1.05 - dy : -dy, k = way ? Math.max(1, Math.min(6, v * ms / way)) : 1, x1 = Math.min(0.3, 0.9 / k);
-      if (!matchMedia('(prefers-reduced-motion: reduce)').matches) el.style.transition = 'transform ' + ms + 'ms cubic-bezier(' + x1.toFixed(3) + ', ' + (x1 * k).toFixed(3) + ', ' + (out ? '.3, 1' : '.1, 1') + ')';
+      if (!on) return; on = false; el.classList.remove('is-drag'); var b = backdrop();
+      var v = speed(last, e.timeStamp), h = el.offsetHeight, out = dy + v * 499 > h / 2, how = carry(v, out ? h * 1.05 - dy : -dy, out);
+      void b.offsetWidth; el.style.transition = how ? 'transform ' + how.css : ''; b.style.transition = how ? 'opacity ' + how.css : ''; b.style.opacity = ''; // the dark goes with it, in the same time
       if (out) { slipped(el); closeSheet(el); } else el.style.transform = '';
-      setTimeout(function () { if (!on) el.style.transition = ''; }, ms + 60);
+      if (how) setTimeout(function () { if (!on) el.style.transition = b.style.transition = ''; }, how.ms + 60);
     };
     el.querySelectorAll('.ui-sheet-grab, .ui-sheet-head').forEach(function (h) {
       h.addEventListener('pointerdown', start); h.addEventListener('pointermove', move);
@@ -1495,6 +1533,17 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
   /* ---------------- toast with Undo ---------------- */
   var toastEl = null, toastTimer = 0, toastAt = 0;
   // Where the toast sits: above a tab bar, above a short open sheet (never over its buttons), and a floating button moves up out of its way.
+  // How far up the screen a bar of the app's own reaches that stands at its foot (Countdowns' dock, a rest timer): 0 without one. The tab bar and the round
+  // button are the kit's own and have their places. offsetTop, so a screen or a bar that is still sliding counts as where it is going.
+  function barTop(sc) {
+    var most = 0;
+    [].forEach.call(sc.children, function (e) {
+      if (!e.offsetHeight || e.offsetHeight > 130 || e.offsetWidth < sc.offsetWidth * 0.5 || e.matches('.ui-tabbar, .ui-tabadd, .ui-fab, .ui-toast, .ui-nav')) return;
+      var st = getComputedStyle(e); if (!/absolute|fixed/.test(st.position) || st.visibility === 'hidden' || st.pointerEvents === 'none' || +st.opacity === 0) return;
+      var up = sc.offsetHeight - e.offsetTop; if (up - e.offsetHeight < 110 && up > most) most = up;
+    });
+    return most;
+  }
   function placeToast() {
     if (!toastEl) return;
     seed();
@@ -1504,7 +1553,8 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
     toastEl.classList.toggle('up', !!(onTop && onTop.classList.contains('has-tabbar') && !onTop.classList.contains('no-tabs')) && !sh);
     toastEl.classList.toggle('over-float', !!(onTop && onTop.querySelector('.ui-tabbar.float')));
     var top = sh ? window.innerHeight - sh.offsetHeight : 0;
-    toastEl.style.bottom = sh && top > 110 ? (window.innerHeight - top + 10) + 'px' : '';
+    var bar = sh || !onTop ? 0 : barTop(onTop);
+    toastEl.style.bottom = sh && top > 110 ? (window.innerHeight - top + 10) + 'px' : bar ? (bar + 8) + 'px' : '';
     if (gone) { void toastEl.offsetWidth; toastEl.style.transition = ''; }
     var fab = on && !sh && onTop ? onTop.querySelector('.ui-fab:not(.in-bar)') : null, lift = fab ? toastEl.offsetHeight + 10 : 0;
     doc.querySelectorAll('.ui-fab').forEach(function (f) { f.style.translate = f === fab && lift ? '0 -' + lift + 'px' : ''; });
@@ -1533,13 +1583,14 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
       var gone = Math.abs(dx) > Math.min(90, el.offsetWidth * 0.3) || dy > 28;
       if (!gone) { el.style.transform = ''; el.style.opacity = ''; toastTimer = setTimeout(hideToast, 2200); return; }
       el.style.transform = axis === 'x' ? 'translate(' + (dx > 0 ? 120 : -120) + '%,0)' : 'translateY(140%)'; el.style.opacity = '0';
-      setTimeout(function () { hideToast(); el.style.transition = 'none'; el.style.transform = ''; el.style.opacity = ''; void el.offsetWidth; el.style.transition = ''; }, 260);
+      var mine = toastAt;
+      setTimeout(function () { if (mine === toastAt) hideToast(); /* a newer one is not taken along (30 December 2026) */ el.style.transition = 'none'; el.style.transform = ''; el.style.opacity = ''; void el.offsetWidth; el.style.transition = ''; }, 260);
     };
     el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end); el.addEventListener('lostpointercapture', end);
   }
   // The app has no room left and nothing was kept: whatever it was about to say ("Added") is not true, and the page round it says so instead (28 December 2026).
   var fullAt = 0;
-  addEventListener('host-full', function () { fullAt = Date.now(); if (toastEl && fullAt - toastAt < 1500) hideToast(); });
+  addEventListener('host-full', function () { fullAt = Date.now(); if (toastEl) hideToast(); /* however long the save took: a slow phone answered after 1.5 seconds and "added" stayed (30 December 2026) */ });
   function toast(text, opts) {
     opts = opts || {};
     if (Date.now() - fullAt < 1200) return;
@@ -1547,7 +1598,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
     toastEl.innerHTML = '<span></span>' + (opts.undo ? '<button type="button">' + esc(opts.label || 'Undo') + '</button>' : '');
     toastEl.firstChild.textContent = text;
     var btn = toastEl.querySelector('button');
-    if (btn) btn.addEventListener('click', function () { hideToast(); opts.undo(); });
+    var was = going; if (btn) btn.addEventListener('click', function () { hideToast(); if (was && was.sc.isConnected) make(was, -1, opts.undo); else opts.undo(); });
     clearTimeout(toastTimer); toastAt = Date.now();
     placeToast(); void toastEl.offsetWidth; toastEl.classList.add('is-open'); placeToast();
     toastTimer = setTimeout(hideToast, opts.ms || 3800);
@@ -1561,6 +1612,44 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
   }
 
   /* ---------------- rows that swipe left to delete ---------------- */
+  // What stood under a row that goes moves up into its place, and makes room again on Undo. The app draws its list afresh, so the new page is put where the old
+  // one stood and let go (FLIP, Paul Lewis; as lib/flight.ts). Only place and see-through, so the phone's graphics chip does it.
+  var going = null;
+  function foot(sc) { var a = sc.children, b = 0; for (var i = 0; i < a.length; i++) { var r = a[i].getBoundingClientRect(); if (r.height) b = Math.max(b, r.bottom); } return b + sc.scrollTop; }
+  function make(go, by, fn) {
+    var sc = go.sc, was = foot(sc), top = sc.scrollTop; fn();
+    if (!sc.isConnected || !sc.getClientRects().length || root.classList.contains('ui-still') || matchMedia('(prefers-reduced-motion: reduce)').matches || !sc.animate) return;
+    var d = was - foot(sc), up = top - sc.scrollTop, // up: a page scrolled to its end that got shorter came down by so much
+      how = { duration: 240, easing: 'cubic-bezier(.2, .8, .2, 1)' }, n = 0;
+    if (d * by <= 0 || Math.abs(d) > innerHeight || up < 0 || up > Math.max(0, d) + 1) return; // nothing went, or the page is another one
+    if (sc.getAnimations && sc.getAnimations({ subtree: true }).some(function (x) { return x.transitionProperty === 'transform' && !x.effect.target.matches('.ui-swipe-row, button'); })) return; // the app moves them itself (to-do, shopping)
+    if (by > 0) go.all.forEach(function (g) { if (g.b - g.y <= d + 3) go.at = g; }); // the row alone, or with the box and the heading that stood round it alone
+    var at = go.at.y - sc.scrollTop, tops = go.at.tops, slide = function (c, px) { if (px) { n++; c.animate({ translate: ['0 ' + px + 'px', '0 0'] }, how); } };
+    var back = function (c) { n++; c._back = true; c.animate({ opacity: [0, 1] }, how).onfinish = function () { c._back = false; }; };
+    (function walk(e, k) {
+      for (var i = 0; i < e.children.length && n < 60; i++) {
+        var c = e.children[i], r = c.getBoundingClientRect(); if (!r.height || r.top > innerHeight + Math.abs(d) || r.bottom < -Math.abs(d)) continue;
+        if (r.bottom <= at + 1) slide(c, -up); // above it
+        else if (r.top < at - 1 || k < tops.length && Math.abs(r.top + sc.scrollTop - tops[k]) < 1.5) walk(c, k + 1); // the box it stood in
+        else if (d < 0 && r.bottom <= at - d + 1) back(c); // the row that is back
+        else slide(c, d - up);
+      }
+    })(sc, 0);
+  }
+  function take(wrap, fn) {
+    var sc = wrap.closest('.ui-scroll, .ui-sheet-body'); if (!sc) return fn();
+    var tops = [], all = [], put = function (from, to, inside) { var y = from.getBoundingClientRect().top + sc.scrollTop; all.push({ y: y, b: to.getBoundingClientRect().bottom + sc.scrollTop, tops: tops.slice(0, inside) }); };
+    for (var e = wrap.parentElement; e && e !== sc; e = e.parentElement) tops.unshift(e.getBoundingClientRect().top + sc.scrollTop);
+    var el = wrap, k = tops.length; put(wrap, wrap, k);
+    while (el !== sc) {
+      var p = el.parentElement, n = [].filter.call(p.children, function (c) { return c.offsetHeight; }).length, h = el.previousElementSibling, head = h && h.offsetHeight && h.offsetHeight < 60 && !h.matches('.ui-swipe') && !h.querySelector('.ui-swipe');
+      if (head) put(h, el, k);
+      if (p === sc || n > (head ? 2 : 1)) break;
+      el = p; k--; put(el, el, k);
+    }
+    going = { sc: sc, all: all, at: all[0] };
+    try { make(going, 1, fn); } finally { going = null; }
+  }
   function swipeRow(wrap, onDelete) {
     var row = wrap.querySelector('.ui-swipe-row'), act = wrap.querySelector('.ui-swipe-act');
     var x0 = 0, y0 = 0, dx = 0, base = 0, on = false, axis = '';
@@ -1574,13 +1663,13 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
     var end = function () {
       if (!on) return; on = false; row.style.transition = '';
       if (axis !== 'x') return;
-      if (dx < -wrap.offsetWidth * 0.55) { row.style.transform = 'translateX(-100%)'; setTimeout(function () { onDelete(); }, 180); return; }
+      if (dx < -wrap.offsetWidth * 0.55) { row.style.transform = 'translateX(-100%)'; setTimeout(function () { take(wrap, onDelete); }, 180); return; }
       row._open = dx < -48; row.style.transform = row._open ? 'translateX(-96px)' : '';
       row._swiped = Date.now(); if (!row._open) shut();
     };
     row.addEventListener('pointerup', end); row.addEventListener('pointercancel', end);
     row.addEventListener('click', function (e) { if (row._swiped && Date.now() - row._swiped < 300) { e.stopPropagation(); e.preventDefault(); } else if (row._open) { e.stopPropagation(); e.preventDefault(); row._open = false; row.style.transform = ''; shut(); } }, true);
-    act.addEventListener('click', function () { onDelete(); });
+    act.addEventListener('click', function () { take(wrap, onDelete); });
   }
 
   /* ---------------- a flash card: tap to flip, swipe right for know, left for still learning ---------------- */
@@ -1643,7 +1732,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
     var mo = toDate(o.month), m = new Date(mo.getFullYear(), mo.getMonth(), 1), now = new Date(), today = ymd(now);
     if (o.sel != null) o.sel = dayKey(o.sel);
     var atNow = !o.future && m.getFullYear() === now.getFullYear() && m.getMonth() === now.getMonth();
-    var first = o.first === 0 || o.first === 1 ? o.first : AMERICA ? 0 : 1; // the day a week starts on: 0 Sunday, 1 Monday
+    var first = o.first === 0 || o.first === 1 ? o.first : FIRST; // the day a week starts on: 0 Sunday, 1 Monday
     var lead = (m.getDay() + 7 - first) % 7, n = new Date(m.getFullYear(), m.getMonth() + 1, 0).getDate(), cells = '';
     for (var i = 0; i < lead; i++) cells += '<span></span>';
     for (var d = 1; d <= n; d++) {
@@ -1666,7 +1755,15 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
     var sc = el.closest('.ui-screen, .ui-sheet') || doc.body, same = sc.getElementsByClassName(el.classList[0] || 'ui-ring');
     return kind + ' ' + sc.id + ' ' + el.className + ' ' + [].indexOf.call(same, el) + '/' + same.length;
   }
-  function seenAs(key, el, val) { if (el.isConnected && el.getClientRects().length) DRAWN[key] = val; } // one drawn on a screen nobody sees has not been seen
+  function seenAs(key, el, val, from, ms) { if (el.isConnected && el.getClientRects().length) { DRAWN[key] = val; RUNS[key] = ms ? [from, val, performance.now(), ms] : null; } } // one drawn on a screen nobody sees has not been seen
+  // Where it is now: drawn again while it still fills it goes on from there (30 December 2026: two taps within half a second, and the ring leapt to where the first one was going).
+  var RUNS = {};
+  function lastAt(key) {
+    var r = RUNS[key], k = r ? (performance.now() - r[2]) / r[3] : 1; if (k >= 1) return DRAWN[key];
+    var a = 0, b = 1, m = 0; for (var i = 0; i < 14; i++) { m = (a + b) / 2; if (0.6 * m * (1 - m) * (1 - m) + 0.6 * m * m * (1 - m) + m * m * m < k) a = m; else b = m; } // cubic-bezier(.2, .8, .2, 1), --ease
+    k = 2.4 * m * (1 - m) * (1 - m) + 3 * m * m * (1 - m) + m * m * m;
+    var mix = function (x, y) { return x + (y - x) * k; }; return r[1].map ? r[1].map(function (y, j) { return mix(r[0][j] || 0, y); }) : mix(r[0], r[1]);
+  }
   // fill(name, el, to, put): the same for a bar of an app's own. put(x) puts it at x; it starts from where it was last seen under that name.
   function fill(name, el, to, put) {
     if (!el) return;
@@ -1676,21 +1773,23 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
   function ring(el, frac, size, width, color) {
     size = size || 120; width = width || 10; var r = (size - width) / 2, c = 2 * Math.PI * r;
     frac = Math.max(0, Math.min(1, frac)) || 0;
-    var key = drawnKey('ring', el), from = DRAWN[key] || 0;
+    var key = drawnKey('ring', el), from = lastAt(key) || 0;
     var inner = el.querySelector(':scope > div');
     var label = inner ? inner.outerHTML : '';
     el.style.width = el.style.height = size + 'px';
     el.innerHTML = '<svg width="' + size + '" height="' + size + '" viewBox="0 0 ' + size + ' ' + size + '"><circle class="track" cx="' + size / 2 + '" cy="' + size / 2 + '" r="' + r + '" stroke-width="' + width + '"/><circle class="bar" cx="' + size / 2 + '" cy="' + size / 2 + '" r="' + r + '" stroke-width="' + width + '" stroke-dasharray="' + c + '" stroke-dashoffset="' + c * (1 - from) + '"' + (color ? ' style="stroke:' + color + '"' : '') + '/></svg>' + label;
     var bar = el.querySelector('.bar');
     if (from) bar.style.transitionDuration = '420ms'; // on from where it was is a short way
-    requestAnimationFrame(function () { requestAnimationFrame(function () { if (from !== frac) bar.style.strokeDashoffset = c * (1 - frac); seenAs(key, el, frac); }); });
+    requestAnimationFrame(function () { requestAnimationFrame(function () { if (from !== frac) bar.style.strokeDashoffset = c * (1 - frac); seenAs(key, el, frac, from, from ? 420 : 560); }); });
   }
   function count(el, to, ms, fmt) {
     var show = fmt || function (v) { return Math.round(v); };
-    var from = parseFloat(el.getAttribute('data-n')); if (isNaN(from)) from = parseFloat(el.textContent) || 0; to = Number(to) || 0; el.setAttribute('data-n', to);
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches || from === to) { el.textContent = show(to); return; }
-    var t0 = performance.now(), d = ms || 620;
-    var step = function (now) { var k = Math.max(0, Math.min(1, (now - t0) / d)) /* a frame may be stamped before t0: 0 to 40 showed -303 (24 December 2026) */, e = 1 - Math.pow(1 - k, 3); el.textContent = show(from + (to - from) * e); if (k < 1) requestAnimationFrame(step); };
+    // Counted on from what it says now, not from where the last tap was taking it; the kit's own watching leaves the figures in between alone (30 December 2026)
+    var run = el._count, from = run ? run.at : parseFloat(el.getAttribute('data-n')); if (isNaN(from)) from = parseFloat(el.textContent) || 0; to = Number(to) || 0; el.setAttribute('data-n', to);
+    if (run && run.to === to) { run.show = show; el.textContent = show(run.at); return; }
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches || from === to) { el._count = null; el.textContent = show(to); return; }
+    var t0 = performance.now(), d = ms || 620, me = el._count = { at: from, to: to, show: show };
+    var step = function (now) { if (el._count !== me) return; var k = Math.max(0, Math.min(1, (now - t0) / d)) /* a frame may be stamped before t0: 0 to 40 showed -303 (24 December 2026) */, e = 1 - Math.pow(1 - k, 3); me.at = from + (to - from) * e; var t = String(me.show(me.at)); if (el.textContent !== t) el.textContent = t; if (k < 1) requestAnimationFrame(step); else { setTimeout(function () { if (el._count === me) el._count = null; }, 0); snugSoon(); } };
     requestAnimationFrame(step);
   }
 
@@ -1700,7 +1799,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
   //     day its freeze covered shows a snowflake}. Days still to come cannot be tapped.
   function week(el, o) {
     var sel = dayKey(o.sel) || ymd(), p = (dayKey(o.end) || sel).split('-'), d = new Date(+p[0], +p[1] - 1, +p[2]), today = ymd();
-    var mon = new Date(d); if (o.end) mon.setDate(d.getDate() - 6); else mon.setDate(d.getDate() - (d.getDay() + 6) % 7);
+    var mon = new Date(d); if (o.end) mon.setDate(d.getDate() - 6); else mon.setDate(d.getDate() - (d.getDay() + 7 - FIRST) % 7);
     var W = ['S', 'M', 'T', 'W', 'T', 'F', 'S'], html = '', r = 17, c = 2 * Math.PI * r;
     for (var i = 0; i < 7; i++) {
       var day = new Date(mon); day.setDate(mon.getDate() + i);
@@ -1730,12 +1829,13 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
      Whole days are counted by number (day 0 is Thursday 1 January 1970), so the clocks changing never moves one. */
   function dayNo(k) { var p = String(k).split('-'); return Math.round(Date.UTC(+p[0], +p[1] - 1, +p[2]) / 864e5); }
   function noDay(n) { return new Date(n * 864e5).toISOString().slice(0, 10); }
-  function weekNo(n) { return Math.floor((n + 3) / 7); } // Monday to Sunday
+  function weekNo(n, first) { return Math.floor((n + 4 - first) / 7); } // Monday to Sunday, or Sunday to Saturday in America: as every week on the page is drawn
   function dayName(n) { return new Date(n * 864e5).toLocaleDateString('en-GB', { weekday: 'long', timeZone: 'UTC' }); }
   // UI.streak(days, o) works out the run from the days something was logged. days: a list ('YYYY-MM-DD', a Date or a time;
   // any order, repeats are fine) or an object keyed by day. Any entry counts. Each week, Monday to Sunday, one freeze covers
   // one missed day; a second missed day in the same week ends the run. Today is not missed until it is over. o.off(key) ->
-  // true for a day it is not meant for (a habit for weekdays): it neither counts nor breaks. Nothing is saved: it is read
+  // true for a day it is not meant for (a habit for weekdays): it neither counts nor breaks. o.first: the day their week starts on, 0 Sunday or
+  // 1 Monday, where the app lets them pick it; UI.dots and UI.milestone go by the same. Nothing is saved: it is read
   // afresh from the app's own entries, so the history, the best run and the total are never lost.
   // -> { n: days in the run now, best: the longest run, total: days with an entry, first: the first of them or '', today: is
   //      there one today, spare: is this week's freeze still there, frozen: the day it kept in this run this week or '',
@@ -1743,7 +1843,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
   //      'off' | '' (before the first) }
   function streak(days, o) {
     o = o || {};
-    var t = dayNo(ymd()), wk = weekNo(t), on = {}, mark = {}, used = {}, first = null, from = 0, total = 0, n = 0, best = 0;
+    var first1 = o.first === 0 || o.first === 1 ? o.first : FIRST, t = dayNo(ymd()), wk = weekNo(t, first1), on = {}, mark = {}, used = {}, first = null, from = 0, total = 0, n = 0, best = 0;
     (Array.isArray(days) ? days : Object.keys(days || {}).filter(function (k) { return days[k]; })).forEach(function (d) {
       var x = dayNo(typeof d === 'string' ? d.slice(0, 10) : d == null ? '' : ymd(toDate(d))); if (!(x <= t) || on[x]) return; // a day to come never counts
       on[x] = true; total++; if (first == null || x < first) first = x;
@@ -1752,13 +1852,13 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
       if (on[d]) { mark[d] = 'done'; if (!n) from = d; n++; if (n > best) best = n; continue; }
       if (d === t) break;
       if (o.off && o.off(noDay(d))) { mark[d] = 'off'; continue; }
-      if (n && used[weekNo(d)] == null) { used[weekNo(d)] = d; mark[d] = 'freeze'; continue; }
+      if (n && used[weekNo(d, first1)] == null) { used[weekNo(d, first1)] = d; mark[d] = 'freeze'; continue; }
       mark[d] = 'missed'; n = 0;
     }
-    var ice = used[wk], r = { n: n, best: best, total: total, first: first == null ? '' : noDay(first), today: !!on[t], spare: ice == null, frozen: n && ice > from ? noDay(ice) : '',
+    var ice = used[wk], r = { week: first1, n: n, best: best, total: total, first: first == null ? '' : noDay(first), today: !!on[t], spare: ice == null, frozen: n && ice > from ? noDay(ice) : '',
       state: function (k) { var x = dayNo(dayKey(k)); return x > t ? 'next' : mark[x] || (x !== t ? '' : o.off && o.off(noDay(t)) ? 'off' : 'today'); } };
     r.note = !n ? (best > 1 ? 'Your best run is ' + best + ' days' : '') : r.frozen ? 'Your freeze covered ' + (ice === t - 1 ? 'yesterday' : dayName(ice)) :
-      !r.spare ? 'This week\u2019s freeze is used, and a new one comes on Monday' : 'Miss a day ' + (weekNo(t + 1) === wk ? 'this' : 'next') + ' week and your freeze keeps the run going';
+      !r.spare ? 'This week\u2019s freeze is used, and a new one comes on ' + (first1 ? 'Monday' : 'Sunday') : 'Miss a day ' + (weekNo(t + 1, first1) === wk ? 'this' : 'next') + ' week and your freeze keeps the run going';
     return r;
   }
   // UI.dots(el, run, o) draws this week, Monday to Sunday, as seven dots: done, a freeze, missed, today (a ring until there
@@ -1768,10 +1868,10 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
   var DOTSAY = { done: 'done', freeze: 'a freeze', missed: 'missed', today: 'nothing yet', next: 'to come', off: 'a day off', '': 'before you started' };
   function dots(el, run, o) {
     el = $(el); if (!el) return; o = o || {};
-    var t = dayNo(ymd()), mon = t - (t + 3) % 7, html = '', say = [], was = el._now;
+    var f1 = run.week === 0 || run.week === 1 ? run.week : FIRST, t = dayNo(ymd()), mon = t - (t + 4 - f1) % 7, html = '', say = [], was = el._now;
     for (var i = 0; i < 7; i++) {
       var st = run.state(noDay(mon + i)), now = mon + i === t;
-      html += '<span class="' + (st || 'before') + (now ? ' now' : '') + (now && was === 'today' && st === 'done' ? ' new' : '') + '"><i>' + (st === 'done' ? icon(o.icon || 'check') : st === 'freeze' ? icon('snow') : '') + '</i>' + (o.bare ? '' : '<b>' + 'MTWTFSS'.charAt(i) + '</b>') + '</span>';
+      html += '<span class="' + (st || 'before') + (now ? ' now' : '') + (now && was === 'today' && st === 'done' ? ' new' : '') + '"><i>' + (st === 'done' ? icon(o.icon || 'check') : st === 'freeze' ? icon('snow') : '') + '</i>' + (o.bare ? '' : '<b>' + 'SMTWTFS'.charAt((i + f1) % 7) + '</b>') + '</span>';
       say.push(dayName(mon + i) + ' ' + DOTSAY[st]); if (now) el._now = st;
     }
     if (!el.classList.contains('ui-dots')) el.classList.add('ui-dots');
@@ -1800,7 +1900,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
         }
         mileEl.querySelector('.ui-mile-ic').innerHTML = icon((o && o.icon) || 'check');
         mileEl.querySelector('.ui-mile-n').textContent = hit[0] + ' days'; mileEl.querySelector('.ui-mile-t').textContent = hit[1];
-        mileEl.querySelector('.ui-mile-p').textContent = run.spare ? run.note + '.' : 'This week\u2019s freeze is used. You get a new one on Monday.';
+        mileEl.querySelector('.ui-mile-p').textContent = run.spare ? run.note + '.' : 'This week\u2019s freeze is used. You get a new one on ' + ((run.week == null ? FIRST : run.week) ? 'Monday' : 'Sunday') + '.';
         openSheet(mileEl);
       };
       setTimeout(open, 700);
@@ -1824,15 +1924,21 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
     items.forEach(function (x) {
       var h = (x.v || 0) / top * 100, inner = '';
       if (x.parts && x.parts.length && x.v) inner = x.parts.map(function (pt) { return '<em style="flex:' + Math.max(0, pt.v) * 1000 + ';background:' + (pt.color || pt.c || 'var(--accent)') + '"></em>'; }).join('');
-      html += '<span class="ui-bars-col' + (x.cls ? ' ' + x.cls : '') + '" title="' + esc(x.label + ': ' + fmt(x.v || 0)) + '"><i style="--h:' + h.toFixed(2) + '%"' + (x.v ? '' : ' class="nil"') + '>' + inner + '</i></span>';
+      html += '<span class="ui-bars-col' + (x.cls ? ' ' + x.cls : '') + '" title="' + esc(x.label + ': ' + fmt(x.v || 0)) + '"><i style="height:' + h.toFixed(2) + '%"' + (x.v ? '' : ' class="nil"') + '>' + inner + '</i></span>';
     });
     html += '</div><div class="ui-bars-x" style="--bar-gap:' + gap + '">' + items.map(function (x, i) { return '<span>' + (shown(i) ? esc(x.label) : '') + '</span>'; }).join('') + '</div>';
     el.classList.add('ui-bars');
-    var key = drawnKey('bars', el), was = DRAWN[key], now = items.map(function (x) { return ((x.v || 0) / top * 100).toFixed(2) + '%'; }), same = was && was.length === now.length;
-    el.classList.toggle('is-in', !!same); el.innerHTML = html;
-    var is = [].slice.call(el.querySelectorAll('.ui-bars-col > i'));
-    if (same) is.forEach(function (x, i) { x.style.setProperty('--h', was[i]); x.style.transitionDuration = '420ms'; });
-    requestAnimationFrame(function () { requestAnimationFrame(function () { if (same) is.forEach(function (x, i) { x.style.setProperty('--h', now[i]); }); el.classList.add('is-in'); seenAs(key, el, now); }); });
+    var key = drawnKey('bars', el), was = lastAt(key), now = items.map(function (x) { return +((x.v || 0) / top * 100).toFixed(2); }), same = was && was.length === now.length;
+    if (!same) was = now.map(function () { return 0; });
+    el.innerHTML = html;
+    // Each stands at its height from the start and comes up from under the line by its place alone, which the phone's graphics chip does; its height was worked out by the page 60 times a second (30 December 2026).
+    var is = [].slice.call(el.querySelectorAll('.ui-bars-col > i')), ms = same ? 420 : 560, moves = !matchMedia('(prefers-reduced-motion: reduce)').matches && now.some(function (h, i) { return h !== was[i]; });
+    clearTimeout(el._up); el.classList.toggle('is-up', moves);
+    if (moves) is.forEach(function (x, i) { var h = now[i], w = was[i]; if (h !== w) x.style.transform = h > w ? 'translateY(' + ((h - w) / h * 100).toFixed(2) + '%)' : h ? 'scaleY(' + (w / h).toFixed(4) + ')' : ''; });
+    requestAnimationFrame(function () { requestAnimationFrame(function () {
+      if (moves) { is.forEach(function (x) { if (x.style.transform) { x.style.transition = 'transform ' + ms + 'ms var(--ease)'; x.style.transform = 'none'; } }); el._up = setTimeout(function () { el.classList.remove('is-up'); is.forEach(function (x) { x.style.transition = x.style.transform = ''; }); }, ms + 80); }
+      seenAs(key, el, now, was, moves ? ms : 0);
+    }); });
   }
 
   // its numbers are shadcn's and Framework7's (both MIT): a line of 2, light lines across only, the figures on the far side, no dots on a long one
@@ -2124,17 +2230,38 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
     }
     return null;
   }
+  // What only moves the page about: no word on it is another, so nothing is fitted afresh for it (30 December 2026: a tab was fitted two or three times while it
+  // faded in, 0.2 s each on a slow phone).
+  var MOVES = /(^|\s)(ui-enter|ui-leaving|ui-out|is-new|is-in|is-under|is-up|is-sw|is-drag|from-[rl]|ui-rolled-up|ui-rolled-down)(?=\s|$)/g;
+  function plainly(m) {
+    var t = m.target, c = t.nodeType === 1 ? t : t.parentElement; if (!c) return true;
+    if (c._count) return true;
+    if (m.type !== 'attributes') return false;
+    if (m.attributeName === 'hidden') return t.hidden && /(^|\s)ui-(screen|sheet|backdrop)(\s|$)/.test(t.className);
+    var clean = function (s) { return String(s || '').replace(MOVES, '').replace(/\s+/g, ' ').trim(); }, a = clean(m.oldValue), b = clean(t.getAttribute('class'));
+    return a === b || t.classList.contains('ui-backdrop') || t.classList.contains('ui-toast') && !t.classList.contains('is-open');
+  }
+  // still fading in by a move of ours: read as it will be, not half seen (words on a tab half way in were made darker, and pale again after)
+  function fading(e) { return e._back || e.classList.contains('ui-nav-title') || /ui-enter|ui-rise|from-[rl]|ui-rolled/.test(e.getAttribute('class') || '') && !!e.getAnimations && e.getAnimations().length > 0; }
+  function inSight(e) { return e.nodeType === 1 && (e.hidden || e.classList.contains('ui-leaving')) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT; }
   function readable() {
     // our own changes never animate (a colour fading in would be measured half way and undone), so each element we touch
     // has its transitions held off until its style has settled
-    var held = [];
+    var held = [], again = false, runs = new Map(), sliding = function (e) { var h = e.closest('.ui-screen, .ui-sheet'); if (!h || !h.getAnimations) return false; if (!runs.has(h)) runs.set(h, h.getAnimations().length > 0); return runs.get(h); };
     function hold(e) { if (e._rdHeld) return; e._rdHeld = e.style.transition || ' '; e.style.transition = 'none'; held.push(e); }
-    var done = doc.querySelectorAll('[data-kit-rd]');
+    var done = doc.querySelectorAll('[data-kit-rd]'), had = new Set(done);
     for (var i = 0; i < done.length; i++) { hold(done[i]); if (done[i]._rdOwn && done[i].style.color === done[i]._rdSet) done[i].style.color = done[i]._rdOwn; else if (done[i].style.color === done[i]._rdSet) done[i].style.removeProperty('color'); if (done[i].getAttribute('data-kit-rd') === 'o') done[i].style.removeProperty('opacity'); if (done[i].getAttribute('data-kit-rd') === 'w') done[i].style.removeProperty('background-color'); done[i].removeAttribute('data-kit-rd'); }
     var deep = doc.querySelectorAll('[data-kit-rf]'), ai = doc.documentElement.hasAttribute('data-ai');
     for (i = 0; i < deep.length; i++) { hold(deep[i]); deep[i].style.removeProperty('background-color'); deep[i].removeAttribute('data-kit-rf'); }
-    var w = doc.createTreeWalker(doc.body, NodeFilter.SHOW_TEXT), seen = new Set(), n;
+    // The boxes the words stand in are the same few for all of them: each is read once.
+    var box = new Map(), read = function (b) {
+      var x = box.get(b); if (x) return x; var s = getComputedStyle(b), o = parseFloat(s.opacity), p = false;
+      for (var q = 0; q < 2 && !p; q++) { var ps = getComputedStyle(b, q ? '::after' : '::before'); if (ps && ps.content !== 'none' && ps.content !== 'normal' && ps.display !== 'none') { var pc = rdRgba(ps.backgroundColor); p = !!pc && pc.a >= 0.5; } }
+      x = { pic: !!s.backgroundImage && s.backgroundImage !== 'none', o: o >= 0 && o < 1 && !fading(b) ? o : 1, c: rdRgba(s.backgroundColor), p: p }; box.set(b, x); return x;
+    };
+    var w = doc.createTreeWalker(doc.body, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT, { acceptNode: inSight }), seen = new Set(), n;
     while ((n = w.nextNode())) {
+      if (n.nodeType !== 3) continue;
       if (!/[\p{L}\p{N}]/u.test(n.nodeValue)) continue;
       var el = n.parentElement; if (!el || seen.has(el)) continue; seen.add(el);
       if (el.closest('svg, script, style, [disabled], [aria-disabled="true"], [data-rd-off]') || !el.getClientRects().length) continue;
@@ -2144,21 +2271,23 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
       if (el.classList.contains('ui-nav-title') && !el.closest('.is-scrolled, .show-title')) continue;
       var lay = [], pic = false, up = 1, fill = null;
       for (var b = el; b && b.nodeType === 1; b = b.parentElement) {
-        var s2 = getComputedStyle(b); if (s2.backgroundImage && s2.backgroundImage !== 'none') { pic = true; break; }
-        if (b !== el) { var ob = parseFloat(s2.opacity); if (ob >= 0 && ob < 1) up *= ob; }
+        var s2 = read(b); if (s2.pic) { pic = true; break; }
+        if (b !== el) up *= s2.o;
         // a fill drawn by a ::before or ::after behind the words counts too (the chosen day's disc in the week rings was
         // missed, so white on green was "fixed" to dark grey: fresh-eyes review, 21 Dec)
-        var pf = rdPseudoFill(b, el); if (pf) { lay.push(pf); if (pf.a >= 0.95) break; }
-        var c = rdRgba(s2.backgroundColor); if (c && c.a > 0) { lay.push(c); if (c.a >= 0.95) { fill = b; break; } }
+        var pf = s2.p && rdPseudoFill(b, el); if (pf) { lay.push(pf); if (pf.a >= 0.95) break; }
+        var c = s2.c; if (c && c.a > 0) { lay.push(c); if (c.a >= 0.95) { fill = b; break; } }
       }
       if (pic) continue;
       var bg = { r: 255, g: 255, b: 255, a: 1 }; for (var k = lay.length - 1; k >= 0; k--) bg = rdOnto(lay[k], bg);
-      var fc = rdRgba(st.color); if (!fc) continue; var op = parseFloat(st.opacity); if (!(op >= 0)) op = 1; if (up < 0.3) continue; var fa = fc.a; fc.a = fa * op * up; var fg = rdOnto(fc, bg);
+      var fc = rdRgba(st.color); if (!fc) continue; var op = parseFloat(st.opacity); if (!(op >= 0) || op < 1 && fading(el)) op = 1; if (up < 0.3) continue; var fa = fc.a; fc.a = fa * op * up; var fg = rdOnto(fc, bg);
       var fs = parseFloat(st.fontSize), wt = parseInt(st.fontWeight, 10) || 400, need = (fs >= 24 || (fs >= 18.66 && wt >= 700)) ? 3 : 4.5;
       if (rdCr(fg, bg) >= need) continue;
       // something drawn behind the words (not their own box) is a picture: leave it to the eye
       var r = el.getClientRects()[0], x = (r.left + r.right) / 2, y = (r.top + r.bottom) / 2, drawn = false;
-      if (x >= 0 && y >= 0 && x < innerWidth && y < innerHeight) {
+      // Not on the screen yet, on a page that is on its way: what is drawn behind the words cannot be asked for. Once it stands (words on a picture were made dark on their way in, 30 December 2026).
+      if (!(x >= 0 && y >= 0 && x < innerWidth && y < innerHeight)) { if (!had.has(el) && sliding(el)) { again = true; continue; } }
+      else {
         var under = doc.elementsFromPoint(x, y);
         var mine = false; for (var u = 0; u < under.length && !drawn; u++) { var q = under[u]; if (q === el) mine = true; if (q === fill) break;
           if (mine && !q.contains(el) && !el.contains(q)) { var qf = rdRgba(getComputedStyle(q).backgroundColor); if (qf && qf.a > 0.5) { drawn = true; break; } } // a level of water, a coloured bar: not one of the boxes they stand in (30 December 2026)
@@ -2171,13 +2300,13 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
       if (wash && wash.a > 0 && wash.a < 0.5 && lay.length > 1 && lay[0].a === wash.a && !el.style.backgroundColor && op === 1) {
         var bare = { r: 255, g: 255, b: 255, a: 1 }, thin = null; for (var k2 = lay.length - 1; k2 >= 1; k2--) bare = rdOnto(lay[k2], bare);
         for (var wa = wash.a - 0.02; wa >= 0.06 && !thin; wa -= 0.02) { var wb = rdOnto({ r: wash.r, g: wash.g, b: wash.b, a: wa }, bare); if (rdCr(rdOnto(fc, wb), wb) >= need + 0.05) thin = wa; }
-        if (thin) { hold(el); el.style.setProperty('background-color', 'rgba(' + Math.round(wash.r) + ',' + Math.round(wash.g) + ',' + Math.round(wash.b) + ',' + thin.toFixed(2) + ')'); el.setAttribute('data-kit-rd', 'w'); continue; }
+        if (thin) { hold(el); el.style.setProperty('background-color', 'rgba(' + Math.round(wash.r) + ',' + Math.round(wash.g) + ',' + Math.round(wash.b) + ',' + thin.toFixed(2) + ')'); el.setAttribute('data-kit-rd', 'w'); box.delete(el); continue; }
       }
       // white words that nearly read on a strong colour turned black ("Red's go" on red). In an app the AI wrote the colour goes a
       // little deeper instead, as real apps do, and every white word on it reads (26 December 2026)
       if (ai && fill && fill !== doc.body && lay.length === 1 && op === 1 && up === 1 && fc.a > 0.9 && rdLum(fc) > 0.85 && rdCr(fg, bg) >= 3 && !fill.style.backgroundColor) {
         var dp = null; for (var d1 = 0.02; d1 <= 0.2 && !dp; d1 += 0.02) { var db = { r: bg.r * (1 - d1), g: bg.g * (1 - d1), b: bg.b * (1 - d1), a: 1 }; if (rdCr(fg, db) >= need + 0.05) dp = db; }
-        if (dp) { hold(fill); fill.style.setProperty('background-color', 'rgb(' + Math.floor(dp.r) + ',' + Math.floor(dp.g) + ',' + Math.floor(dp.b) + ')'); fill.setAttribute('data-kit-rf', ''); continue; }
+        if (dp) { hold(fill); fill.style.setProperty('background-color', 'rgb(' + Math.floor(dp.r) + ',' + Math.floor(dp.g) + ',' + Math.floor(dp.b) + ')'); fill.setAttribute('data-kit-rf', ''); box.delete(fill); continue; }
       }
       var dark = { r: 0, g: 0, b: 0, a: 1 }, light = { r: 255, g: 255, b: 255, a: 1 };
       var to = rdCr(dark, bg) >= rdCr(light, bg) ? dark : light;
@@ -2197,10 +2326,15 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
     }
     held.forEach(function (e) { void getComputedStyle(e).color; });
     held.forEach(function (e) { e.style.transition = e._rdHeld === ' ' ? '' : e._rdHeld; e._rdHeld = null; });
+    if (again) setTimeout(snugSoon, 420);
   }
   // a colour or fill the app animates is measured again once it has arrived
-  doc.addEventListener('transitionend', function (e) { if (/color|opacity|background/.test(e.propertyName || '')) snugSoon(); }, true);
-  doc.addEventListener('animationend', function () { snugSoon(); }, true);
+  doc.addEventListener('transitionend', function (e) {
+    var t = e.target; if (!/color|opacity|background/.test(e.propertyName || '') || t.matches('.ui-backdrop:not(.is-open), .ui-toast, .ui-nav, .ui-nav-title')) return;
+    if (e.propertyName === 'opacity' && tapped && tapped.contains(t) && Date.now() - tapAt < 700) return; // a button that lights up again after a press
+    snugSoon();
+  }, true);
+  doc.addEventListener('animationend', function (e) { if (!/^ui-/.test(e.animationName || '')) snugSoon(); }, true);
   // Words show in full (the law: nothing ends in "…"). Words set to cut short that would be cut are first set a little
   // smaller (down to 86%), then allowed onto a second line; a clamp of lines that would hide words is lifted. Worked out
   // afresh on every pass, so a shorter name later goes back to its own size.
@@ -2213,12 +2347,15 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
     var g = doc.createRange(); g.selectNodeContents(e);
     return g.getBoundingClientRect().width > e.getBoundingClientRect().width - parseFloat(st.paddingLeft) - parseFloat(st.paddingRight) - parseFloat(st.borderLeftWidth) - parseFloat(st.borderRightWidth) + 0.05;
   }
+  // The size of an element's letters as it would be written. With the phone's larger text an iPhone gives the size after it has grown: written back like
+  // that it grew once more, and long words left their buttons (30 December 2026). doc.__says: bigText in src/lib/native.ts.
+  function grown(st) { return doc.__says ? (parseFloat(st.getPropertyValue('-webkit-text-size-adjust')) || 100) / 100 : 1; }
   function fitWords() {
     var done = doc.querySelectorAll('[data-kit-fit]');
     for (var i = 0; i < done.length; i++) { var d = done[i]; ['font-size', 'white-space', 'text-overflow', 'overflow', '-webkit-line-clamp', 'display', 'height', 'max-height', 'line-height'].forEach(function (p) { d.style.removeProperty(p); }); d.removeAttribute('data-kit-fit'); }
-    var all = doc.body.getElementsByTagName('*'), list = [];
-    for (var j = 0; j < all.length; j++) {
-      var e = all[j]; if (!e.firstChild || e.closest('svg, [data-fit-off], [data-rd-off]')) continue;
+    var walk = doc.createTreeWalker(doc.body, NodeFilter.SHOW_ELEMENT, { acceptNode: inSight }), list = [], e; // what is put away is not looked at
+    while ((e = walk.nextNode())) {
+      if (!e.firstChild || e.closest('svg, [data-fit-off], [data-rd-off]')) continue;
       var st = getComputedStyle(e), clamp = st.webkitLineClamp && st.webkitLineClamp !== 'none';
       if (st.textOverflow !== 'ellipsis' && !clamp) continue;
       if (!e.getClientRects().length) continue;
@@ -2232,15 +2369,17 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
         e.setAttribute('data-kit-fit', ''); return;
       }
       if (!wide(e, st)) return;
-      var fs = parseFloat(st.fontSize), lh = st.lineHeight;
-      for (var k = 0.96; k >= 0.855 && fs * k >= 10.5; k -= 0.02) {
+      var big = grown(st), fs = parseFloat(st.fontSize) / big, lh = parseFloat(st.lineHeight) / big, k;
+      for (k = 0.96; k >= 0.855 && fs * k >= 10.5; k -= 0.02) {
         e.style.setProperty('font-size', (fs * k).toFixed(2) + 'px'); e.setAttribute('data-kit-fit', '');
         if (!wide(e, st)) return;
       }
       e.style.setProperty('font-size', Math.max(Math.min(fs, 10.5), fs * 0.92).toFixed(2) + 'px');
       e.style.setProperty('white-space', 'normal'); e.style.setProperty('text-overflow', 'clip'); e.style.setProperty('overflow', 'visible');
-      if (lh !== 'normal' && parseFloat(lh) > fs * 1.5) e.style.setProperty('line-height', '1.25');
+      if (lh > fs * 1.5) e.style.setProperty('line-height', '1.25');
       if (parseFloat(st.height) && st.display !== 'inline') e.style.setProperty('height', 'auto');
+      // one long word has no second line to go to: larger letters give back what they grew by, and no more
+      if (doc.__big > 100) for (k = 0.9; k >= 0.855 * 100 / doc.__big && e.scrollWidth > e.clientWidth; k -= 0.03) e.style.setProperty('font-size', (fs * k).toFixed(2) + 'px');
     });
   }
   // Every control gives a finger room (the law of tap targets: 44 points, Apple's minimum). A small control with nothing
@@ -2252,7 +2391,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
     // a text box with no box drawn round it (a big title field in a sheet) counts as a control too (21 Dec)
     var ts = doc.querySelectorAll('button, a[href], [role="button"], input:not([type]), input[type=text], input[type=search], input[type=email], input[type=number], input[type=tel], input[type=url]'), todo = [];
     for (var j = 0; j < ts.length; j++) {
-      var e = ts[j]; if (e.closest('svg, [data-tapfit-off], [data-rd-off], .ui-swipe-act') || (e.parentElement && e.parentElement.closest('button, a[href], [role="button"]'))) continue;
+      var e = ts[j]; if (e.closest('[hidden], .ui-leaving, svg, [data-tapfit-off], [data-rd-off], .ui-swipe-act') || (e.parentElement && e.parentElement.closest('button, a[href], [role="button"]'))) continue;
       var st = getComputedStyle(e); if (st.display === 'none' || st.position === 'absolute' || st.position === 'fixed') continue;
       var r = e.getBoundingClientRect(); if (!r.width || !r.height || (r.width >= 44 && r.height >= 44)) continue;
       var pbg = e.parentElement ? rdRgba(getComputedStyle(e.parentElement).backgroundColor) : null; if (pbg && pbg.a > 0.05 && e.parentElement.getBoundingClientRect().height < 50 && e.parentElement.children.length > 1 && [].every.call(e.parentElement.children, function (k) { return k.tagName === 'BUTTON'; })) continue; // a segment of a filled control
@@ -2262,7 +2401,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
       todo.push([e, st, r]);
     }
     var all = [];
-    for (var a = 0; a < ts.length; a++) { var ra = ts[a].getBoundingClientRect(); if (ra.width && ra.height) all.push([ts[a], ra]); }
+    for (var a = 0; a < ts.length; a++) { var ra = ts[a].getBoundingClientRect(); if (ra.width && ra.height && !ts[a].closest('.ui-leaving')) all.push([ts[a], ra]); }
     todo.forEach(function (x) {
       var e = x[0], st = x[1], r = x[2], dy = Math.max(0, (44 - r.height) / 2), dx = Math.max(0, (44 - r.width) / 2);
       // never grow into another control: stop half way to the nearest one
@@ -2304,7 +2443,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
     was = t.value; setTimeout(function () { if (doc.activeElement === t && t.value === was) t.blur(); }, 0);
   });
   function snugWatch() {
-    try { new MutationObserver(snugSoon).observe(doc.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['hidden', 'class'] }); } catch (e) { /* old browser: the padding stays */ }
+    try { new MutationObserver(function (m) { if (!m.every(plainly)) snugSoon(); }).observe(doc.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeOldValue: true, attributeFilter: ['hidden', 'class'] }); } catch (e) { /* old browser: the padding stays */ }
     window.addEventListener('resize', snugSoon); snugSoon();
   }
 
@@ -2377,7 +2516,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
         if (/^(settings|options)$/i.test(label) && el.matches('button,a,[role=button]')) { el.classList.add('ui-host-hide'); if (!el.dataset.hostid) el.dataset.hostid = 'h' + (++hostN); el.dataset.hostlabel = 'Settings'; return; }
         var need = h.r.right - (x0 - 6); if (need <= 0) return;
         // A big title that runs under it gets a little smaller, never below 24 points.
-        var fs = parseFloat(getComputedStyle(el).fontSize) || 0;
+        var cs = getComputedStyle(el), fs = parseFloat(cs.fontSize) / grown(cs) || 0;
         if (fs >= 22 && !el.matches('input,select') && h.r.width > 90) {
           var ext = function () { var rr = hostRect(el); return rr.right; }, f = fs; while (f > 22 && hostHits(x0, top, W).some(function (q) { return q.el === el; })) { f -= 1; el.style.fontSize = f + 'px'; }
           if (!hostHits(x0, top, W).some(function (q) { return q.el === el; })) return;
@@ -2389,7 +2528,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
           // Still under the bar: the title gets a little smaller (never below 24 points); then a button that is not the
           // app's main action (add, new, log) moves into the bar's menu, by its own name.
           var w = el.closest('.ui-hosttitle'), t = w && w.querySelector('h1, .ui-largetitle'), still = function () { return hostHits(x0, top, W).some(function (q) { return q.el === el; }); };
-          var shrink = function (min) { if (!t) return; var f2 = parseFloat(getComputedStyle(t).fontSize) || 0; while (f2 > min && still()) { f2 -= 1; t.style.fontSize = f2 + 'px'; } };
+          var shrink = function (min) { if (!t) return; var cs = getComputedStyle(t), f2 = parseFloat(cs.fontSize) / grown(cs) || 0; while (f2 > min && still()) { f2 -= 1; t.style.fontSize = f2 + 'px'; } };
           shrink(28); if (!still()) return;
           if (!/\b(add|new|log|start)\b|\d/i.test(label) && label.length <= 24) { el.classList.add('ui-host-hide'); if (!el.dataset.hostid) el.dataset.hostid = 'h' + (++hostN); el.dataset.hostlabel = label.charAt(0).toUpperCase() + label.slice(1); if (t) { var keep = t.style.fontSize; t.style.fontSize = ''; if (hostHits(x0, top, W).some(function (q) { return q.el === t || (q.el.closest && q.el.closest('.ui-hosttitle') === w); })) t.style.fontSize = keep; } return; }
           shrink(22);
@@ -2540,9 +2679,9 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
   // (anything with class ui-roll or ui-bignum, or data-roll).
   // A chosen chip pops when it is tapped, not each time its screen is shown.
   doc.addEventListener('click', function (e) {
-    var b = e.target && e.target.closest ? e.target.closest('.ui-chip') : null; if (!b) return;
-    var r = b.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
-    setTimeout(function () { var at = b.isConnected ? b : doc.elementFromPoint(x, y), c = at && at.closest ? at.closest('.ui-chip.on') : null; if (!c) return; c.classList.add('is-new'); setTimeout(function () { c.classList.remove('is-new'); }, 700); }, 0);
+    var b = e.target && e.target.closest ? e.target.closest('.ui-chip, .ui-tick, .ui-rows [data-tap], .ui-rows [data-lead]') : null; if (b && !b.matches('.ui-chip, .ui-tick')) b = b.querySelector('.ui-tick'); if (!b) return;
+    var r = b.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2, tick = b.classList.contains('ui-tick'); if (tick && b.classList.contains('on')) return;
+    setTimeout(function () { var at = b.isConnected ? b : doc.elementFromPoint(x, y), c = at && at.closest ? at.closest(tick ? '.ui-tick.on' : '.ui-chip.on') : null; if (!c) return; c.classList.add('is-new'); setTimeout(function () { c.classList.remove('is-new'); }, 700); }, 0);
   }, true);
   function segThumbs() {
     var segs = doc.querySelectorAll('.ui-seg');
@@ -2550,8 +2689,10 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
       var sg = segs[i], on = sg.querySelector('button.on'); if (!sg.offsetParent) continue;
       var th = sg.querySelector(':scope > .ui-seg-thumb');
       if (!on) { if (th) th.style.opacity = '0'; continue; }
-      if (!th) { th = doc.createElement('span'); th.className = 'ui-seg-thumb'; th.setAttribute('aria-hidden', 'true'); sg.appendChild(th); sg.classList.add('has-thumb'); /* last, so that the first child stays the first choice for an app that counts them */ th.style.transition = 'none'; }
-      var x = on.offsetLeft, w = on.offsetWidth;
+      if (!th) { th = doc.createElement('span'); th.className = 'ui-seg-thumb'; th.setAttribute('aria-hidden', 'true'); th._k = drawnKey('seg', sg); sg.appendChild(th); sg.classList.add('has-thumb'); /* last, so that the first child stays the first choice for an app that counts them */ th.style.transition = 'none'; }
+      var x = on.offsetLeft, w = on.offsetWidth, p = th._x === undefined && Date.now() - tapAt < 400 ? DRAWN[th._k] : null;
+      if (p && p[0] !== x) { th.style.transform = 'translateX(' + p[0] + 'px)'; th.style.width = p[1] + 'px'; void th.offsetWidth; th.style.transition = ''; } // the app drew its picker afresh at the tap: it slides all the same
+      DRAWN[th._k] = [x, w];
       if (th._x !== x || th._w !== w) { th.style.transform = 'translateX(' + x + 'px)'; th.style.width = w + 'px'; th.style.opacity = '1'; th._x = x; th._w = w; if (th.style.transition === 'none') { void th.offsetWidth; th.style.transition = ''; } }
     }
   }
@@ -2573,6 +2714,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
       var n = muts[i].target, el = n.nodeType === 1 ? n : n.parentElement;
       el = el && el.closest ? el.closest('.ui-roll, .ui-bignum, [data-roll]') : null;
       if (!el || seen.indexOf(el) >= 0) continue; seen.push(el);
+      if (el._count || el.querySelector && [].some.call(el.querySelectorAll('[data-n]'), function (x) { return x._count; })) { rollWas.set(el, el.textContent); continue; } // it counts: one movement, not two
       var txt = el.textContent, was = rollWas.get(el), now = Date.now(), last = el._rollAt || 0; rollWas.set(el, txt);
       if (was === undefined || was === txt) continue;
       el._rollAt = now; if (now - last < 1500) continue; // a clock ticking: no roll every second
@@ -2583,7 +2725,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
   }
   function motionWatch() {
     try {
-      new MutationObserver(function (m) { rolls(m); listsIn(); requestAnimationFrame(function () { sides(); segThumbs(); }); }).observe(doc.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['class', 'hidden'] });
+      new MutationObserver(function (m) { if (m.every(function (x) { var c = x.target.nodeType === 1 ? x.target : x.target.parentElement; if (!c || !c._count) return false; if (rollWas) rollWas.set(c, c.textContent); return true; })) return; rolls(m); listsIn(); requestAnimationFrame(function () { sides(); segThumbs(); }); }).observe(doc.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['class', 'hidden'] });
     } catch (e) { /* old browser: no motion */ }
     window.addEventListener('resize', segThumbs); setTimeout(function () { sides(); segThumbs(); }, 50);
     $$all('.ui-roll, .ui-bignum, [data-roll]').forEach(function (el) { if (rollWas) rollWas.set(el, el.textContent); });
@@ -2723,7 +2865,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
 
   // The address of one of our pictures: a photo (ph-sea, ph-snow: Poly Haven, CC0) or an object (as in obj3), for an <img> or a background.
   function asset(name) { return (doc.documentElement.getAttribute('data-kit3d') || 'kit3d/').replace(/\/?$/, '/') + name + '.webp'; }
-  window.UI = { clock: clock, look: function () { try { window.dispatchEvent(new Event('ui-look')); } catch (e) { /* fine */ } }, fill: fill, num: num, onDay: onDay, bell: bell, wall: wall, units: units, sos: sos, money: money, obj3: obj3, asset: asset, face: face, rows: rows, chips: chips, form: form, drop: drop, on: featOn, features: function () { return FEATS.map(function (f) { return { id: f.id, label: f.label, on: !OFF[f.id] }; }); }, confirm: confirmSheet, need: need, ymd: ymd, calendar: calendar, week: week, streak: streak, dots: dots, milestone: milestone, bars: bars, line: line, theme: theme, palette: palette, contrast: contrast, icon: icon, store: store, show: show, panes: panes, push: push, pop: pop, top: top, sheet: openSheet, close: closeSheet, awake: awake, copy: copy, toast: toast, saved: saved, reached: reached, swipeRow: swipeRow, deck: deck, ring: ring, count: count, esc: esc, say: say, canSay: canSay, sw: sw, stack: function () { return stack.slice(); } };
+  window.UI = { clock: clock, first: FIRST, look: function () { try { window.dispatchEvent(new Event('ui-look')); } catch (e) { /* fine */ } }, fill: fill, num: num, onDay: onDay, bell: bell, wall: wall, units: units, sos: sos, money: money, obj3: obj3, asset: asset, face: face, rows: rows, chips: chips, form: form, drop: drop, on: featOn, features: function () { return FEATS.map(function (f) { return { id: f.id, label: f.label, on: !OFF[f.id] }; }); }, confirm: confirmSheet, need: need, ymd: ymd, calendar: calendar, week: week, streak: streak, dots: dots, milestone: milestone, bars: bars, line: line, theme: theme, palette: palette, contrast: contrast, icon: icon, store: store, show: show, panes: panes, push: push, pop: function () { pop(); }, top: top, sheet: openSheet, close: closeSheet, awake: awake, copy: copy, toast: toast, saved: saved, reached: reached, swipeRow: swipeRow, deck: deck, ring: ring, count: count, esc: esc, say: say, canSay: canSay, sw: sw, stack: function () { return stack.slice(); } };
   theme();
   if (doc.body) sprite(); else doc.addEventListener('DOMContentLoaded', sprite);
   doc.addEventListener('DOMContentLoaded', function () { setTimeout(seed, 0); });
@@ -2840,6 +2982,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
 .sb-cols { display: flex; flex-wrap: wrap; gap: 10px; }
 .sb-cols button { width: 34px; height: 34px; border-radius: 50%; }
 .sb-cols button.on { box-shadow: 0 0 0 3px var(--surface), 0 0 0 5px var(--ink); }
+#a-when:not([hidden]) + #a-next { margin-top: 10px; }
 .sb-every { display: flex; align-items: center; gap: 10px; margin-top: 10px; font: 600 17px/1 var(--ui-font); }
 .sb-every input { width: 64px; text-align: center; }
 .sb-cur { font: 700 36px/1 var(--ui-display); color: var(--ink2); }
@@ -2894,7 +3037,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
   <section class="ui-screen has-tabbar" id="home">
     <div class="ui-scroll"><div class="sb-in">
       <div class="sb-top">
-        <div class="sb-hero"><small id="h-lab">You pay</small><button class="sb-total" type="button" id="h-total" aria-label="Switch between a month and a year">£0<i>a month</i></button><p id="h-sub"></p></div>
+        <div class="sb-hero"><small id="h-lab">You pay</small><button class="sb-total" type="button" id="h-total" aria-label="Switch between a month and a year"><span id="h-n"></span><i id="h-u">a month</i></button><p id="h-sub"></p></div>
         <button class="ui-roundbtn" type="button" data-settings aria-label="Settings"></button>
         <button class="ui-roundbtn add" type="button" id="h-add" aria-label="Add a subscription"></button>
       </div>
@@ -2943,22 +3086,23 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
   <div class="ui-sheet-grab"></div>
   <div class="ui-sheet-head"><button class="ui-navbtn" type="button" id="a-cancel">Cancel</button><h2 id="a-t">New subscription</h2><button class="ui-navbtn strong" type="button" id="a-save">Save</button></div>
   <div class="ui-sheet-body"><div class="ui-pad">
-    <input enterkeyhint="done" class="ui-input" id="a-name" type="text" maxlength="40" placeholder="Name, like your music app" autocomplete="off">
-    <span class="sb-lab">What is it?</span>
-    <div class="sb-cats" id="a-cats"></div>
+    <input enterkeyhint="next" class="ui-input" id="a-name" type="text" maxlength="40" placeholder="Name, like your music app" autocomplete="off">
     <span class="sb-lab" id="a-plab">Price</span>
     <div class="ui-bigfield" style="padding-top:2px"><span class="sb-cur" id="a-cur">£</span><input enterkeyhint="done" id="a-price" type="text" inputmode="decimal" placeholder="0.00" aria-label="Price"></div>
     <span class="sb-lab">How often</span>
     <div class="ui-seg" id="a-often"><button type="button" data-v="w">Weekly</button><button type="button" data-v="m">Monthly</button><button type="button" data-v="y">Yearly</button><button type="button" data-v="x">Other</button></div>
-    <div class="sb-every" id="a-every" hidden>Every <input enterkeyhint="done" class="ui-input" id="a-n" type="number" min="1" max="99" value="3" inputmode="numeric"> <div class="ui-seg" id="a-unit" style="flex:1"><button type="button" data-v="w">weeks</button><button type="button" data-v="m">months</button><button type="button" data-v="y">years</button></div></div>
-    <div class="ui-list" style="margin-top:18px">
+    <div class="sb-every" id="a-every" hidden>Every <input enterkeyhint="done" class="ui-input" id="a-n" type="number" aria-label="How many" min="1" max="99" value="3" inputmode="numeric"> <div class="ui-seg" id="a-unit" style="flex:1"><button type="button" data-v="w">weeks</button><button type="button" data-v="m">months</button><button type="button" data-v="y">years</button></div></div>
+    <div id="a-nextw"><span class="sb-lab" id="a-nlab">Next payment</span>
+      <div class="ui-seg" id="a-when"><button type="button" data-v="t">Today</button><button type="button" data-v="m">Tomorrow</button><button type="button" data-v="d">Pick a day</button></div>
+      <input class="ui-input" id="a-next" type="date" aria-label="Next payment"></div>
+    <div class="ui-list" id="a-trialr" style="margin-top:18px">
       <div class="ui-row"><span class="ui-row-main"><span class="ui-row-title">It’s a free trial</span><span class="ui-row-sub">We’ll show when it ends</span></span><button class="ui-switch" type="button" role="switch" id="a-trial" aria-label="It’s a free trial"></button></div>
     </div>
-    <div id="a-trialw" hidden><span class="sb-lab">Free trial ends</span><input class="ui-input" id="a-tend" type="date"></div>
-    <span class="sb-lab" id="a-nlab">Next payment</span>
-    <input class="ui-input" id="a-next" type="date">
-    <div id="a-startw"><span class="sb-lab">Started paying (if you know)</span><input class="ui-input" id="a-start" type="date"></div>
-    <span class="sb-lab">Colour</span>
+    <div id="a-trialw" hidden><span class="sb-lab">Free trial ends</span><input class="ui-input" id="a-tend" type="date" aria-label="Free trial ends"></div>
+    <span class="sb-lab">What is it?</span>
+    <div class="sb-cats" id="a-cats"></div>
+    <div id="a-startw"><span class="sb-lab">Started paying (if you know)</span><input class="ui-input" id="a-start" type="date" aria-label="Started paying"></div>
+    <span class="sb-lab" id="a-collab">Colour</span>
     <div class="sb-cols" id="a-cols"></div>
     <span class="sb-lab">Paid with</span>
     <input enterkeyhint="done" class="ui-input" id="a-card" type="text" maxlength="40" placeholder="The card or account, like Debit card ending 4417">
@@ -2989,7 +3133,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
   'use strict';
   var root = document.documentElement, $ = function (s) { return document.querySelector(s); }, $$ = function (s) { return Array.prototype.slice.call(document.querySelectorAll(s)); };
   var esc = UI.esc, icon = UI.icon, ymd = UI.ymd, KEY = 'subs:v1', DAY = 864e5;
-  var host = window.host || null, on = UI.on;
+  var host = window.host || null, on = UI.on, US = !!host && host.sos === '911', UK = !US && UI.money.local() === '£', FIRST = UI.first === 0 ? 0 : 1;
   var uid = function () { return Math.random().toString(36).slice(2, 10); };
   var parse = function (k) { var p = String(k).split('-'); return new Date(+p[0], +p[1] - 1, +(p[2] || 1)); };
   var today = function () { return ymd(new Date()); };
@@ -3003,6 +3147,10 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
   var COLS = ['#c22a4b', '#b8540f', '#94690a', '#1c7f52', '#0c7a70', '#1468ba', '#2b62d9', '#6a35d9', '#b32a82', '#4c5260'];
   var CATCOL = { tv: 0, music: 3, games: 7, cloud: 5, phone: 6, home: 4, gym: 1, news: 9, apps: 8, food: 2, cover: 4, other: 9 };
   var catOf = function (id) { return CATS.filter(function (c) { return c.id === id; })[0] || CATS[CATS.length - 1]; };
+  /* With no kind picked: the name often says it, and each gets a colour of its own, so a first week is not a page of grey */
+  var SAYS = [['cover', /\b(insurance|cover)\b/i], ['phone', /\b(phone|mobile|cell|sim)\b/i], ['home', /\b(broadband|internet|wi-?fi|electric(ity)?|gas|energy|water|rent|mortgage|council tax)\b/i], ['gym', /\b(gym|fitness|yoga|pilates|swimming)\b/i], ['music', /\bmusic\b/i], ['tv', /\b(tv|films?|movies?)\b/i], ['news', /\b(news|newspaper|paper|magazine)\b/i], ['cloud', /\b(cloud|storage)\b/i], ['food', /\b(veg|food|meal|coffee|milk) ?(box|kit|delivery|club)?\b/i]];
+  var kindOf = function (name) { var k = SAYS.filter(function (x) { return x[1].test(name); })[0]; return k ? k[0] : 'other'; };
+  function freeCol() { var n = COLS.map(function (c, i) { return S.subs.filter(function (s) { return s.col === i; }).length; }), o = [7, 5, 0, 3, 1, 8, 4, 6, 2]; return o.reduce(function (a, i) { return n[i] < n[a] ? i : a; }, o[0]); }
   function inkOn(hex) { var h = hex.replace('#', ''), r = parseInt(h.slice(0, 2), 16) / 255, g = parseInt(h.slice(2, 4), 16) / 255, b = parseInt(h.slice(4, 6), 16) / 255; var L = function (c) { return c <= .03928 ? c / 12.92 : Math.pow((c + .055) / 1.055, 2.4); }; var l = .2126 * L(r) + .7152 * L(g) + .0722 * L(b); return (1.05) / (l + .05) >= 3 ? '#ffffff' : '#17181d'; }
 
   /* ---------- what is kept ---------- */
@@ -3022,7 +3170,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
     t.setDate(Math.min(day, last)); return ymd(t);
   }
   function nextOf(sub) { // the next payment on or after today
-    var k = sub.trial && sub.tend && sub.tend >= today() ? sub.tend : sub.next, td = today(), guard = 0;
+    var k = anchor(sub), td = today(), guard = 0;
     while (k < td && guard++ < 2000) k = step(k, sub, 1);
     return k;
   }
@@ -3031,22 +3179,50 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
   var live = function () { return S.subs.filter(function (s) { return !s.off; }); };
   function oftenText(sub) { var n = sub.n || 1, u = { w: 'week', m: 'month', y: 'year' }[sub.unit || 'm']; return n === 1 ? 'Every ' + u : 'Every ' + n + ' ' + u + 's'; }
   function unitText(sub) { var n = sub.n || 1, u = sub.unit || 'm'; return n > 1 ? 'every ' + n + ' ' + { w: 'weeks', m: 'months', y: 'years' }[u] : { w: 'a week', m: 'a month', y: 'a year' }[u]; }
-  function inText(k) { var n = days(today(), k); return n === 0 ? 'Today' : n === 1 ? 'Tomorrow' : n < 7 ? 'in ' + n + ' days' : n < 14 ? 'in a week' : parse(k).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }); }
-  function paidSoFar(sub) { if (!sub.start) return null; var k = sub.start, td = today(), n = 0, sum = 0, guard = 0, hist = (sub.hist || []).slice().sort(function (a, b) { return a.at < b.at ? -1 : 1; }); var end = sub.off ? sub.off : td; while (k <= end && guard++ < 3000) { var price = +sub.price; for (var i = hist.length - 1; i >= 0; i--) { if (hist[i].at > k) price = hist[i].from; } sum += price; n++; k = step(k, sub, 1); } return { n: n, sum: sum }; }
+  function inText(k) { var n = days(today(), k); return n === 0 ? 'Today' : n === 1 ? 'Tomorrow' : n === 7 ? 'in a week' : n > 0 && n < 14 ? 'in ' + n + ' days' : parse(k).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }); }
+  /* Every payment of one thing is worked out here, for the calendar, "paid so far" and what is to come. It goes in stretches: s.eras are the ones that are over
+     (before it was cancelled and started again, or before its day or how often changed), and the one now goes back to s.start, or else to the first payment
+     they told us of (s.since; from before that was kept, the day it was added). So nothing is said to be paid that nobody entered. */
+  var plus = function (k, n) { var d = parse(k); d.setDate(d.getDate() + n); return ymd(d); };
+  var anchor = function (s) { return s.trial && s.tend && s.next < s.tend ? s.tend : s.next; };
+  var addedOn = function (s) { return s.at ? ymd(new Date(s.at)) : s.next; };
+  function runs(s) {
+    var seen = addedOn(s), a = (s.eras || []).length ? s.since : s.start || s.since || (seen < s.next ? seen : s.next);
+    if (s.trial && s.tend && a < s.tend) a = s.tend;
+    return (s.eras || []).concat([{ a: a, b: s.off || null, k: anchor(s), day: s.day, unit: s.unit, n: s.n, now: true }]);
+  }
+  function daysOf(r, from, to) { // the payment days of one stretch
+    var lo = r.a > from ? r.a : from, hi = r.b && r.b < to ? r.b : to, k = r.k, g = 0, out = [], b;
+    while (k < lo && g++ < 6000) k = step(k, r, 1);
+    while (k > lo && g++ < 6000) { b = step(k, r, -1); if (b < lo) break; k = b; }
+    while (k <= hi && g++ < 12000) { if (k >= lo) out.push(k); k = step(k, r, 1); }
+    return out;
+  }
+  function priceAt(s, k) { var p = +s.price || 0; (s.hist || []).slice().sort(function (a, b) { return a.at < b.at ? 1 : -1; }).forEach(function (h) { if (h.at > k) p = +h.from; }); return p; }
+  function payments(s, from, to) {
+    var td = today(), nx = nextOf(s), out = [];
+    runs(s).forEach(function (r) { daysOf(r, from, to).forEach(function (k) { if (!r.now || k < td || k >= nx) out.push({ s: s, k: k, p: priceAt(s, k) }); }); });
+    return out;
+  }
+  var inOrder = function (l) { return l.sort(function (a, b) { return a.k < b.k ? -1 : a.k > b.k ? 1 : 0; }); };
+  var paidOnes = function (s) { return payments(s, '', plus(today(), -1)); };
+  function paidSoFar(s) { var l = paidOnes(s); return l.length ? { n: l.length, sum: l.reduce(function (a, x) { return a + x.p; }, 0) } : null; }
   function upcoming(sub, count) { var out = [], k = nextOf(sub); for (var i = 0; i < count; i++) { out.push(k); k = step(k, sub, 1); } return out; }
-  function billsIn(from, to) { var out = []; live().forEach(function (s) { var k = nextOf(s), g = 0; while (k <= to && g++ < 400) { if (k >= from && !(onTrial(s) && k < s.tend)) out.push({ s: s, k: k }); k = step(k, s, 1); } }); return out.sort(function (a, b) { return a.k < b.k ? -1 : 1; }); }
+  function billsIn(from, to) { return inOrder([].concat.apply([], live().map(function (s) { return payments(s, from, to); }))); }
 
   /* ---------- the drawn empty state: a stack of cards ---------- */
   var EMPTY_ART = '<svg class="art" viewBox="0 0 150 104" aria-hidden="true">' + UI.obj3('card', 150, 104, .95) + '</svg>';
 
   /* ---------- home ---------- */
-  var VIEW = 'cal', CM = new Date(), SEL = null;
+  var TOT = '', VIEW = 'cal', CM = new Date(), SEL = null;
   CM.setDate(1);
   function renderHome() {
     var L = live(), paying = L.filter(function (s) { return !onTrial(s); }), m = paying.reduce(function (a, s) { return a + perMonth(s); }, 0), yr = m * 12;
     var big = S.per === 'y' ? yr : m;
     var shown = money(big, S.per === 'y' && big >= 1000);
-    $('#h-total').innerHTML = esc(shown) + '<i>' + (S.per === 'y' ? 'a year' : 'a month') + '</i>';
+    var hn = $('#h-n'), kind = S.per + S.cur, whole = S.per === 'y' && big >= 1000; $('#h-u').textContent = S.per === 'y' ? 'a year' : 'a month';
+    if (TOT === kind) UI.count(hn, big, 620, function (v) { return money(v, whole); }); else { hn._count = null; hn.setAttribute('data-n', big); hn.textContent = shown; }
+    TOT = S.subs.length ? kind : '';
     $('#h-total').style.setProperty('--fs', shown.length <= 8 ? '46px' : '40px');
     $('.sb-hero').hidden = !S.subs.length; $('#h-add').hidden = !S.subs.length;
     $('#h-sub').textContent = !L.length ? 'Nothing to pay right now' : paying.length + (paying.length === 1 ? ' subscription' : ' subscriptions') + ', ' + (S.per === 'y' ? money(m) + ' a month' : money(yr, yr >= 1000) + ' a year');
@@ -3066,10 +3242,10 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
     $('#e-add').onclick = function () { openAdd(null); };
     $$('#h-body [data-q]').forEach(function (b) { b.onclick = function () { openAdd(null, b.getAttribute('data-q')); }; });
   }
-  function card(s, k) {
+  function card(s, k, p) {
     var c = COLS[s.col == null ? 6 : s.col], t = inkOn(c), tri = onTrial(s), cat = catOf(s.cat);
     var sub = s.off ? 'Cancelled ' + parse(s.off).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) : tri ? '<span class="sb-pill">Free trial</span> ends ' + inText(s.tend).toLowerCase() : oftenText(s) + (s.card ? ', ' + esc(s.card).toLowerCase() : '');
-    return '<button class="sb-card' + (s.off ? ' off' : '') + '" type="button" data-open="' + s.id + '" style="--c:' + c + ';--t:' + t + '"><span class="sb-tile">' + (s.ic ? icon(cat.ic) : esc((s.name || '?').trim().charAt(0).toUpperCase())) + '</span><span class="m"><b>' + esc(s.name) + '</b><small>' + sub + '</small></span><span class="r"><b>' + esc(money(+s.price)) + '</b><small>' + (s.off ? 'saved' : k ? esc(k < today() ? 'paid ' + parse(k).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) : inText(k)) : '') + '</small></span></button>';
+    return '<button class="sb-card' + (s.off ? ' off' : '') + '" type="button" data-open="' + s.id + '" style="--c:' + c + ';--t:' + t + '"><span class="sb-tile">' + (s.ic ? icon(cat.ic) : esc((s.name || '?').trim().charAt(0).toUpperCase())) + '</span><span class="m"><b>' + esc(s.name) + '</b><small>' + sub + '</small></span><span class="r"><b>' + esc(money(p == null ? +s.price : p)) + '</b><small>' + (k ? esc(k < today() ? 'paid ' + parse(k).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) : inText(k)) : s.off ? 'saved' : '') + '</small></span></button>';
   }
   function renderUp() {
     var td = today(), L = live().map(function (s) { return { s: s, k: nextOf(s) }; });
@@ -3092,28 +3268,23 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
     if ($('#h-off')) $('#h-off').onclick = showCancelled;
     if ($('#h-rev')) $('#h-rev').onclick = startReview;
   }
-  function renderCal() {
+  function renderCal(dir) {
     var y = CM.getFullYear(), mo = CM.getMonth(), first = ymd(new Date(y, mo, 1)), last = ymd(new Date(y, mo + 1, 0)), td = today();
-    var list = [], byDay = {};
-    live().forEach(function (s) {
-      var nx = nextOf(s), k = nx, g = 0, ok = function (d) { return (!s.start || d >= s.start) && !(s.trial && s.tend && d < s.tend); };
-      while (k > first && g++ < 3000) { var b = step(k, s, -1); if (b < first) break; k = b; }
-      while (k <= last && g++ < 6000) { if (k >= first && ok(k) && (k >= td || k < nx)) list.push({ s: s, k: k }); k = step(k, s, 1); }
-    });
-    list.forEach(function (x) { (byDay[x.k] = byDay[x.k] || []).push(x.s); });
-    var total = list.reduce(function (a, x) { return a + (+x.s.price || 0); }, 0);
-    var left = list.reduce(function (a, x) { return a + (x.k >= td ? +x.s.price || 0 : 0); }, 0);
-    var lead = (new Date(y, mo, 1).getDay() + 6) % 7, n = new Date(y, mo + 1, 0).getDate(), cells = '';
+    var list = [].concat.apply([], S.subs.map(function (s) { return payments(s, first, last); })), byDay = {}; // cancelled ones too, up to the day they stopped
+    list.forEach(function (x) { (byDay[x.k] = byDay[x.k] || []).push(x); });
+    var total = list.reduce(function (a, x) { return a + x.p; }, 0);
+    var left = list.reduce(function (a, x) { return a + (x.k >= td ? x.p : 0); }, 0);
+    var lead = (new Date(y, mo, 1).getDay() - FIRST + 7) % 7, n = new Date(y, mo + 1, 0).getDate(), cells = '';
     for (var i = 0; i < lead; i++) cells += '<span></span>';
-    for (var d = 1; d <= n; d++) { var k = ymd(new Date(y, mo, d)), b = byDay[k] || []; var due = k >= td && b.length, sm = b.reduce(function (a, s) { return a + (+s.price || 0); }, 0); cells += '<button type="button" data-k="' + k + '" class="' + (k < td ? 'past ' : '') + (k === td ? 'now ' : '') + (due ? 'due ' : '') + (SEL === k ? 'sel' : '') + '"' + (due ? ' style="--c:' + COLS[b[0].col == null ? 6 : b[0].col] + '"' : '') + ' aria-label="' + esc(parse(k).toLocaleDateString('en-GB', { day: 'numeric', month: 'long' }) + (b.length ? ', ' + b.map(function (s) { return s.name; }).join(' and ') + ', ' + money(sm) : '')) + '"><span>' + d + '</span>' + (due ? '<b>' + esc(money(Math.floor(sm), true)) + '</b>' : b.length ? '<em></em>' : '') + '</button>'; }
-    var h = '<div class="sb-sec" style="margin-top:16px"><div class="sb-cal"><div class="sb-cal-h"><button class="ui-iconbtn bare" type="button" data-m="-1" aria-label="Previous month">' + icon('back') + '</button><div><b>' + CM.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' }) + '</b><small>' + esc(money(total)) + ' in all' + (left && left < total ? ', ' + esc(money(left)) + ' to go' : '') + '</small></div><button class="ui-iconbtn bare" type="button" data-m="1" aria-label="Next month">' + icon('forward') + '</button></div><div class="sb-cal-g">' + ['M', 'T', 'W', 'T', 'F', 'S', 'S'].map(function (w) { return '<i>' + w + '</i>'; }).join('') + cells + '</div></div></div>';
-    var sumOf = function (l) { return l.reduce(function (a, x) { return a + (+x.s.price || 0); }, 0); }, now = y === new Date().getFullYear() && mo === new Date().getMonth(), rows, head, side;
+    for (var d = 1; d <= n; d++) { var k = ymd(new Date(y, mo, d)), b = byDay[k] || []; var due = k >= td && b.length, sm = b.reduce(function (a, x) { return a + x.p; }, 0); cells += '<button type="button" data-k="' + k + '" class="' + (k < td ? 'past ' : '') + (k === td ? 'now ' : '') + (due ? 'due ' : '') + (SEL === k ? 'sel' : '') + '"' + (due ? ' style="--c:' + COLS[b[0].s.col == null ? 6 : b[0].s.col] + '"' : '') + ' aria-label="' + esc(parse(k).toLocaleDateString('en-GB', { day: 'numeric', month: 'long' }) + (b.length ? ', ' + b.map(function (x) { return x.s.name; }).join(' and ') + ', ' + money(sm) : '')) + '"><span>' + d + '</span>' + (due ? '<b>' + esc(money(sm, sm >= 1 || !sm)) + '</b>' : b.length ? '<em></em>' : '') + '</button>'; }
+    var h = '<div class="sb-sec" style="margin-top:16px"><div class="sb-cal"><div class="sb-cal-h"><button class="ui-iconbtn bare" type="button" data-m="-1" aria-label="Previous month">' + icon('back') + '</button><div><b>' + CM.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' }) + '</b><small>' + esc(money(total)) + ' in all' + (left && left < total ? ', ' + esc(money(left)) + ' to go' : '') + '</small></div><button class="ui-iconbtn bare" type="button" data-m="1" aria-label="Next month">' + icon('forward') + '</button></div><div class="sb-cal-g' + (dir ? ' ui-pane from-' + (dir > 0 ? 'r' : 'l') : '') + '">' + (FIRST ? ['M', 'T', 'W', 'T', 'F', 'S', 'S'] : ['S', 'M', 'T', 'W', 'T', 'F', 'S']).map(function (w) { return '<i>' + w + '</i>'; }).join('') + cells + '</div></div></div>';
+    var sumOf = function (l) { return l.reduce(function (a, x) { return a + x.p; }, 0); }, now = y === new Date().getFullYear() && mo === new Date().getMonth(), rows, head, side;
     if (SEL) { rows = list.filter(function (x) { return x.k === SEL; }); head = SEL === td ? 'Today' : parse(SEL).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' }); side = money(sumOf(rows)); }
-    else if (now) { rows = billsIn(td, ymd(new Date(Date.now() + 30 * DAY))); var wk = billsIn(td, ymd(new Date(Date.now() + 6 * DAY))), had = {}; rows = rows.filter(function (x) { var f = !had[x.s.id]; had[x.s.id] = 1; return f; }); head = 'Next'; side = wk.length ? money(sumOf(wk)) + ' this week' : ''; }
-    else { rows = list.slice().sort(function (a, b) { return a.k < b.k ? -1 : 1; }); head = CM.toLocaleDateString('en-GB', { month: 'long' }); side = money(total); }
-    h += '<div class="sb-sec"><div class="sb-sh"><h2>' + head + '</h2><span>' + esc(rows.length ? side : '') + '</span></div>' + (rows.length ? '<div class="sb-list">' + rows.map(function (x) { return card(x.s, x.k); }).join('') + '</div>' : '<p class="sb-none">Nothing to pay.</p>') + '</div>';
+    else if (now) { rows = billsIn(td, plus(td, 30)); var wk = billsIn(td, plus(td, 6)), had = {}; rows = rows.filter(function (x) { var f = !had[x.s.id]; had[x.s.id] = 1; return f; }); if (!rows.length) rows = inOrder(live().map(function (s) { return { s: s, k: nextOf(s), p: +s.price || 0 }; })).slice(0, 1); /* only yearly ones: the soonest, however far off */ head = 'Next'; side = wk.length ? money(sumOf(wk)) + ' this week' : ''; }
+    else { rows = inOrder(list.slice()); head = CM.toLocaleDateString('en-GB', { month: 'long' }); side = money(total); }
+    h += '<div class="sb-sec"><div class="sb-sh"><h2>' + head + '</h2><span>' + esc(rows.length ? side : '') + '</span></div>' + (rows.length ? '<div class="sb-list">' + rows.map(function (x) { return card(x.s, x.k, x.p); }).join('') + '</div>' : '<p class="sb-none">Nothing to pay.</p>') + '</div>';
     $('#h-body').innerHTML = h;
-    $$('#h-body [data-m]').forEach(function (b) { b.onclick = function () { CM = new Date(CM.getFullYear(), CM.getMonth() + +b.getAttribute('data-m'), 1); SEL = null; renderCal(); bindOpen(); }; });
+    $$('#h-body [data-m]').forEach(function (b) { b.onclick = function () { CM = new Date(CM.getFullYear(), CM.getMonth() + +b.getAttribute('data-m'), 1); SEL = null; renderCal(+b.getAttribute('data-m')); bindOpen(); }; });
     $$('#h-body [data-k]').forEach(function (b) { b.onclick = function () { var k = b.getAttribute('data-k'); SEL = SEL === k ? null : k; renderCal(); bindOpen(); }; });
   }
   function bindOpen() { $$('#home [data-open]').forEach(function (b) { b.onclick = function () { openSub(b.getAttribute('data-open')); }; }); }
@@ -3121,25 +3292,25 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
     var L = live().filter(function (s) { return !onTrial(s); }), m = L.reduce(function (a, s) { return a + perMonth(s); }, 0), by = {};
     if (!L.length) { $('#h-body').innerHTML = '<p style="padding:18px var(--side) 0;color:var(--ink2);font:500 15px/20px var(--ui-font)">Once you’re paying for something, you’ll see where the money goes here.</p>'; return; }
     L.forEach(function (s) { by[s.cat || 'other'] = (by[s.cat || 'other'] || 0) + perMonth(s); });
-    var cats = Object.keys(by).sort(function (a, b) { return by[b] - by[a]; }), R = 56, C = 2 * Math.PI * R, at = 0;
-    var arcs = cats.map(function (c) { var f = m ? by[c] / m : 0, len = Math.max(0, f * C - (cats.length > 1 ? 1.8 : 0)), out = '<circle cx="75" cy="75" r="' + R + '" fill="none" stroke="' + COLS[CATCOL[c] == null ? 9 : CATCOL[c]] + '" stroke-width="28" stroke-dasharray="' + len.toFixed(2) + ' ' + C.toFixed(2) + '" stroke-dashoffset="' + (-at).toFixed(2) + '" transform="rotate(-90 75 75)" stroke-linecap="butt"/>'; at += f * C; return out; }).join('');
-    var h = '<div class="sb-sec" style="margin-top:18px"><div class="sb-donut"><div data-cap style="position:relative;flex:none"><svg viewBox="0 0 150 150" aria-hidden="true"><circle cx="75" cy="75" r="' + R + '" fill="none" stroke="var(--fill)" stroke-width="16"/>' + arcs + '</svg><div class="mid" style="position:absolute;inset:0;display:grid;place-items:center;text-align:center"><div><b>' + esc(money(m, m >= 100)) + '</b><div style="font:500 13px/17px var(--ui-font);color:var(--ink2)">a month</div></div></div></div><div class="sb-leg">' + cats.slice(0, 6).map(function (c) { return '<div><em style="background:' + COLS[CATCOL[c] == null ? 9 : CATCOL[c]] + '"></em><span>' + esc(catOf(c).t) + '</span><b>' + Math.round(by[c] / (m || 1) * 100) + '%</b></div>'; }).join('') + '</div></div></div>';
-    var off = S.subs.filter(function (s) { return s.off; }), saved = off.reduce(function (a, s) { return a + perMonth(s) * 12; }, 0), sinceSaved = off.reduce(function (a, s) { var k = s.next, n = 0, g = 0; while (k <= s.off && g++ < 3000) k = step(k, s, 1); while (k <= today() && g++ < 6000) { n++; k = step(k, s, 1); } return a + n * (+s.price || 0); }, 0);
-    var rises = []; S.subs.forEach(function (s) { (s.hist || []).forEach(function (hh) { if (hh.to > hh.from) rises.push({ s: s, h: hh }); }); });
+    var cats = Object.keys(by).sort(function (a, b) { return by[b] - by[a]; }), R = 66, C = 2 * Math.PI * R, at = 0;
+    var arcs = cats.map(function (c) { var f = m ? by[c] / m : 0, len = Math.max(0, f * C - (cats.length > 1 ? 1.8 : 0)), out = '<circle cx="75" cy="75" r="' + R + '" fill="none" stroke="' + COLS[CATCOL[c] == null ? 9 : CATCOL[c]] + '" stroke-width="16" stroke-dasharray="' + len.toFixed(2) + ' ' + C.toFixed(2) + '" stroke-dashoffset="' + (-at).toFixed(2) + '" transform="rotate(-90 75 75)" stroke-linecap="butt"/>'; at += f * C; return out; }).join('');
+    var h = '<div class="sb-sec" style="margin-top:18px"><div class="sb-donut"><div data-cap style="position:relative;flex:none"><svg viewBox="0 0 150 150" aria-hidden="true"><circle cx="75" cy="75" r="' + R + '" fill="none" stroke="var(--fill)" stroke-width="16"/>' + arcs + '</svg><div class="mid" style="position:absolute;inset:0;display:grid;place-items:center;text-align:center"><div><b' + (money(m, m >= 100).length > 6 ? ' style="font-size:20px"' : '') + '>' + esc(money(m, m >= 100)) + '</b><div style="font:500 13px/17px var(--ui-font);color:var(--ink2)">a month</div></div></div></div><div class="sb-leg">' + cats.slice(0, 6).map(function (c) { return '<div><em style="background:' + COLS[CATCOL[c] == null ? 9 : CATCOL[c]] + '"></em><span>' + esc(catOf(c).t) + '</span><b>' + Math.round(by[c] / (m || 1) * 100) + '%</b></div>'; }).join('') + '</div></div></div>';
+    var off = S.subs.filter(function (s) { return s.off; }), saved = off.reduce(function (a, s) { return a + perMonth(s) * 12; }, 0), sinceSaved = off.reduce(function (a, s) { return a + daysOf({ a: plus(s.off, 1), k: anchor(s), day: s.day, unit: s.unit, n: s.n }, '', today()).length * (+s.price || 0); }, 0);
+    var rises = []; live().forEach(function (s) { (s.hist || []).forEach(function (hh) { if (hh.to > hh.from) rises.push({ s: s, h: hh }); }); });
     var riseYr = rises.reduce(function (a, r) { var f = r.s.unit === 'w' ? 52 / (r.s.n || 1) : r.s.unit === 'y' ? 1 / (r.s.n || 1) : 12 / (r.s.n || 1); return a + (r.h.to - r.h.from) * f; }, 0);
     h += '<div class="sb-sec"><div class="sb-figs"><div class="sb-fig"><b>' + esc(money(m * 12, true)) + '</b><span>a year · ' + esc(money(m * 60, true)) + ' over five years</span></div><div class="sb-fig"><b>' + esc(money(m / 30.44)) + '</b><span>a day, on average</span></div><div class="sb-fig"><b style="color:var(--good)">' + esc(money(saved, true)) + '</b><span>a year saved by cancelling' + (sinceSaved ? ' · ' + esc(money(sinceSaved, true)) + ' so far' : '') + '</span></div><div class="sb-fig"><b' + (riseYr > 0 ? ' style="color:var(--bad)"' : '') + '>' + (riseYr > 0 ? '+' : '') + esc(money(riseYr, true)) + '</b><span>a year from price rises</span></div></div></div>';
     var top = L.slice().sort(function (a, b) { return perMonth(b) - perMonth(a); }).slice(0, 6), mx = top.length ? perMonth(top[0]) * 12 : 1;
     h += '<div class="sb-sec"><div class="sb-sh"><h2>Costs the most</h2><span>a year</span></div><div class="sb-bars">' + top.map(function (s) { var yv = perMonth(s) * 12; return '<button class="sb-bar" type="button" data-open="' + s.id + '"><span>' + esc(s.name) + '</span><b>' + esc(money(yv, yv >= 1000)) + '</b><i><em style="width:' + Math.max(4, yv / mx * 100).toFixed(1) + '%;background:' + COLS[s.col == null ? 6 : s.col] + '"></em></i></button>'; }).join('') + '</div></div>';
     if (on('year')) {
-      var td0 = today(), months = [], d0 = new Date(); d0.setDate(1);
-      for (var mi = 0; mi < 12; mi++) { var a0 = new Date(d0.getFullYear(), d0.getMonth() + mi, 1), b0 = new Date(d0.getFullYear(), d0.getMonth() + mi + 1, 0), bl = billsIn(mi ? ymd(a0) : td0, ymd(b0)), by2 = {}; bl.forEach(function (x) { by2[x.s.id] = (by2[x.s.id] || 0) + (+x.s.price || 0); }); months.push({ d: a0, v: bl.reduce(function (a, x) { return a + (+x.s.price || 0); }, 0), parts: Object.keys(by2).map(function (id) { var sb = S.subs.filter(function (q) { return q.id === id; })[0]; return { v: by2[id], color: COLS[sb.col == null ? 6 : sb.col] }; }), ys: bl.filter(function (x) { return x.s.unit === 'y'; }) }); }
+      var months = [], d0 = new Date(); if (d0.getDate() > 1) d0 = new Date(d0.getFullYear(), d0.getMonth() + 1, 1); // twelve whole months: the end of this one was an empty bar
+      for (var mi = 0; mi < 12; mi++) { var a0 = new Date(d0.getFullYear(), d0.getMonth() + mi, 1), b0 = new Date(d0.getFullYear(), d0.getMonth() + mi + 1, 0), bl = billsIn(ymd(a0), ymd(b0)), by2 = {}; bl.forEach(function (x) { by2[x.s.id] = (by2[x.s.id] || 0) + (+x.s.price || 0); }); months.push({ d: a0, v: bl.reduce(function (a, x) { return a + (+x.s.price || 0); }, 0), parts: Object.keys(by2).map(function (id) { var sb = S.subs.filter(function (q) { return q.id === id; })[0]; return { v: by2[id], color: COLS[sb.col == null ? 6 : sb.col] }; }), ys: bl.filter(function (x) { return x.s.unit === 'y'; }) }); }
       var dear = months.reduce(function (a, x) { return x.v > a.v ? x : a; }, months[0]), tot12 = months.reduce(function (a, x) { return a + x.v; }, 0);
       h += '<div class="sb-sec" id="sp-year"><div class="sb-sh"><h2>The year ahead</h2><span>' + esc(money(tot12, true)) + '</span></div><div id="sp-bars"></div><p class="sb-yr-note">' + (dear && dear.v ? 'The dearest month is ' + dear.d.toLocaleDateString('en-GB', { month: 'long' }) + ', ' + esc(money(dear.v, true)) + (dear.ys.length ? ', when ' + esc(dear.ys.map(function (x) { return x.s.name; }).slice(0, 2).join(' and ')) + (dear.ys.length === 1 ? ' renews' : ' renew') : '') + '.' : '') + '</p></div>';
     }
     if (on('use')) {
       var rare = L.filter(function (s) { return s.use === 1; }), rv = rare.reduce(function (a, s) { return a + perMonth(s) * 12; }, 0), unrated = L.filter(function (s) { return !s.use; }).length;
       if (rare.length) h += '<div class="sb-sec" id="sp-rare"><div class="sb-sh"><h2>Hardly used</h2></div><div class="sb-rare"><b>' + esc(money(rv, true)) + ' a year</b><span>on ' + (rare.length === 1 ? 'something you hardly use' : rare.length + ' things you hardly use') + '. Cancelling ' + (rare.length === 1 ? 'it' : 'them') + ' saves that.</span><div class="ui-list">' + rare.map(function (s2) { var yv2 = perMonth(s2) * 12; return '<button class="ui-row" type="button" data-open="' + s2.id + '"><span class="ui-row-main"><span class="ui-row-title">' + esc(s2.name) + '</span></span><span class="ui-row-value">' + esc(money(yv2, yv2 >= 1000)) + ' a year</span></button>'; }).join('') + '</div></div></div>';
-      else if (unrated === L.length && L.length) h += '<div class="sb-sec" id="sp-rare"><p class="sb-yr-note" style="padding-top:0">Open a subscription and say how much you use it, to see what the ones you hardly use cost you.</p></div>';
+      else if (unrated === L.length && L.length) h += '<div class="sb-sec" id="sp-rare"><p class="sb-yr-note" style="padding-top:0">Do you use them all? Open one and say how much, to see what the ones you hardly use cost you.</p></div>';
     }
     var cards = {}; L.forEach(function (s2) { var c2 = (s2.card || '').trim(); if (c2) { cards[c2] = cards[c2] || { m: 0, n: 0 }; cards[c2].m += perMonth(s2); cards[c2].n++; } });
     if (Object.keys(cards).length) h += '<div class="sb-sec"><div class="sb-sh"><h2>How you pay</h2><span>a month</span></div><div class="ui-list" style="margin:0 var(--side)">' + Object.keys(cards).sort(function (a, b) { return cards[b].m - cards[a].m; }).map(function (c2) { return '<div class="ui-row"><span class="ui-row-main"><span class="ui-row-title">' + esc(c2) + '</span><span class="ui-row-sub">' + cards[c2].n + (cards[c2].n === 1 ? ' subscription' : ' subscriptions') + '</span></span><span class="ui-row-value">' + esc(money(cards[c2].m)) + '</span></div>'; }).join('') + '</div></div>';
@@ -3151,7 +3322,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
   }
   $$('#h-view [data-vi]').forEach(function (x) { x.innerHTML = icon(x.getAttribute('data-vi')); });
   $('#h-total').onclick = function () { S.per = S.per === 'y' ? 'm' : 'y'; save(); renderHome(); };
-  $$('#h-view [data-v]').forEach(function (b) { b.onclick = function () { VIEW = b.getAttribute('data-v'); SEL = null; renderHome(); }; });
+  $$('#h-view [data-v]').forEach(function (b) { b.onclick = function () { VIEW = b.getAttribute('data-v'); SEL = null; renderHome(); $('#home .ui-scroll').scrollTop = 0; }; });
 
   /* ---------- one subscription ---------- */
   var CUR = null;
@@ -3161,10 +3332,10 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
     $('#s-nt').textContent = s.name;
     var paid = paidSoFar(s), h = '<div class="sb-band" style="--c:' + c + ';--t:' + t + '"><span class="sb-tile">' + (s.ic ? icon(cat.ic) : esc(s.name.charAt(0).toUpperCase())) + '</span><h2>' + esc(s.name) + '</h2><p>' + esc(cat.t) + ' · ' + esc(oftenText(s)) + '</p><div class="big">' + esc(money(+s.price)) + '<i>' + unitText(s) + '</i></div></div>';
     if (s.off) h += '<div class="sb-sec" style="margin-top:16px"><div class="sb-figs"><div class="sb-fig"><b style="color:var(--good)">' + esc(money(perMonth(s) * 12, true)) + '</b><span>a year you’re not paying</span></div><div class="sb-fig"><b>' + parse(s.off).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) + '</b><span>cancelled</span></div></div></div>';
-    else h += '<div class="sb-sec" style="margin-top:16px"><div class="sb-figs"><div class="sb-fig"><b>' + esc(inText(k).replace(/^in /, '')) + '</b><span>' + (tri ? 'first payment, ' : 'next payment, ') + parse(k).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }) + '</span></div><div class="sb-fig"><b>' + esc(money(perMonth(s) * 12, perMonth(s) * 12 >= 1000)) + '</b><span>a year · ' + esc(money(perMonth(s))) + ' a month</span></div>' + (paid ? '<div class="sb-fig"><b>' + esc(money(paid.sum, paid.sum >= 1000)) + '</b><span>paid so far, ' + paid.n + (paid.n === 1 ? ' payment' : ' payments') + '</span></div>' : '') + (tri ? '<div class="sb-fig"><b>' + esc(inText(s.tend).replace(/^in /, '')) + '</b><span>the free trial ends</span></div>' : '') + '</div></div>';
-    if (!s.off) h += '<div class="sb-sec"><div class="sb-sh"><h2>Coming up</h2></div><div class="ui-list" style="margin:0 var(--side)">' + upcoming(s, 4).map(function (d) { return '<div class="ui-row"><span class="ui-row-main"><span class="ui-row-title">' + parse(d).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' }) + '</span><span class="ui-row-sub">' + esc(inText(d)) + '</span></span><span class="ui-row-value">' + esc(money(+s.price)) + '</span></div>'; }).join('') + '</div></div>';
-    if ((s.hist || []).length) h += '<div class="sb-sec"><div class="sb-sh"><h2>Price changes</h2></div><div class="ui-list" style="margin:0 var(--side)">' + s.hist.slice().reverse().map(function (x) { return '<div class="ui-row"><span class="ui-row-main"><span class="ui-row-title">' + esc(money(x.from)) + ' → ' + esc(money(x.to)) + '</span><span class="ui-row-sub">' + parse(x.at).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }) + '</span></span><span class="ui-row-value" style="color:' + (x.to > x.from ? 'var(--bad)' : 'var(--good)') + '">' + (x.to > x.from ? '+' : '') + esc(money(x.to - x.from)) + '</span></div>'; }).join('') + '</div></div>';
-    if (!s.off && on('use')) h += '<div class="sb-sec" id="s-use"><div class="sb-sh"><h2>How much do you use it?</h2></div><div class="sb-use"><div class="ui-seg" id="s-useg"><button type="button" data-u="3">A lot</button><button type="button" data-u="2">Sometimes</button><button type="button" data-u="1">Hardly ever</button></div>' + (s.use === 1 ? '<p>' + esc(money(perMonth(s) * 12, true)) + ' a year for something you hardly use. Worth a look.</p>' : s.use === 3 ? '<p>That’s ' + esc(money(perMonth(s) * 12 / 52)) + ' a week for something you use a lot.</p>' : '') + '</div></div>';
+    else h += '<div class="sb-sec" style="margin-top:16px"><div class="sb-figs"><div class="sb-fig"><b>' + esc(inText(k).replace(/^in /, '')) + '</b><span>' + (tri ? 'first payment, ' : 'next payment, ') + parse(k).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }) + '</span></div><div class="sb-fig"><b>' + esc(money(perMonth(s) * 12, perMonth(s) * 12 >= 1000)) + '</b><span>a year · ' + esc(money(perMonth(s))) + ' a month</span></div>' + (paid ? '<div class="sb-fig"><b>' + esc(money(paid.sum, paid.sum >= 1000)) + '</b><span>paid ' + (s.start ? 'so far' : 'since you added it') + ', ' + paid.n + (paid.n === 1 ? ' payment' : ' payments') + '</span></div>' : '') + (tri ? '<div class="sb-fig"><b>' + esc(inText(s.tend).replace(/^in /, '')) + '</b><span>the free trial ends</span></div>' : '') + '</div></div>';
+    if (!s.off) h += '<div class="sb-sec"><div class="sb-sh"><h2>Coming up</h2></div><div class="ui-list" style="margin:0 var(--side)">' + upcoming(s, 4).map(function (d) { return '<div class="ui-row"><span class="ui-row-main"><span class="ui-row-title">' + parse(d).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' }) + '</span>' + (days(today(), d) < 14 ? '<span class="ui-row-sub">' + esc(inText(d)) + '</span>' : '') + '</span><span class="ui-row-value">' + esc(money(+s.price)) + '</span></div>'; }).join('') + '</div></div>';
+    if ((s.hist || []).length) h += '<div class="sb-sec"><div class="sb-sh"><h2>Price changes</h2></div><div class="ui-list" style="margin:0 var(--side)">' + s.hist.map(function (x, i) { return '<div class="ui-row"><span class="ui-row-main"><span class="ui-row-title">' + esc(money(x.from)) + ' → ' + esc(money(x.to)) + '</span><span class="ui-row-sub">' + parse(x.at).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }) + '</span></span><span class="ui-row-value" style="color:' + (x.to > x.from ? 'var(--bad)' : 'var(--good)') + '">' + (x.to > x.from ? '+' : '') + esc(money(x.to - x.from)) + '</span><button class="ui-iconbtn bare" type="button" data-hx="' + i + '" aria-label="Remove this price change">' + icon('close') + '</button></div>'; }).reverse().join('') + '</div></div>';
+    if (!s.off && on('use')) h += '<div class="sb-sec" id="s-use"><div class="sb-sh"><h2>How much do you use it?</h2></div><div class="sb-use"><div class="ui-seg" id="s-useg"><button type="button" data-u="3">A lot</button><button type="button" data-u="2">Sometimes</button><button type="button" data-u="1">Hardly ever</button></div>' + (s.use === 1 ? '<p>' + esc(money(perMonth(s) * 12, true)) + ' a year for something you hardly use. Is it still worth it?</p>' : s.use === 3 ? '<p>That’s ' + esc(money(perMonth(s) * 12 / 52)) + ' a week for something you use a lot.</p>' : '') + '</div></div>';
     var via = VIA.filter(function (v) { return v.id === s.via; })[0];
     if (!s.off) h += '<div class="sb-sec"><div class="ui-list" style="margin:0 var(--side)"><button class="ui-row" type="button" id="s-how"><span class="ui-row-main"><span class="ui-row-title">How to cancel</span><span class="ui-row-sub">' + (via ? esc(via.w) : 'Steps for where it’s paid') + '</span></span></button></div></div>';
     if (s.card || s.note) h += '<div class="sb-sec"><div class="ui-list" style="margin:0 var(--side)">' + (s.card ? '<div class="ui-row"><span class="ui-row-main"><span class="ui-row-title">Paid with</span></span><span class="ui-row-value">' + esc(s.card) + '</span></div>' : '') + (s.note ? '<div class="ui-row"><span class="ui-row-main"><span class="ui-row-title">' + esc(s.note) + '</span></span></div>' : '') + '</div></div>';
@@ -3173,7 +3344,12 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
     if ($('#s-cancel')) $('#s-cancel').onclick = function () { cancelSub(s); };
     $$('#s-useg [data-u]').forEach(function (b) { var u = +b.getAttribute('data-u'); b.classList.toggle('on', s.use === u); b.onclick = function () { s.use = s.use === u ? 0 : u; save(); renderSub(); if (VIEW === 'spend') renderHome(); }; });
     if ($('#s-how')) $('#s-how').onclick = function () { openHow(s); };
-    if ($('#s-again')) $('#s-again').onclick = function () { var was = s.off; s.off = null; if (s.next < today()) s.next = today(); save(); renderSub(); renderHome(); UI.toast(s.name + ' moved back to your list', { undo: function () { s.off = was; save(); renderSub(); renderHome(); } }); };
+    if ($('#s-again')) $('#s-again').onclick = function () { openAdd(s, null, true); };
+    $$('#s-body [data-hx]').forEach(function (b) { b.onclick = function () { // it never happened: the change before or after it takes its place
+      var was = JSON.stringify(s.hist), i = +b.getAttribute('data-hx'), x = s.hist[i], af = s.hist[i + 1], be = s.hist[i - 1];
+      if (af) af.from = x.from; else if (be) be.to = x.to;
+      s.hist.splice(i, 1); s.hist = s.hist.filter(function (h) { return h.from !== h.to; }); save(); renderSub(); renderHome();
+      UI.toast('Price change removed', { undo: function () { s.hist = JSON.parse(was); save(); renderSub(); renderHome(); } }); }; });
     $('#s-del').onclick = function () { var i = S.subs.indexOf(s); if (i < 0) return; S.subs.splice(i, 1); save(); UI.pop(); renderHome(); UI.toast(s.name + ' deleted', { undo: function () { S.subs.splice(i, 0, s); save(); renderHome(); } }); };
   }
   function cancelSub(s) { s.off = today(); save(); renderSub(); renderHome(); UI.toast('Saving ' + money(perMonth(s) * 12, true) + ' a year', { undo: function () { s.off = null; save(); renderSub(); renderHome(); } }); }
@@ -3197,6 +3373,10 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
     { id: 'paypal', t: 'An online wallet', w: 'Paid from an online wallet', steps: ['In the wallet’s app or website, go to Settings, then Payments.', 'Open the list of automatic payments and pick this one.', 'Cancel it there. If you have an account with the company, cancel with them too.'] },
     { id: 'deal', t: 'A contract', w: 'Part of a contract', steps: ['Check when your minimum term ends: leaving early can cost a fee.', 'For a mobile, text PAC to 65075 for a code that keeps your number when you switch, or STAC to 75075 to leave without it.', 'For broadband, your new provider can usually switch you over for you.'] }
   ];
+  if (!UK) { // no Direct Debit Guarantee, PAC or STAC anywhere else
+    VIA[3].t = 'From your bank'; VIA[3].w = 'Paid straight from your bank account'; VIA[3].steps = ['Tell the company you want to end it, by phone, email or on their website.', 'You can also ask your bank to stop the payments. If you’re in a contract, you may still owe the company.', 'If money is taken that you didn’t agree to, tell your bank as soon as you can.'];
+    VIA[5].steps = ['Check when your contract ends: leaving early can cost a fee.', 'To keep your phone number, ask your new phone company to move it before you cancel this one.', 'For home internet, ask if you need to send back the box they lent you.'];
+  }
   var HS = null;
   function openHow(s) { HS = s; paintHow(); UI.sheet('sh-how'); }
   function paintHow() {
@@ -3219,39 +3399,77 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
 
   /* ---------- keep or cancel, one at a time ---------- */
   var RV = null;
-  function startReview() { var L = live().filter(function (s) { return !onTrial(s); }).sort(function (a, b) { return perMonth(b) - perMonth(a); }); if (!L.length) return; RV = { list: L, i: 0, kept: 0, cut: [] }; renderReview(); UI.push('rev'); }
+  function startReview() { var L = live().filter(function (s) { return !onTrial(s); }).sort(function (a, b) { return perMonth(b) - perMonth(a); }); if (!L.length) return; RV = { list: L, i: 0, cut: [] }; renderReview(); UI.push('rev'); }
   function renderReview() {
     var R = RV; if (!R) return;
     if (R.i >= R.list.length) {
       var sv = R.cut.reduce(function (a, s) { return a + perMonth(s) * 12; }, 0);
       $('#r-nt').textContent = 'All done';
-      $('#r-body').innerHTML = '<div class="sb-empty" style="margin:0">' + EMPTY_ART + '<b>' + (R.cut.length ? 'That saves ' + esc(money(sv, true)) + ' a year' : 'All worth keeping') + '</b><p>You kept ' + R.kept + ' and cancelled ' + R.cut.length + '.' + (R.cut.length ? ' Remember to cancel ' + (R.cut.length === 1 ? 'it' : 'them') + ' with the company too.' : '') + '</p><button class="ui-btn block" type="button" id="r-done">Done</button></div>';
+      $('#r-body').innerHTML = '<div class="sb-empty" style="margin:0">' + EMPTY_ART + '<b>' + (R.cut.length ? 'That saves ' + esc(money(sv, true)) + ' a year' : 'All worth keeping') + '</b><p>You kept ' + (R.list.length - R.cut.length) + ' and cancelled ' + R.cut.length + '.' + (R.cut.length ? ' Remember to cancel ' + (R.cut.length === 1 ? 'it' : 'them') + ' with the company too.' : '') + '</p><button class="ui-btn block" type="button" id="r-done">Done</button></div>';
       $('#r-done').onclick = function () { UI.pop(); renderHome(); };
       return;
     }
     var s = R.list[R.i], c = COLS[s.col == null ? 6 : s.col], t = inkOn(c), cat = catOf(s.cat);
     $('#r-nt').textContent = (R.i + 1) + ' of ' + R.list.length;
     $('#r-body').innerHTML = '<h3>Still worth it?</h3><div class="sb-band" id="r-card" style="--c:' + c + ';--t:' + t + '"><span class="sb-tile">' + (s.ic ? icon(cat.ic) : esc(s.name.charAt(0).toUpperCase())) + '</span><h2>' + esc(s.name) + '</h2><p>' + esc(money(+s.price)) + ' · ' + esc(oftenText(s)) + '</p><div class="big">' + esc(money(perMonth(s) * 12, perMonth(s) * 12 >= 1000)) + '<i>a year</i></div></div>' + (on('use') && s.use === 1 ? '<p class="used">You said you hardly use it</p>' : '') + '<div class="btns"><button class="ui-btn gray block" type="button" id="r-cut">Cancel it</button><button class="ui-btn block" type="button" id="r-keep">Keep it</button></div><p class="note">Cancelling here marks it as cancelled. Cancel it with the company too.</p>';
-    var go = function (cut) { var el = $('#r-card'); el.classList.add(cut ? 'go-l' : 'go-r'); if (cut) { s.off = today(); R.cut.push(s); save(); } else R.kept++; setTimeout(function () { R.i++; renderReview(); }, 240); };
+    var gone = false, go = function (cut) {
+      if (gone) return; gone = true; // a second tap while the card leaves answered for the next one too
+      var el = $('#r-card'), at = R.i; el.classList.add(cut ? 'go-l' : 'go-r');
+      var t = setTimeout(function () { R.i = at + 1; renderReview(); }, 240);
+      if (!cut) return;
+      s.off = today(); R.cut.push(s); save();
+      UI.toast(s.name + ' cancelled', { undo: function () { clearTimeout(t); s.off = null; R.cut = R.cut.filter(function (x) { return x !== s; }); save(); if (RV === R && UI.top() === 'rev') { R.i = at; renderReview(); } else { renderHome(); if (UI.top() === 'sub') renderSub(); } } });
+    };
     $('#r-cut').onclick = function () { go(true); };
     $('#r-keep').onclick = function () { go(false); };
   }
 
   /* ---------- add or edit ---------- */
-  var ED = null, F = null;
-  function openAdd(s, cat) {
-    ED = s; var td = today();
-    F = s ? { cat: s.cat || 'other', unit: s.unit || 'm', n: s.n || 1, col: s.col == null ? 6 : s.col, trial: !!s.trial, via: s.via || '' } : { cat: cat || null, unit: 'm', n: 1, col: cat ? CATCOL[cat] : null, trial: false, via: '' };
-    $('#a-t').textContent = s ? 'Edit' : 'New subscription'; $('#a-save').textContent = s ? 'Save' : 'Add';
-    $('#a-name').value = s ? s.name : ''; $('#a-price').value = s ? (+s.price).toFixed(2) : ''; $('#a-next').value = s ? nextOf(s) : td; $('#a-start').value = s && s.start || ''; $('#a-tend').value = s && s.tend || ''; $('#a-card').value = s && s.card || ''; $('#a-note').value = s && s.note || '';
+  var ED = null, F = null, AGAIN = false;
+  function openAdd(s, cat, again, quiet) { // again: a cancelled one starts once more. Its next payment is asked for, unless none was missed
+    ED = s; AGAIN = !!again; var nx = s ? nextOf(s) : '', missed = again && s.off !== today() && nx !== afterOff(s);
+    F = s ? { cat: s.cat || 'other', unit: s.unit || 'm', n: s.n || 1, col: s.col == null ? 6 : s.col, x: (s.n || 1) > 1, trial: !!s.trial && !(again && !onTrial(s)), via: s.via || '' } : { cat: cat || null, unit: 'm', n: 1, col: cat ? CATCOL[cat] : null, trial: false, via: '' };
+    F.ask = !s || missed; F.next0 = F.ask ? '' : nx;
+    $('#a-t').textContent = again ? 'Start paying again' : s ? 'Edit' : 'New subscription'; $('#a-save').textContent = again ? 'Start' : s ? 'Save' : 'Add';
+    $('#a-name').value = s ? s.name : ''; $('#a-price').value = s ? (+s.price).toFixed(2) : ''; $('#a-next').value = F.next0; $('#a-start').value = s && s.start || ''; $('#a-tend').value = s && s.tend || ''; $('#a-card').value = s && s.card || ''; $('#a-note').value = s && s.note || '';
     $('#a-n').value = F.n > 1 ? F.n : 3; $('#a-cur').textContent = S.cur;
-    paintAdd(); UI.sheet('sh-add');
-    if (!s) setTimeout(function () { try { $('#a-name').focus(); } catch (e) { } }, 380);
+    paintAdd(); WAS = JSON.stringify(typed()); UI.sheet('sh-add', { onClose: function () { UI.store.set(DRAFT, null); } });
+    if (!s && !quiet) setTimeout(function () { try { $('#a-name').focus(); } catch (e) { } }, 380);
   }
+  /* What is half typed is kept while the sheet is open: a phone call, or a look at another app, and it was gone. */
+  var DRAFT = 'subs:draft', WAS = '', BOXES = ['name', 'price', 'n', 'next', 'tend', 'start', 'card', 'note'];
+  function typed() { var v = {}; BOXES.forEach(function (b) { v[b] = $('#a-' + b).value; }); return { v: v, F: F }; }
+  function keepDraft() {
+    if (!F || !$('#sh-add').classList.contains('is-open')) return; var o = typed(), same = JSON.stringify(o) === WAS;
+    o.id = ED ? ED.id : ''; o.again = AGAIN; o.day = today(); o.at = Date.now(); UI.store.set(DRAFT, same ? null : o);
+  }
+  async function openDraft() {
+    var o = null; try { o = await UI.store.get(DRAFT); } catch (e) { o = null; }
+    if (!o || !o.v || !o.F) return; var s = o.id ? S.subs.filter(function (x) { return x.id === o.id; })[0] : null;
+    if (!(Math.abs(Date.now() - o.at) < 36e5) || (o.id && !s) || document.querySelector('.ui-sheet.is-open')) { UI.store.set(DRAFT, null); return; }
+    if (s) openSub(s.id);
+    openAdd(s, null, o.again, true); F = o.F; BOXES.forEach(function (b) { $('#a-' + b).value = o.v[b] || ''; }); if (o.day !== today()) dated(); paintAdd(); keepDraft();
+  }
+  function dated() { if (F.when === 't' || F.when === 'm') { F.when = 'd'; paintAdd(); } } // past midnight, Today is the day before: the date itself is shown
+  /* A choice that opens more boxes: the new ones come in and the rest makes room in one movement */
+  function glide(fn) {
+    var pad = $('#sh-add .ui-pad'), kids = function () { return Array.prototype.slice.call(pad.children); }, was = kids(), top = was.map(function (e) { return e.offsetParent ? e.offsetTop : null; }); fn(); var L = kids();
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches || !L[0].animate) return;
+    L.forEach(function (e) {
+      var i = was.indexOf(e); if (!e.offsetParent) return; var d = i < 0 || top[i] === null ? null : top[i] - e.offsetTop; if (d === 0) return;
+      e.animate(d === null ? [{ opacity: 0 }, { opacity: 0, offset: .3 }, { opacity: 1 }] : [{ transform: 'translateY(' + d + 'px)' }, { transform: 'none' }], { duration: 350, easing: 'cubic-bezier(.3, .9, .3, 1)' });
+    });
+  }
+  $('#sh-add').addEventListener('input', keepDraft); $('#sh-add').addEventListener('change', keepDraft); $('#sh-add').addEventListener('click', function () { setTimeout(keepDraft, 0); });
+  function afterOff(s) { var k = anchor(s); while (k <= s.off) k = step(k, s, 1); while (k > s.off && step(k, s, -1) > s.off) k = step(k, s, -1); return k; } // the first payment after it was cancelled
+  function pickDay() { var e = $('#a-next'); try { e.focus({ preventScroll: true }); e.showPicker(); } catch (x) { /* the box itself opens it */ } }
   function paintAdd() {
+    if (F.trial) $('#a-trialw').appendChild($('#a-nextw')); else $('#a-trialr').parentNode.insertBefore($('#a-nextw'), $('#a-trialr'));
+    var ask = F.ask && !F.trial; $('#a-when').hidden = !ask; $('#a-next').hidden = ask && F.when !== 'd';
+    $$('#a-when [data-v]').forEach(function (b) { var v = b.getAttribute('data-v'); b.classList.toggle('on', F.when === v); b.onclick = function () { F.when = v; $('#a-next').value = v === 't' ? today() : v === 'm' ? plus(today(), 1) : ''; paintAdd(); if (v === 'd') pickDay(); }; });
     $('#a-cats').innerHTML = CATS.map(function (c) { return '<button type="button" data-c="' + c.id + '"' + (F.cat === c.id ? ' class="on"' : '') + '>' + icon(c.ic) + c.t + '</button>'; }).join('');
     $$('#a-cats [data-c]').forEach(function (b) { b.onclick = function () { var was = F.cat; F.cat = b.getAttribute('data-c'); if (F.col == null || (was && F.col === CATCOL[was])) F.col = CATCOL[F.cat]; paintAdd(); }; });
-    $$('#a-often [data-v]').forEach(function (b) { var v = b.getAttribute('data-v'); b.classList.toggle('on', F.x ? v === 'x' : v === F.unit && F.n === 1); b.onclick = function () { if (v === 'x') { F.x = true; F.n = Math.max(2, +$('#a-n').value || 3); } else { F.x = false; F.unit = v; F.n = 1; } paintAdd(); }; });
+    $$('#a-often [data-v]').forEach(function (b) { var v = b.getAttribute('data-v'); b.classList.toggle('on', F.x ? v === 'x' : v === F.unit && F.n === 1); b.onclick = function () { if (v === 'x') { F.x = true; F.n = Math.max(2, +$('#a-n').value || 3); } else { F.x = false; F.unit = v; F.n = 1; } glide(paintAdd); }; });
     $('#a-every').hidden = !F.x;
     $$('#a-unit [data-v]').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-v') === F.unit); b.onclick = function () { F.unit = b.getAttribute('data-v'); paintAdd(); }; });
     UI.sw($('#a-trial'), F.trial); $('#a-trialw').hidden = !F.trial;
@@ -3263,24 +3481,51 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
     $$('#a-via [data-v]').forEach(function (b) { b.onclick = function () { F.via = F.via === b.getAttribute('data-v') ? '' : b.getAttribute('data-v'); paintAdd(); }; });
   }
   $('#a-n').oninput = function () { F.n = Math.max(1, Math.min(99, Math.round(+this.value) || 1)); };
-  $('#a-trial').onclick = function () { F.trial = !F.trial; if (F.trial && !$('#a-tend').value) { var d = new Date(); d.setDate(d.getDate() + 7); $('#a-tend').value = ymd(d); } if (F.trial && $('#a-tend').value) $('#a-next').value = $('#a-tend').value; paintAdd(); };
+  $('#a-trial').onclick = function () { F.trial = !F.trial; if (F.trial && !$('#a-tend').value) { var d = new Date(); d.setDate(d.getDate() + 7); $('#a-tend').value = ymd(d); } if (F.trial && $('#a-tend').value) $('#a-next').value = $('#a-tend').value; if (!F.trial && F.ask) { F.when = null; $('#a-next').value = ''; } glide(paintAdd); };
   $('#a-tend').onchange = function () { if (F.trial && this.value) $('#a-next').value = this.value; };
+  $('#a-name').onkeydown = function (e) { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); $('#a-price').focus(); } };
   $('#a-cancel').onclick = function () { UI.close('sh-add'); };
   $('#a-save').onclick = function () {
     var name = $('#a-name').value.trim().replace(/\s+/g, ' '), price = UI.num($('#a-price').value), next = $('#a-next').value, tend = $('#a-tend').value;
     if (!name) { UI.need('#a-name', 'What is it called?'); return; }
     if (price === null || price < 0 || price > 100000) { UI.need('#a-price', 'Type the price, like 9.99'); return; }
     if (F.trial && !tend) { UI.need('#a-tend', 'When does the free trial end?'); return; }
-    if (!next) { UI.need('#a-next', 'When is the next payment?'); return; }
-    var n = F.x ? Math.max(1, Math.min(99, Math.round(+$('#a-n').value) || 1)) : 1, cat = F.cat || 'other';
-    var o = ED || { id: uid(), at: Date.now(), hist: [] };
-    if (ED && +ED.price !== price) { o.hist = o.hist || []; o.hist.push({ at: today(), from: +ED.price, to: price }); }
-    o.name = name.slice(0, 40); o.price = Math.round(price * 100) / 100; o.unit = F.unit || 'm'; o.n = n; o.cat = cat; o.col = F.col == null ? CATCOL[cat] : F.col; o.trial = F.trial; o.tend = F.trial ? tend : null;
-    o.next = next; o.day = parse(next).getDate(); o.start = ED ? ($('#a-start').value || null) : ($('#a-start').value || (next <= today() ? next : null)); o.card = $('#a-card').value.trim().slice(0, 40); o.note = $('#a-note').value.trim().slice(0, 160); o.via = F.via || '';
+    if (!next) { UI.need(F.ask && F.when !== 'd' && !F.trial ? '#a-when' : '#a-next', F.trial ? 'When is the first payment?' : 'When is the next payment?'); return; }
+    if (F.x && !(+$('#a-n').value >= 1)) { UI.need('#a-n', 'How many ' + { w: 'weeks', m: 'months', y: 'years' }[F.unit] + '?'); return; }
+    var start = $('#a-start').value || null;
+    if (start && start > next && start !== (ED && ED.start)) { UI.need('#a-start', 'That is after the next payment'); return; }
+    var n = F.x ? Math.min(99, Math.round(+$('#a-n').value)) : 1, cat = F.cat || kindOf(name), td = today(), was = ED ? JSON.stringify(ED) : '';
+    var o = ED || { id: uid(), at: Date.now(), hist: [] }, back = ED && AGAIN;
+    price = Math.round(price * 100) / 100;
+    if (ED) {
+      var paid = paidOnes(ED), old = runs(ED).pop(), moved = next !== F.next0, over = moved || F.unit !== (ED.unit || 'm') || n !== (ED.n || 1);
+      var slip = addedOn(ED) >= td || !paid.length; // just added, or nothing paid yet: put right, not changed
+      if (+ED.price !== price) {
+        o.hist = o.hist || []; var lastH = o.hist[o.hist.length - 1];
+        if (lastH && days(lastH.at, td) < 1) { lastH.to = price; if (lastH.from === price) o.hist.pop(); }
+        else if (!slip) o.hist.push({ at: td, from: +ED.price, to: price });
+      }
+      if (over || F.trial !== !!ED.trial) {
+        if (!slip) { // what was paid stays as it was
+          var end = plus(next < td ? next : td, -1); if (ED.off && ED.off < end) end = ED.off;
+          delete old.now; old.b = end; if (daysOf(old, '', end).length) { o.eras = (o.eras || []).concat([old]); moved = true; }
+        }
+        if (moved) o.since = next;
+      }
+      var offWeeks = ED.unit === 'w' && F.unit !== 'w'; // a weekly one keeps no day of the month, so it takes that of its next payment
+      if (moved || offWeeks) { o.next = next; if (next !== F.next0 || offWeeks) o.day = parse(next).getDate(); }
+      if (back) o.off = null;
+      if (start && start !== ED.start && (o.eras || []).length) o.eras[0].a = start;
+      o.start = start;
+    } else { o.next = next; o.day = parse(next).getDate(); o.start = start; o.since = next; }
+    o.name = name.slice(0, 40); o.price = price; o.unit = F.unit || 'm'; o.n = n; o.cat = cat; o.col = F.col == null ? cat === 'other' ? freeCol() : CATCOL[cat] : F.col; o.trial = F.trial; o.tend = F.trial ? tend : null;
+    o.card = $('#a-card').value.trim().slice(0, 40); o.note = $('#a-note').value.trim().slice(0, 160); o.via = F.via || '';
     if (!ED) S.subs.push(o);
     save(); UI.close('sh-add'); renderHome(); if (ED) renderSub();
-    { if (!ED) UI.toast(name + ' added: ' + money(perMonth(o) * 12, true) + ' a year'); }
+    if (!ED) UI.toast(name + ' added: ' + money(perMonth(o) * 12, true) + ' a year');
+    else if (back) UI.toast(o.name + ' moved back to your list', { undo: function () { Object.keys(o).forEach(function (k) { delete o[k]; }); Object.assign(o, JSON.parse(was)); save(); renderSub(); renderHome(); } });
   };
+  if (US) $('#a-collab').textContent = 'Color';
 
   /* ---------- settings ---------- */
   function renderSet() {
@@ -3314,7 +3559,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
       var of = String(r.often || '').toLowerCase(), unit = /week/.test(of) ? 'w' : /year|annual/.test(of) ? 'y' : 'm', nn = parseInt(of, 10) || (/quarter/.test(of) ? 3 : 1); if (/quarter/.test(of)) unit = 'm';
       var next = /^\d{4}-\d{2}-\d{2}/.test(String(r.next || '')) ? String(r.next).slice(0, 10) : today();
       var c = String(r.cat || '').toLowerCase(), cat = (CATS.filter(function (x) { return c && (x.t.toLowerCase().indexOf(c) >= 0 || c.indexOf(x.id) >= 0); })[0] || { id: 'other' }).id;
-      S.subs.push({ id: uid(), at: Date.now(), hist: [], name: name, price: Math.round(price * 100) / 100, unit: unit, n: Math.max(1, Math.min(99, nn)), cat: cat, col: CATCOL[cat], next: next, day: parse(next).getDate(), start: null, trial: false, tend: null, card: '', note: '' });
+      S.subs.push({ id: uid(), at: Date.now(), hist: [], name: name, price: Math.round(price * 100) / 100, unit: unit, n: Math.max(1, Math.min(99, nn)), cat: cat, col: cat === 'other' ? freeCol() : CATCOL[cat], next: next, day: parse(next).getDate(), start: null, trial: false, tend: null, card: '', note: '' });
       have[name.toLowerCase()] = 1; n++;
     });
     return n;
@@ -3348,9 +3593,13 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
   $$('[data-settings]').forEach(function (b) { b.innerHTML = icon('settings'); b.onclick = function () { renderSet(); UI.push('set'); }; });
   $$('[data-back]').forEach(function (b) { b.insertAdjacentHTML('afterbegin', icon('back') + '<span>Back</span>'); b.onclick = function () { UI.pop(); renderHome(); }; });
   if (fresh) { bringIn(); if (!S.subs.length && root.getAttribute('data-demo') === '1') demo(); save(); }
-  UI.onDay(renderAll);
+  UI.onDay(function (day, was) { // left open over a month's end, the calendar goes on with it, unless they were looking at another month
+    var w = parse(was); if (CM.getFullYear() === w.getFullYear() && CM.getMonth() === w.getMonth()) { CM = parse(day); CM.setDate(1); }
+    SEL = null; if (F && $('#sh-add').classList.contains('is-open')) dated(); renderAll();
+  });
   try { renderHome(); } catch (e) { console.error(e); }
   UI.show('home');
+  openDraft();
 })();
 </script>
 </body>

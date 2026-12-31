@@ -48,7 +48,7 @@ npm run build:ios      # the iPhone app's pages into dist-ios and into ios/
 npm run old:keep       # before a release that changed the recipe files; commit the file it writes
 ```
 
-Never ship without `npm run build` and `npm run test:release` passing. **How the test stays quick (Julian, 24 December) is done by `tests/speed.py`, not by remembering:** longest part first, only what changed, no part over 15 minutes, no new pause without a reason (`# timing: why` on its line), nothing out without a full pass. `tests/speed-map.txt` says which file touches which parts: a new file with no rule there runs everything, so give it one. A part that failed is run again by itself; what a mend touches runs again too. While a run goes on, do the next job.
+Never ship without `npm run build` and `npm run test:release` passing. Before a build for people outside: the age rating and the privacy label, `docs/notes/app-store.md`, "Before each release". **How the test stays quick (Julian, 24 December) is done by `tests/speed.py`, not by remembering:** longest part first, only what changed, no part over 15 minutes, no new pause without a reason (`# timing: why` on its line), nothing out without a full pass. `tests/speed-map.txt` says which file touches which parts: a new file with no rule there runs everything, so give it one. A part that failed is run again by itself; what a mend touches runs again too. While a run goes on, do the next job.
 
 ## Where a release goes: TestFlight only
 

@@ -180,9 +180,9 @@ def lookups(k):
     pic(k, 'question')
     sheet = w.text('.k-sheet')
     want = 'It sends what you search for, or the town you type for the weather, to our own server, which asks the source for it. We add nothing that says who you are.'
-    k.must('Can this app look things up?' in sheet and want in sheet and 'Claude' not in sheet, f'a look-up brings "{sheet[:80]}"')
+    k.must('Can apps here look things up?' in sheet and want in sheet and 'Claude' not in sheet, f'a look-up brings "{sheet[:80]}"')
     k.must(whole(w, '.k-sheet .k-sheet-head .h2'), 'its heading is cut')
-    if not w.has('Can this app look things up?'): return
+    if not w.has('Can apps here look things up?'): return
     k.must(not [x for x in w.sent if x[0] == 'net'], 'something was looked up before the yes')
     w.tap('Yes', wait=1500)
     k.must([x for x in w.sent if x[0] == 'net'], 'after the yes nothing is looked up')

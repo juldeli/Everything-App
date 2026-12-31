@@ -174,3 +174,69 @@ def a_slip_on_the_score_leaves_the_putts(a):
     on = "(document.querySelector('[data-putt].on')||{innerText:'none'}).innerText"
     _any(a); a.tap(css='[data-putt="3"]'); a.tap(css='[data-n="3"]'); a.yes(a.js(on) == 'none', 'putts that cannot be are shown'); a.tap(css='[data-n="5"]'); a.yes(a.js(on) == '3', 'the putts are gone')
     a.tap(css='[data-n="3"]'); a.tap(css='[data-putt="1"]'); a.tap(css='[data-putt="1"]'); a.tap(css='[data-n="5"]'); a.yes(a.js(on) == 'none', 'putts taken off came back')
+
+_LOC = "window.host.location={start:f=>{window.__fix=f;%s},stop:()=>{window.__stops=(window.__stops||0)+1}}"
+def _place(a, does=''):
+    "a phone with a location that does what is given, a round open and Measure a shot tapped"
+    a.open(); a.page.add_init_script(_LOC % does); a.page.reload(); a.wait(900)
+    a.tap('Play without one'); a.tap(css='#go-start2', wait=1200); a.tap(css='#pl-meas', wait=900); return a
+
+def after_a_no_to_location_the_distance_is_typed(a):
+    "After a no to location Measure a shot was a dead end: a grey button and no way to type how far the ball went."
+    _place(a, "setTimeout(()=>f({error:'denied'}),50)"); a.yes('because your phone isn’t sharing where you are' in a.text(), 'it does not say why'); a.yes('Location is off for this app' not in a.text(), 'it says something it cannot know')
+    a.type('600', css='#m-yd'); a.tap(css='#m-keep'); a.yes(not _S(a).get('shots'), '600 yards was kept')
+    a.page.locator('#m-yd').fill('212'); a.tap('3 wood'); a.yes(a.js("document.querySelector('#m-yd').value") == '212', 'picking a club loses the distance'); a.tap(css='#m-keep')
+    x = _S(a)['shots'][0]; a.yes((x['yd'], x['club'], x['h']) == (212, '3w', 1), f'kept as {x}')
+
+def a_distance_can_be_typed_with_location_on(a):
+    "The only way to keep a shot was to walk it."
+    _place(a, "setTimeout(()=>f({lat:51,lon:0,acc:6}),50)"); a.tap(css='#m-type'); a.type('148', css='#m-yd'); a.js("__fix({lat:51.001,lon:0,acc:6})"); a.wait(200)
+    a.yes(a.js("document.querySelector('#m-yd').value") == '148', 'a new position wipes what is typed'); a.reopen(); a.yes(_S(a)['mt']['v'] == '148', 'a call loses what is typed')
+
+def a_rough_place_measures_nothing(a):
+    "With Precise Location off, 3 km out, a shot of 19 yards could still be kept."
+    _place(a, "setTimeout(()=>f({lat:51,lon:0,acc:3000}),50)"); a.yes(a.js("document.querySelector('#m-mark').disabled"), 'the ball can be marked'); a.yes(a.count('#m-type') == 1, 'nothing else is offered')
+    a.js("__fix({lat:51,lon:0,acc:5})"); a.wait(200); a.tap(css='#m-mark'); a.js("__fix({lat:51.001,lon:0,acc:3000})"); a.wait(200); a.yes(a.js("document.querySelector('#m-save').disabled"), 'a guess can be kept')
+    a.js("__fix({lat:51.001,lon:0,acc:5})"); a.wait(200); a.tap(css='#m-save'); a.yes(abs(_S(a)['shots'][0]['yd'] - 122) < 2, 'a good one is not kept right')
+
+def one_birdie_is_not_birdies(a):
+    "A single one read 1 Birdies, 1 Bogeys, 1 Putts."
+    _any(a); a.tap(css='[data-n="3"]'); a.tap(css='[data-putt="1"]'); _next(a); a.tap(css='[data-n="5"]'); a.tap(css='#pl-card'); t = ' '.join(_top(a).split())
+    a.yes('1 Birdie ' in t and '1 Bogey ' in t and '1 Putt ' in t and '0 Pars' in t, t[-420:])
+
+def a_round_half_set_up_is_still_there(a):
+    "Friends' names typed for a new round were lost by a phone call, or by adding a course on the way."
+    a.open(); a.tap('Play without one'); a.tap(css='#st-addp'); a.type('Bill', css='[data-pn]'); a.type('18', css='[data-ph]', nth=1); a.reopen(); a.tap(css='#home [data-play]')
+    q = "[...document.querySelectorAll('[data-pn]')].map(e=>e.value).join()+[...document.querySelectorAll('[data-ph]')].map(e=>e.value).join()"; a.yes(a.js(q) == 'Bill,18.0', 'the friend is gone')
+    a.tap(css='#st-newc', wait=1200); a.type('Kirkby', css='#ce-name'); a.tap(css='#ce-save', wait=1500); a.yes(a.js(q) == 'Bill,18.0' and 'Kirkby' in a.js("document.querySelector('#start-body .gf-opt.on').innerText"), 'adding a course loses him')
+    a.tap(css='#sh-start [data-close]', wait=900); a.tap(css='#home [data-play]'); a.yes(a.js(q) == '', 'Cancel does not cancel')
+
+def carrying_on_goes_to_the_hole_you_were_on(a):
+    "One hole left out, and every return to the round opened that hole again."
+    _any(a); a.tap(css='[data-n="5"]'); _next(a, 3); a.tap(css='[data-n="5"]'); _next(a); a.reopen(); a.yes('Hole 5' in a.text(), 'Home names the wrong hole'); a.tap(css='#b-play', wait=1200)
+    a.yes(a.js("document.querySelector('.gf-hno b').innerText") == '5', 'it opens another hole'); a.tap(css='#pl-strip [data-h="9"]'); a.reopen(); a.yes('Hole 10' in a.text(), 'a round begun on the tenth goes back to the first')
+
+def a_hole_picked_up_is_the_same_everywhere(a):
+    "Picked up with no handicap: 9 at the top of the round, 6 on its card."
+    a.open(); a.tap('Play without one'); a.tap(css='#st-fmt2 [data-v="stab"]'); a.tap(css='#go-start2', wait=1200); a.tap(css='[data-pick]'); a.tap(css='#pl-card')
+    a.yes(a.js("document.querySelector('.gf-rhero strong').innerText") == a.js("document.querySelector('.gf-cr.pl .tot').innerText"), 'the card and the total differ')
+
+def delete_everything_takes_the_name_too(a):
+    "Delete everything left your name behind."
+    a.open('demo'); a.js("document.querySelector('[data-settings]').click()"); a.wait(700); a.type('Ann', css='#st-name'); a.tap(css='#st-wipe'); a.js("[...document.querySelectorAll('button')].filter(e=>e.id!=='st-wipe'&&e.innerText.trim()==='Delete everything').pop().click()"); a.wait(900)
+    a.yes(_S(a)['rounds'] == [] and _S(a)['set']['name'] == '', f"left: {len(_S(a)['rounds'])} rounds and the name {_S(a)['set']['name']!r}")
+
+def stats_say_something_before_a_full_round(a):
+    "With no full round yet the biggest thing on Stats was a dash, over 'Scoring average, 9 holes'."
+    _any(a); a.tap(css='[data-n="5"]'); _next(a, 18); a.tap('Finish anyway', wait=1500); a.tap(css='#sum-done'); a.yes('Average' not in a.text() and '1 Rounds' not in ' '.join(a.text().split()), 'Home shows an average of nothing')
+    a.tap(css='#home [data-tab="st"]'); a.yes(a.js("document.querySelector('.gf-hero2 b').innerText") == '+1' and 'Over 1 hole.' in a.text(), 'the biggest thing says nothing')
+
+def the_way_on_is_in_view_with_the_keyboard_up(a):
+    "On a small phone the button under the distance lay behind the keyboard."
+    a.open(w=375, h=331); a.tap('Play without one'); a.tap(css='#go-start2', wait=1200); a.tap(css='#pl-meas', wait=900); a.type('150', css='#m-yd'); a.yes(a.js("document.querySelector('#m-ok').getBoundingClientRect().bottom < 331"), 'nothing to go on with')
+    a.tap(css='#m-ok'); a.yes(_S(a)['shots'][0]['yd'] == 150, 'Keep does not keep')
+
+def the_first_index_is_called_the_first(a):
+    "The round that gave the first index at last read 'No change after your last round'."
+    _any(a); a.tap(css='[data-n="5"]'); s = _S(a); one = s['rounds'][0]; one['done'] = True; one['sc']['me'] = [5] * 18; s['cur'] = None; s['rounds'] = [dict(one, id=f'r{i}') for i in range(3)]
+    a.open({'golf:v1': s}); a.yes('Your first one, from 3 full rounds' in a.text() and 'No change' not in a.text(), 'it says nothing changed')

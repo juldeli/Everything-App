@@ -3,6 +3,7 @@
 // what it must do are answered. Everything after that needs no AI and changes the app the moment it opens: its font,
 // its colour, its name, and what they bring in from elsewhere. So the two minutes of writing are spent making it
 // theirs, not waiting. See supabase/functions/make.
+import { dayWay } from '../lib/units';
 import { BORED, CODE_WAY, DESIGN, NATIVE, OURS, STORE, WAITS } from '../config';
 import { PAYS, payOn } from '../lib/plan';
 import { oursFor, ownVersion } from './HaveIt';
@@ -62,7 +63,8 @@ import {
 import { lastNo } from '../lib/no';
 import { passIn } from '../lib/pass';
 import { ended as checked, starting } from '../lib/guard';
-import { type HandedOn, type HeldBuild, type HeldStep, handOn, holdBuild, leaveBuild, lineDown, makingHere, takeBack } from '../lib/hold';
+import '../sheets.css';
+import { type HandedOn, type HeldBuild, type HeldStep, canHand, handOn, holdBuild, leaveBuild, lineDown, makingHere, takeBack } from '../lib/hold';
 import { needsCare, passes, useAgain, whyNow } from '../lib/ai';
 import { Glyph, isAmount, wholeName } from '../pieces/choice';
 import { saveLeft } from '../pieces/Left';
@@ -160,8 +162,9 @@ const RADIUS: Record<Look['corner'], number> = { sharp: 2, soft: 8, pill: 14 };
  * Set before the first paint, so moving between two of these screens never flashes the old colours.
  */
 let calmFrames = 0;
-export function useCalmFrame() {
+export function useCalmFrame(on = true) {
   useLayoutEffect(() => {
+    if (!on) return; // (the library, under an app that is open)
     const brand = fontById('schibsted');
     if (brand) loadFont(brand);
     const el = appEl();
@@ -171,7 +174,7 @@ export function useCalmFrame() {
       calmFrames = Math.max(0, calmFrames - 1);
       if (!calmFrames && !NATIVE) el.removeAttribute('data-jn'); // the iPhone app has no other look (App.tsx)
     };
-  }, []);
+  }, [on]);
 }
 // In the App Store version nothing on the way to an app speaks of code, lines or a build (22 December 2026, row 9.4 of tests/launch.md;
 // scripts/words-check.mjs holds the screens to it).
@@ -270,7 +273,7 @@ function rowLine(f: FirstSpec, row: Record<string, string | number | null>): str
     .map((x) => {
       const v = row[x.id];
       if (v === null || v === undefined || v === '') return '';
-      if (x.type === 'date' && typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v)) return new Date(v + 'T12:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+      if (x.type === 'date' && typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v)) return new Date(v + 'T12:00:00').toLocaleDateString(dayWay(), { day: 'numeric', month: 'short' });
       return String(v);
     })
     .filter(Boolean)
@@ -484,6 +487,43 @@ function BoardRow({ row, at }: { row: Row; at: number }) {
   );
 }
 
+/** From the last question to the wait (30 December 2026). The phone with their app on it was gone in one picture, and the wait stood empty for a fifth of
+ *  a second, or half of one on a slow phone, until the same app had loaded again. So the question lies over the wait: its tray goes at once and the sheet
+ *  is there under it; the phone stays until their app stands behind it, 1.2 seconds at the most. Plain fades. */
+function Gives({ done }: { done: () => void }) {
+  const me = useRef<HTMLElement>(null);
+  useLayoutEffect(() => {
+    const scr = me.current?.parentElement;
+    const all = scr?.querySelector<HTMLElement>(':scope > .aq');
+    if (!scr || !all) return done();
+    all.inert = true;
+    all.ariaHidden = 'true';
+    // It keeps Everything's own colours: the wait's, which it stands in now, turned its answers white in the dark.
+    const ours = getComputedStyle(appEl());
+    ['--ink', '--ink2', '--card', '--card2', '--line', '--paper'].forEach((v) => all.style.setProperty(v, ours.getPropertyValue(v)));
+    const fade = (e: Element): Promise<unknown> => e.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 300, easing: 'ease-out', fill: 'forwards' }).finished;
+    const sheet = scr.querySelector('.un-sheet');
+    const tray = all.querySelector('.aq-tray');
+    let t = 0;
+    if (!sheet || !tray) void fade(all).then(done, () => undefined);
+    else {
+      const down = all.getBoundingClientRect().bottom - sheet.getBoundingClientRect().top;
+      all.querySelectorAll<HTMLElement>('.aq-back, .aq-stage').forEach((e) => (e.style.clipPath = `inset(0 0 ${down - all.getBoundingClientRect().bottom + e.getBoundingClientRect().bottom}px 0)`));
+      [tray, all.querySelector('.aq-top')].forEach((e) => e && void fade(e).catch(() => undefined));
+      const from = Date.now();
+      const look = () => {
+        const pages = [...scr.querySelectorAll('.un-win .un-page')];
+        const there = pages.length ? pages.some((e) => +getComputedStyle(e).opacity > 0.98) : !!scr.querySelector('.un-win > .un-done > *');
+        if ((there && Date.now() - from >= 300) || Date.now() - from > 1200) void fade(all).then(done, () => undefined);
+        else t = window.setTimeout(look, 50);
+      };
+      look();
+    }
+    return () => window.clearTimeout(t);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  return <i ref={me} hidden />;
+}
+
 /** Words that change in place: the old go up and out, the new come in from under them. */
 function Swap({ text, className }: { text: string; className: string }) {
   const [s, setS] = useState({ now: text, old: '' });
@@ -643,11 +683,15 @@ export function Journey({ wish, quiet = false, k = '', from = null, onBack, onFa
   const since = useRef(0);
   const ballAt = useRef<(() => BallAt) | null>(null);
   const page = useRef<HTMLDivElement>(null);
+  const asking = useRef<ReactElement | null>(null);
+  const [gaveWay, setGaveWay] = useState(false);
   const [over, setOver] = useState(false);
   const overT = useRef(0);
   useEffect(() => () => window.clearTimeout(overT.current), []);
 
   const lookObj = look && typeof look !== 'string' ? look : null;
+  const [leaving, setLeaving] = useState(false); // asked whether to stop: only once something of theirs would go
+  const leave = () => (look === null ? onBack() : setLeaving(true));
   // The drawings on the choices are in the colour of the look they picked, as far towards the ink as it takes to be seen (Julian's pick, 23 December 2026).
   const drawnIn = lookObj ? readable(accent || lookObj.acc, document.documentElement.dataset.dark === '1' ? '#000000' : '#ffffff', 3) : undefined;
   const askIn = ask.current.state === 'done'; // as this redraw has it, and `brief` with it
@@ -799,13 +843,17 @@ export function Journey({ wish, quiet = false, k = '', from = null, onBack, onFa
 
   // Put away in the middle: our server goes on with the steps that are left (26 December 2026, handOn in lib/hold.ts). A question they had
   // not come to is answered "You choose" after a minute; one about their body or their safety never is, and the app waits for them there.
-  const away = () => {
+  const canLeave = (): boolean => {
     const [d, c] = [design.current, code.current];
-    if (ended.current || gaveOn.current || backing.current || DESIGN === 'plan' || ask.current.state !== 'done' || look === null || !d.sent || d.model || brief.model || brief.no || brief.which || !aiAgreed()) return;
-    if (!['run', 'done'].includes(d.state) || !['idle', 'run'].includes(c.state) || (brief.adult && getSettings().age !== 'adult')) return;
+    if (ended.current || gaveOn.current || backing.current || DESIGN === 'plan' || ask.current.state !== 'done' || look === null || !d.sent || d.model || brief.model || brief.no || brief.which || !aiAgreed()) return false;
+    return ['run', 'done'].includes(d.state) && ['idle', 'run'].includes(c.state) && !(brief.adult && getSettings().age !== 'adult');
+  };
+  const away = () => {
+    if (!canLeave()) return;
+    const [d, c] = [design.current, code.current];
     const open = qs.filter((x) => x.when === 'design' && !ans[x.id]);
     const filled = { ...ans, ...Object.fromEntries(open.map((x): [string, Answer] => [x.id, { picks: [], own: '', auto: true, none: true }])) };
-    const asked: Record<string, unknown>[] = [{ kind: 'design', wish, ...LOOKED(wish), ...d.sent.body }];
+    const asked: Record<string, unknown>[] = [{ kind: 'design', wish, ...LOOKED(wish), ...d.sent!.body }];
     if (c.state === 'run' || !open.some(theirsToSay)) asked.push({ kind: 'code', wish, ...codeBody(filled) });
     const id = handOn(asked, wholeOf, c.state === 'idle' && (open.length || at < firstBuild) ? 60 : 0);
     if (!id) return;
@@ -977,7 +1025,7 @@ export function Journey({ wish, quiet = false, k = '', from = null, onBack, onFa
       c.text = '';
       c.why = 'extras';
     }
-    if (c.state === 'done' && allDone && at > qs.length && (!(brief.imp || brief.first) || impDone) && !impOpen && !firstOpen && (font !== undefined || !brief.looks.length) && (accent !== undefined || !lookObj) && named !== undefined) {
+    if (c.state === 'done' && !leaving && allDone && at > qs.length && (!(brief.imp || brief.first) || impDone) && !impOpen && !firstOpen && (font !== undefined || !brief.looks.length) && (accent !== undefined || !lookObj) && named !== undefined) {
       const made = d.model ? fromModel(d.text, c.text) : joinApp(designOf(d.text).html, c.text);
       if (!made.ok) {
         if (made.why.startsWith('declined')) return fail(made.why, 'code');
@@ -1029,7 +1077,7 @@ export function Journey({ wish, quiet = false, k = '', from = null, onBack, onFa
           const shape = typedName && named ? standIn(named) : named;
           const faults = d.model || from?.stuck ? [] : await lintApp(callIt(dressed, shape), setup, rows, font || null, accent || null);
           // And with 2,000 of their things in it, after the others so that it is timed alone (lib/many.ts).
-          if (!d.model && !from?.stuck) faults.push(...(await manyApp(callIt(dressed, shape), cols, setup, font || null, accent || null)));
+          if (!d.model && !from?.stuck) faults.push(...(await manyApp(callIt(dressed, shape), cols, setup, font || null, accent || null)).filter((f) => !faults.some((x) => x.id === f.id)));
           pol.found = faults.map((f) => f.id);
           // One try at it, before how it looks. It may open as it is, so if the edit does not fit, or what comes of it is not passed, it does.
           let base = dressed;
@@ -1660,6 +1708,7 @@ export function Journey({ wish, quiet = false, k = '', from = null, onBack, onFa
     return (
       <Uncover
         way={way2 ? '2' : '1'}
+        under={!!asking.current && !gaveWay}
         id={tid.current}
         name={appName}
         page={thumbEl(PAGE) || (lookObj ? <LookPhone look={lookObj} name={appName} acc={appAcc} /> : null)}
@@ -1703,7 +1752,7 @@ export function Journey({ wish, quiet = false, k = '', from = null, onBack, onFa
             Try again
           </Slab>
         )}
-        <Slab size="lg" sound="back" onClick={onBack}>
+        <Slab size="lg" sound="back" onClick={passes(c.why) ? leave : onBack}>
           Leave it
         </Slab>
         {shelfLink}
@@ -2074,15 +2123,16 @@ export function Journey({ wish, quiet = false, k = '', from = null, onBack, onFa
       </div>
     );
     const tells = NATIVE && !d.model && DESIGN !== 'plan' && tell !== 'no' && at <= floor;
+    const leaves = tells && canLeave() && canHand(); // true only while our server would go on with it: not in the last check, nor without a signal (30 December 2026)
     foot = tells ? (
-      tell === 'ask' ? (
+      tell === 'ask' && leaves ? (
         <div className="jn-foot q-foot">
           <Slab size="lg" onClick={() => (track('app_journey', { step: 'tell' }), void askToTell().then(setTell))}>
             Tell me when it’s ready
           </Slab>
         </div>
       ) : (
-        <p className="jn-tell small muted">You can leave. We’ll tell you when it’s ready.</p>
+        <p className="jn-tell small muted">{leaves ? 'You can leave Everything. We’ll tell you when it’s ready.' : cut || !navigator.onLine ? 'It goes on when your signal is back.' : 'Keep Everything open until it is ready.'}</p>
       )
     ) : at > floor ? (
         <div className="jn-foot q-foot">
@@ -2150,7 +2200,13 @@ export function Journey({ wish, quiet = false, k = '', from = null, onBack, onFa
 
   if (!waiting) since.current = 0;
   // The questions as everybody has them (pieces/AskPics.tsx, 26 December 2026); null with ?qs=0, and on the steps that keep a screen of their own.
-  const pics = waiting ? null : askPics({ stays: (c.state === 'fail' && !d.model) || (!!brief.which && askIn), brief, st, asked: ask.current.state === 'done', look, qs, q, at, floor, ans, sub: openSub, allDone, feat: featQ.current, model: model.current.state === 'ready' && model.current.id ? model.current : null, coming: !!brief.model && (model.current.state === 'idle' || model.current.state === 'loading'), page: d.model ? (d.state === 'done' ? d.text : '') : thumb, whole: d.state === 'done' && thumb.length === d.text.length, ours: !!d.model, plan: planDoc, font, accent, named, impDone, rows: brief.first ? (brought[0]?.rows || []).map((x) => rowLine(brief.first as FirstSpec, x)) : [], sets: brought.map((x) => ({ name: x.name, n: x.rows.length })), pct, says: status.split(' · ')[0], cut, way: slow ? shelfLink : null, answer, toggle, pickSub, setAt, setSub: setOpenSub, setLook, setFont, setNamed, type: setTyping, addFirst: () => (track('app_journey', { step: 'first', open: true }), setFirstOpen(true)), bringIn: () => (track('app_journey', { step: 'imp', open: true }), setImpOpen(true)), noMore: () => (track('app_journey', brief.first ? { step: 'first', rows: brought[0]?.rows.length || 0 } : { step: 'imp', sets: brought.length, rows: brought.reduce((t, x) => t + x.rows.length, 0) }), setImpDone(true)), stop: onBack });
+  const pics = waiting ? null : askPics({ stays: (c.state === 'fail' && !d.model) || (!!brief.which && askIn), brief, st, asked: ask.current.state === 'done', look, qs, q, at, floor, ans, sub: openSub, allDone, feat: featQ.current, model: model.current.state === 'ready' && model.current.id ? model.current : null, coming: !!brief.model && (model.current.state === 'idle' || model.current.state === 'loading'), page: d.model ? (d.state === 'done' ? d.text : '') : thumb, whole: d.state === 'done' && thumb.length === d.text.length, ours: !!d.model, plan: planDoc, font, accent, named, impDone, rows: brief.first ? (brought[0]?.rows || []).map((x) => rowLine(brief.first as FirstSpec, x)) : [], sets: brought.map((x) => ({ name: x.name, n: x.rows.length })), pct, says: status.split(' · ')[0], cut, way: slow ? shelfLink : null, answer, toggle, pickSub, setAt, setSub: setOpenSub, setLook, setFont, setNamed, type: setTyping, addFirst: () => (track('app_journey', { step: 'first', open: true }), setFirstOpen(true)), bringIn: () => (track('app_journey', { step: 'imp', open: true }), setImpOpen(true)), noMore: () => (track('app_journey', brief.first ? { step: 'first', rows: brought[0]?.rows.length || 0 } : { step: 'imp', sets: brought.length, rows: brought.reduce((t, x) => t + x.rows.length, 0) }), setImpDone(true)), stop: leave });
+  // The last question stays put up over the wait and gives way to it (Gives, above).
+  if (!waiting) {
+    asking.current = pics;
+    if (gaveWay) setGaveWay(false);
+  }
+  const under = waiting && un && !gaveWay ? asking.current : null;
 
   return (
     <div
@@ -2159,10 +2215,12 @@ export function Journey({ wish, quiet = false, k = '', from = null, onBack, onFa
       style={waiting ? ({ ['--wbg' as string]: appBg || '#fff1ec', ['--wink' as string]: appInk || '#1d1d1f', ['--wacc' as string]: appAcc || '#ff5a3c' } as React.CSSProperties) : undefined}
     >
       {waiting && <ClockInk dark={inkOn(appBg || '#fff1ec') !== '#111111'} />}
-      {pics || (
+      {pics || under}
+      {under && <Gives done={() => setGaveWay(true)} />}
+      {!pics && (
       <>
       <div className="scr-top">
-        <IconBtn label="Stop" sound="back" onClick={onBack}>
+        <IconBtn label="Stop" sound="back" onClick={leave}>
           <I.close />
         </IconBtn>
         <div className="t-name">
@@ -2218,6 +2276,18 @@ export function Journey({ wish, quiet = false, k = '', from = null, onBack, onFa
           if (r && r.rows.length) setBrought((was) => [...was, { rows: r.rows, name: r.name === 'Pasted' ? `Set ${was.length + 1}` : r.name.replace(/\.[a-z0-9]{2,5}$/i, '') }]);
         }}
       />
+      {/* What they have answered and what is made of it goes with this screen, and one tap on the cross threw it away (30 December 2026). */}
+      <Sheet open={leaving} onClose={() => setLeaving(false)} title="Stop making it?">
+        <div className="sh-body sh-rm">
+          <p>Your answers go too. What you asked for stays in the box.</p>
+          <Slab size="lg" sound="back" className="t-danger" onClick={onBack}>
+            Stop making it
+          </Slab>
+          <Slab size="lg" onClick={() => setLeaving(false)}>
+            Keep making it
+          </Slab>
+        </div>
+      </Sheet>
       <AdultSheet
         open={ask18}
         onDone={(ok) => {

@@ -224,3 +224,108 @@ def a_pasted_recipe_does_not_push_out_a_typed_one(a):
     for want in ('Fish pie', 'Pasted stew', ''):
         a.tap(css='#rc-add'); a.tap('Type it in'); a.yes(_box(a) == want, f'{want or "an empty one"} should be there, not {_box(a)}')
         if want: a.tap(css='#ed-save'); a.js('UI.pop()'); a.wait(600)
+
+
+# ---------- the third round: a week with a family (30 December 2026) ----------
+
+def the_week_begins_as_the_phone_does_until_they_choose(a):
+    "On an American phone the week began on Monday. Whoever has a day saved keeps it."
+    first = "document.querySelector('#pl-strip i').textContent"
+    a.open('empty', us=True, at=AT); a.yes(a.js(first) == 'Sun', 'an American week does not begin on Sunday'); a.reopen(); a.yes(a.js(first) == 'Sun', 'opened again it begins on another day')
+    a.js("document.querySelector('#pl-set').click()"); a.wait(700); a.tap(css='#s-wk [data-v="1"]'); a.reopen(); a.yes(a.js(first) == 'Mon', 'the day they chose was not kept')
+    _open(a, us=True, set={'people': 2, 'week': 1}, plan={'2026-12-15': [_m('m1', 'bolognese')]}); a.yes(a.js(first) == 'Mon' and 'Spaghetti bolognese' in a.text(), "somebody's saved week has moved")
+    a.open('empty', at=AT); a.yes(a.js(first) == 'Mon', 'a British week does not begin on Monday')
+
+
+def the_first_week_is_for_their_family(a):
+    "People and how they eat were only in Settings, so the first week came for two, with meat."
+    a.open('empty', at=AT, w=375, h=560); a.tap(css='#who-up'); a.tap(css='#who-up'); a.tap(css='#who-eat'); a.tap('Vegan'); a.yes(a.js("document.querySelector('#who-eat').innerText").find('Vegan') > 0, 'the first screen does not say Vegan'); a.tap(css='#pl-fill')
+    ms = [m for d in a.saved[KEY]['plan'].values() for m in d]; a.yes(ms and all(m['serves'] == 4 for m in ms), 'the meals are not for four'); a.yes(not {'L:bolognese', 'L:tikka', 'L:salmon', 'L:eggs'} & {m['r'] for m in ms}, 'a vegan week has meat, fish or eggs')
+    a.tap(css='#pl-next'); a.yes(a.count('#pl-fill') and not a.count('#who-n'), 'it asks again on the next empty week')
+
+
+def last_weeks_meals_can_be_had_again(a):
+    "A week that went well had to be planned again from nothing."
+    _open(a, plan={'2026-12-08': [_m('m1', 'bolognese', serves=5, done=True, listed=True)], '2026-12-10': [_m('m2', 'tikka')], '2026-12-07': [_m('m3', 'thai')]})
+    a.tap('Same meals as last week'); p = a.saved[KEY]['plan']; m = p.get('2026-12-15', [{}])[0]
+    a.yes(m.get('r') == 'L:bolognese' and m['serves'] == 5 and not m['done'] and not m.get('listed') and m['id'] != 'm1', f'Tuesday is not last Tuesday, fresh: {m}'); a.yes('2026-12-17' in p and '2026-12-14' not in p, 'not only the days still to come')
+    a.tap('Undo'); a.yes('2026-12-15' not in a.saved[KEY]['plan'] and '2026-12-08' in a.saved[KEY]['plan'], 'Undo did not take them away, or took last week too')
+
+
+def what_is_still_to_come_stands_first(a):
+    "Started on a Thursday, the rest of the week began with nine empty lines for Monday, Tuesday and Wednesday."
+    _open(a, at='2026-12-17T09:41', plan={'2026-12-15': [_m('m1', 'bolognese')], '2026-12-17': [_m('m2', 'tikka')], '2026-12-18': [_m('m3', 'thai')]})
+    ds = a.js("[...document.querySelectorAll('.ml-day')].map(e => e.id.slice(-2))"); a.yes(ds == ['17', '18', '19', '20', '15'], f'the days stand as {ds}'); a.yes('Earlier this week' in a.text(), 'Tuesday has no heading')
+    a.tap(css='#pl-strip [data-day="2026-12-14"]'); a.yes(a.count('.ml-day.big .ml-ghost') == 3, 'nothing can be added to a day gone by any more')
+
+
+def a_planned_meal_can_be_swapped_and_scaled_on_its_own_page(a):
+    "Swap and Servings were only under a long press, and more servings on the recipe's page changed neither the plan nor the list."
+    _open(a, plan={'2026-12-15': [_m('m1', 'bolognese')]}); a.tap(css='#pl-shop'); a.tap(css='.ml-day.big [data-meal]')
+    a.tap(css='#rp-up'); a.tap(css='#rp-up'); m = a.saved[KEY]['plan']['2026-12-15'][0]; a.yes(m['serves'] == 4 and _q(a, 'beef mince') == 500, f"the plan says {m['serves']}, the list {_q(a, 'beef mince')} g")
+    a.tap(css='#rp-swap'); m = a.saved[KEY]['plan']['2026-12-15'][0]; a.yes(m['r'] != 'L:bolognese' and 'Spaghetti bolognese' not in _list(a), 'nothing was swapped'); a.yes('Spaghetti bolognese' not in a.js("document.querySelector('#rp h1').innerText"), 'the page still shows the old dish')
+    a.tap('Undo'); a.yes(a.js("document.querySelector('#rp h1').innerText") == 'Spaghetti bolognese' and _q(a, 'beef mince') == 500, 'Undo did not bring the dish and its food back')
+    a.tap('On your list'); a.yes(a.js('UI.top()') == 'gr' and _q(a, 'beef mince') == 500, 'its food was put on the list a second time')
+
+
+def a_dinner_that_was_cooked_is_ticked_in_the_plan(a):
+    "Cooked to the last step and rated, tonight's dinner still stood unticked in the plan."
+    _open(a, plan={'2026-12-15': [_m('m1', 'bolognese')], '2026-12-16': [_m('m2', 'eggrice'), _m('m3', 'bolognese')]}); a.tap(css='.ml-day.big [data-meal]'); a.tap(css='#rp-cook')
+    for _ in range(5): a.tap(css='#ck-next')
+    a.wait(600); a.tap(css='#md-save'); p = a.saved[KEY]['plan']; a.yes(p['2026-12-15'][0]['done'], 'it is not ticked'); a.yes(not p['2026-12-16'][1]['done'], "tomorrow's is ticked too")
+    a.tap(css='#rp-back'); a.yes(a.count('.ml-day.big .ml-meal.done') == 1, 'the plan does not show it')
+    a.tap(css='#pl-strip [data-day="2026-12-16"]'); a.tap(css='.ml-day.big [data-meal=m2]'); a.tap(css='#rp-made'); a.tap(css='#md-save'); a.yes(not a.saved[KEY]['plan']['2026-12-16'][0]['done'], "a meal for tomorrow is ticked today")
+
+
+def one_carrot_and_two_carrots(a):
+    "Half the servings said 1 garlic cloves and 1 carrots, and double said 2 onion."
+    _open(a, plan={'2026-12-15': [_m('m1', 'bolognese')]}); a.tap(css='.ml-day.big [data-meal]'); a.tap(css='#rp-cook'); t = a.text(); a.yes('1 carrot ' in t.replace('·', ' ') and '1 carrots' not in t, 'one carrots'); a.tap(css='#ck-next'); a.yes('1 garlic cloves' not in a.text(), 'one garlic cloves')
+    _open(a, plan={'2026-12-15': [_m('m1', 'bolognese', serves=8)]}); a.tap(css='#pl-shop'); _tab(a, 'gr'); t = a.text(); a.yes('Onions' in t and 'Garlic cloves' in t and 'Beef mince' in t, 'two onion'); a.yes(a.saved[KEY]['shop'][1]['n'] == 'onion', 'the name that is saved has changed')
+
+
+def words_half_typed_on_the_list_stay(a):
+    "A call, or a tick on another item, wiped what was being typed into Add an item."
+    _open(a, shop=[{'id': 'a', 'n': 'Milk', 'q': None, 'u': '', 'a': 'dairy', 'done': False, 'from': [], 'at': 1}, {'id': 'b', 'n': 'Bread', 'q': None, 'u': '', 'a': 'bake', 'done': False, 'from': [], 'at': 1}])
+    _tab(a, 'gr'); a.type('6 eg', css='#gr-in'); box = "document.querySelector('#gr-in').value"
+    a.js("document.dispatchEvent(new Event('visibilitychange'))"); a.wait(300); a.yes(a.js(box) == '6 eg', 'a call wiped it'); a.tap('Milk', wait=1200); a.yes(a.js(box) == '6 eg', 'a tick wiped it')
+    a.reopen(); _tab(a, 'gr'); a.yes(a.js(box) == '6 eg', 'leaving the app wiped it'); a.type('gs', css='#gr-in').enter(); a.yes(a.js(box) == '' and _q(a, 'eggs') == 6, 'it was not added, or stays in the box'); a.reopen(); _tab(a, 'gr'); a.yes(a.js(box) == '', 'once added it comes back')
+
+
+def things_ticked_one_after_another_all_go_in_the_basket(a):
+    "The list jumped at each tick. Closing the rows must lose no tick, nor one that was taken back."
+    _open(a, shop=[{'id': x, 'n': x, 'q': None, 'u': '', 'a': 'other', 'done': False, 'from': [], 'at': 1} for x in ('One', 'Two', 'Three', 'Four')]); _tab(a, 'gr')
+    a.tap('One', wait=100); a.tap('Two', wait=100); a.tap('Three', wait=100); a.tap('Three', wait=1500); d = {x['n']: x['done'] for x in a.saved[KEY]['shop']}
+    a.yes(d == {'One': True, 'Two': True, 'Three': False, 'Four': False}, f'saved as {d}'); a.yes(a.count('.ml-gi') == 2 and 'Show 2' in a.text(), 'the page does not say the same')
+
+
+def back_to_this_week_is_back_to_today(a):
+    "The arrows back from next week landed on Monday, a day gone by, with nothing but lines to fill."
+    _open(a, at='2026-12-17T09:41', plan={'2026-12-17': [_m('m2', 'tikka')]}); sel = "document.querySelector('#pl-strip .sel').getAttribute('data-day')"
+    a.tap(css='#pl-next'); a.yes(a.js(sel) == '2026-12-21', 'next week does not open on its first day'); a.tap(css='#pl-prev'); a.yes(a.js(sel) == '2026-12-17', f'it opens on {a.js(sel)}')
+
+
+def _who(a, who, data):
+    a.open(data); a.page.add_init_script("new MutationObserver((m, o) => { const e = document.documentElement; if (e) { e.setAttribute('data-who', '%s'); o.disconnect(); } }).observe(document, { childList: true })" % who); a.page.reload(); a.wait(900)
+
+
+def _own(**k): return {'id': 'r1', 't': 'Peanut satay chicken', 'serves': 2, 'mins': 30, 'ing': [{'q': 3, 'u': 'tbsp', 'n': 'peanut butter'}], 'steps': ['Fry.'], 'tags': ['d'], 'kcal': 0, 'pro': 0, 'carb': 0, 'fat': 0, 'alg': [], 'books': [], 'fav': False, 'note': '', 'at': 1, **k}
+
+
+def your_own_recipe_is_left_out_until_you_mark_it(a):
+    "Somebody who left nuts out got their own peanut satay planned by Fill my week, with no word."
+    base = {'people': 2, 'diet': 'any', 'slots': {'b': False, 'l': False, 'd': True, 's': False}, 'kcal': True, 'week': 1, 'units': 'metric'}
+    ids = lambda: [m['r'] for d in a.saved[KEY]['plan'].values() for m in d]
+    a.open({KEY: {'recipes': [_own()], 'saved': {}, 'books': [], 'plan': {}, 'shop': [], 'hidden': [], 'set': {**base, 'avoid': ['nuts']}}}, at=AT)
+    for _ in range(4):
+        a.js("document.querySelector('#pl-fill, [data-fill], #pl-auto').click()"); a.wait(500); a.yes(ids() and 'r1' not in ids(), f'it was planned: {ids()}'); a.yes('One recipe of yours left out, as it may have nuts' in a.text(), 'it does not say what it left out')
+        a.tap('Undo')
+    _tab(a, 'rc'); a.tap('Peanut satay chicken'); a.yes('This may have nuts' in a.text(), 'its own page does not say so')
+    a.tap(css='#rp-more'); a.tap('Edit recipe'); a.tap(css='#ed-free [data-v=nuts]'); a.tap(css='#ed-save'); a.yes(a.saved[KEY]['recipes'][0]['free'] == ['nuts'], 'the mark is not kept'); a.yes('This may have' not in a.text(), 'it still says it may have nuts')
+
+
+def nobody_under_18_sees_calories(a):
+    "Somebody of 13 saw calories on every meal, a ring of them on each recipe, and a box for them."
+    d = {KEY: {'recipes': [_own(kcal=420)], 'saved': {}, 'books': [], 'plan': {'2026-12-15': [_m('m1', 'bolognese')]}, 'shop': []}}
+    for who, n in (('grown', True), ('young', False)):
+        _who(a, who, d); a.yes(('kcal' in a.text()) == n, f'{who}: the plan'); a.tap(css='.ml-day.big [data-meal]'); a.yes((a.count('.ml-nut') > 0) == n, f'{who}: the ring')
+        a.tap(css='#rp-back'); _tab(a, 'rc'); a.tap('Peanut satay chicken'); a.tap(css='#rp-more'); a.tap('Edit recipe'); a.yes(a.js("document.querySelector('#ed-k').offsetHeight > 0") == n, f'{who}: the box'); a.tap(css='#ed-save'); a.yes(a.saved[KEY]['recipes'][0]['kcal'] == 420, 'what was saved is lost')

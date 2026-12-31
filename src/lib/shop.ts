@@ -7,6 +7,7 @@
 //
 // No price, period or free day on any screen is written in our code. They come from here, as the shop writes them for this buyer
 // and in the buyer's own money, and what the shop does not say is not shown.
+import { dayWay } from './units';
 import { LINK } from '../config';
 import { type PlanState, FREE, LIVE, PRETEND, getPlan } from './plan';
 
@@ -385,14 +386,14 @@ export function payNow(): number {
   return from;
 }
 /** "24 December, 17:28": a moment, for "Cancel before". `long` has the day of the week in it. */
-export const momentOf = (t: number, long = false): string => `${long ? dayOf(t) : dayOf(t).replace(/^[A-Z][a-z]+day /, '')}, ${new Date(t).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}`.replace(/, /, ',\u00a0');
+export const momentOf = (t: number, long = false): string => `${long ? dayOf(t) : dayOf(t).replace(/^[A-Z][a-z]+day,? /, '')}, ${new Date(t).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}`.replace(/, /, ',\u00a0');
 
 /** "Friday 25 December", with the year when it is not this one and more than two months away: on 30 December "1 January" is plain. The number and the month never part at the end of a line. */
 export const dayOf = (t: number, now = Date.now()): string => {
   const d = new Date(t);
   const far = d.getFullYear() !== new Date(now).getFullYear() && Math.abs(t - now) > 60 * 86_400_000;
   return d
-    .toLocaleDateString('en-GB', far ? { day: 'numeric', month: 'long', year: 'numeric' } : { weekday: 'long', day: 'numeric', month: 'long' })
+    .toLocaleDateString(dayWay(), far ? { day: 'numeric', month: 'long', year: 'numeric' } : { weekday: 'long', day: 'numeric', month: 'long' })
     .replace(',', '')
     .replace(/(\d) (?=[A-Z])/, '$1\u00a0');
 };

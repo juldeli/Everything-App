@@ -372,7 +372,7 @@ html { --ui-display: ui-rounded, ea-nunito, Nunito, system-ui, sans-serif; } #ho
 .ch-job, .ch-job.grab { position: relative; flex-direction: column; justify-content: center; gap: 5px; min-height: 112px; padding: 10px 8px; border-radius: 24px; text-align: center; background: #fff; box-shadow: 0 2px 0 rgba(120, 90, 0, .1); outline: 0; } :root[data-dark] .ch-job, :root[data-dark] .ch-job.grab { background: var(--surface); }
 .ch-job .ic { width: 46px; height: 46px; border-radius: 0; background: none; overflow: visible; } .ch-job .ic img { object-fit: contain; } .ch-job .ic img.ph { object-fit: cover; border-radius: 12px; } .ch-job .m { flex: none; width: 100%; } .ch-job .m b, .ch-job.done .m b { font: 750 16px/20px var(--ui-font); color: var(--ink); white-space: normal; text-wrap: balance; overflow-wrap: anywhere; } .ch-job .m small { justify-content: center; margin-top: 2px; font: 600 15px/19px var(--ui-font); }
 .ch-job .ch-tick { position: absolute; right: 8px; top: 8px; width: 24px; height: 24px; box-shadow: none; } .ch-job .ch-tick svg { width: 14px; height: 14px; } .ch-job.grab .ch-tick { color: var(--accent); } .ch-job.grab .ch-tick svg { width: 20px; height: 20px; } .ch-job.done, .ch-job.grab.done { background: #d6efb5; box-shadow: none; } :root[data-dark] .ch-job.done { background: #2f4a1c; } .ch-job.done .ch-tick { background: #3c7a1c; transform: none; } .ch-job.grab.done .ch-tick { background: none; }
-.ch-goal { display: flex; align-items: center; gap: 14px; margin: 18px var(--side) 0; padding: 13px 16px; border-radius: 24px; background: #fff; } :root[data-dark] .ch-goal { background: var(--surface); } .ch-goal > img { width: 48px; height: 48px; flex: none; } .ch-goal div { flex: 1; min-width: 0; } .ch-goal b { display: block; font: 800 17px/22px var(--ui-font); margin-bottom: 6px; } .ch-goal i { display: block; height: 8px; border-radius: 4px; background: var(--fill); overflow: hidden; } .ch-goal i::before { content: ""; display: block; height: 100%; width: calc(var(--p) * 100%); border-radius: 4px; background: #e8a300; }
+.ch-goal { display: flex; align-items: center; gap: 14px; margin: 18px var(--side) 0; padding: 13px 16px; border-radius: 24px; background: #fff; } :root[data-dark] .ch-goal { background: var(--surface); } .ch-goal > img { width: 48px; height: 48px; flex: none; } .ch-goal div { flex: 1; min-width: 0; } .ch-goal b { display: block; font: 800 17px/22px var(--ui-font); margin-bottom: 6px; } .ch-goal div span { display: block; margin: -4px 0 7px; font: 600 15px/20px var(--ui-font); color: var(--ink2); } .ch-goal i { display: block; height: 8px; border-radius: 4px; background: var(--fill); overflow: hidden; } .ch-goal i::before { content: ""; display: block; height: 100%; width: calc(var(--p) * 100%); border-radius: 4px; background: #e8a300; }
 .ch-done { background: none; justify-content: center; padding: 0; } .ch-done svg { width: 32px; height: 32px; } .ch-bonus { background: #fff; padding: 12px 16px; border-radius: 20px; font: 650 16px/21px var(--ui-font); } :root[data-dark] .ch-bonus { background: var(--surface); }
 .ch-kt .ic { background: none; } .ch-kt .ic img { width: 64px; height: 64px; } .ch-kt.done { background: #d6efb5; } :root[data-dark] .ch-kt.done { background: #2f4a1c; } #km-top { background: none; color: var(--ink); padding-bottom: 12px; } #km-top::after { content: none; }
 #km-top .ch-kmbar button, #km-top .ch-kmbar span { background: #fff; color: var(--ink); box-shadow: 0 2px 0 rgba(120, 90, 0, .1); } :root[data-dark] #km-top .ch-kmbar button, :root[data-dark] #km-top .ch-kmbar span { background: var(--surface); } #km-top .ch-kmbar span svg { color: var(--star); } #km-top .ch-kmme .av { background: none; } #km-top .ch-goal { margin: 14px 0 0; width: 100%; }
@@ -656,7 +656,8 @@ html { --ui-display: ui-rounded, ea-nunito, Nunito, system-ui, sans-serif; } #ho
   var add = function (k, n) { var d = parse(k); d.setDate(d.getDate() + n); return ymd(d); };
   var today = function () { return ymd(new Date()); };
   var between = function (a, b) { return Math.round((parse(b) - parse(a)) / DAY); };
-  var weekOf = function (k) { var d = parse(k); d.setDate(d.getDate() - (d.getDay() + 6) % 7); return ymd(d); };
+  // A week as their phone draws it: from Sunday in America, else from Monday. A plan that was saved goes on by the day its own weeks began on (first), so nobody's turns or bins move.
+  var weekOf = function (k, first) { var d = parse(k); d.setDate(d.getDate() - (d.getDay() + 7 - (first == null ? UI.first === 0 ? 0 : 1 : first)) % 7); return ymd(d); };
   [].forEach.call(document.querySelectorAll('.ch-cur'), function (x) { x.textContent = UI.money.local(); });
   var money = function (v) { var n = Math.round(Math.abs(v) * 100) / 100; return (v < -0.004 ? '−' : '') + UI.money.local() + n.toFixed(2); };
   var pence = function (v) { return v ? (v < 1 && UI.money.local() === '£' ? Math.round(v * 100) + 'p' : money(v)) : ''; };
@@ -715,7 +716,9 @@ html { --ui-display: ui-rounded, ea-nunito, Nunito, system-ui, sans-serif; } #ho
   S.bonus = Array.isArray(S.bonus) ? S.bonus : []; S.led = Array.isArray(S.led) ? S.led : []; S.jars = Array.isArray(S.jars) ? S.jars : []; S.allow = S.allow && typeof S.allow === 'object' ? S.allow : {}; S.won = S.won && typeof S.won === 'object' ? S.won : {};
   // money handed over before this version becomes money paid out
   if (Array.isArray(S.paid)) { S.paid.forEach(function (p) { if (p && p.kid && p.amt) S.led.push({ id: p.id || uid(), kid: p.kid, at: p.at || Date.now(), amt: -Math.abs(p.amt), k: 'cash', t: 'Paid out' }); }); delete S.paid; }
-  S.jobs.forEach(function (j) { if (!j.when) j.when = 'am'; if (!j.days) j.days = [0, 1, 2, 3, 4, 5, 6]; if (j.stars == null) j.stars = 1; });
+  // chores that were deleted after they had been done: they end, and the weeks gone by keep them
+  S.old = Array.isArray(S.old) ? S.old : [];
+  S.jobs.concat(S.old).forEach(function (j) { if (!j.when) j.when = 'am'; if (!j.days) j.days = [0, 1, 2, 3, 4, 5, 6]; if (j.stars == null) j.stars = 1; });
   S.rews.forEach(function (r) { if (!r.ic) r.ic = 'gift'; if (!r.who) r.who = 'all'; });
   // what they picked while it was made is on from the first open
   if (fresh) { S.money = UI.on('money'); S.check = UI.on('check'); }
@@ -726,7 +729,8 @@ html { --ui-display: ui-rounded, ea-nunito, Nunito, system-ui, sans-serif; } #ho
   if (!Array.isArray(S.offs)) S.offs = S.off && S.off.from ? [{ from: S.off.from, to: S.off.to || S.off.from }] : [];
   var save = function () { UI.store.set(KEY, S); };
   var kidOf = function (id) { return S.kids.filter(function (k) { return k.id === id; })[0]; };
-  var jobOf = function (id) { return S.jobs.filter(function (j) { return j.id === id; })[0]; };
+  var everyJob = function () { return S.old.length ? S.jobs.concat(S.old) : S.jobs; };
+  var jobOf = function (id) { return everyJob().filter(function (j) { return j.id === id; })[0]; };
   var rewOf = function (id) { return S.rews.filter(function (r) { return r.id === id; })[0]; };
   var colOf = function (k) { return KCOLS[(k && k.col) || 0] || KCOLS[0]; };
 
@@ -740,8 +744,8 @@ html { --ui-display: ui-rounded, ea-nunito, Nunito, system-ui, sans-serif; } #ho
   var offsBefore = function (f) { return S.offs.filter(function (o) { return o.from < f; }).map(function (o) { return { from: o.from, to: o.to < f ? o.to : add(f, -1) }; }); };
   // The plan of a chore on a day. When its days, or who does it, are changed, the plan before is kept in `was` with its last day, so weeks gone by read as they did.
   function plan(j, k) { return (j.was || []).filter(function (w) { return k <= w.to; })[0] || j; }
-  var onDay = function (p, k) { if (p.once) return k === p.once; return (p.days || [0, 1, 2, 3, 4, 5, 6]).indexOf(parse(k).getDay()) >= 0 && (!p.two || Math.round(between(p.two, weekOf(k)) / 7) % 2 === 0); };
-  var dueOn = function (j, k) { return onDay(plan(j, k), k) && !isOff(k) && (!j.made || k >= j.made); };
+  var onDay = function (p, k) { if (p.once) return k === p.once; return (p.days || [0, 1, 2, 3, 4, 5, 6]).indexOf(parse(k).getDay()) >= 0 && (!p.two || Math.round(between(p.two, weekOf(k, parse(p.two).getDay())) / 7) % 2 === 0); };
+  var dueOn = function (j, k) { return onDay(plan(j, k), k) && !isOff(k) && (!j.made || k >= j.made) && !(j.end && k > j.end); };
   // Taking turns: by each day it is due, or each week
   var TURNC = {};
   function turnOf(j, k) { var ck = j.id + k; return ck in TURNC ? TURNC[ck] : (TURNC[ck] = turnNow(j, k)); }
@@ -749,8 +753,11 @@ html { --ui-display: ui-rounded, ea-nunito, Nunito, system-ui, sans-serif; } #ho
     var t = plan(j, k).turn || {}, ks = (t.kids || []).filter(function (id) { return kidOf(id); }); if (!ks.length) return null;
     var from = t.from || j.made || k, n = 0;
     // every 2 weeks: the turn moves on each time the job comes round, or it is the same child for ever
-    if (t.every === 'week') n = Math.floor(between(weekOf(from), weekOf(k)) / (plan(j, k).two ? 14 : 7));
-    else { var d = from, guard = 0; while (d < k && guard++ < 800) { if (dueOn(j, d)) n++; d = add(d, 1); } }
+    if (t.every === 'week') { var two = plan(j, k).two, f = two ? parse(two).getDay() : t.first === 0 ? 0 : 1; n = Math.floor(between(weekOf(from, f), weekOf(k, f)) / (two ? 14 : 7)); }
+    else { // counted on from the last day that was asked, so years of turns stay quick
+      var ck = j.id + '#' + from, m = TURNC[ck], d = from; if (m && m.d <= k) { d = m.d; n = m.n; }
+      while (d < k) { if (dueOn(j, d)) n++; d = add(d, 1); } TURNC[ck] = { d: d, n: n };
+    }
     return ks[((n % ks.length) + ks.length) % ks.length];
   }
   function mine(j, kid, k) { var who = plan(j, k).who; return who === 'all' || who === kid || (who === 'turns' && turnOf(j, k) === kid); }
@@ -758,8 +765,12 @@ html { --ui-display: ui-rounded, ea-nunito, Nunito, system-ui, sans-serif; } #ho
   function forKid(j, kid, k) { var p = plan(j, k); return p.who === 'all' || p.who === kid || p.who === 'any' || (p.who === 'turns' && ((p.turn && p.turn.kids) || []).indexOf(kid) >= 0); }
   var grabOn = function (j, k) { return plan(j, k).who === 'any'; };
   // a job that was ticked stays on its day, whatever changes later
-  var jobsFor = function (kid, k) { return S.jobs.filter(function (j) { return !grabOn(j, k) && (entry(j, kid, k) || (dueOn(j, k) && mine(j, kid, k))); }); };
-  var grabsOn = function (k) { return S.jobs.filter(function (j) { return grabOn(j, k) && (dueOn(j, k) || grabber(j, k)); }); };
+  var jobsFor = function (kid, k) { return everyJob().filter(function (j) { return !grabOn(j, k) && (entry(j, kid, k) || (dueOn(j, k) && mine(j, kid, k))); }); };
+  var grabsOn = function (k) { return everyJob().filter(function (j) { return grabOn(j, k) && (dueOn(j, k) || grabber(j, k)); }); };
+  // a just once job that was not done on its day waits on Today for the six days after. Ticked, it counts for the day it was due
+  function leftOver(kid) { var td = today(); return S.jobs.filter(function (j) { if (!j.once || j.once >= td || between(j.once, td) > 6 || !dueOn(j, j.once)) return false; var by = grabOn(j, j.once); if (kid ? by || !mine(j, kid, j.once) : !by) return false; var e = kid ? entry(j, kid, j.once) : grabber(j, j.once) && entry(j, grabber(j, j.once), j.once); return !e || ymd(new Date(e.at)) === td; }); }
+  var openOver = function (kid) { return leftOver(kid).filter(function (j) { return !entry(j, kid, j.once); }).length; };
+  var fromDay = function (k) { return 'From ' + parse(k).toLocaleDateString('en-GB', { weekday: 'long' }); };
   var entry = function (j, kid, k) { return S.done[k] && S.done[k][j.id + '_' + kid]; };
   var isDone = function (j, kid, k) { var e = entry(j, kid, k); return !!(e && e.st !== 'wait'); };
   var isWait = function (j, kid, k) { var e = entry(j, kid, k); return !!(e && e.st === 'wait'); };
@@ -863,6 +874,14 @@ html { --ui-display: ui-rounded, ea-nunito, Nunito, system-ui, sans-serif; } #ho
     return l;
   }
 
+  // A screen is written anew after every tick. The pictures that were on it go back in as they are, or each one is gone for a blink while it is read again.
+  function put(el, h) {
+    var had = {}, all = 'img, svg.ch-av'; if (typeof el === 'string') el = $(el);
+    [].forEach.call(el.querySelectorAll(all), function (x) { var k = x.outerHTML; (had[k] = had[k] || []).push(x); });
+    el.innerHTML = h;
+    [].forEach.call(el.querySelectorAll(all), function (x) { var l = had[x.outerHTML]; if (l && l.length) x.replaceWith(l.shift()); });
+  }
+
   /* ---------- the children along the top ---------- */
   var SEL = S.kids[1] ? 'all' : S.kids[0] ? S.kids[0].id : null, VD = null;
   var viewDay = function () { return VD && VD <= today() ? VD : today(); };
@@ -870,10 +889,16 @@ html { --ui-display: ui-rounded, ea-nunito, Nunito, system-ui, sans-serif; } #ho
   var one = function () { return SEL && SEL !== 'all' && kidOf(SEL) ? SEL : S.kids[0] ? S.kids[0].id : null; };
   function kidsRow(el, all) {
     var sel = all ? SEL : one();
-    $(el).innerHTML = (all && S.kids.length > 1 ? '<button class="ch-kid' + (SEL === 'all' ? ' on' : '') + '" type="button" data-k="all" aria-pressed="' + (SEL === 'all') + '"><span class="av" style="background:var(--fill)">' + icon('people').replace('<svg', '<svg style="width:28px;height:28px"') + '</span><b>Everyone</b><small>&nbsp;</small></button>' : '') +
-      S.kids.map(function (k) { var w = waiting(k.id).length; return '<button class="ch-kid' + (sel === k.id ? ' on' : '') + '" type="button" data-k="' + k.id + '" aria-pressed="' + (sel === k.id) + '"><span class="av" style="background:' + colOf(k) + '22">' + avatar(k) + (w ? '<em>' + w + '</em>' : '') + '</span><b>' + esc(k.name) + '</b><small>' + (earnedStars(k.id) ? STAR + starsOf(k.id) : '&nbsp;') + '</small></button>'; }).join('') +
-      '<button class="ch-kid" type="button" data-k="+"><span class="av" style="background:var(--fill);color:var(--ink2)">' + icon('add').replace('<svg', '<svg style="width:26px;height:26px"') + '</span><b>Add</b><small>&nbsp;</small></button>';
+    put(el, (all && S.kids.length > 1 ? '<button class="ch-kid' + (SEL === 'all' ? ' on' : '') + '" type="button" data-k="all" aria-pressed="' + (SEL === 'all') + '"><span class="av" style="background:var(--fill)">' + icon('people').replace('<svg', '<svg style="width:28px;height:28px"') + '</span><b>Everyone</b><small>&nbsp;</small></button>' : '') +
+      S.kids.map(function (k) { var w = waiting(k.id).length; return '<button class="ch-kid' + (sel === k.id ? ' on' : '') + '" type="button" data-k="' + k.id + '" aria-pressed="' + (sel === k.id) + '"><span class="av" style="background:' + colOf(k) + '22">' + avatar(k) + (w ? '<em>' + w + '</em>' : '') + '</span><b data-fit-off>' + esc(k.name) + '</b><small>' + (earnedStars(k.id) ? STAR + starsOf(k.id) : '&nbsp;') + '</small></button>'; }).join('') +
+      '<button class="ch-kid" type="button" data-k="+"><span class="av" style="background:var(--fill);color:var(--ink2)">' + icon('add').replace('<svg', '<svg style="width:26px;height:26px"') + '</span><b>Add</b><small>&nbsp;</small></button>');
+    inView($(el), sel);
     $$(el + ' [data-k]').forEach(function (b) { b.onclick = function () { var k = b.getAttribute('data-k'); if (k === '+') { openKid(null); return; } var was = sel; if (was === k && k !== 'all') { openKid(kidOf(k)); return; } SEL = k; renderAll(); slideIn(); }; });
+  }
+  // the child who is picked stands in view in the row, once, when the pick changes
+  function inView(row, sel) {
+    if (row._sel === sel) return; row._sel = sel;
+    requestAnimationFrame(function () { var b = row.querySelector('.on'); if (!b || !row.clientWidth) { row._sel = null; return; } var r = row.getBoundingClientRect(), x = b.getBoundingClientRect(), side = 16; if (x.left < r.left + side) row.scrollLeft += x.left - r.left - side; else if (x.right > r.right - side) row.scrollLeft += x.right - r.right + side; });
   }
   function slideIn() { var b = $('#' + UI.top() + ' .ch-kids'); if (!b || still()) return; var n = b.nextElementSibling; while (n) { if (n.animate) n.animate([{ opacity: 0, transform: 'translateX(14px)' }, { opacity: 1, transform: 'none' }], { duration: 240, easing: 'cubic-bezier(.2,.8,.2,1)' }); n = n.nextElementSibling; } }
 
@@ -883,20 +908,21 @@ html { --ui-display: ui-rounded, ea-nunito, Nunito, system-ui, sans-serif; } #ho
     var e = entry(j, kid, k), on = e && e.st !== 'wait', wait = e && e.st === 'wait', ph = e && e.ph;
     var sub = '<span class="s">' + new Array(j.stars + 1).join(STAR) + '</span>' + (S.money && j.m ? '<span>' + pence(j.m) + '</span>' : '');
     if (plan(j, k).who === 'turns' && mode !== 'grab') sub += '<span class="ch-tag">' + icon('repeat') + 'Taking turns</span>';
+    if (mode === 'over') sub += '<span class="ch-tag">' + fromDay(k) + '</span>';
     if (wait) sub += '<span class="ch-tag wait">' + icon('clock') + 'Waiting for a check</span>';
-    return '<button class="ch-job' + (on ? ' done' : '') + (wait ? ' wait' : '') + '" type="button" data-j="' + j.id + '" data-kid="' + kid + '" style="--c:' + c + '" aria-pressed="' + !!on + '"><span class="ic">' + (ph ? '<img class="ph" alt="" src="' + ph + '">' : jobPic(j.ic)) + '</span><span class="m"><b>' + esc(j.t) + '</b><small>' + sub + '</small></span><span class="ch-tick">' + (wait ? icon('clock') : icon('check')) + '</span></button>';
+    return '<button class="ch-job' + (on ? ' done' : '') + (wait ? ' wait' : '') + '" type="button" data-j="' + j.id + '" data-kid="' + kid + '" data-day="' + k + '" style="--c:' + c + '" aria-pressed="' + !!on + '"><span class="ic">' + (ph ? '<img class="ph" alt="" src="' + ph + '">' : jobPic(j.ic)) + '</span><span class="m"><b>' + esc(j.t) + '</b><small>' + sub + '</small></span><span class="ch-tick">' + (wait ? icon('clock') : icon('check')) + '</span></button>';
   }
   function grabTile(j, k) {
     var by = grabber(j, k), kd = by && kidOf(by), e = by && entry(j, by, k), wait = e && e.st === 'wait';
-    var sub = '<span class="s">' + new Array(j.stars + 1).join(STAR) + '</span>' + (S.money && j.m ? '<span>' + pence(j.m) + '</span>' : '') + (kd ? '<span>' + esc(kd.name) + (wait ? ' did it, waiting for a check' : ' did it') + '</span>' : '<span class="ch-tag">Up for grabs</span>');
-    return '<button class="ch-job grab' + (kd && !wait ? ' done' : '') + (wait ? ' wait' : '') + '" type="button" data-g="' + j.id + '" style="--c:' + (kd ? colOf(kd) : 'var(--accent)') + '"><span class="ic">' + jobPic(j.ic) + '</span><span class="m"><b>' + esc(j.t) + '</b><small>' + sub + '</small></span><span class="ch-tick">' + (kd ? '<span class="who">' + avatar(kd, 100) + '</span>' : icon('add')) + '</span></button>';
+    var sub = '<span class="s">' + new Array(j.stars + 1).join(STAR) + '</span>' + (S.money && j.m ? '<span>' + pence(j.m) + '</span>' : '') + (kd ? '<span>' + esc(kd.name) + (wait ? ' did it, waiting for a check' : ' did it') + '</span>' : '<span class="ch-tag">' + (j.once && k === j.once && k < viewDay() ? fromDay(k) : 'Up for grabs') + '</span>');
+    return '<button class="ch-job grab' + (kd && !wait ? ' done' : '') + (wait ? ' wait' : '') + '" type="button" data-g="' + j.id + '" data-day="' + k + '" style="--c:' + (kd ? colOf(kd) : 'var(--accent)') + '"><span class="ic">' + jobPic(j.ic) + '</span><span class="m"><b>' + esc(j.t) + '</b><small>' + sub + '</small></span><span class="ch-tick">' + (kd ? '<span class="who">' + avatar(kd, 100) + '</span>' : icon('add')) + '</span></button>';
   }
   function checkPanel() {
     var el = $('#t-checkw'); if (!S.check) { el.innerHTML = ''; return; }
     var td = today(), items = waiting(SEL === 'all' ? null : SEL);
     if (!items.length) { el.innerHTML = ''; return; }
     el.innerHTML = '<div class="ch-check"><div class="ch-checkh"><b>To check · ' + items.length + '</b>' + (items.length > 1 ? '<button class="ui-btn sm" type="button" id="c-all">Looks good, all</button>' : '') + '</div>' + items.map(function (x, i) {
-      var when = UI.clock(new Date(x.e.at)) + (x.k === td ? '' : ', ' + nice(x.k, between(x.k, td) < 7 ? { weekday: 'long' } : null));
+      var when = UI.clock(new Date(x.e.at)) + (x.k === td ? '' : (ymd(new Date(x.e.at)) === x.k ? ', ' : ' for ') + nice(x.k, between(x.k, td) < 7 ? { weekday: 'long' } : null));
       return '<div class="ch-ci">' + (x.e.ph ? '<img class="ph" alt="Their photo" src="' + x.e.ph + '">' : '<span class="av" style="background:' + colOf(x.kd) + '22">' + avatar(x.kd) + '</span>') + '<span class="m"><b>' + esc(x.kd.name) + ': ' + esc(x.j.t) + '</b><small>Ticked at ' + when + ' · ' + x.e.s + (x.e.s === 1 ? ' star' : ' stars') + '</small></span><button type="button" data-no="' + i + '" aria-label="Not done yet">' + icon('undo') + '</button><button type="button" class="ok" data-ok="' + i + '" aria-label="Looks good">' + icon('check') + '</button></div>';
     }).join('') + '</div>';
     $$('#t-checkw [data-ok]').forEach(function (b) { b.onclick = function () { var x = items[+b.getAttribute('data-ok')]; delete x.e.st; save(); renderAll(); badges(x.kd.id); UI.toast('+' + x.e.s + (x.e.s === 1 ? ' star' : ' stars') + ' for ' + x.kd.name, { undo: function () { x.e.st = 'wait'; save(); renderAll(); } }); }; });
@@ -906,7 +932,20 @@ html { --ui-display: ui-rounded, ea-nunito, Nunito, system-ui, sans-serif; } #ho
   // a child at the top of their jobs: the animal, the name, their stars and how far they have got
   function me(kd, name, how) { return '<span class="av">' + avatar(kd) + '</span>' + name + '<span class="st">' + (earnedStars(kd.id) ? thing('glowing-star') + starsOf(kd.id) + ' · ' : '') + how + '</span>'; }
   // what they are saving their stars for
-  function goalRow(kd) { var g = UI.on('rew') && kd.goal && rewOf(kd.goal); if (!g) return ''; var left = g.cost - starsOf(kd.id); return '<div class="ch-goal">' + rewPic(g.ic) + '<div><b>' + (left > 0 ? left + ' more ' + (left === 1 ? 'star' : 'stars') + ' to ' + esc(g.t.toLowerCase()) : 'Enough stars for ' + esc(g.t.toLowerCase())) + (S.kids.length > 1 ? ', ' + esc(kd.name) : '') + '</b><i style="--p:' + Math.min(1, starsOf(kd.id) / g.cost).toFixed(3) + '"></i></div></div>'; }
+  function goalRow(kd) { var g = UI.on('rew') && kd.goal && rewOf(kd.goal); if (!g) return ''; var have = starsOf(kd.id), left = g.cost - have; return '<div class="ch-goal">' + rewPic(g.ic) + '<div><b>' + esc(g.t) + '</b><span>' + (S.kids.length > 1 ? esc(kd.name) + ' · ' : '') + (left > 0 ? left + ' more ' + (left === 1 ? 'star' : 'stars') : 'Enough stars') + '</span><i style="--p:' + Math.max(0, Math.min(1, have / g.cost)).toFixed(3) + '"></i></div>' + (left > 0 ? '' : '<button class="ui-btn sm" type="button" data-swap="' + kd.id + '" aria-label="Swap for ' + esc(g.t) + '">Swap</button>') + '</div>'; }
+  function swap(kd, r, el) {
+    if (!kd || !r || starsOf(kd.id) < r.cost) return;
+    var s = { id: uid(), kid: kd.id, rid: r.id, t: r.t, stars: r.cost, at: Date.now() }, wasGoal = kd.goal; S.spent.push(s); celebrate(el); if (kd.goal === r.id) kd.goal = null; save(); renderAll(); badges(kd.id);
+    UI.toast(kd.name + ' swapped ' + r.cost + ' stars: ' + r.t, { undo: function () { S.spent = S.spent.filter(function (x) { return x !== s; }); kd.goal = wasGoal; save(); renderAll(); } });
+  }
+  // a second child mostly has the first one's chores: they go over in one tap
+  var ownJobs = function (kid) { return S.jobs.filter(function (j) { return j.who === kid && !j.once; }); };
+  function likeOf(kid) { return S.kids.filter(function (x) { return x.id !== kid && ownJobs(x.id).length > 1; }).sort(function (a, b) { return ownJobs(b.id).length - ownJobs(a.id).length; })[0]; }
+  function sameAs(from, to) {
+    if (!from || !to) return; var nw = ownJobs(from.id).map(function (j) { var c = JSON.parse(JSON.stringify(j)); delete c.was; c.id = uid(); c.made = today(); c.who = to.id; return c; });
+    var redo = function () { save(); renderAll(); renderSet(); };
+    S.jobs = S.jobs.concat(nw); redo(); UI.toast(nw.length + ' chores added for ' + to.name, { undo: function () { S.jobs = S.jobs.filter(function (j) { return nw.indexOf(j) < 0; }); redo(); } });
+  }
   function renderHome() {
     var td = today(), k = viewDay(), past = k !== td;
     $('#t-title').textContent = past ? nice(k, { weekday: 'long' }) : 'Today’s jobs';
@@ -932,28 +971,32 @@ html { --ui-display: ui-rounded, ea-nunito, Nunito, system-ui, sans-serif; } #ho
     if (SEL === 'all') {
       h += '<div class="ch-two">' + S.kids.map(function (kd) {
         var js = jobsFor(kd.id, k), dn = js.filter(function (j) { return isDone(j, kd.id, k); }).length;
-        return '<div><button class="ch-me" type="button" data-pick="' + kd.id + '">' + me(kd, '<b>' + esc(kd.name) + '</b>', js.length ? dn + ' of ' + js.length : 'Nothing ' + (past ? 'due' : 'today')) + '</button><div class="ch-list">' + js.map(function (j) { return jobTile(j, kd.id, k, colOf(kd)); }).join('') + '</div></div>';
+        return '<div><button class="ch-me" type="button" data-pick="' + kd.id + '">' + me(kd, '<b>' + esc(kd.name) + '</b>', js.length ? dn + ' of ' + js.length : 'Nothing ' + (past ? 'due' : 'today')) + '</button><div class="ch-list">' + js.map(function (j) { return jobTile(j, kd.id, k, colOf(kd)); }).join('') + (past ? '' : leftOver(kd.id).map(function (j) { return jobTile(j, kd.id, j.once, colOf(kd), 'over'); }).join('')) + '</div></div>';
       }).join('') + '</div>' + (past ? '' : S.kids.map(goalRow).join(''));
     } else {
       var kid = kidOf(SEL), c = colOf(kid), js = jobsFor(kid.id, k), dn = js.filter(function (j) { return isDone(j, kid.id, k); }).length;
-      var g = kid.goal && rewOf(kid.goal), have = starsOf(kid.id);
-      h += '<div class="ch-hero"><div class="ch-me">' + me(kid, '<span class="tx"><b>' + (js.length && dn === js.length ? 'All done, ' + esc(kid.name) : esc(kid.name) + '’s jobs') + '</b></span>', js.length ? (dn || past ? dn + ' of ' + js.length + ' done' : js.length + ' to do') : 'Nothing ' + (past ? 'that day' : 'to do today')) + '</div>' +
-        '<div class="ch-hbtns"><button type="button" id="t-star">' + STAR + 'Give a star</button><button type="button" id="t-board">' + icon('people') + esc(kid.name) + '’s board</button></div></div>';
-      if (!past && js.length && dn === js.length) h += '<div class="ch-done">' + STAR + '<div><b>Done for the day</b><span>Every job ticked off' + (g && UI.on('rew') ? ' · ' + (have >= g.cost ? 'Enough stars for ' : g.cost - have + (g.cost - have === 1 ? ' star to ' : ' stars to ')) + esc(g.t.toLowerCase()) : '') + '</span></div></div>';
-      if (!past && !S.jobs.some(function (j) { return forKid(j, kid.id, k); })) h += '<div class="ch-sec"><div class="ch-all" style="background:var(--surface);box-shadow:var(--lift)"><b>' + (S.jobs.length ? 'Add ' + esc(kid.name) + '’s first chore' : 'Add the first chore') + '</b><p>Making the bed, feeding the pet, homework…</p><button class="ui-btn block" type="button" id="t-job" style="margin-top:12px">' + icon('add') + ' Add a chore</button><button class="ui-btn plain block" type="button" id="t-ideas" style="margin-top:4px">Ideas by age</button></div></div>';
+      var over = past ? [] : leftOver(kid.id), all = js.length && dn === js.length && !(over.length && openOver(kid.id));
+      h += '<div class="ch-hero"><div class="ch-me">' + me(kid, '<span class="tx"><b>' + (all ? 'All done, ' + esc(kid.name) : esc(kid.name) + '’s jobs') + '</b></span>', js.length ? (dn || past ? dn + ' of ' + js.length + ' done' : js.length + ' to do') : 'Nothing ' + (past ? 'that day' : 'to do today')) + '</div>' +
+        '<div class="ch-hbtns"><button type="button" id="t-star">' + STAR + 'Give a star</button><button type="button" id="t-board">' + icon('people') + (kid.name.length > 9 ? 'Their' : esc(kid.name) + '’s') + ' board</button></div></div>';
+      if (!past && all) h += '<div class="ch-done">' + STAR + '<div><b>Done for the day</b><span>Every job ticked off</span></div></div>';
+      var like = likeOf(kid.id);
+      if (!past && !S.jobs.some(function (j) { return forKid(j, kid.id, k); })) h += '<div class="ch-sec"><div class="ch-all" style="background:var(--surface);box-shadow:var(--lift)"><b>' + (S.jobs.length ? 'Add ' + esc(kid.name) + '’s first chore' : 'Add the first chore') + '</b><p>Making the bed, feeding the pet, homework…</p><button class="ui-btn block" type="button" id="t-job" style="margin-top:12px">' + icon('add') + ' Add a chore</button>' + (like ? '<button class="ui-btn plain block" type="button" id="t-same" style="margin-top:4px">Same chores as ' + esc(like.name) + '</button>' : '') + '<button class="ui-btn plain block" type="button" id="t-ideas" style="margin-top:4px">Ideas by age</button></div></div>';
       WHEN.forEach(function (w) { var l = js.filter(function (j) { return (j.when || 'am') === w[0]; }); if (!l.length) return; h += '<div class="ch-sec"><div class="ch-sh"><h2>' + w[1] + '</h2><span>' + l.filter(function (j) { return isDone(j, kid.id, k); }).length + ' of ' + l.length + '</span></div><div class="ch-list">' + l.map(function (j) { return jobTile(j, kid.id, k, c); }).join('') + '</div></div>'; });
+      if (over.length) h += '<div class="ch-sec"><div class="ch-sh"><h2>Left from before</h2></div><div class="ch-list">' + over.map(function (j) { return jobTile(j, kid.id, j.once, c, 'over'); }).join('') + '</div></div>';
       if (!past) h += goalRow(kid);
       var bs = S.bonus.filter(function (b) { return b.kid === kid.id && ymd(new Date(b.at)) === k; });
       if (bs.length) h += '<div class="ch-sec"><div class="ch-sh"><h2>Bonus stars</h2></div><div class="ch-list">' + bs.map(function (b) { return '<div class="ch-bonus">' + STAR + '<span>' + esc(b.why) + '</span><b>+' + b.s + '</b></div>'; }).join('') + '</div></div>';
     }
-    var gs = grabsOn(k);
-    if (gs.length) h += '<div class="ch-sec"><div class="ch-sh"><h2>Up for grabs</h2><span>First to do it</span></div><div class="ch-list">' + gs.map(function (j) { return grabTile(j, k); }).join('') + '</div></div>';
-    $('#t-body').innerHTML = h;
+    var gs = grabsOn(k), go = past ? [] : leftOver(null);
+    if (gs.length || go.length) h += '<div class="ch-sec"><div class="ch-sh"><h2>Up for grabs</h2><span>First to do it</span></div><div class="ch-list">' + gs.map(function (j) { return grabTile(j, k); }).join('') + go.map(function (j) { return grabTile(j, j.once); }).join('') + '</div></div>';
+    put('#t-body', h);
     $$('#t-body [data-pick]').forEach(function (b) { b.onclick = function () { SEL = b.getAttribute('data-pick'); renderAll(); slideIn(); }; });
-    $$('#t-body [data-j]').forEach(function (b) { b.onclick = function () { tick(b.getAttribute('data-j'), b.getAttribute('data-kid'), viewDay(), b, false); }; });
-    $$('#t-body [data-g]').forEach(function (b) { b.onclick = function () { grab(b.getAttribute('data-g'), viewDay(), b, false); }; });
+    $$('#t-body [data-j]').forEach(function (b) { b.onclick = function () { tick(b.getAttribute('data-j'), b.getAttribute('data-kid'), b.getAttribute('data-day'), b, false); }; });
+    $$('#t-body [data-g]').forEach(function (b) { b.onclick = function () { grab(b.getAttribute('data-g'), b.getAttribute('data-day'), b, false); }; });
+    $$('#t-body [data-swap]').forEach(function (b) { b.onclick = function () { var kd = kidOf(b.getAttribute('data-swap')); if (kd) swap(kd, rewOf(kd.goal), b); }; });
     if ($('#t-job')) $('#t-job').onclick = function () { openJob(null); };
     if ($('#t-ideas')) $('#t-ideas').onclick = function () { openIdeas(); };
+    if ($('#t-same')) $('#t-same').onclick = function () { sameAs(likeOf(SEL), kidOf(SEL)); };
     if ($('#t-star')) $('#t-star').onclick = function () { openStar(SEL); };
     if ($('#t-board')) $('#t-board').onclick = function () { openBoard(SEL); };
     if ($('#t-offend')) $('#t-offend').onclick = function () { var was = S.offs, now = offOn(td); setOffs(offsBefore(td).concat(was.filter(function (o) { return o.from > td; }))); UI.toast(now && now.from < td ? 'Back to normal from today' : 'Days off removed', { undo: function () { setOffs(was); } }); };
@@ -965,7 +1008,7 @@ html { --ui-display: ui-rounded, ea-nunito, Nunito, system-ui, sans-serif; } #ho
       if (own && day[key].st !== 'wait') { UI.toast('Already checked. Ask a grown-up to untick it'); return; }
       if (!own && day[key].st === 'wait') {
         // a grown-up tapping a job that waits for a check says it's done
-        var w0 = day[key]; delete w0.st; save(); if (el) burst(el); renderAll(); var nb0 = badges(kid);
+        var w0 = day[key]; delete w0.st; save(); renderAll(); pop(jid, kid); var nb0 = badges(kid);
         UI.toast('+' + (w0.s || 0) + ((w0.s || 0) === 1 ? ' star' : ' stars') + ' for ' + kd.name + (nb0 ? ' · new badge: ' + nb0 : ''), { undo: function () { w0.st = 'wait'; save(); renderAll(); } }); return;
       }
       var was = day[key]; delete day[key]; save(); renderAll(); if (own) renderBoard();
@@ -979,14 +1022,14 @@ html { --ui-display: ui-rounded, ea-nunito, Nunito, system-ui, sans-serif; } #ho
     }
     if (own && S.check) e.st = 'wait';
     day[key] = e; save();
-    if (el) burst(el);
+    var o = dayOf(kid, k), whole = o.due && o.done === o.due && k === today() && !openOver(kid);
+    if (el && (own || whole)) burst(el); // stars for a child's own tick, and for a day that is all done
     try { if (navigator.vibrate) navigator.vibrate(12); } catch (x) { /* fine */ }
-    renderAll(); if (own) renderBoard();
-    var o = dayOf(kid, k);
+    renderAll(); if (own) renderBoard(); else pop(jid, kid);
     if (e.st === 'wait') { UI.toast('Job done. A grown-up will check it'); return; }
     var nb = badges(kid);
-    if (o.due && o.done === o.due && k === today()) UI.reached('.ch-hero .tx b');
-    UI.toast(o.due && o.done === o.due && k === today() ? 'All done today, ' + kd.name : '+' + j.stars + (j.stars === 1 ? ' star' : ' stars') + ' for ' + kd.name + (nb ? ' · new badge: ' + nb : ''));
+    if (whole) UI.reached('.ch-hero .tx b');
+    UI.toast(whole ? 'All done today, ' + kd.name : '+' + j.stars + (j.stars === 1 ? ' star' : ' stars') + ' for ' + kd.name + (nb ? ' · new badge: ' + nb : ''));
   }
   async function grab(jid, k, el, own) {
     var j = jobOf(jid); if (!j) return; var by = grabber(j, k);
@@ -997,6 +1040,8 @@ html { --ui-display: ui-rounded, ea-nunito, Nunito, system-ui, sans-serif; } #ho
     GRAB = { j: jid, k: k }; openStar(null, true);
   }
   var GRAB = null;
+  // the tick of a job just done comes up to its size
+  function pop(jid, kid) { var t = $('#t-body [data-j="' + jid + '"][data-kid="' + kid + '"] .ch-tick') || $('#t-body [data-g="' + jid + '"] .ch-tick'); if (t && t.animate && !still()) t.animate([{ transform: 'scale(.4)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 240, easing: 'cubic-bezier(.2,.8,.2,1)' }); }
   function burst(el) { if (UI.confetti) UI.confetti({ kind: 'stars', from: el.querySelector('.ch-tick, .tk') || el }); }
 
   /* ---------- their own board ---------- */
@@ -1014,22 +1059,25 @@ html { --ui-display: ui-rounded, ea-nunito, Nunito, system-ui, sans-serif; } #ho
     l.style.paddingBottom = Math.max(6, (parseFloat(getComputedStyle(l).paddingBottom) || 0) - over) + 'px';
   }
   addEventListener('resize', function () { if (BK) fitBoard(); });
+  var dayFor = function (j) { return j.once && j.once < today() ? j.once : today(); };
   function renderBoard() {
-    var kd = kidOf(BK); if (!kd) return; var c = colOf(kd), k = today(), js = jobsFor(kd.id, k), gs = grabsOn(k).filter(function (j) { var by = grabber(j, k); return !by || by === kd.id; });
-    var left = js.filter(function (j) { return !entry(j, kd.id, k); }).length, have = starsOf(kd.id), g = kd.goal && rewOf(kd.goal);
+    var kd = kidOf(BK); if (!kd) return; var c = colOf(kd), k = today(), js = jobsFor(kd.id, k), over = leftOver(kd.id), gs = grabsOn(k).concat(leftOver(null)).filter(function (j) { var by = grabber(j, dayFor(j)); return !by || by === kd.id; });
+    var left = js.filter(function (j) { return !entry(j, kd.id, k); }).length + openOver(kd.id), have = starsOf(kd.id), g = kd.goal && rewOf(kd.goal);
     $('#km-top').style.setProperty('--c', c);
-    $('#km-top').innerHTML = '<div class="ch-kmbar"><button type="button" id="km-x">' + icon('back') + 'Grown-ups</button><span>' + STAR + have + '</span></div><div class="ch-kmme"><span class="av">' + avatar(kd, 92, 1.3) + '</span><div data-rd-off><b>Hi ' + esc(kd.name) + '</b><span>' + (js.length ? (left ? left + (left === 1 ? ' job to go' : ' jobs to go') : 'All done for today') : 'No jobs today') + '</span></div></div>' +
-      (g && UI.on('rew') ? '<div class="ch-goal">' + rewPic(g.ic) + '<div><b>' + esc(g.t) + ' · ' + Math.min(have, g.cost) + ' of ' + g.cost + '</b><i style="--p:' + Math.min(1, have / g.cost).toFixed(3) + '"></i></div></div>' : '');
-    var tile = function (j, grabbed) { var e = entry(j, kd.id, k), on = e && e.st !== 'wait', wait = e && e.st === 'wait'; return '<button class="ch-kt' + (on ? ' done' : '') + (wait ? ' wait' : '') + '" type="button" ' + (grabbed ? 'data-kg' : 'data-kj') + '="' + j.id + '" style="--c:' + c + '" aria-pressed="' + !!on + '"><span class="tk">' + (wait ? icon('clock') : icon('check')) + '</span><span class="ic">' + jobPic(j.ic) + '</span><b>' + esc(j.t) + '</b><small>' + new Array(j.stars + 1).join(STAR) + '</small></button>'; };
+    put('#km-top', '<div class="ch-kmbar"><button type="button" id="km-x">' + icon('back') + 'Grown-ups</button><span>' + STAR + have + '</span></div><div class="ch-kmme"><span class="av">' + avatar(kd, 92, 1.3) + '</span><div data-rd-off><b>Hi ' + esc(kd.name) + '</b><span>' + (js.length || over.length ? (left ? left + (left === 1 ? ' job to go' : ' jobs to go') : 'All done for today') : 'No jobs today') + '</span></div></div>' +
+      (g && UI.on('rew') ? '<div class="ch-goal">' + rewPic(g.ic) + '<div><b>' + esc(g.t) + ' · ' + Math.min(have, g.cost) + ' of ' + g.cost + '</b><i style="--p:' + Math.min(1, have / g.cost).toFixed(3) + '"></i></div></div>' : ''));
+    var tile = function (j, grabbed) { var e = entry(j, kd.id, dayFor(j)), on = e && e.st !== 'wait', wait = e && e.st === 'wait'; return '<button class="ch-kt' + (on ? ' done' : '') + (wait ? ' wait' : '') + '" type="button" ' + (grabbed ? 'data-kg' : 'data-kj') + '="' + j.id + '" style="--c:' + c + '" aria-pressed="' + !!on + '"><span class="tk">' + (wait ? icon('clock') : icon('check')) + '</span><span class="ic">' + jobPic(j.ic) + '</span><b>' + esc(j.t) + '</b><small>' + new Array(j.stars + 1).join(STAR) + '</small></button>'; };
     var h = '';
-    var waitN = js.filter(function (j) { return isWait(j, kd.id, k); }).length, todayS = earnedStars(kd.id, k, k);
-    if (js.length && !left) h += '<div class="ch-kmdone">' + STAR + '<b>All done</b><span>' + (waitN ? (waitN === 1 ? 'One job is' : waitN + ' jobs are') + ' waiting for a grown-up to check. ' : '') + (todayS ? 'You earned ' + todayS + (todayS === 1 ? ' star' : ' stars') + ' today.' : '') + '</span></div>';
+    var waitN = js.concat(over).filter(function (j) { return isWait(j, kd.id, dayFor(j)); }).length, todayS = earnedStars(kd.id, k, k);
+    if ((js.length || over.length) && !left) h += '<div class="ch-kmdone">' + STAR + '<b>All done</b><span>' + (waitN ? (waitN === 1 ? 'One job is' : waitN + ' jobs are') + ' waiting for a grown-up to check. ' : '') + (todayS ? 'You earned ' + todayS + (todayS === 1 ? ' star' : ' stars') + ' today.' : '') + '</span></div>';
     WHEN.forEach(function (w) { var l = js.filter(function (j) { return (j.when || 'am') === w[0]; }); if (!l.length) return; h += '<div class="ch-kmh" data-rd-off>' + w[1] + '</div><div class="ch-kmgrid">' + l.map(function (j) { return tile(j); }).join('') + '</div>'; });
+    if (over.length) h += '<div class="ch-kmh" data-rd-off>Left from before</div><div class="ch-kmgrid">' + over.map(function (j) { return tile(j); }).join('') + '</div>';
     if (gs.length) h += '<div class="ch-kmh" data-rd-off>Extra stars</div><div class="ch-kmgrid">' + gs.map(function (j) { return tile(j, true); }).join('') + '</div>';
-    if (!js.length && !gs.length) h += '<div class="ch-kmdone"><b>Nothing to do today</b><span>Enjoy your day.</span></div>';
-    $('#km-list').innerHTML = h; fitBoard();
-    $$('#km-list [data-kj]').forEach(function (b) { b.onclick = function () { tick(b.getAttribute('data-kj'), kd.id, k, b, true); }; });
-    $$('#km-list [data-kg]').forEach(function (b) { b.onclick = function () { grab(b.getAttribute('data-kg'), k, b, true); }; });
+    if (!js.length && !gs.length && !over.length) h += '<div class="ch-kmdone"><b>Nothing to do today</b><span>Enjoy your day.</span></div>';
+    var was = $('#km-list').querySelector('.ch-kmdone'); put('#km-list', h); if (js.length + over.length && !left && !was) $('#km-list').scrollTop = 0; // the last job done: All done is what they see
+    fitBoard();
+    $$('#km-list [data-kj]').forEach(function (b) { b.onclick = function () { var id = b.getAttribute('data-kj'); tick(id, kd.id, dayFor(jobOf(id)), b, true); }; });
+    $$('#km-list [data-kg]').forEach(function (b) { b.onclick = function () { var id = b.getAttribute('data-kg'); grab(id, dayFor(jobOf(id)), b, true); }; });
     // back to the grown-up view takes a long press, so a child does not leave it by accident
     var x = $('#km-x'), t0 = 0, tm = null;
     x.addEventListener('pointerdown', function () { t0 = Date.now(); tm = setTimeout(function () { tm = null; t0 = 0; closeBoard(); }, 650); });
@@ -1076,7 +1124,7 @@ html { --ui-display: ui-rounded, ea-nunito, Nunito, system-ui, sans-serif; } #ho
     var td = today(), ws = WS || weekOf(td), kid = kidOf(one()), c = colOf(kid), days = [];
     for (var i = 0; i < 7; i++) days.push(add(ws, i));
     var cur = ws === weekOf(td), label = cur ? 'This week' : ws === add(weekOf(td), -7) ? 'Last week' : nice(ws, { day: 'numeric', month: 'short' }) + ' to ' + nice(days[6], { day: 'numeric', month: 'short' });
-    var mineJ = S.jobs.filter(function (j) { return days.some(function (k) { return forKid(j, kid.id, k) || entry(j, kid.id, k); }); });
+    var mineJ = everyJob().filter(function (j) { return days.some(function (k) { return (forKid(j, kid.id, k) && !(j.end && k > j.end)) || entry(j, kid.id, k); }); });
     var got = 0, could = 0;
     var h = '<div class="ch-wnav"><button class="ui-iconbtn" type="button" id="w-prev" aria-label="Week before">' + icon('back') + '</button><b>' + label + '</b><button class="ui-iconbtn" type="button" id="w-next" aria-label="Week after"' + (cur ? ' disabled style="opacity:.3"' : '') + '>' + icon('forward') + '</button></div>';
     h += '<div class="ch-chart" id="w-chart" style="--c:' + c + '"><div class="ch-row hd"><span class="ch-cells">' + days.map(function (k) { return '<span class="h' + (k === td ? ' today' : '') + '">' + parse(k).toLocaleDateString('en-GB', { weekday: 'short' }) + '</span>'; }).join('') + '</span></div>';
@@ -1097,7 +1145,7 @@ html { --ui-display: ui-rounded, ea-nunito, Nunito, system-ui, sans-serif; } #ho
     days.forEach(function (k) { if (k > td) return; var o = dayOf(kid.id, k); if (o.done > bestN && o.due) { bestN = o.done; best = k; } });
     if (got || !cur) h += '<div class="ch-wsum"><div><b>' + (could ? Math.round(got / could * 100) + '%' : '0%') + '</b><small>of jobs done</small></div><div><b>' + wkStars + '</b><small>stars ' + (cur ? 'so far' : 'that week') + '</small></div><div><b>' + (best && bestN > 0 ? parse(best).toLocaleDateString('en-GB', { weekday: 'short' }) : '-') + '</b><small>best day</small></div></div>';
     $('#w-sub').textContent = could ? got + ' of ' + could + ' done' + (cur ? ' so far' : '') : 'Nothing due yet';
-    $('#w-body').innerHTML = h + (mineJ.length ? '<p style="padding:12px var(--side) 0;margin:0;color:var(--ink2);font:500 15px/20px var(--ui-font)">Tap a box to tick or untick a day. A dot means it isn’t on that day.</p>' : '');
+    put('#w-body', h + (mineJ.length ? '<p style="padding:12px var(--side) 0;margin:0;color:var(--ink2);font:500 15px/20px var(--ui-font)">Tap a box to tick or untick a day. A dot means it isn’t on that day.</p>' : ''));
     if (!mineJ.length) return; // a child with no chores yet has no week to go back through, and the tab was dead for them (22 December 2026)
     $$('#w-body [data-w]').forEach(function (b) { b.onclick = function () { var p = b.getAttribute('data-w').split('|'), j = jobOf(p[0]); if (j && grabOn(j, p[1])) { var by = grabber(j, p[1]); if (by && by !== kid.id) return; } tick(p[0], kid.id, p[1], null, false); }; });
     var slide = function (dir) { var el = $('#w-chart'); if (el && el.animate && !still()) el.animate([{ opacity: 0, transform: 'translateX(' + (dir * 24) + 'px)' }, { opacity: 1, transform: 'none' }], { duration: 240, easing: 'cubic-bezier(.2,.8,.2,1)' }); };
@@ -1154,7 +1202,7 @@ html { --ui-display: ui-rounded, ea-nunito, Nunito, system-ui, sans-serif; } #ho
     badges(kd.id);
     $('#p-sub').textContent = facts.jobs + (facts.jobs === 1 ? ' job done' : ' jobs done') + ' · ' + earnedStars(kd.id) + ' stars earned in all';
     var h = '<div class="ch-sec" style="margin-top:14px"><div class="ch-figs">' +
-      '<div><b>' + STAR + thisW + '</b><small>stars this week</small>' + (lastW || thisW ? '<em' + (diff < 0 ? ' class="down"' : '') + '>' + (diff >= 0 ? '+' + diff : '−' + Math.abs(diff)) + ' on this time last week</em>' : '') + '</div>' +
+      '<div><b>' + STAR + thisW + '</b><small>stars this week</small>' + (lastW || thisW ? '<em' + (diff < 0 ? ' class="down"' : '') + '>' + (diff ? (diff > 0 ? '+' + diff : '−' + Math.abs(diff)) + ' on this time last week' : 'Same as this time last week') + '</em>' : '') + '</div>' +
       '<div><b>' + (due ? Math.round(dn / due * 100) : 0) + '%</b><small>of jobs done this week</small></div>' +
       '<div><b>' + full + '</b><small>' + (full === 1 ? 'day' : 'days') + ' with every job done this week</small>' + (facts.all > full ? '<em class="down">' + facts.all + ' in all</em>' : '') + '</div>' +
       '<div><b>' + STAR + starsOf(kd.id) + '</b><small>stars to spend</small></div></div></div>';
@@ -1197,14 +1245,11 @@ html { --ui-display: ui-rounded, ea-nunito, Nunito, system-ui, sans-serif; } #ho
     if (sp.length) h += '<div class="ch-sec"><div class="ch-sh"><h2>Swapped</h2><span>' + spentStars(kd.id) + ' stars in all</span></div><div class="ch-most"><div class="ui-list" style="margin:0">' + sp.map(function (s) { var r = rewOf(s.rid); return '<div class="ui-row"><span class="ui-row-main"><span class="ui-row-title">' + esc(s.t) + '</span><span class="ui-row-sub">' + new Date(s.at).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }) + '</span></span><span class="ui-row-value">' + s.stars + ' stars</span></div>'; }).join('') + '</div></div></div>';
     h += '</div>';
     if (S.money) h += moneyBlock(kd);
-    $('#r-body').innerHTML = h;
+    put('#r-body', h);
     if ($('#r-ring')) UI.ring($('#r-ring'), Math.min(1, have / g.cost), 76, 9, '#ffb703');
     $$('#r-body [data-buy]').forEach(function (b) {
       b.onclick = function () {
-        var r = rewOf(b.getAttribute('data-buy')); if (!r || starsOf(kd.id) < r.cost) return;
-        var s = { id: uid(), kid: kd.id, rid: r.id, t: r.t, stars: r.cost, at: Date.now() }, wasGoal = kd.goal; S.spent.push(s); if (kd.goal === r.id) kd.goal = null; save(); renderAll(); badges(kd.id);
-        celebrate(b);
-        UI.toast(kd.name + ' swapped ' + r.cost + ' stars for ' + r.t.toLowerCase(), { undo: function () { S.spent = S.spent.filter(function (x) { return x !== s; }); kd.goal = wasGoal; save(); renderAll(); } });
+        swap(kd, rewOf(b.getAttribute('data-buy')), b);
       };
     });
     $$('#r-body [data-pin]').forEach(function (b) { b.onclick = function () { var id = b.getAttribute('data-pin'); kd.goal = kd.goal === id ? null : id; save(); renderRew(); UI.toast(kd.goal ? kd.name + '’s goal: ' + rewOf(id).t : 'Goal removed'); }; });
@@ -1296,7 +1341,7 @@ html { --ui-display: ui-rounded, ea-nunito, Nunito, system-ui, sans-serif; } #ho
   function paintAllow() {
     $('#a-chips').innerHTML = [1, 2, 3, 5, 10].map(function (v) { return '<button type="button" data-v="' + v + '">' + money(v) + '</button>'; }).join('');
     $$('#a-chips [data-v]').forEach(function (b) { b.onclick = function () { $('#a-amt').value = (+b.getAttribute('data-v')).toFixed(2); }; });
-    var W = ['M', 'T', 'W', 'T', 'F', 'S', 'S'], WD = [1, 2, 3, 4, 5, 6, 0];
+    var WD = UI.first === 0 ? [0, 1, 2, 3, 4, 5, 6] : [1, 2, 3, 4, 5, 6, 0], W = WD.map(function (d) { return 'SMTWTFS'.charAt(d); });
     $('#a-day').innerHTML = WD.map(function (d, i) { return '<button type="button" data-d="' + d + '"' + (AS.day === d ? ' class="on"' : '') + ' aria-pressed="' + (AS.day === d) + '" aria-label="' + DAYN[d] + 's">' + W[i] + '</button>'; }).join('');
     $$('#a-day [data-d]').forEach(function (b) { b.onclick = function () { AS.day = +b.getAttribute('data-d'); paintAllow(); }; });
     UI.sw($('#a-prop'), AS.prop);
@@ -1395,7 +1440,7 @@ html { --ui-display: ui-rounded, ea-nunito, Nunito, system-ui, sans-serif; } #ho
       $$('#j-tk [data-t]').forEach(function (b) { b.onclick = function () { var id = b.getAttribute('data-t'), i = JF.turn.kids.indexOf(id); if (i >= 0) { if (JF.turn.kids.filter(function (x) { return kidOf(x); }).length > 2) JF.turn.kids.splice(i, 1); else UI.toast('Select at least two children to take turns'); } else JF.turn.kids.push(id); paintJob(); }; });
       $$('#j-every [data-e]').forEach(function (b) { var on = b.getAttribute('data-e') === (JF.turn.every || 'day'); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); b.onclick = function () { JF.turn.every = b.getAttribute('data-e'); paintJob(); }; });
     } else $('#j-turnw').innerHTML = '';
-    var W = ['M', 'T', 'W', 'T', 'F', 'S', 'S'], WD = [1, 2, 3, 4, 5, 6, 0];
+    var WD = UI.first === 0 ? [0, 1, 2, 3, 4, 5, 6] : [1, 2, 3, 4, 5, 6, 0], W = WD.map(function (d) { return 'SMTWTFS'.charAt(d); });
     $('#j-days').innerHTML = WD.map(function (d, i) { var on = JF.days.indexOf(d) >= 0; return '<button type="button" data-d="' + d + '"' + (on ? ' class="on"' : '') + ' aria-pressed="' + on + '" aria-label="' + DAYN[d] + 's">' + W[i] + '</button>'; }).join('');
     $$('#j-days [data-d]').forEach(function (b) { b.onclick = function () { var d = +b.getAttribute('data-d'), i = JF.days.indexOf(d); if (i >= 0) { if (JF.days.length > 1) JF.days.splice(i, 1); else UI.toast('Select at least one day'); } else JF.days.push(d); paintJob(); }; });
     $$('#j-rep [data-r]').forEach(function (b) { var on = b.getAttribute('data-r') === JF.rep; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); b.onclick = function () { JF.rep = b.getAttribute('data-r'); paintJob(); }; });
@@ -1423,11 +1468,14 @@ html { --ui-display: ui-rounded, ea-nunito, Nunito, system-ui, sans-serif; } #ho
     var o = JE || { id: uid(), made: today() }, how = function (j) { return JSON.stringify([j.who, (j.days || []).slice().sort(), j.two || '', j.once || '', j.turn ? [j.turn.kids, j.turn.every, j.turn.from] : '']); }, old = JE && { days: o.days, who: o.who, turn: o.turn, two: o.two, once: o.once, to: add(today(), -1) }, before = JE && how(o);
     o.t = n.slice(0, 30); o.ic = JF.ic; o.who = JF.who; o.days = JF.rep === 'once' ? [parse(JF.once).getDay()] : JF.days.slice(); o.when = JF.when; o.stars = JF.stars; o.m = JF.m; o.photo = JF.photo;
     if (JF.who === 'turns') o.turn = { kids: JF.turn.kids.filter(function (x) { return kidOf(x); }), every: JF.turn.every || 'day', from: (JE && JE.turn && JE.turn.from) || today() }; else delete o.turn;
+    if (o.turn && (old && old.turn && old.turn.every === 'week' ? old.turn.first : UI.first) === 0) o.turn.first = 0;
     if (JF.rep === 'two') o.two = JF.two; else delete o.two; if (JF.rep === 'once') o.once = JF.once; else delete o.once;
     if (old && how(o) !== before && (!o.made || o.made <= old.to) && !(o.was || []).some(function (w) { return w.to === old.to; })) (o.was = o.was || []).push(old);
     if (!JE) S.jobs.push(o); TURNC = {}; save(); UI.close('sh-job'); renderAll(); renderSet(); { if (!JE) UI.toast(n + ' added'); }
   };
-  $('#j-del').onclick = function () { var j = JE, i = S.jobs.indexOf(j); if (i < 0) return; S.jobs.splice(i, 1); TURNC = {}; save(); UI.close('sh-job'); renderAll(); renderSet(); UI.toast(j.t + ' deleted', { undo: function () { S.jobs.splice(i, 0, j); TURNC = {}; save(); renderAll(); renderSet(); } }); };
+  $('#j-del').onclick = function () { var j = JE, i = S.jobs.indexOf(j); if (i < 0) return; S.jobs.splice(i, 1);
+    var used = Object.keys(S.done).some(function (k) { return Object.keys(S.done[k]).some(function (key) { return key.slice(0, key.lastIndexOf('_')) === j.id; }); }); if (used) { j.end = add(today(), -1); S.old.push(j); }
+    TURNC = {}; save(); UI.close('sh-job'); renderAll(); renderSet(); UI.toast(j.t + ' deleted', { undo: function () { S.old = S.old.filter(function (x) { return x !== j; }); delete j.end; S.jobs.splice(i, 0, j); TURNC = {}; save(); renderAll(); renderSet(); } }); };
 
   /* ---------- ideas by age ---------- */
   var AGE = 1;
@@ -1474,7 +1522,7 @@ html { --ui-display: ui-rounded, ea-nunito, Nunito, system-ui, sans-serif; } #ho
   function openOff() {
     var now = offOn(today()); $('#o-from').value = now ? now.from : today(); $('#o-to').value = now ? now.to : today(); paintOffs();
     $('#o-quick').innerHTML = [['Just today', 0], ['This weekend', -1], ['A week', 6], ['Two weeks', 13]].map(function (x) { return '<button type="button" data-q="' + x[1] + '">' + x[0] + '</button>'; }).join('');
-    $$('#o-quick [data-q]').forEach(function (b) { b.onclick = function () { var q = +b.getAttribute('data-q'), f = today(), t = f; if (q < 0) { var d = parse(f); var sat = (6 - d.getDay() + 7) % 7; f = add(f, sat); t = add(f, 1); } else t = add(f, q); $('#o-from').value = f; $('#o-to').value = t; $$('#o-quick button').forEach(function (x) { x.classList.toggle('on', x === b); }); }; });
+    $$('#o-quick [data-q]').forEach(function (b) { b.onclick = function () { var q = +b.getAttribute('data-q'), f = today(), t = f; if (q < 0) { var d = parse(f); var sun = d.getDay() === 0; f = sun ? f : add(f, 6 - d.getDay()); t = sun ? f : add(f, 1); } else t = add(f, q); $('#o-from').value = f; $('#o-to').value = t; $$('#o-quick button').forEach(function (x) { x.classList.toggle('on', x === b); }); }; });
     UI.sheet('sh-off');
   }
   // every stretch that is kept, newest first: a wrong one can be taken out by itself
@@ -1515,10 +1563,10 @@ html { --ui-display: ui-rounded, ea-nunito, Nunito, system-ui, sans-serif; } #ho
   $('#st-off').onclick = function () { openOff(); };
   $('#st-copy').onclick = function () {
     var ws = weekOf(today()), lines = ['Chores, week of ' + nice(ws, { day: 'numeric', month: 'long' }), ''];
-    S.kids.forEach(function (k) { lines.push(k.name + ' · ' + starsOf(k.id) + ' stars'); S.jobs.filter(function (j) { return [0, 1, 2, 3, 4, 5, 6].some(function (i) { return jobsFor(k.id, add(ws, i)).indexOf(j) >= 0; }); }).forEach(function (j) { var row = ''; for (var i = 0; i < 7; i++) { var d = add(ws, i); row += jobsFor(k.id, d).indexOf(j) < 0 ? ' . ' : isDone(j, k.id, d) ? ' * ' : ' - '; } lines.push('  ' + j.t + ':' + row); }); lines.push(''); });
+    S.kids.forEach(function (k) { lines.push(k.name + ' · ' + starsOf(k.id) + ' stars'); everyJob().filter(function (j) { return [0, 1, 2, 3, 4, 5, 6].some(function (i) { return jobsFor(k.id, add(ws, i)).indexOf(j) >= 0; }); }).forEach(function (j) { var row = ''; for (var i = 0; i < 7; i++) { var d = add(ws, i); row += jobsFor(k.id, d).indexOf(j) < 0 ? ' . ' : isDone(j, k.id, d) ? ' * ' : ' - '; } lines.push('  ' + j.t + ':' + row); }); lines.push(''); });
     try { navigator.clipboard.writeText(lines.join('\n')).then(function () { UI.toast('This week copied'); }, function () { UI.toast('Couldn’t copy'); }); } catch (e) { UI.toast('Couldn’t copy'); }
   };
-  $('#st-wipe').onclick = function () { var was = JSON.stringify(S); S.kids = []; S.jobs = []; S.done = {}; S.rews = []; S.spent = []; S.bonus = []; S.led = []; S.jars = []; S.allow = {}; S.won = {}; S.off = null; S.offs = []; SEL = null; TURNC = {}; save(); renderAll(); renderSet(); UI.toast('Everything deleted', { undo: function () { var o = JSON.parse(was); Object.keys(o).forEach(function (k) { S[k] = o[k]; }); SEL = S.kids[0] ? S.kids[0].id : null; TURNC = {}; save(); renderAll(); renderSet(); } }); };
+  $('#st-wipe').onclick = function () { var was = JSON.stringify(S); S.kids = []; S.jobs = []; S.old = []; S.done = {}; S.rews = []; S.spent = []; S.bonus = []; S.led = []; S.jars = []; S.allow = {}; S.won = {}; S.off = null; S.offs = []; SEL = null; TURNC = {}; save(); renderAll(); renderSet(); UI.toast('Everything deleted', { undo: function () { var o = JSON.parse(was); Object.keys(o).forEach(function (k) { S[k] = o[k]; }); SEL = S.kids[0] ? S.kids[0].id : null; TURNC = {}; save(); renderAll(); renderSet(); } }); };
 
   /* ---------- moving around ---------- */
   if (!UI.on('rew') && !UI.on('money')) { var st = document.createElement('style'); st.textContent = '[data-tab=rew]{display:none!important}'; document.head.appendChild(st); }
@@ -1532,7 +1580,11 @@ html { --ui-display: ui-rounded, ea-nunito, Nunito, system-ui, sans-serif; } #ho
   $$('[data-back]').forEach(function (b) { b.insertAdjacentHTML('afterbegin', icon('back') + '<span>Back</span>'); b.onclick = function () { UI.pop(); renderAll(); }; });
   $$('[data-close]').forEach(function (b) { b.onclick = function () { UI.close(b.getAttribute('data-close')); }; });
   $$('[data-tab]').forEach(function (b) { b.onclick = function () { var to = b.getAttribute('data-tab'); if (UI.top() === to) { var sc = $('#' + to + ' .ui-scroll'); if (sc) sc.scrollTo({ top: 0, behavior: 'smooth' }); return; } if (to === 'week') renderWeek(); else if (to === 'rew') renderRew(); else if (to === 'prog') renderProg(); else renderHome(); UI.show(to); }; });
-  document.addEventListener('visibilitychange', function () { if (document.hidden) return; if (creditAllow()) renderAll(); else if (UI.top() === 'home') renderHome(); });
+  document.addEventListener('visibilitychange', function () { if (document.hidden) return; if (!newDay() && UI.top() === 'home') renderHome(); });
+  // past midnight, or picked up again another day: every screen, and the child's own board, moves on to the new day
+  var DRAWN = today();
+  function newDay() { if (today() === DRAWN) return false; DRAWN = today(); creditAllow(); renderAll(); if (BK) renderBoard(); return true; }
+  setInterval(newDay, 20000);
   try { renderHome(); } catch (e) { console.error(e); }
   UI.show('home');
 })();

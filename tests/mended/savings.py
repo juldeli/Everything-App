@@ -204,3 +204,79 @@ def a_double_tap_puts_the_money_in_once(a):
     "Two quick taps on the big button put the money in twice, and Undo took back one."
     a.open(_save(_goal('a', 'Hat', 600))); a.js("document.querySelector('#fr-go').click()"); a.js("document.querySelector('#fr-go').click()"); a.wait(700)
     one = _sum(a, 'Hat'); a.yes(len(_goals(a)['Hat']['pays']) == 1, f'{one} went in'); a.tap(css='#fr-go'); a.yes(len(_goals(a)['Hat']['pays']) == 2, 'a second payment later is not taken')
+
+
+def _plan(a): return a.js("(() => { const t = document.querySelector('#pl-say').textContent, r = document.querySelector('#pl-r'); return [t, document.querySelector('#pl-n').textContent, document.querySelector('#pl-end').textContent, r.value + '/' + r.max, r.style.getPropertyValue('--p')].join(' | '); })()")
+
+
+def a_long_plan_says_the_day_it_really_ends(a):
+    "£50 a week towards £20,000 said 156 weeks and December 2029 on the goal's page, and August 2034 on the front."
+    a.open(_save(_goal('a', 'Car', 20000, how='each', each=50))); a.yes('by Aug 2034' in a.text(), 'the front page'); _open(a, 'a'); t = _plan(a)
+    a.yes('15 August 2034' in t and '400 weeks' in t and '15 Aug 2034' in t, t); a.yes('156/156 | 100' in t, f'the slider: {t}')
+    a.open(_save(_goal('a', 'Home', 60000, how='each', each=500, freq='month', kept='save', rate=4))); _open(a, 'a'); t = _plan(a); a.yes('15 December 2036' in t and '120 months' in t, t)
+    a.yes(int(a.js("document.querySelector('#pl-int strong').textContent.replace(/\\D/g, '')")) > 70000, 'the interest is only counted for five years')
+
+
+def a_far_date_has_its_own_number_of_weeks(a):
+    "£60,000 by June 2036 said 156 weeks beside the right day."
+    a.open(_save(_goal('a', 'Home', 60000, how='date', date='2036-06-01'))); _open(a, 'a'); t = _plan(a); a.yes('1 June 2036' in t and '494 weeks' in t and '1 Jun 2036' in t, t)
+    a.tap(css='#pl-fr [data-v="month"]'); t = _plan(a); a.yes('1 June 2036' in t and '114 months' in t, f'monthly moved the day: {t}')
+    a.tap(css='#pl-use'); a.yes(_goals(a)['Home']['date'] == '2036-06-01', 'the day that was picked is lost')
+
+
+def a_hopeless_plan_says_so_and_never_invalid_date(a):
+    "£2 a week towards a million said Invalid Date."
+    a.open(_save(_goal('a', 'Yacht', 1000000, [{'d': '2026-11-15', 'v': 1}, {'d': '2026-12-10', 'v': 1}], how='each', each=2), _goal('b', 'Moon', 1000000, [{'d': '2026-11-15', 'v': 1}, {'d': '2026-12-10', 'v': 1}])))
+    t = a.text(); _open(a, 'a'); t += a.text(); a.yes('more than 100 years' in t, 'it does not say so'); a.tap(css='#gl-edit'); t += a.js("document.querySelector('#gf-help').textContent")
+    a.yes('Invalid' not in t and 'NaN' not in t and 'null' not in t, 'Invalid Date'); a.yes(t.count('more than 100 years') == 2, 'the form does not say so')
+
+
+def a_date_gone_by_gets_a_new_plan(a):
+    "After the date had passed, the plan asked for everything each week: Put £500 aside a week and you'll have £500 by June."
+    a.open(_save(_goal('a', 'Trip', 520, how='date', date='2026-12-01', start='2026-10-01'))); _open(a, 'a'); t = _plan(a)
+    a.yes('Your date has passed. Put £20.00 aside a week' in t, t); a.tap(css='#pl-use'); a.yes(_goals(a)['Trip']['date'] == '2027-06-15', 'the new plan is not taken')
+
+
+def the_amount_comes_straight_after_the_name(a):
+    "The amount, the one thing a goal needs, lay below 18 pictures, the photo and the colours."
+    a.open(); a.tap('A car'); a.yes(a.js("document.querySelector('#gf-target').getBoundingClientRect().bottom < document.querySelector('.sv-things').getBoundingClientRect().top"), 'the pictures come first')
+    a.yes(a.js("document.querySelector('#gf-target').getBoundingClientRect().bottom - document.querySelector('#sh-goal').getBoundingClientRect().top") < 340, 'the keyboard would cover it')
+
+
+def a_picture_stays_when_the_page_is_written_anew(a):
+    "Every picture was thrown away and read again after each tap, so the page blinked."
+    a.open(_save(_goal('a', 'Hat', 600))); a.js("window.__i = document.querySelector('#fr img')"); a.tap(css='#fr-go'); a.yes(a.js("window.__i === document.querySelector('#fr img')"), 'the front picture is a new one')
+    a.tap(css='#h-add'); a.js("window.__i = document.querySelector('#gf-body [data-pic=ring] img')"); a.tap(css='#gf-body [data-pic=ring]'); a.yes(a.js("window.__i === document.querySelector('#gf-body [data-pic=ring] img')"), 'the pictures to pick from are new ones')
+
+
+def what_was_half_typed_is_there_after_a_call(a):
+    "A new goal or a payment half typed was gone after the phone rang."
+    a.open(_save(_goal('a', 'Hat', 600))); a.tap(css='#h-add'); a.type('Trip', css='#gf-name'); a.type('900', css='#gf-target'); a.reopen()
+    a.yes(a.js("(document.querySelector('#gf-name')||{}).value + '/' + (document.querySelector('#gf-target')||{}).value") == 'Trip/900', 'the new goal is gone'); a.tap(css='#gf-save'); a.reopen()
+    a.yes(a.count('.ui-sheet.is-open') == 0 and len(_goals(a)) == 2, 'it comes back after Save')
+    _open(a, 'a'); a.tap('Add money'); a.type('37', css='#mf-v'); a.reopen(); a.yes(a.js("(document.querySelector('#mf-v')||{}).value") == '37', 'the payment is gone')
+    a.tap(css='[data-close="sh-money"]'); a.reopen(); a.yes(a.count('.ui-sheet.is-open') == 0, 'it comes back after Cancel')
+    _open(a, 'a'); a.tap('Add money'); a.type('37', css='#mf-v'); a.days(1); a.yes(a.count('.ui-sheet.is-open') == 0, 'yesterday’s half payment is still open')
+
+
+def the_main_tap_says_what_it_did(a):
+    "After Put in it only said the amount again."
+    a.open(_save(_goal('a', 'Hat', 600))); a.tap(css='[data-am="50"]'); a.tap(css='#fr-go'); a.yes('£50 added. £550 to go' in a.text(), 'it does not say what is left')
+    a.open(_save(_goal('a', 'Trip', 1000, how='each', each=40))); a.tap(css='#fr-go'); a.yes('This week is done' in a.text(), 'it does not say the week is done')
+    a.open(_save(_goal('a', 'Hat', 100, [{'d': '2026-12-10', 'v': 45}]))); a.tap(css='[data-am="10"]'); a.tap(css='#fr-go'); a.yes('You’re halfway' in a.text(), 'halfway is not said')
+
+
+def a_challenge_week_goes_in_with_one_tap(a):
+    "Put in £1 opened a sheet with £1 in it, to be added again."
+    a.open(_save(_goal('a', '52-week challenge', 1378, kind='w52', step=1, dir='up', date='2027-12-14'))); a.tap(css='#fr-go'); p = _goals(a)['52-week challenge']['pays']
+    a.yes(len(p) == 1 and p[0]['v'] == 1 and p[0].get('n') == 0, f'{p}'); a.yes('See the chart' in a.text(), 'the week is not done'); _undo(a); a.wait(300); a.yes(not _goals(a)['52-week challenge']['pays'], 'Undo did not take it out')
+
+
+def a_paused_payment_started_again_says_so(a):
+    "Start it again answered Skip removed."
+    a.open(_save(_goal('a', 'Hat', 600, reg={'v': 5, 'every': 'week', 'next': '2026-12-18', 'on': False}))); _open(a, 'a'); a.tap(css='#gl-resume'); a.yes('Regular payment on again' in a.text() and 'Skip removed' not in a.text(), 'it speaks of a skip')
+
+
+def dollars_outside_america_are_not_american(a):
+    "Dollars alone made an Australian phone say Biweekly, color and checking account."
+    a.open(_save(_goal('a', 'Hat', 600), cur='$')); a.tap(css='#h-add'); a.tap('By a date'); t = a.text(); a.yes('Fortnightly' in t and 'Its colour' in t and 'Biweekly' not in t and 'Checking' not in t, 'American words')

@@ -5,7 +5,7 @@ def _t(s): return int(datetime.datetime.fromisoformat(s + '+00:00').timestamp() 
 def _wx(at):
     d = datetime.datetime.fromisoformat(at); H = []
     for i in range(24): h = (d.hour + i) % 24; H.append({'time': f'{h:02d}:00', 'temp': 40 + i, 'feels': 38, 'rain': 80 if i == 5 else 0, 'mm': 0, 'kind': 'rain' if i == 5 else 'cloud', 'day': 8 <= h < 16, 'wind': 10, 'gust': 20, 'dir': 200, 'uv': 0})
-    D = [{'date': (d + datetime.timedelta(days=i)).strftime('%Y-%m-%d'), 'hi': 10 + i, 'lo': 1, 'rain': 10, 'mm': 5.08, 'kind': 'partly', 'text': 'Partly cloudy', 'uv': 1, 'wind': 20, 'gust': 30, 'dir': 200, 'sunrise': '08:10', 'sunset': '15:46', 'light': 27000} for i in range(14)]
+    D = [{'date': (d + datetime.timedelta(days=i)).strftime('%Y-%m-%d'), 'hi': 60 + i, 'lo': 1, 'rain': 10, 'mm': 5.08, 'kind': 'partly', 'text': 'Partly cloudy', 'uv': 1, 'wind': 20, 'gust': 30, 'dir': 200, 'sunrise': '08:10', 'sunset': '15:46', 'light': 27000} for i in range(14)]
     return {'now': {'temp': 40, 'feels': 38, 'kind': 'cloud', 'text': 'Cloudy', 'wind': 10, 'gust': 20, 'dir': 200, 'humidity': 70, 'pressure': 1018, 'uv': 0, 'vis': 16093.4, 'day': True}, 'hours': H, 'days': D, 'air': None}
 LEEDS = {'name': 'Leeds', 'region': 'England', 'country': 'United Kingdom', 'lat': 53.8, 'lon': -1.55}
 LONG = 'The lighthouse stands on a low island off a rocky northern coast. ' * 8
@@ -17,13 +17,13 @@ def _add(a, t): a.type(t, css='#d-new'); a.enter()
 def weather_from_days_ago_is_never_shown_as_now(a):
     "With no signal for three days, Wednesday's weather stood there as Now."
     a.open(_data(), at=AT); a.yes('Now' in _words(a, '#wx'), 'fresh weather has no Now'); a.days(3); t = _words(a, '#wx')
-    a.yes('Now' not in t and '40°' not in t, t); a.yes('High 13°' in t and 'Wednesday' in t, 'the day is not the forecast for Saturday, or does not say from when: ' + t)
+    a.yes('Now' not in t and '40°' not in t, t); a.yes('High 63°' in t and 'Wednesday' in t, 'the day is not the forecast for Saturday, or does not say from when: ' + t)
 
 def hours_that_have_gone_are_left_out_and_it_says_from_when(a):
     "This morning's page began with the hour the weather was looked up, last night."
     a.open(_data(at='2026-12-15T21:10'), at='2026-12-16T07:20'); t = _words(a, '#wx')
-    a.yes(_words(a, '.mb-now b') == '50°', 'now is not the hour forecast for seven: ' + t); a.yes('From yesterday' in t, 'it does not say how old it is: ' + t); a.yes('High 11°' in t, "the high is yesterday's: " + t)
-    a.tap(css='#wx-open'); a.yes(_words(a, '#b-days .r > span') == 'Today' and '11°' in _words(a, '#b-days .r'), 'the row called Today is yesterday')
+    a.yes(_words(a, '.mb-now b') == '50°', 'now is not the hour forecast for seven: ' + t); a.yes('From yesterday' in t, 'it does not say how old it is: ' + t); a.yes('High 61°' in t, "the high is yesterday's: " + t)
+    a.tap(css='#wx-open'); a.yes(_words(a, '#b-days .r > span') == 'Today' and '61°' in _words(a, '#b-days .r'), 'the row called Today is yesterday')
 
 def on_this_day_is_only_ever_todays(a):
     "Another day's history stood under today's date."
@@ -91,3 +91,51 @@ def the_next_days_are_one_plain_tap_away(a):
 def a_long_job_is_kept_whole(a):
     "A job was cut in the middle of a word at 80 letters."
     a.open(); t = 'Call the dentist about moving the appointment to a week on Thursday afternoon, and ask about the bill'; _add(a, t); a.yes(a.saved['brief:v1']['day']['items'][0]['t'] == t, a.saved['brief:v1']['day']['items'][0]['t'])
+
+def _money(at=AT, cur='GBP', rates={'USD': 1.268, 'EUR': 1.203}): return {'money': {'at': _t(at), 'cur': cur, 'v': {'rates': rates, 'prev': None, 'prevDay': 'yesterday', 'prevDate': '', 'btc': {'price': 74120, 'change24h': 1.8}, 'eth': {'price': 2640, 'change24h': -0.4}}}}
+def _listen(a): a.js("void (window.SAID = [], speechSynthesis.speak = (u) => SAID.push([u.text, u.lang]))"); a.tap(css='#h-listen'); a.js("void [...document.querySelectorAll('#ls-chap [data-c]')].forEach(b => b.click())"); return a.js('SAID')
+
+def money_is_only_pounds_dollars_and_euros(a):
+    "Bitcoin and Ethereum stood under Money; a phone that has them kept must show no hole."
+    a.open(_data(**_money()), at=AT); a.yes(a.count('.mb-rate') == 2, 'boxes: ' + str(a.count('.mb-rate'))); t = a.js("document.querySelector('#home').innerText"); a.yes(not any(w in t for w in ('Bitcoin', 'Ethereum', 'CoinGecko')), 'still named on the page')
+    a.yes('Bitcoin' not in str(_listen(a)), 'still read aloud')
+
+def nobody_asks_for_crypto_prices(a):
+    "Each look-up of the money asked for Bitcoin and Ethereum too."
+    a.open(_data(), at=AT); a.js("void (window.Q = [], host.web = (s) => { Q.push(s); return Promise.resolve(s === 'fx' ? { rates: { USD: 1.2, EUR: 1.1 }, date: '2026-12-16' } : null); })"); a.tap(css='#end-refresh'); a.wait(1500)
+    q = a.js('Q'); a.yes('fx' in q and 'crypto' not in q, str(q)); a.yes(a.count('.mb-rate') == 2, 'the rates did not come without them')
+
+def a_sum_of_money_is_read_aloud_in_one_breath(a):
+    "1.27 dollars was read as 1, a stop, then 27 dollars."
+    a.open(_data(**_money()), at=AT); s = [x[0] for x in _listen(a)]; a.yes('A pound buys 1.27 dollars and 1.20 euros.' in s, str([x for x in s if 'pound' in x or 'euros' in x]))
+
+def an_american_hears_an_american_voice(a):
+    "The brief was read to Americans in a British voice."
+    a.open(_data(), at=AT, us=True); s = _listen(a); a.yes(len(s) > 3 and all(x[1] == 'en-US' for x in s), str(s[:3]))
+
+def half_a_line_is_there_after_a_call(a):
+    "Going home in the middle of typing a job lost it."
+    a.open(_data(), at=AT); a.type('Ring the gar', css='#d-new'); a.reopen(); v = "document.querySelector('#d-new').value"; a.yes(a.js(v) == 'Ring the gar', 'lost: ' + a.js(v))
+    a.type('age', css='#d-new'); a.enter(); a.reopen(); a.yes(a.js(v) == '', 'it comes back after it was added'); a.yes(len(a.saved['brief:v1']['day']['items']) == 1, 'not added once')
+
+def the_words_of_a_job_can_be_changed(a):
+    "A job typed wrong could only be removed and typed again."
+    a.open(_data(items=[{'id': 'a', 't': 'Book a hairct', 'done': False}, {'id': 'b', 't': 'Call Mum', 'done': False}]), at=AT); a.days(1); a.tap('Book a hairct'); a.yes(a.count('#day input.ed') == 1, 'a tap on the words does nothing')
+    a.js("void document.querySelector('.ed').select()"); a.page.keyboard.type('Book a haircut'); a.tap(css='[data-id=b] .mb-tick'); it = a.saved['brief:v1']['day']['items']
+    a.yes(it[0]['t'] == 'Book a haircut' and it[0]['id'] == 'a', str(it)); a.yes(it[1]['done'], 'the tap that ended it was lost'); a.yes('From yesterday' in _words(a, '#day'), 'its day is gone')
+    a.yes('line-through' in a.js("getComputedStyle(document.querySelector('[data-id=b] .tx')).textDecorationLine"), 'a done job is not struck through')
+    a.tap('Book a haircut'); a.js("void document.querySelector('.ed').select()"); a.page.keyboard.press('Backspace'); a.enter(); a.yes(a.saved['brief:v1']['day']['items'][0]['t'] == 'Book a haircut', 'emptied, it is a job with no words'); a.yes('Book a haircut' in _words(a, '#day'), 'emptied, the row is empty')
+
+def pictures_and_hours_stay_when_somebody_comes_back(a):
+    "Every return drew the whole page again: photographs blinked, the hours slid back to the start, and the box for money lost the keyboard."
+    d = _data(**_money()); d['brief:img'] = {'date': AT[:10], 'items': ['data:image/gif;base64,R0lGODlhAQABAAAAACw='], 'pic': None, 'art': None}
+    a.open(d, at=AT); a.js("void (window.P = document.querySelector('#news img'), document.querySelector('.mb-hours').scrollLeft = 200)"); a.tap(css='#cv'); a.page.keyboard.type('25'); a.js("void document.dispatchEvent(new Event('visibilitychange'))"); a.wait(300)
+    a.yes(a.js('!!P && P.isConnected'), 'the photograph was made anew'); a.yes(a.js("document.querySelector('.mb-hours').scrollLeft") > 150, 'the hours went back to now'); a.yes(a.js("document.activeElement.id") == 'cv' and a.js("document.querySelector('#cv').value") == '25', 'the box was taken away while typing')
+
+def the_high_is_never_under_now(a):
+    "It said 10 degrees now and a high of 9."
+    d = _data(); d['brief:v1']['cache']['wxp']['53.80,-1.55']['v']['days'][0]['hi'] = 38; a.open(d, at=AT); a.yes('High 40°' in _words(a, '#wx'), _words(a, '#wx')); a.tap(css='#wx-open'); a.yes('High 40°' in _words(a, '#b-band') and '40°' in _words(a, '#b-days .r'), 'another high in the full weather')
+
+def every_story_says_where_it_can_be_read(a):
+    "Text from Wikipedia stood there with no address, and Open-Meteo with no licence."
+    a.open(_data(), at=AT); a.tap(css='#long-open'); a.yes('en.wikipedia.org/wiki/The_lighthouse' in _words(a, '#rd-body') and a.count('#rd-copy') == 1, _words(a, '#rd-body')[-160:]); t = _words(a, '#src'); a.yes('open-meteo.com' in t and 'CC BY 4.0' in t and 'creativecommons.org' in t, t)

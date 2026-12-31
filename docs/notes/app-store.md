@@ -159,3 +159,15 @@ He uses TestFlight only, and nothing goes to the web link any more. Under You, t
 - **TestFlight never shows Apple's box** ("this method has no effect in apps that you distribute for beta testing using TestFlight"). So under You, New designs, "See the star review" plays the win and says where the box would come.
 - This replaces "no rating request in version 1.0" in the plan of 21 December, which was about onboarding.
 - **Test:** `tests/native.py --only=stars`.
+
+## Before each release that people outside get (30 December 2026, Julian: "say we build that and we forget to change")
+
+What we told Apple has to stay true. A wrong age or a wrong privacy label can take the app off the App Store. So before a build with `who = outside` or `who = store`:
+
+1. **The age rating (18+).** Hold what is new since the last such build against `/mnt/project-files/apple/age-rating/clicks.md`. It changes if we add: a location that others can see, chat between people, a feed or profiles, adverts, things made by other users, or a way to browse the web.
+2. **The privacy label.** Hold it against "Everything the iPhone app collects" on `public/privacy.html` and `ios/App/App/PrivacyInfo.xcprivacy`: a new kind of data, a new company, or a new reason for having it.
+3. **The notes to Apple** (`/mnt/project-files/apple/turned-down/new-notes.txt`): no sentence that has stopped being true.
+
+If one needs changing, tell Julian in one line before the release: he presses the buttons in App Store Connect.
+
+**Which build.** `outside` goes to Apple's TestFlight review; `store` goes to the App Store and has no tester's code in it, so the public has the public's limits. In App Store Connect only a `store` build may be picked for the App Store.

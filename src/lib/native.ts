@@ -5,11 +5,13 @@
 // (App Review Guidelines 4.7.2), and the AI is told they have no notifications of their own.
 import { useEffect } from 'react';
 import { LOOK, MAKE_URL, NATIVE } from '../config';
+import { edgePull } from './edge';
 import { PAYS } from './plan'; // PAY
 import { go } from './router';
 import { stopHere } from './stop';
 import { read, write } from './store';
 import { buzzOn } from './track';
+import { callsHere } from './units';
 import { who } from './who';
 
 /** A buzz, by what it is for (order H, 22 December 2026; section 4 of the research called refs): tick, an ordinary thing falling into its
@@ -193,16 +195,33 @@ const tellApps = (op: string, v: unknown): void => document.querySelectorAll<HTM
 
 /** The swipe presses the screen's own way back, so each screen keeps its own rules. Never "Stop": a swipe does not throw a
  *  build away. The library is where every way back ends, so there it does nothing. */
-export function pressBack(): void {
+export const pressBack = (): void => wayBack()?.click();
+export function wayBack(): HTMLButtonElement | undefined {
   if (!location.hash.replace(/^#\/?/, '') || document.querySelector('.k-sheet-wrap, .h-hold, .ap-reveal')) return;
   // Home is the way out of an app. Only one that could be tapped: not switched off, and with nothing over it.
   const free = (b: HTMLButtonElement): boolean => {
     const r = b.getBoundingClientRect();
     return !b.disabled && r.width > 0 && b.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2));
   };
-  for (const l of ['Back', 'Your apps', 'Home']) for (const b of document.querySelectorAll<HTMLButtonElement>(`#app button[aria-label="${l}"]`)) if (free(b)) return b.click();
+  for (const l of ['Back', 'Your apps', 'Home']) for (const b of document.querySelectorAll<HTMLButtonElement>(`#app button[aria-label="${l}"]`)) if (free(b)) return b;
 }
 
+let held = false; // the page stays as it is while the keyboard goes down
+let down = false; // it has gone meanwhile
+let settle = (): void => undefined;
+/** The send button was pressed: the keyboard goes down now, under a page that stands still, and what comes back is called when that page has gone.
+ *  It went down in the middle of the slide to the next screen, which was laid out again at every picture (30 December 2026). */
+export function keyboardAway(): () => void {
+  const a = document.activeElement as HTMLElement | null;
+  if (!document.documentElement.hasAttribute('data-kb') || !a?.matches('input, textarea')) return () => undefined;
+  held = true;
+  a.blur();
+  return () => {
+    if (!held) return;
+    held = false;
+    if (down) settle();
+  };
+}
 /** The keyboard (22 December 2026). A web view pushes the whole page up to show the box being typed in, so the name slid off
  *  the top and what sat under the box was hidden. Now the page stays put and ends where the keyboard begins (--kb, in
  *  styles.css), and an open app does the same. The grey bar with the arrows, which marks a web form, is off. */
@@ -210,6 +229,8 @@ async function keyboard(): Promise<void> {
   const { Keyboard } = await import('@capacitor/keyboard');
   const root = document.documentElement;
   const to = (h: number): void => {
+    if (held && h <= 0) return void (down = true);
+    down = false;
     root.style.setProperty('--kb', Math.round(h) + 'px');
     root.toggleAttribute('data-kb', h > 0);
     // For a box in a sheet: until the keyboard is down again, also when the sheet has gone before it.
@@ -218,6 +239,7 @@ async function keyboard(): Promise<void> {
     tellApps('kb', h > 0);
     if (h > 0) window.setTimeout(showBox, 280);
   };
+  settle = () => to(0);
   await Keyboard.addListener('keyboardWillShow', (i) => to(i.keyboardHeight));
   await Keyboard.addListener('keyboardWillHide', () => to(0));
   await Keyboard.setAccessoryBarVisible({ isVisible: false });
@@ -339,6 +361,7 @@ export async function opened(): Promise<void> {
 
 function feel(): void {
   tapAway();
+  edgePull(wayBack); // first: what it takes, the other leaves
   edgeSwipe(pressBack);
   window.addEventListener('statusTap', toTop); // sent by the shell when the clock is tapped (ios/App/App/Feel.swift)
   window.addEventListener('resize', () => tellApps('foot', footInset(true))); // turned round, or its window made smaller, on an iPad
@@ -382,14 +405,16 @@ export type Reminder = { h: number; m: number };
 const KEY = 'reminders';
 /** Without one a note comes with no sound and no buzz. There is no file of this name, so the phone plays its own (resolveSound in the plug-in). */
 const SOUND = 'default';
+/** Four times in one tap. Any other is set on the phone's own clock, under them (30 December 2026, Julian's yes to better reminders). */
 export const REMINDER_TIMES: { label: string; at: Reminder }[] = [
-  { label: 'Morning, 8:00', at: { h: 8, m: 0 } },
-  { label: 'Lunchtime, 12:30', at: { h: 12, m: 30 } },
-  { label: 'After school or work, 17:00', at: { h: 17, m: 0 } },
-  { label: 'Evening, 20:00', at: { h: 20, m: 0 } },
+  { label: 'Morning', at: { h: 8, m: 0 } },
+  { label: 'Lunchtime', at: { h: 12, m: 30 } },
+  { label: 'After school or work', at: { h: 17, m: 0 } },
+  { label: 'Evening', at: { h: 20, m: 0 } },
 ];
 export const reminderOf = (toolId: string): Reminder | null => read<Record<string, Reminder>>(KEY, {})[toolId] || null;
-export const timeText = (r: Reminder): string => `${r.h}:${String(r.m).padStart(2, '0')}`;
+/** 17:30, or 5:30 pm on an American phone. */
+export const timeText = (r: Reminder): string => (callsHere() ? `${r.h % 12 || 12}:${String(r.m).padStart(2, '0')} ${r.h < 12 ? 'am' : 'pm'}` : `${r.h}:${String(r.m).padStart(2, '0')}`);
 
 /** A whole number for each tool, which the phone uses to find its reminder again. */
 const idOf = (toolId: string): number => {
@@ -398,16 +423,39 @@ const idOf = (toolId: string): number => {
   return (Math.abs(h) % 2000000000) + 1;
 };
 
-const daily = (tool: { id: string; name: string }, at: Reminder) => ({
-  id: idOf(tool.id),
-  title: tool.name,
-  body: 'Your daily reminder. Tap to open it.',
-  sound: SOUND,
-  schedule: { on: { hour: at.h, minute: at.m }, allowWhileIdle: true },
-  extra: { tool: tool.id },
-});
-/** Reminders the phone no longer has are left with it again, without a word. Gives the apps none of whose alerts are left, for lib/alerts.ts. */
-export async function keepReminders(tools: { id: string; name: string }[]): Promise<string[]> {
+type Named = { id: string; name: string };
+/** "Water", "Water and Habits", "Water, Habits and 2 more". */
+const namesOf = (l: string[]): string => (l.length < 3 ? l.join(' and ') : l.length === 3 ? `${l[0]}, ${l[1]} and ${l[2]}` : `${l[0]}, ${l[1]} and ${l.length - 2} more`);
+/** The daily notes the phone should have: one for each time, not one for each app, so three apps due at eight buzz once (30 December 2026, Julian's yes).
+ *  An app alone at its time keeps the number it always had. */
+export function dailyNotes(all: Record<string, Reminder>, tools: Named[]): { id: number; title: string; body: string; schedule: { on: { hour: number; minute: number }; allowWhileIdle: true }; sound: string; extra: { tool?: string; tools?: string[] } }[] {
+  const at = new Map<string, Named[]>();
+  for (const t of tools) if (all[t.id]) at.set(`${all[t.id].h}:${all[t.id].m}`, [...(at.get(`${all[t.id].h}:${all[t.id].m}`) || []), t]);
+  return [...at].map(([key, l]) => ({
+    id: idOf(l.length === 1 ? l[0].id : 'daily ' + key),
+    title: namesOf(l.map((t) => t.name)),
+    body: l.length === 1 ? 'Your daily reminder. Tap to open it.' : 'Your daily reminders. Tap to choose one.',
+    sound: SOUND,
+    schedule: { on: { hour: all[l[0].id].h, minute: all[l[0].id].m }, allowWhileIdle: true },
+    extra: l.length === 1 ? { tool: l[0].id } : { tools: l.map((t) => t.id) },
+  }));
+}
+const LAID = 'daily-laid'; // the numbers of the daily notes that the phone was given last
+const toolsNow = (one?: Named): Named[] => {
+  const l = read<Named[]>('tools', []);
+  return one && one.name && !l.some((t) => t.id === one.id) ? [...l, one] : l;
+};
+/** All of them again, in place of the ones before: an app that comes to a time, or leaves it, changes the note of the others there. */
+async function layDaily(all: Record<string, Reminder>, one?: Named): Promise<void> {
+  const { LocalNotifications } = await import('@capacitor/local-notifications');
+  const before = new Set([...read<number[]>(LAID, []), ...Object.keys(all).map(idOf), ...(one ? [idOf(one.id)] : [])]);
+  if (before.size) await LocalNotifications.cancel({ notifications: [...before].map((id) => ({ id })) }).catch(() => undefined);
+  const notes = dailyNotes(all, toolsNow(one));
+  if (notes.length) await LocalNotifications.schedule({ notifications: notes });
+  write(LAID, notes.map((n) => n.id));
+}
+/** Reminders the phone no longer has are left with it again, without a word. Gives the apps that have few of their alerts left, for lib/alerts.ts. */
+export async function keepReminders(tools: Named[]): Promise<string[]> {
   if (!NATIVE || LOOK) return [];
   try {
     const all = read<Record<string, Reminder>>(KEY, {});
@@ -415,33 +463,36 @@ export async function keepReminders(tools: { id: string; name: string }[]): Prom
     if (!Object.keys(all).length && !Object.keys(alerts).length) return [];
     const { LocalNotifications } = await import('@capacitor/local-notifications');
     if ((await LocalNotifications.checkPermissions()).display !== 'granted') return [];
-    const has = new Set((await LocalNotifications.getPending()).notifications.map((n) => n.id));
-    const lost = tools.filter((t) => all[t.id] && !has.has(idOf(t.id)));
-    if (lost.length) await LocalNotifications.schedule({ notifications: lost.map((t) => daily(t, all[t.id])) });
-    return Object.keys(alerts).filter((id) => !alerts[id].some((n) => has.has(n)));
+    const there = (await LocalNotifications.getPending()).notifications;
+    const has = new Map(there.map((n) => [n.id, n.title]));
+    // Lost, or an app has another name by now, or two of them have come to share a time under the version before.
+    if (dailyNotes(all, tools).some((n) => has.get(n.id) !== n.title)) await layDaily(all);
+    return Object.keys(alerts).filter((id) => {
+      const left = alerts[id].filter((n) => has.has(n)).length;
+      return !left || (alerts[id].length > 9 && left < 10); // tasks that come back every day: the next ones are left before these have run out
+    });
   } catch {
     return [];
   }
 }
 
 /** Sets a daily reminder for one tool, or with null takes it away. False if the phone does not allow notifications. */
-export async function setReminder(tool: { id: string; name: string }, at: Reminder | null): Promise<boolean> {
+export async function setReminder(tool: Named, at: Reminder | null): Promise<boolean> {
   if (!NATIVE || LOOK) return false;
   try {
     const { LocalNotifications } = await import('@capacitor/local-notifications');
-    const id = idOf(tool.id);
-    await LocalNotifications.cancel({ notifications: [{ id }] }).catch(() => undefined);
     const all = { ...read<Record<string, Reminder>>(KEY, {}) };
     if (!at) {
       delete all[tool.id];
       write(KEY, all);
+      await layDaily(all, { id: tool.id, name: '' });
       return true;
     }
     let perm = await LocalNotifications.checkPermissions();
     if (perm.display !== 'granted') perm = await LocalNotifications.requestPermissions();
     if (perm.display !== 'granted') return false;
-    await LocalNotifications.schedule({ notifications: [daily(tool, at)] });
     all[tool.id] = at;
+    await layDaily(all, tool);
     write(KEY, all);
     return true;
   } catch {
@@ -467,7 +518,9 @@ export function alertsSet(tool: { id: string; name: string }, list: { key: strin
       let may = await LocalNotifications.checkPermissions();
       if (may.display !== 'granted' && ask) may = await LocalNotifications.requestPermissions();
       if (may.display !== 'granted') return false;
-      const notes = list.map((a) => ({ id: idOf(tool.id + ':' + a.key), title: tool.name, body: a.body, sound: SOUND, silent: !!a.quiet, schedule: { at: new Date(a.at), allowWhileIdle: true }, extra: { tool: tool.id, ...(a.quiet ? { quiet: true } : {}) } }));
+      // An iPhone holds 64 for the whole app and drops the rest without a word, so an app gets what is free, and its soonest ones first.
+      const free = Math.max(1, 60 - (await LocalNotifications.getPending()).notifications.length);
+      const notes = list.slice(0, free).map((a) => ({ id: idOf(tool.id + ':' + a.key), title: tool.name, body: a.body, sound: SOUND, silent: !!a.quiet, schedule: { at: new Date(a.at), allowWhileIdle: true }, extra: { tool: tool.id, ...(a.quiet ? { quiet: true } : {}) } }));
       await LocalNotifications.schedule({ notifications: notes });
       write('alerts', { ...all, [tool.id]: notes.map((n) => n.id) });
       return true;
@@ -480,9 +533,24 @@ export function alertsSet(tool: { id: string; name: string }, list: { key: strin
   return r;
 }
 
+/** What an app's notices said is off the phone's list too, the ones that have already rung (30 December 2026: "To Do: Collect test result" stayed
+ *  there after the app was removed, and after Delete my data). Known by the app they open; the phone's own list is the only one there is of them. */
+export async function unring(toolId?: string): Promise<void> {
+  if (!NATIVE || LOOK) return;
+  try {
+    const { LocalNotifications } = await import('@capacitor/local-notifications');
+    if (!toolId) return await LocalNotifications.removeAllDeliveredNotifications();
+    const ids = (await LocalNotifications.getDeliveredNotifications()).notifications.filter((n) => ((x) => x?.tool === toolId || (Array.isArray(x?.tools) && x.tools.includes(toolId)))(n.extra as { tool?: unknown; tools?: unknown[] } | undefined)).map((n) => n.id);
+    if (ids.length) await LocalNotifications.removeDeliveredNotificationsById({ ids });
+  } catch {
+    /* nothing to clear */
+  }
+}
+
 /** For "Reset the app": every reminder goes with the tools. */
 export async function clearReminders(): Promise<void> {
   if (!NATIVE || LOOK) return;
+  await unring();
   try {
     const { LocalNotifications } = await import('@capacitor/local-notifications');
     const { notifications } = await LocalNotifications.getPending();
@@ -573,6 +641,7 @@ export async function nativeBoot(tell: (text: string) => void): Promise<void> {
       if (PAYS && (a.notification.extra as { plan?: unknown } | undefined)?.plan === true) return go('pay', { w: 'plan' }); // PAY: the note about a plan
       const id = (a.notification.extra as { tool?: unknown } | undefined)?.tool;
       if (typeof id === 'string' && /^[a-z0-9]{4,24}$/.test(id)) go('t/' + id);
+      else if (Array.isArray((a.notification.extra as { tools?: unknown } | undefined)?.tools)) go(''); // a note for several apps opens where all of them are
     });
     // A timer's note is not shown while Everything is in front, where the app has a chime. In another app it is said here.
     await LocalNotifications.addListener('localNotificationReceived', (n) => {

@@ -565,6 +565,7 @@ def part_laws(b, rep):
                             break
                     else:
                         a.go(s)
+                        if s == 'set': a.pg.wait_for_timeout(350)  # timing: why: the kit adds its own rows (Report, Remove) once the page is there, and reads their colours after that
                     # the tabs are held against each other as they are once in use: on a first open the card of first
                     # questions stands above the title, and a page that slides in has a title of its own kind
                     if end == '-demo' and a.js("()=>{const t=document.getElementById(UI.top());return !!(t&&t.querySelector('.ui-tab.on, .pl-topnav'))}"):

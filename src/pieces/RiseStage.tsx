@@ -3,10 +3,12 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import '../rise.css';
 import { NATIVE, STORE } from '../config';
 import { PHONE, RISE_APPS, Rise, riseFor, warm } from '../lib/rise';
-import { holdMove, isMoving, useSettled } from '../lib/router';
+import { calm } from '../lib/glide';
+import { holdMove, isMoving, moves, useSettled } from '../lib/router';
 import { sfx } from '../lib/sound';
 
 const n = RISE_APPS.length;
+const KEYS = { duration: 250, easing: 'cubic-bezier(0.38, 0.7, 0.125, 1)' }; // as the keyboard and the sheets over it go (styles.css)
 let was = 0; // the app that was on show when they left: there again when they come back
 
 /** From another screen: the phone is full before anybody comes here. */
@@ -26,15 +28,55 @@ export function useRise(root: React.RefObject<HTMLDivElement | null>, wish: stri
   useLayoutEffect(() => {
     const scr = root.current!;
     const q = (c: string) => scr.querySelector<HTMLElement>(c)!;
-    const r = new Rise({ scr, page: q('.ri-page'), stand: q('.ri-stand'), things: q('.ri-behind'), phone: q('.ri-phone'), screen: q('.ri-screen'), ask: q('.h-ask'), type: q('.ri-type') }, was, (i) => setAt((was = i)));
+    const r = new Rise({ scr, page: q('.ri-page'), stand: q('.ri-stand'), things: q('.ri-behind'), phone: q('.ri-phone'), screen: q('.ri-screen'), ask: q('.h-ask'), type: q('.ri-type') }, was, (i) => setAt((was = i)), !slid && moves() && !calm());
     rise.current = r;
     const shown = holdMove(); // the phone is full before the screen moves
     void warm(was).then(shown, shown);
     // As large as there is room for: 24 points are kept clear above and below it.
     const room = q('.ri');
+    // The room changes when the box is tapped, when the ideas come and with the keyboard. All is laid out anew once, and then goes there from where it was
+    // seen, by place alone: the phone, the words and the box by one clock. Until 30 December 2026 the page was laid out again at every
+    // picture of the keyboard, the words leapt 136 points before it moved, and the phone hung over the name.
+    let wide = 0;
+    let tops = new Map<HTMLElement, number>();
+    const [ask, stand] = [q('.h-ask'), q('.ri-stand')];
+    const parts = () => {
+      const all = [...room.parentElement!.children] as HTMLElement[];
+      return [...all.slice(all.indexOf(room) + 1), ...scr.querySelectorAll<HTMLElement>('.h-send, .h-ask .k-mic')];
+    };
+    const inside = (e: HTMLElement) => e.matches('.h-send, .k-mic'); // it has moves of its own, by `transform`
+    const going = new Map<HTMLElement, Animation>();
+    const off = (e: HTMLElement) => {
+      if (going.get(e)?.playState !== 'running') return 0;
+      const c = getComputedStyle(e);
+      return inside(e) ? parseFloat(c.translate.split(' ')[1]) || 0 : new DOMMatrix(c.transform).m42;
+    };
     const fit = () => {
-      const k = Math.max(0.3, Math.min((room.clientHeight - 22) / PHONE.h, (room.clientWidth * 0.68) / PHONE.w, 1.5));
+      const [w, h] = [room.clientWidth, room.clientHeight];
+      const k = Math.max(0.2, Math.min((h - 22) / PHONE.h, (w * 0.68) / PHONE.w, 1.5));
+      const now = parts();
+      const next = new Map(now.map((e) => [e, e.offsetTop]));
+      const glide = wide === w && room.classList.contains('is-set') && moves() && !calm() && !isMoving();
+      if (glide) {
+        const by = (e: HTMLElement) => (tops.has(e) ? tops.get(e)! + off(e) - next.get(e)! : 0);
+        const lead = by(ask);
+        const to = now.map((e) => (tops.has(e) || inside(e) ? by(e) : lead)); // what is new comes along with the box
+        now.forEach((e, i) => {
+          going.get(e)?.cancel();
+          if (Math.abs(to[i]) < 0.5) return void going.delete(e);
+          going.set(e, e.animate(inside(e) ? [{ translate: `0 ${to[i]}px` }, { translate: '0 0' }] : [{ transform: `translateY(${to[i]}px)` }, { transform: 'none' }], KEYS));
+        });
+        r.follow(w / 2 + room.offsetLeft, room.parentElement!.offsetTop + room.offsetTop + h / 2, k, KEYS);
+      }
+      const was = glide ? getComputedStyle(stand).transform : '';
+      if (glide) room.style.setProperty('--ri-t', '0s');
+      [wide, tops] = [w, next];
       room.style.setProperty('--ri-k', k.toFixed(4));
+      room.style.setProperty('--ri-y', (h / 2).toFixed(1) + 'px');
+      // The phone by the same clock as the words: a transition that is turned round is cut short by the browser, and the phone ran ahead of them.
+      if (!glide) return;
+      going.get(stand)?.cancel();
+      going.set(stand, stand.animate([{ transform: was }, { transform: getComputedStyle(stand).transform }], KEYS));
     };
     size.current = fit;
     fit();
@@ -64,11 +106,12 @@ export function useRise(root: React.RefObject<HTMLDivElement | null>, wish: stri
     void root.current?.querySelector<HTMLElement>('.ri-stand')?.getBoundingClientRect();
     root.current?.querySelector('.ri')?.classList.add('is-set'); // from now on another size is a move
     const r = rise.current;
+    r?.look();
     let id = 0;
     const look = () => {
       window.clearTimeout(id);
       if (quiet || document.hidden) r?.stop();
-      else id = window.setTimeout(() => r?.start(slid), r?.fresh ? 0 : 900);
+      else id = window.setTimeout(() => r?.start(), r?.fresh ? 0 : 900);
     };
     look();
     document.addEventListener('visibilitychange', look);
@@ -77,7 +120,7 @@ export function useRise(root: React.RefObject<HTMLDivElement | null>, wish: stri
       document.removeEventListener('visibilitychange', look);
       r?.stop();
     };
-  }, [quiet, set, slid, root]);
+  }, [quiet, set, root]);
   // What they write brings the app of that kind, if it is one of these.
   const hit = riseFor(wish);
   useEffect(() => {
@@ -116,6 +159,8 @@ export function RiseStage({ at, onSwipe, onTap }: { at: number; onSwipe: (dir: n
       role="img"
       aria-label={`${STORE ? 'A tool' : 'An app'} made here: ${RISE_APPS[at].words}`}
       onPointerDown={(e) => {
+        if (NATIVE && e.clientX <= 24) return; // the swipe back (lib/edge.ts)
+        box.current?.style.removeProperty('--ri-t');
         from.current = { x: e.clientX, y: e.clientY, id: e.pointerId, dx: 0, on: false }; // a new finger takes over from an old one
       }}
       onPointerMove={(e) => {

@@ -163,7 +163,7 @@ class Flashcards(App):
 class Books(App):
     week = ('strip', '#stk-week')
     def setup(self, p):
-        p.tap('.bk-rbs [data-add]', 900); p.tap('#a-own', 1200); p.fill('#e-t', 'A long book'); p.tap('#e-status [data-st=reading]'); p.tap('#e-save', 900)
+        p.tap('.bk-rbs [data-add]', 1200); p.fill('#e-t', 'A long book'); p.tap('#e-status [data-st=reading]'); p.tap('#e-save', 900)
     def log(self, p): p.tap('#stk-btn')
     def n(self, p): return num(r'(\d+) days? in a row', p.text('#streak'))
     def best(self, p): return num(r'Your best is (\d+)', p.text('#streak'))

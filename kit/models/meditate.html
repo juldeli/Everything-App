@@ -39,7 +39,7 @@ MODEL: Headspace, Calm, Insight Timer, Balance -->
 "label": "Courses",
 "say": "A few minutes a day, a day at a time, like ten days of basics",
 "icon": "layers",
-"hide": "#course, [data-c=courses]"
+"hide": "[data-c=courses]"
 },
 {
 "id": "saved",
@@ -193,7 +193,7 @@ MODEL: Headspace, Calm, Insight Timer, Balance -->
 .md-course { position: static; margin: 0; padding: 210px var(--side) 54px; background: none; box-shadow: none; overflow: visible; border-radius: 0; }
 @media (max-height: 700px) { .md-course { padding-top: 125px; } } /* an iPhone SE: more of the day under the photograph */
 .md-course .art { position: absolute; inset: 0; height: auto; z-index: 0; }
-.md-course .art::after { content: ''; position: absolute; inset: 0; background: linear-gradient(rgba(20, 40, 28, .42), rgba(20, 40, 28, .12) 36%, rgba(20, 40, 28, .66)); }
+.md-course .art::after { content: ''; position: absolute; inset: 0; background: linear-gradient(rgba(20, 40, 28, .62), rgba(20, 40, 28, .58) 56px, rgba(20, 40, 28, .3) 110px, rgba(20, 40, 28, .16) 160px, rgba(20, 40, 28, 0) 200px), linear-gradient(rgba(20, 40, 28, .12) 36%, rgba(20, 40, 28, .55) 56%, rgba(20, 40, 28, .66)); }
 .md-course .art img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .md-course > :not(.art) { position: relative; z-index: 1; }
 .md-course p { margin: 0; font: 400 20px/26px var(--ui-font); }
@@ -242,6 +242,20 @@ MODEL: Headspace, Calm, Insight Timer, Balance -->
 @media (max-height: 700px) { .md-orbbox { width: min(70vw, 32vh); } .md-play-mid { gap: 14px; } .md-play-bot { padding-bottom: calc(var(--safe-bottom) + 16px); } .md-cap { min-height: 56px; } }
 @media (prefers-reduced-motion: reduce) { .md-play { transition-duration: 160ms; } .md-orbbox { transition: none; } .md-play.is-in .md-orbbox { transform: none; } }
 .md-tset .md-tbig { display: flex; align-items: center; justify-content: space-between; } .md-tbig button { width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center; background: var(--fill); color: var(--ink); } .md-tbig button svg { width: 20px; height: 20px; }
+/* the end (30 December 2026): the circle they breathed with stays and holds their minutes, and today joins the week */
+.md-orbbox.end .md-orb { opacity: 0; transform: scale(1); transition: opacity 400ms ease, transform 400ms ease; }
+.md-sum { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.md-sum b { font: 450 72px/72px var(--ui-display); letter-spacing: -0.03em; font-variant-numeric: tabular-nums; } .md-sum span { font: 400 20px/26px var(--ui-font); }
+.md-end .md-wk { display: flex; justify-content: center; gap: 14px; margin: 14px 0 16px; font: 400 15px/20px var(--ui-font); }
+.md-wk span { display: grid; justify-items: center; gap: 5px; } .md-wk i { width: 12px; height: 12px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, .5); }
+.md-wk i.on { background: #fff; box-shadow: none; } .md-wk i.now { animation: md-join 520ms 420ms cubic-bezier(.2, .8, .2, 1) backwards; }
+.md-orbbox.end .md-sum, .md-end { animation: md-in 420ms cubic-bezier(.2, .8, .2, 1) backwards; } .md-end p { margin: 0 0 12px; }
+@keyframes md-in { from { opacity: 0; transform: translateY(10px); } } @keyframes md-join { from { opacity: 0; transform: scale(.3); } }
+@media (prefers-reduced-motion: reduce) { .md-orbbox.end .md-sum, .md-end, .md-wk i.now { animation-name: md-fade; animation-duration: 160ms; } @keyframes md-fade { from { opacity: 0; } } }
+#app:has(#set:not([hidden])) ~ .md-play { visibility: hidden; } /* Settings opened from the gear during a session lies over it */
+button.md-help { width: 100%; text-align: left; color: var(--ink); } .md-help > svg { width: 24px; height: 24px; color: var(--accent); margin-right: 6px; }
+#t-go { scroll-margin-bottom: 160px; }
+.md-fig b { white-space: nowrap; } .md-fig b small { font-size: 20px; letter-spacing: 0; }
 </style>
 </head>
 <body>
@@ -250,7 +264,7 @@ MODEL: Headspace, Calm, Insight Timer, Balance -->
   <!-- Today -->
   <section class="ui-screen has-tabbar" id="home">
     <div class="ui-scroll"><div class="md-in">
-      <div class="md-hero" data-top><div class="md-top"><p><span id="hello">Good morning</span><small id="home-date"></small></p><button class="ui-roundbtn" type="button" data-settings aria-label="Settings"></button></div>
+      <div class="md-hero" data-top data-rd-off><div class="md-top"><p><span id="hello">Good morning</span><small id="home-date"></small></p><button class="ui-roundbtn" type="button" data-settings aria-label="Settings"></button></div>
       <div id="course"></div></div>
       <div class="md-sheet">
       <div class="md-sec" style="margin-top:0"><div class="md-sh"><h2>Your day</h2><span id="goal-s"></span></div><div class="md-path" id="path"></div></div>
@@ -310,6 +324,7 @@ MODEL: Headspace, Calm, Insight Timer, Balance -->
         <div class="ui-row"><span class="ui-row-main"><span class="ui-row-title">Bells</span><span class="ui-row-sub">At the start and the end</span></span><button class="ui-switch" type="button" role="switch" id="s-bells" aria-label="Bells"></button></div>
         <div class="ui-row"><span class="ui-row-main"><span class="ui-row-title">Gentle buzz when breathing</span></span><button class="ui-switch" type="button" role="switch" id="s-buzz" aria-label="Gentle buzz when breathing"></button></div>
       </div></div>
+      <p class="ui-footnote" style="padding:10px var(--side) 0">The voice and the sounds can only play while this is open. Turn the phone’s sound up and the silent switch off to hear them.</p>
       <div class="ui-section" style="margin-top:24px"><div class="ui-section-head"><h3 class="ui-headline">Voice speed</h3></div><div class="ui-pad"><div class="ui-seg" id="s-rate"><button type="button" data-v="0.8">Slower</button><button type="button" data-v="0.9">Calm</button><button type="button" data-v="1">Normal</button></div></div></div>
       <div class="ui-section" style="margin-top:24px"><div class="ui-section-head"><h3 class="ui-headline">What you'd like help with</h3></div><div class="ui-pad"><div class="ui-chips" id="s-aim"></div></div></div>
       <div class="ui-section" style="margin-top:24px"><div class="ui-section-head"><h3 class="ui-headline">Minutes a day</h3></div><div class="ui-pad"><div class="ui-seg" id="s-goal"><button type="button" data-v="0">No goal</button><button type="button" data-v="5">5</button><button type="button" data-v="10">10</button><button type="button" data-v="20">20</button></div></div></div>
@@ -429,10 +444,15 @@ MODEL: Headspace, Calm, Insight Timer, Balance -->
   var save = function () { UI.store.set(KEY, S); };
   var minsOf = function (it) { return S.len[it.id] || it.mins; };
   var minutes = function (n) { return n + (n === 1 ? ' minute' : ' minutes'); };
+  var whole = function (m) { return m > 0 && m < 1 ? 'Under 1' : String(Math.round(m)); }; // minutes as a figure: never 0 for somebody who sat
+  var fig = function (m) { return whole(m).replace('Under', '<small>Under</small>'); };
   var sat = function (secs) { return secs < 60 ? 'under a minute' : minutes(Math.round(secs / 60)); }, cap1 = function (t) { return t.charAt(0).toUpperCase() + t.slice(1); };
   // the session that was left half way, while it can still be carried on: for six hours, and as long as its minutes are on the list
   function half() { var h = S.half; return h && h.n && Date.now() - h.n.seen < 6 * 36e5 && S.list.some(function (x) { return x.id === h.n.id; }) ? h : null; }
   var AMERICA = !!window.host && host.sos === '911';
+  // British help lines only where the phone looks British: its language says so, or it has the UK's own mix of measures. Anybody else reads "your local emergency number"
+  var PLACE_OF = (/-([A-Za-z]{2})\b/.exec(navigator.language || '') || ['', ''])[1].toUpperCase();
+  var BRITISH = !AMERICA && !(window.host && /^[$€]$/.test(host.money)) && (PLACE_OF === 'GB' || (/^(US)?$/.test(PLACE_OF) && !!window.host && host.units === 'uk'));
   if (fresh && root.getAttribute('data-demo') === '1') { demo(); save(); }
   function demo() {
     var now = Date.now(), seed = 5, rnd = function () { seed = (seed * 9301 + 49297) % 233280; return seed / 233280; };
@@ -444,21 +464,21 @@ MODEL: Headspace, Calm, Insight Timer, Balance -->
   /* ---------- reading ---------- */
   function dayMins(k) { var d = parse(k), a = d.getTime(), b = d.setDate(d.getDate() + 1); return S.list.reduce(function (s, x) { return x.t >= a && x.t < b ? s + x.secs / 60 : s; }, 0); }
   // the seven days of this week, from the day their week starts on: the figure, the chart and the words all count these
-  function weekDays() { var now = new Date(), a = []; for (var i = 0; i < 7; i++) a.push(new Date(now.getFullYear(), now.getMonth(), now.getDate() - (now.getDay() + (UI.first === 0 ? 0 : 6)) % 7 + i)); return a; }
+  function weekDays(at) { var now = at ? new Date(at) : new Date(), a = []; for (var i = 0; i < 7; i++) a.push(new Date(now.getFullYear(), now.getMonth(), now.getDate() - (now.getDay() + (UI.first === 0 ? 0 : 6)) % 7 + i)); return a; }
   // the goal a day had then: a new one never judges the days before it
   function goalOn(k) { var g = S.goal; if (S.goals.length) S.goals.forEach(function (x) { if (x[0] <= k) g = x[1]; }); return g; }
   // days in a row with a session; the kit gives one missed day a week a freeze (22 December 2026)
   function inRow() { return UI.streak(S.list.filter(function (x) { return x.secs > 0; }).map(function (x) { return x.t; })); }
-  function doneToday(ref) { var k = ymd(); return S.list.some(function (x) { return x.ref === ref && ymd(new Date(x.t)) === k; }); }
+  function doneToday(ref) { var k = ymd(); return S.list.some(function (x) { return x.ref === ref && ymd(new Date(x.t)) === k && (!x.of || x.secs >= x.of * .6); }); }
 
   /* ---------- today ---------- */
-  function partOfDay() { var h = new Date().getHours(); return h < 12 ? 'morning' : h < 18 ? 'day' : 'night'; }
+  function partOfDay() { var h = new Date().getHours(); return h < 4 ? 'night' : h < 12 ? 'morning' : h < 18 ? 'day' : 'night'; }
   var LEAD = null; // the big card's session when no course leads
   function renderHome() {
     var p = partOfDay(), today = ymd(), mins = dayMins(today);
     $('#hello').textContent = p === 'morning' ? 'Good morning' : p === 'day' ? 'Good afternoon' : 'Good evening';
     $('#home-date').textContent = new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
-    $('#goal-s').textContent = !mins ? (S.goal ? 'Goal ' + S.goal + ' min' : '') : Math.round(mins) + (S.goal ? ' of ' + S.goal : '') + ' min today'; // the goal until the first session, never 0 of 10 (pick A)
+    $('#goal-s').textContent = !mins ? (S.goal ? 'Goal ' + S.goal + ' min' : '') : whole(mins) + (S.goal ? ' of ' + S.goal : '') + ' min today'; // the goal until the first session, never 0 of 10 (pick A)
     // the day's three, chosen by the date so they change each day
     var now = new Date(), dn = Math.round(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) / DAY), A = aimOf(S.aim), used = [], cc = !UI.on || UI.on('courses') ? courseNow() : null;
     // never the same one twice: what the course has for today and next is left out, and so is each one picked
@@ -475,21 +495,21 @@ MODEL: Headspace, Calm, Insight Timer, Balance -->
     var hf = half();
     $('#path').innerHTML = (hf ? '<button class="md-line now" type="button" id="half"><span><b>Carry on</b><small>' + esc(hf.n.title) + ', ' + sat(hf.n.total - hf.n.secs) + ' left</small></span>' + icon('play') + '</button>' : '') + steps.map(function (s, i) {
       var it = s.item, m = minsOf(it), done = doneToday(it.id), now = s.part === p;
-      return '<button class="md-line' + (now ? ' now' : '') + '" type="button" data-s="' + i + '"><span><b>' + esc(it.t) + '</b><small>' + minutes(m) + ', ' + s.label.charAt(0).toLowerCase() + s.label.slice(1) + '</small></span>' + (done ? '<span class="tick">' + icon('check') + 'Done</span>' : icon('play')) + '</button>';
+      return '<button class="md-line' + (now ? ' now' : '') + '" type="button" data-s="' + i + '"><span><b>' + esc(it.t) + '</b><small>' + (it.id === 'quick' ? 'Breathing' : minutes(m)) + ', ' + s.label.charAt(0).toLowerCase() + s.label.slice(1) + '</small></span>' + (done ? '<span class="tick">' + icon('check') + 'Done</span>' : icon('play')) + '</button>';
     }).join('');
     if (hf) $('#half').onclick = function () { S.list = S.list.filter(function (x) { return x.id !== hf.n.id; }); if (hf.moved) { if (hf.was) S.course[hf.n.course] = hf.was; else delete S.course[hf.n.course]; } delete S.half; save(); carryOn(hf.n); };
     $$('#path [data-s]').forEach(function (b) { b.onclick = function () { var s = steps[+b.getAttribute('data-s')]; if (s.type === 'b') startBreath(s.item); else startGuided(s.item); }; });
     if (!S.list.length) {
       $('#figs').innerHTML = '<div style="grid-column:1/-1;padding:16px 18px;border-radius:20px;background:var(--surface);font:500 17px/23px var(--ui-font)"><b style="display:block;font:700 17px/22px var(--ui-font);margin-bottom:4px">Start with one minute</b>Breathe along with the circle. Your minutes, days in a row and how you felt will show here.<button class="ui-btn md" type="button" id="first-go" style="display:flex;margin-top:12px">' + icon('play') + ' One minute of breathing</button>' +
         '<div class="md-aim"><b>What would you like help with?</b><div class="ui-chips" id="aim-first">' + AIMS.map(function (a) { return '<button type="button" class="ui-chip' + (S.aim === a[0] ? ' on' : '') + '" data-aim="' + a[0] + '" aria-pressed="' + (S.aim === a[0]) + '">' + esc(a[1]) + '</button>'; }).join('') + '</div></div></div>';
-      $$('#aim-first [data-aim]').forEach(function (b) { b.onclick = function () { S.aim = b.getAttribute('data-aim'); save(); renderHome(); UI.toast('Starting with ' + COF[aimOf(S.aim)[2]].t.toLowerCase()); }; });
+      $$('#aim-first [data-aim]').forEach(function (b) { b.onclick = function () { S.aim = b.getAttribute('data-aim'); save(); renderHome(); var sc = $('#home .ui-scroll'); if (sc && sc.scrollTo) sc.scrollTo({ top: 0, behavior: 'smooth' }); UI.toast('Starting with ' + COF[aimOf(S.aim)[2]].t.toLowerCase()); }; });
       $('#first-go').onclick = function () { startBreath(BREATHS[4]); };
       $('#week').innerHTML = ''; $('#week').parentElement.hidden = true; return;
     }
     $('#week').parentElement.hidden = false;
     var week = weekDays(), wk = week.reduce(function (s, d) { return s + dayMins(ymd(d)); }, 0);
     var r = inRow();
-    $('#figs').innerHTML = '<div class="md-run"><div class="md-fig"><b>' + (r.n || r.best) + '</b><span>' + (!r.n ? 'best run, in days' : r.n === 1 ? 'day in a row' : 'days in a row') + '</span></div><div id="run-dots"></div></div><div class="md-fig"><b>' + Math.round(wk) + '</b><span>min this week</span></div><div class="md-fig"><b>' + S.list.length + '</b><span>' + (S.list.length === 1 ? 'session' : 'sessions') + '</span></div>';
+    $('#figs').innerHTML = '<div class="md-run"><div class="md-fig"><b>' + (r.n || r.best) + '</b><span>' + (!r.n ? 'best run, in days' : r.n === 1 ? 'day in a row' : 'days in a row') + '</span></div><div id="run-dots"></div></div><div class="md-fig"><b>' + fig(wk) + '</b><span>min this week</span></div><div class="md-fig"><b>' + S.list.length + '</b><span>' + (S.list.length === 1 ? 'session' : 'sessions') + '</span></div>';
     UI.dots($('#run-dots'), r);
     var items = week.map(function (d) { var k = ymd(d), m = dayMins(k), g = goalOn(k); return { label: d.toLocaleDateString('en-GB', { weekday: 'narrow' }), v: m, parts: [{ v: 1, color: g && m >= g ? 'var(--accent)' : 'color-mix(in srgb, var(--accent) 45%, transparent)' }] }; });
     UI.bars($('#week'), { items: items, goal: S.goal || null, goalLabel: S.goal ? S.goal + ' min' : '', fmt: function (v) { return Math.round(v) + ' min'; }, height: 120 });
@@ -508,7 +528,7 @@ MODEL: Headspace, Calm, Insight Timer, Balance -->
   function renderCourse() {
     var el = $('#course'); if (!el) return;
     var c = courseNow(); if (!UI.on || UI.on('courses')) { /* a course leads the page when there is one */ } else c = null;
-    var hero = function (kind, small, title, bar, go) { el.innerHTML = '<div class="md-course"><span class="art">' + scene(kind) + '</span><p>' + small + '</p><h1>' + title + '</h1>' + bar + '<button class="ui-btn" type="button" id="course-go">' + UI.icon('play') + ' ' + go + '</button></div>'; };
+    var hero = function (kind, small, title, bar, go) { var art = el.getAttribute('data-ph') === kind && el.querySelector('.art img'); el.setAttribute('data-ph', kind); el.innerHTML = '<div class="md-course"><span class="art">' + scene(kind) + '</span><p>' + small + '</p><h1>' + title + '</h1>' + bar + '<button class="ui-btn" type="button" id="course-go">' + UI.icon('play') + ' ' + go + '</button></div>'; if (art) el.querySelector('.art img').replaceWith(art); }; // the photograph stays: one made anew is empty for a frame
     if (!c) { var s = LEAD; hero(s.item.scene, s.label, esc(s.item.t), '', minutes(minsOf(s.item))); $('#course-go').onclick = function () { startGuided(s.item); }; return; }
     var st = S.course[c.id] || { done: 0 }, n = st.done, g = gOf(c.days[n][0]), doneToday = st.last && ymd(new Date(st.last)) === ymd();
     hero(c.scene, doneToday ? dayDone(c, n) : (c.id === 'sleep7' ? 'Tonight, night ' : 'Day ') + (n + 1) + ' of ' + c.days.length + ', ' + esc(c.t.charAt(0).toLowerCase() + c.t.slice(1)), esc(g.t), '<div class="md-cbar">' + c.days.map(function (d, i) { return '<i class="' + (i < n ? 'on' : '') + '"></i>'; }).join('') + '</div>', minutes(minsOf(g)));
@@ -543,8 +563,9 @@ MODEL: Headspace, Calm, Insight Timer, Balance -->
   var CAT = 'guided';
   function renderExplore() {
     var names = { courses: 'Courses', guided: 'Meditate', breathe: 'Breathe', sleep: 'Sleep', timer: 'Timer', saved: 'Saved' };
-    $('#cats').innerHTML = Object.keys(names).map(function (k) { var c = catScene[k]; return '<button class="md-cat' + (CAT === k ? ' on' : '') + '" type="button" data-c="' + k + '">' + scene(c[2], c[0], c[1]) + '<b>' + names[k] + '</b></button>'; }).join('');
-    $$('#cats [data-c]').forEach(function (b) { b.onclick = function () { CAT = b.getAttribute('data-c'); renderExplore(); }; });
+    if ($('#cats').children.length) $$('#cats [data-c]').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-c') === CAT); }); // only the ring moves
+    else $('#cats').innerHTML = Object.keys(names).map(function (k) { var c = catScene[k]; return '<button class="md-cat' + (CAT === k ? ' on' : '') + '" type="button" data-c="' + k + '">' + scene(c[2], c[0], c[1]) + '<b>' + names[k] + '</b></button>'; }).join('');
+    $$('#cats [data-c]').forEach(function (b) { b.onclick = function () { CAT = b.getAttribute('data-c'); renderExplore(); if (CAT === 'timer' && $('#t-go').scrollIntoView) $('#t-go').scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }; });
     var h = '';
     if (CAT === 'courses') h = renderCourses();
     else if (CAT === 'saved') h = renderSaved();
@@ -560,7 +581,7 @@ MODEL: Headspace, Calm, Insight Timer, Balance -->
         '<div class="ui-chips" id="t-mins" style="justify-content:center">' + [3, 5, 10, 15, 20, 30].map(function (m) { return '<button class="ui-chip' + (T.mins === m ? ' on' : '') + '" type="button" data-m="' + m + '">' + m + '</button>'; }).join('') + '</div>' +
         '<span class="md-lab">Background sound</span><div class="ui-seg" id="t-sound">' + SOUNDS.map(function (s) { return '<button type="button" data-v="' + s[0] + '"' + (T.sound === s[0] ? ' class="on"' : '') + '>' + s[1] + '</button>'; }).join('') + '</div>' +
         '<span class="md-lab">A bell every</span><div class="ui-seg" id="t-bell">' + [[0, 'Start and end'], [5, '5 min'], [10, '10 min']].map(function (b) { return '<button type="button" data-v="' + b[0] + '"' + (T.bell === b[0] ? ' class="on"' : '') + '>' + b[1] + '</button>'; }).join('') + '</div>' +
-        '<button class="ui-btn block" type="button" id="t-go" style="margin-top:18px">' + icon('play') + ' Start</button></div>';
+        '<button class="ui-btn block" type="button" id="t-go" style="margin-top:18px">' + icon('play') + ' Start</button></div>' + (S.bells || T.sound !== 'none' ? '<p class="ui-footnote" style="padding:12px var(--side) 0">Turn the phone’s sound up and the silent switch off to hear it.</p>' : '');
     }
     $('#ex-body').innerHTML = h;
     $$('#ex-body [data-g]').forEach(function (b) { b.onclick = function () { startGuided(GUIDED.filter(function (g) { return g.id === b.getAttribute('data-g'); })[0]); }; });
@@ -617,13 +638,13 @@ MODEL: Headspace, Calm, Insight Timer, Balance -->
   function paintVoice() { $('#pl-v').innerHTML = icon('speaker'); $('#pl-v').classList.toggle('off', !S.voice); $('#pl-v').setAttribute('aria-label', S.voice ? 'Voice on' : 'Voice off'); $('#pl-v').style.display = P && P.kind === 'guided' && voices() ? '' : 'none'; }
   $('#pl-v').onclick = function () { S.voice = !S.voice; save(); paintVoice(); if (!S.voice && window.speechSynthesis) speechSynthesis.cancel(); };
   $('#pl-x').onclick = function () { if (P && !P.ended && P.secs >= 20) finish(true); else if (P && P.ended && $('#pl-done')) $('#pl-done').click(); else close(); };
-  function close() { if (S.now) { delete S.now; save(); } UI.awake(false); clearInterval(tick); tick = null; if (P && P.timers) P.timers.forEach(clearTimeout); try { if (window.speechSynthesis) speechSynthesis.cancel(); } catch (e) { } stopNoise(); P = null; var el = $('#play'); el.classList.add('is-in'); clearTimeout(shut); shut = setTimeout(function () { el.hidden = true; el.classList.remove('is-in', 'dark'); }, 430); renderAll(); UI.look(); }
+  function close() { if (S.now) { delete S.now; save(); } UI.awake(false); clearInterval(tick); tick = null; if (P && P.timers) P.timers.forEach(clearTimeout); try { if (window.speechSynthesis) speechSynthesis.cancel(); } catch (e) { } stopNoise(); P = null; var el = $('#play'); el.classList.add('is-in'); clearTimeout(shut); shut = setTimeout(function () { el.hidden = true; el.classList.remove('is-in', 'dark'); UI.look(); }, 430); renderAll(); UI.look(); }
   function ringSvg() { return '<svg class="ring" viewBox="0 0 250 250"><circle cx="125" cy="125" r="118"/><circle class="bar" cx="125" cy="125" r="118" stroke-dasharray="741.4" stroke-dashoffset="741.4"/></svg>'; }
   function setRing(f) { var b = $('#pl-mid .ring .bar'); if (b) b.style.strokeDashoffset = (741.4 * (1 - Math.max(0, Math.min(1, f)))).toFixed(1); }
   function controls() {
     $('#pl-bot').innerHTML = '<button type="button" class="main" id="pl-pause">' + icon(P.paused ? 'play' : 'pause') + (P.paused ? 'Resume' : 'Pause') + '</button><button type="button" id="pl-end">End</button>';
     $('#pl-pause').onclick = function () { P.paused = !P.paused; if (P.at) { if (P.paused) P.held = Date.now(); else P.at += Date.now() - P.held; } if (P.paused) { try { if (window.speechSynthesis) speechSynthesis.pause(); } catch (e) { } if (noise) noise.g.gain.setTargetAtTime(0, actx.currentTime, .3); } else { try { if (window.speechSynthesis) speechSynthesis.resume(); } catch (e) { } if (noise) noise.g.gain.setTargetAtTime(S.timer.sound === 'rain' ? .12 : .35, actx.currentTime, .5); if (P.resume) P.resume(); } UI.awake(!P.paused); note(); controls(); };
-    $('#pl-end').onclick = function () { finish(P.secs < 20); };
+    $('#pl-end').onclick = function () { finish(P.secs < P.total * .95 && !P.bed); };
   }
   // back: a session that was left half way, to go on from there
   function base(kind, title, total, back) { UI.awake(true); if (P) P.timers.forEach(clearTimeout); try { if (window.speechSynthesis) speechSynthesis.cancel(); } catch (e) { } P = { kind: kind, title: title, total: total, secs: back ? back.secs : 0, id: back ? back.id : uid(), t: back ? back.t : Date.now(), noted: 0, paused: false, timers: [] }; }
@@ -631,7 +652,7 @@ MODEL: Headspace, Calm, Insight Timer, Balance -->
   function note() { if (!P || P.ended) return; P.noted = P.secs; S.now = { id: P.id, t: P.t, seen: Date.now(), kind: P.kind, ref: P.ref, title: P.title, secs: P.secs, total: P.total, course: P.course || null, cday: P.cday }; save(); }
   // a session goes on the list, under the day it was begun on. undo() puts back all it changed, the course too
   function keep(n) {
-    var x = { id: n.id, t: n.t, kind: n.kind, ref: n.ref, title: n.title, secs: n.secs, mood: null }, c = COF[n.course], was = null, moved = false, say = '';
+    var x = { id: n.id, t: n.t, kind: n.kind, ref: n.ref, title: n.title, secs: n.secs, of: n.total, mood: null }, c = COF[n.course], was = null, moved = false, say = '';
     // a course day counts once most of it has been sat through
     if (c && n.secs >= n.total * .6) { was = S.course[c.id] ? Object.assign({}, S.course[c.id]) : null; moved = true; var cs = S.course[c.id] || (S.course[c.id] = { done: 0, start: n.t }), old = cs.done; cs.done = Math.max(cs.done, n.cday + 1); cs.last = n.t; x.course = c.id; if (cs.done > old) say = cs.done >= c.days.length ? c.t + ' finished. Well done.' : dayDone(c, cs.done) + '.'; }
     S.list.push(x); delete S.now; delete S.half; save();
@@ -648,11 +669,11 @@ MODEL: Headspace, Calm, Insight Timer, Balance -->
 
   // guided: each line read, then a quiet stretch; the quiet shares out the minutes
   function startGuided(g, back) {
-    audio(); base('guided', g.t, back ? back.total : minsOf(g) * 60, back); P.bed = g.bed || g.id === 'sleep'; var me = P; P.ref = g.id; P.course = g.course || null; P.cday = g.cday;
+    var firstTime = S.voice && voices() && !back && !S.list.some(function (x) { return x.kind === 'guided'; }); audio(); base('guided', g.t, back ? back.total : minsOf(g) * 60, back); P.bed = g.bed || g.id === 'sleep'; var me = P; P.ref = g.id; P.course = g.course || null; P.cday = g.cday;
     open(g.t, P.bed);
-    $('#pl-mid').innerHTML = '<div class="md-orbbox">' + ringSvg() + '<div class="md-orb" id="orb"></div></div><div class="md-cap" id="cap">Find a comfortable place.</div><div class="md-left" id="pl-left">' + mmss(P.total - P.secs) + ' left</div>' + lens(g);
+    $('#pl-mid').innerHTML = '<div class="md-orbbox">' + ringSvg() + '<div class="md-orb" id="orb"></div></div><div class="md-cap" id="cap">' + (firstTime ? 'Turn the sound up, and the silent switch off.' : 'Find a comfortable place.') + '</div><div class="md-left" id="pl-left">' + mmss(P.total - P.secs) + ' left</div>' + lens(g);
     controls(); hearLens(g, startGuided); paintVoice(); bell(true);
-    var words = g.lines.reduce(function (s, l) { return s + l[0].split(' ').length; }, 0), speechSecs = words * 0.42 / (S.rate || .9), shares = g.lines.reduce(function (s, l) { return s + l[1]; }, 0), quiet = Math.max(0, P.total - speechSecs - 6);
+    var words = g.lines.reduce(function (s, l) { return s + l[0].split(' ').length; }, 0), speechSecs = words * 0.42 / (S.rate || .9), shares = g.lines.reduce(function (s, l) { return s + l[1]; }, 0), quiet = Math.max(0, P.total - speechSecs - (firstTime ? 9 : 6));
     var i = 0, gone = 0;
     while (P.secs && i < g.lines.length - 1) { gone += g.lines[i][0].split(' ').length * 0.42 / (S.rate || .9) + quiet * g.lines[i][1] / shares; if (gone > P.secs) break; i++; }
     function next() {
@@ -663,7 +684,7 @@ MODEL: Headspace, Calm, Insight Timer, Balance -->
       breatheOrb();
       P.timers.push(setTimeout(function () { speak(line[0], function () { if (P !== me || P.ended) return; P.timers.push(setTimeout(next, Math.max(1500, quiet * line[1] / shares * 1000))); }); }, 500));
     }
-    P.timers.push(setTimeout(next, 1800));
+    P.timers.push(setTimeout(next, firstTime ? 4600 : 1800));
     run(function () { if (P.secs % 10 === 0) breatheOrb(); });
   }
   function breatheOrb() { var o = $('#orb'); if (!o) return; o.style.setProperty('--dur', '5s'); o.style.setProperty('--s', o.style.getPropertyValue('--s') === '1.35' ? '1' : '1.35'); }
@@ -704,7 +725,10 @@ MODEL: Headspace, Calm, Insight Timer, Balance -->
     if (P.bed && !early) $('#pl-mid').innerHTML = '<div class="md-end"><h2>Good night</h2><p>' + mins + ' saved. You can leave your phone.</p></div>'; // no bell and no question for somebody asleep
     else {
       if (!P.bed) bell(false);
-      $('#pl-mid').innerHTML = '<div class="md-end"><h2>' + (early ? 'Session ended' : 'Session finished') + '</h2><p>' + mins + ' of calm. How do you feel now?</p><div class="md-faces" id="faces">' + [1, 2, 3, 4, 5].map(function (v) { return '<button type="button" data-v="' + v + '" aria-label="' + FELT[v - 1] + '">' + face(v) + '</button>'; }).join('') + '</div><div class="md-felt" id="felt" aria-live="polite"></div></div>';
+      var box = $('#pl-mid .md-orbbox'), n = Math.round(P.secs / 60), sum = P.secs < 60 ? [P.secs, 'seconds'] : [n, n === 1 ? 'minute' : 'minutes'], on = ymd(new Date(P.t));
+      setRing(P.secs / P.total); box.classList.add('end'); box.insertAdjacentHTML('beforeend', '<div class="md-sum"><b>' + sum[0] + '</b><span>' + sum[1] + '</span></div>');
+      Array.prototype.slice.call($('#pl-mid').children).forEach(function (x) { if (x !== box) x.remove(); }); // the circle itself is never taken out, so it goes on moving
+      $('#pl-mid').insertAdjacentHTML('beforeend', '<div class="md-end"><h2>' + (early ? 'Session ended' : 'Session finished') + '</h2><div class="md-wk" aria-hidden="true">' + weekDays(P.t).map(function (d) { var k = ymd(d); return '<span>' + d.toLocaleDateString('en-GB', { weekday: 'narrow' }) + '<i class="' + (dayMins(k) > 0 ? 'on' : '') + (k === on ? ' now' : '') + '"></i></span>'; }).join('') + '</div><p>How do you feel now?</p><div class="md-faces" id="faces">' + [1, 2, 3, 4, 5].map(function (v) { return '<button type="button" data-v="' + v + '" aria-label="' + FELT[v - 1] + '">' + face(v) + '</button>'; }).join('') + '</div><div class="md-felt" id="felt" aria-live="polite"></div></div>');
       $$('#faces [data-v]').forEach(function (b) { b.onclick = function () { kept.x.mood = +b.getAttribute('data-v'); save(); $('#felt').textContent = FELT[kept.x.mood - 1]; $$('#faces [data-v]').forEach(function (x) { x.classList.toggle('on', x === b); }); }; });
     }
     $('#pl-bot').innerHTML = '<button type="button"' + (P.bed && !early ? '' : ' class="main"') + ' id="pl-done">Done</button>';
@@ -719,7 +743,7 @@ MODEL: Headspace, Calm, Insight Timer, Balance -->
     var total = S.list.reduce(function (s, x) { return s + x.secs; }, 0) / 60;
     $('#p-sub').textContent = S.list.length ? 'Since ' + new Date(Math.min.apply(null, S.list.map(function (x) { return x.t; }))).toLocaleDateString('en-GB', { day: 'numeric', month: 'long' }) : 'Your minutes add up here';
     var r = inRow(); $('#p-figs').hidden = !S.list.length; // no row of zeros before the first session
-    $('#p-figs').innerHTML = '<div class="md-fig"><b>' + Math.round(total) + '</b><span>minutes in all</span></div><div class="md-fig"><b>' + r.n + '</b><span>' + (r.n === 1 ? 'day in a row' : 'days in a row') + '</span></div><div class="md-fig"><b>' + r.best + '</b><span>best run</span></div>';
+    $('#p-figs').innerHTML = '<div class="md-fig"><b>' + fig(total) + '</b><span>' + (total && total < 1.5 ? 'minute' : 'minutes') + ' in all</span></div><div class="md-fig"><b>' + r.n + '</b><span>' + (r.n === 1 ? 'day in a row' : 'days in a row') + '</span></div><div class="md-fig"><b>' + r.best + '</b><span>best run</span></div>';
     var items = []; for (var i = 13; i >= 0; i--) { var d = new Date(); d.setDate(d.getDate() - i); var m = dayMins(ymd(d)); items.push({ label: d.toLocaleDateString('en-GB', { weekday: 'narrow' }), v: m, parts: [{ v: 1, color: 'var(--accent)' }] }); }
     UI.bars($('#p-bars'), { items: items, goal: S.goal || null, goalLabel: S.goal ? S.goal + ' min' : '', fmt: function (v) { return Math.round(v) + ' min'; }, height: 120, every: 2 });
     UI.calendar($('#p-cal'), { month: CM, mark: function (k) { return dayMins(k) > 0 ? 'on' : r.state(k) === 'freeze' ? 'frz' : ''; } });
@@ -738,7 +762,8 @@ MODEL: Headspace, Calm, Insight Timer, Balance -->
     var by = {}; S.list.forEach(function (x) { if (!x.mood || !x.ref) return; (by[x.ref] = by[x.ref] || []).push(x.mood); });
     var rows = Object.keys(by).filter(function (k) { return by[k].length >= 2; }).map(function (k) { var g = gOf(k), b = BREATHS.filter(function (y) { return y.id === k; })[0], it = g || b; return it ? { it: it, n: by[k].length, calm: by[k].filter(function (v) { return v >= 4; }).length, avg: by[k].reduce(function (s, v) { return s + v; }, 0) / by[k].length } : null; }).filter(function (r) { return r && r.avg >= 4; }).sort(function (a, b) { return b.avg - a.avg; }).slice(0, 3);
     $('#p-helps-w').hidden = !rows.length;
-    $('#p-helps').innerHTML = rows.length ? '<div class="md-helps">' + rows.map(function (r) { return '<div class="md-help"><span class="th">' + scene(r.it.scene, r.it.c[0], r.it.c[1]) + '</span><span><b>' + esc(r.it.t) + '</b><small>Calmer ' + (r.calm < r.n ? r.calm + (r.calm === 1 ? ' time' : ' times') + ' out of ' + r.n : r.n === 2 ? 'both times' : 'all ' + r.n + ' times') + '</small></span></div>'; }).join('') + '</div>' : '';
+    $('#p-helps').innerHTML = rows.length ? '<div class="md-helps">' + rows.map(function (r) { return '<button type="button" class="md-help" data-again="' + r.it.id + '"><span class="th">' + scene(r.it.scene, r.it.c[0], r.it.c[1]) + '</span><span><b>' + esc(r.it.t) + '</b><small>Calmer ' + (r.calm < r.n ? r.calm + (r.calm === 1 ? ' time' : ' times') + ' out of ' + r.n : r.n === 2 ? 'both times' : 'all ' + r.n + ' times') + '</small></span>' + icon('play') + '</button>'; }).join('') + '</div>' : '';
+    $$('#p-helps [data-again]').forEach(function (b) { b.onclick = function () { var id = b.getAttribute('data-again'), g = gOf(id); if (g) startGuided(g); else startBreath(BREATHS.filter(function (x) { return x.id === id; })[0]); }; });
   }
   var MILES = [['first', 'First session', 1, 'n'], ['n10', '10 sessions', 10, 'n'], ['n50', '50 sessions', 50, 'n'], ['s3', '3 days in a row', 3, 's'], ['s7', 'A week in a row', 7, 's'], ['s30', 'A month in a row', 30, 's'], ['m60', 'An hour in all', 60, 'm'], ['m600', '10 hours in all', 600, 'm']];
   function mileArt(m, on) {
@@ -752,7 +777,7 @@ MODEL: Headspace, Calm, Insight Timer, Balance -->
   }
 
   /* ---------- settings ---------- */
-  $('#s-help').textContent = 'This is for some quiet time. It isn’t treatment or medical advice. Stop a breathing exercise if you feel dizzy. ' + UI.sos('If you’re struggling, talk to your GP, or call Samaritans on 116 123.') + (AMERICA ? '' : ' It’s free, any time. If you’re under 19, Childline is free too, on 0800 1111.');
+  $('#s-help').textContent = 'This is for some quiet time. It isn’t treatment or medical advice. Stop a breathing exercise if you feel dizzy. ' + (AMERICA || BRITISH ? UI.sos('If you’re struggling, talk to your GP, or call Samaritans on 116 123.') : 'If you’re struggling, talk to your doctor. In danger right now? Call your local emergency number.') + (BRITISH ? ' It’s free, any time. If you’re under 19, Childline is free too, on 0800 1111.' : '');
   function renderSet() {
     UI.sw($('#s-voice'), S.voice); UI.sw($('#s-bells'), S.bells); UI.sw($('#s-buzz'), S.buzz);
     if (!voices()) { $('#s-voice-sub').textContent = 'This phone can’t read aloud here, so the words show on screen'; }
@@ -770,12 +795,13 @@ MODEL: Headspace, Calm, Insight Timer, Balance -->
   /* ---------- moving around ---------- */
   function renderAll() { var t = UI.top(); if (t === 'explore') renderExplore(); else if (t === 'prog') renderProg(); else if (t === 'set') renderSet(); renderHome(); }
   $$('[data-ti]').forEach(function (s) { s.innerHTML = icon(s.getAttribute('data-ti')); });
-  $$('[data-settings]').forEach(function (b) { b.innerHTML = icon('settings'); b.onclick = function () { renderSet(); UI.push('set'); }; });
+  $$('[data-settings]').forEach(function (b) { b.innerHTML = icon('settings'); b.onclick = function () { if (P && !P.ended && !P.paused && $('#pl-pause')) $('#pl-pause').click(); renderSet(); UI.push('set'); }; });
   $$('[data-back]').forEach(function (b) { b.insertAdjacentHTML('afterbegin', icon('back') + '<span>Back</span>'); b.onclick = function () { UI.pop(); renderHome(); }; });
   $$('[data-tab]').forEach(function (b) { b.onclick = function () { var to = b.getAttribute('data-tab'); if (UI.top() === to) { var sc = $('#' + to + ' .ui-scroll'); if (sc) sc.scrollTo({ top: 0, behavior: 'smooth' }); return; } if (to === 'explore') renderExplore(); else if (to === 'prog') renderProg(); else renderHome(); UI.show(to); }; });
   document.addEventListener('visibilitychange', function () { if (document.hidden && P && !P.paused && P.kind !== 'timer') { /* keep going: the voice carries on where the phone allows */ } });
   UI.bell(function () { return P && P.at && !P.paused && !P.ended ? { at: P.at + P.total * 1000, say: P.total === 60 ? 'Your minute is up.' : 'Your ' + Math.round(P.total / 60) + ' minutes are up.', here: true } : null; });
   UI.onDay(renderAll);
+  new MutationObserver(function () { UI.look(); }).observe($('#set'), { attributes: true, attributeFilter: ['hidden'] }); // our strip takes the colour of the session again when Settings goes
   try { renderHome(); } catch (e) { console.error(e); }
   UI.show('home');
   // left in the middle last time: the minutes they sat are kept, and it can go on from there

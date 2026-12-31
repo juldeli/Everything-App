@@ -151,6 +151,8 @@ svg.ui-i.sm { width: 18px; height: 18px; } svg.ui-i.lg { width: 28px; height: 28
 .ui-screen.is-under { transform: translateX(-28%); filter: brightness(.94); pointer-events: none; }
 .ui-screen.is-in { transform: translateX(100%); }
 :root[data-dark] .ui-screen.is-under { filter: brightness(.7); }
+/* What is on its way out takes no more taps, and lets none through to what is under it: a second tap on Save kept the thing twice (30 December 2026). */
+.ui-screen.is-in > *, .ui-sheet:not(.is-open) > * { pointer-events: none; }
 .ui-scroll { flex: 1; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; padding-bottom: calc(32px + var(--safe-bottom)); scrollbar-width: none; }
 .ui-scroll::-webkit-scrollbar { display: none; }
 .has-tabbar .ui-scroll { padding-bottom: calc(96px + var(--safe-bottom)); }
@@ -248,6 +250,8 @@ button.ui-card:active { transform: scale(.98); transition-duration: 60ms; }
 }
 .ui-btn:active { transform: scale(.97); opacity: .86; transition-duration: 60ms; }
 .ui-btn[disabled] { opacity: .38; pointer-events: none; }
+/* with the phone's larger text a button takes a second line before it leaves its card (30 December 2026: Shopping's first one left the phone). :where, so an app's own size wins */
+.ui-btn:where(:root[data-big] *):where(:not(.sm, .md)) { height: auto; min-height: 48px; max-width: 100%; padding-top: 8px; padding-bottom: 8px; white-space: normal; }
 .ui-btn.block { display: flex; width: 100%; }
 .ui-btn.md { height: 44px; padding: 0 18px; font-size: 16px; }
 .ui-btn.sm { height: 34px; padding: 0 14px; font: 600 15px/20px var(--ui-font); border-radius: min(var(--r-btn), 999px); }
@@ -337,6 +341,7 @@ textarea.ui-input { height: auto; min-height: 120px; padding: 12px 14px; resize:
 .ui-backdrop.is-open { opacity: 1; }
 /* While it fades out it no longer catches taps: a tap straight after closing a sheet reaches what is under it. */
 .ui-backdrop:not(.is-open) { pointer-events: none; }
+.ui-spot { position: fixed; z-index: 59; width: 96px; height: 96px; margin: -48px 0 0 -48px; } /* the second of two quick taps beside a sheet ends here (kit.js, backdrop) */
 .ui-sheet {
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 41; max-height: calc(100% - 44px - var(--safe-top));
   display: flex; flex-direction: column; background: var(--surface2); border-radius: 32px 32px 0 0;
@@ -510,9 +515,9 @@ html.ui-still .ui-dots .new i { animation: none; }
 /* ---------- bars by day (UI.bars) and a line over time (UI.line) ---------- */
 .ui-bars-plot { position: relative; display: flex; align-items: flex-end; gap: var(--bar-gap, 10px); border-bottom: 1px solid var(--line); }
 .ui-bars-col { position: relative; flex: 1 1 0; min-width: 0; height: 100%; display: flex; align-items: flex-end; }
-.ui-bars-col > i { display: flex; flex-direction: column-reverse; width: 100%; height: 0; max-width: 40px; margin: 0 auto; min-height: 0; border-radius: 8px 8px 0 0; background: var(--accent); overflow: hidden; transition: height 560ms var(--ease); }
+.ui-bars-col > i { display: flex; flex-direction: column-reverse; width: 100%; max-width: 40px; margin: 0 auto; min-height: 0; border-radius: 8px 8px 0 0; background: var(--accent); overflow: hidden; transform-origin: 50% 100%; }
 .ui-bars-col > i.nil, .ui-bars-col > i:has(> em) { background: none; } /* the bar's own colour never shows round the edge of its parts */
-.ui-bars.is-in .ui-bars-col > i { height: var(--h); }
+.ui-bars.is-up .ui-bars-col { overflow: hidden; } /* it comes up from under the line (UI.bars) */
 .ui-bars-col > i > em { display: block; width: 100%; min-height: 0; }
 .ui-bars-col > i > em + em { border-bottom: 1.5px solid var(--surface); }
 .ui-bars-col.over > i { background: var(--warn); }
@@ -599,14 +604,18 @@ html.ui-still .ui-dots .new i { animation: none; }
 /* Switching tabs fades the new screen in, and a pane chosen with a segmented control slides in from the side it was
    chosen on (UI.show, UI.panes): nothing snaps (Julian, 16 December: "no animations, just nothing"). */
 @keyframes ui-fade { from { opacity: 0; } }
+@keyframes ui-tab-in { from { opacity: var(--o, 0); } }
+@keyframes ui-tab-out { from { opacity: var(--o, 1); } to { opacity: 0; } }
 @keyframes ui-pane-r { from { opacity: 0; transform: translateX(28px); } }
 @keyframes ui-pane-l { from { opacity: 0; transform: translateX(-28px); } }
-.ui-screen.ui-enter { animation: ui-fade 240ms cubic-bezier(.2, .7, .3, 1) both; z-index: 1; }
-.ui-screen[hidden].ui-leaving { display: flex !important; pointer-events: none; } /* stays underneath while the next tab arrives */
+.ui-screen.ui-enter { animation: ui-tab-in 240ms cubic-bezier(.2, .7, .3, 1) both; z-index: 1; }
+.ui-screen[hidden].ui-leaving { display: flex !important; pointer-events: none; z-index: -1; } /* stays underneath while the next tab arrives */
+.ui-screen.ui-leaving.ui-enter { z-index: 0; } /* and one that was itself still coming in lies between the two */
+.ui-screen.ui-leaving.ui-out { animation: ui-tab-out 240ms cubic-bezier(.2, .7, .3, 1) both; z-index: 2; }
 .ui-pane.from-r { animation: ui-pane-r var(--m-smooth) both; }
 .ui-pane.from-l { animation: ui-pane-l var(--m-smooth) both; }
 html.ui-still .ui-screen.ui-enter, html.ui-still .ui-pane.from-r, html.ui-still .ui-pane.from-l { animation: none; }
-@media (prefers-reduced-motion: reduce) { .ui-screen.ui-enter, .ui-pane.from-r, .ui-pane.from-l { animation: ui-fade 120ms linear both; } }
+@media (prefers-reduced-motion: reduce) { .ui-screen.ui-leaving.ui-out { animation-duration: 120ms; } .ui-screen.ui-enter, .ui-pane.from-r, .ui-pane.from-l { animation: ui-fade 120ms linear both; } }
 @media (hover: hover) { button.ui-row:hover, .ui-choice:hover { background: var(--fill); } .ui-btn:hover { filter: brightness(1.04); } }
 .ui-hide { display: none !important; }
 }
@@ -680,8 +689,8 @@ html[data-setlook=cards] .ui-settings .ui-row-icon.ui-tile.is-bad { background: 
 :root[data-dark] .ui-seg-thumb { background: var(--fill2); }
 .ui-seg.has-thumb button.on { background: transparent; box-shadow: none; }
 .ui-seg button:active { transform: scale(.96); transition: transform 60ms; }
-.ui-chip.on.is-new { animation: ui-pop var(--m-bouncy); }
-html.ui-still .ui-chip.on.is-new { animation: none; } /* checks measure a chosen chip at rest (21 Dec: the walk caught it mid-pop; must sit outside the kit layer, like the pop) */
+.ui-chip.on.is-new, .ui-tick.on.is-new { animation: ui-pop var(--m-bouncy); }
+html.ui-still .ui-chip.on.is-new, html.ui-still .ui-tick.on.is-new { animation: none; } /* checks measure a chosen chip at rest (21 Dec: the walk caught it mid-pop; must sit outside the kit layer, like the pop) */
 @keyframes ui-pop { from { transform: scale(.9); } }
 .ui-rolled-up { animation: ui-roll-up var(--m-snappy); }
 .ui-rolled-down { animation: ui-roll-down var(--m-snappy); }
@@ -690,7 +699,7 @@ html.ui-still .ui-chip.on.is-new { animation: none; } /* checks measure a chosen
 .ui-switch { transition: background-color 220ms ease; }
 .ui-row-value, .ui-figure b { transition: color 200ms ease; }
 button:not(:disabled):active svg.ui-i { transition: transform 80ms; }
-@media (prefers-reduced-motion: reduce) { .ui-seg-thumb { transition: none; } .ui-chip.on.is-new, .ui-rolled-up, .ui-rolled-down { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .ui-seg-thumb, .ui-ring .bar, .ui-wring .b { transition: none; } .ui-chip.on.is-new, .ui-tick.on.is-new, .ui-rolled-up, .ui-rolled-down { animation: none; } }
 
 /* Inside Everything, the home bar floats at the top right (0.43): the nav bar leaves it room and its title sits on the
    left; nothing tall enough to reach under it. kit.js moves anything else out of its way. */
@@ -1103,7 +1112,8 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
   // decimals too. Why, and the same lines for our own pages: src/lib/num.ts.
   function num(v, measured) {
     if (typeof v === 'number') return isFinite(v) ? v : null;
-    var s = String(v == null ? '' : v).replace(/[\u2212\u2013]/g, '-'), m = /(?:\d|[.,](?=\d))(?:[\d.,]|['\u2019\s](?=\d{3}(?!\d)))*/.exec(s); if (!m) return null;
+    var s = String(v == null ? '' : v).replace(/[\u0660-\u0669\u06f0-\u06f9\u0966-\u096f\uff10-\uff19]/g, function (c) { var n = c.charCodeAt(0); return (n >> 4 === 0x96 ? n - 6 : n) & 15; }) // Arabic, Persian, Hindi and Japanese digits
+      .replace(/\u066b/g, '.').replace(/\u066c/g, '').replace(/[\u2212\u2013]/g, '-'), m = /(?:\d|[.,](?=\d))(?:[\d.,]|['\u2019\s](?=\d{3}(?!\d)))*/.exec(s); if (!m) return null;
     var t = m[0].replace(/['\u2019\s]/g, '').replace(/[.,]+$/, ''), c = t.split(',').length - 1, p = t.split('.').length - 1;
     if (c && p) t = t.lastIndexOf(',') > t.lastIndexOf('.') ? t.replace(/\./g, '').replace(',', '.') : t.replace(/,/g, '');
     else if (c > 1 && !/^\d{1,3}(,\d{2,3})*,\d{3}$/.test(t)) return null;
@@ -1159,6 +1169,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
   // An app saves every measure in kilos, grams, centimetres, metres, kilometres, millilitres or °C, and shows it the person's way: the phone's own to begin with
   // (host.units, src/lib/units.ts), then whichever they pick here, kept with the app. 26 December 2026: somebody was asked for his height in centimetres.
   var AMERICA = !!window.host && host.sos === '911'; // for clocks and calendars: somebody in Leeds who weighs in pounds still reads 14:30
+  var FIRST = AMERICA ? 0 : 1; // the day their week starts on: 0 Sunday, 1 Monday
   var WAY = window.host && /^(us|uk)$/.test(host.units) ? host.units : 'metric';
   // kind: [the metric unit, the other one, how many of it in one, its decimals, true where the UK has the other one too]
   var MEASURE = { weight: ['kg', 'lb', 2.20462, 0], food: ['g', 'oz', 1 / 28.3495, 1], height: ['cm', 'ft', 1 / 30.48, 0, true], length: ['cm', 'in', 1 / 2.54, 1], room: ['m', 'ft', 3.28084, 0], distance: ['km', 'mi', 0.621371, 1, true], drink: ['ml', 'fl oz', 1 / 29.5735, 0], heat: ['°C', '°F', 1.8, 0] };
@@ -1170,7 +1181,10 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
   // £, $ or €: the phone's own (host.money), which the person can change wherever an app lets them pick
   var money = { local: function () { return window.host && /^[$€]$/.test(host.money) ? host.money : '£'; } };
   // Who to call, in words written for the UK, for a phone from there (host.sos, src/lib/units.ts; 26 December 2026: a parent there was told to call 111)
+  // 'away' is a phone from anywhere else but the UK: no number of ours is right there, so it says who to call and never a number (30 December 2026: 111 and 999 in Australia).
   function sos(t) {
+    if (window.host && host.sos === 'away') return String(t).replace(/Samaritans(?: (?:free )?on)? 116 123/g, 'a helpline where you live').replace(/ Outside the UK, call your local emergency number\./g, '')
+      .replace(/999 or go to A&E|\b999\b/g, 'your local emergency number').replace(/your GP or NHS 111|\b(?:NHS )?111\b/g, 'your doctor').replace(/\bGP surgery\b/g, 'doctor’s surgery').replace(/\bGPs\b/g, 'doctors').replace(/\bGP\b/g, 'doctor');
     if (!window.host || host.sos !== '911') return t;
     return String(t).replace(/Samaritans(?: (?:free )?on)? 116 123/g, '988, free, any time').replace(/your GP or NHS 111|\b(NHS )?111\b/g, function (m, a, i, all) { return /or $/.test(all.slice(0, i)) || /call $/i.test(all.slice(0, i)) || /GP/.test(m) ? 'your doctor' : m; })
       .replace(/999 or go to A&E/g, '911 or go to the emergency room').replace(/\b999\b/g, '911').replace(/ Outside the UK, call your local emergency number\./g, '').replace(/\bGPs\b/g, 'doctors').replace(/\bGP\b/g, 'doctor');
@@ -1219,8 +1233,9 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
   /* ---------------- screens ---------------- */
   var stack = [];
   function $(id) { return typeof id === 'string' ? doc.getElementById(id) : id; }
+  // Only the last time it left counts: closed, opened and closed again within half a second, the first closing put the page away while it still slid (30 December 2026).
   function after(el, ms, fn) {
-    var done = false, finish = function () { if (done) return; done = true; el.removeEventListener('transitionend', onEnd); fn(); };
+    var n = el._left = (el._left || 0) + 1, done = false, finish = function () { if (done) return; done = true; el.removeEventListener('transitionend', onEnd); if (el._left === n) fn(); };
     var onEnd = function (e) { if (e.target === el) finish(); };
     el.addEventListener('transitionend', onEnd); setTimeout(finish, ms + 60);
   }
@@ -1232,17 +1247,22 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
     var s = doc.querySelector('.ui-app > .ui-screen:not([hidden])') || doc.querySelector('.ui-screen:not([hidden])');
     if (s && s.id) { stack = [s.id]; watchNav(s); }
   }
+  function gone(x) { clearTimeout(x._leave); x.classList.remove('ui-leaving', 'ui-out', 'ui-enter'); }
   function show(id) {
-    var was = stack[stack.length - 1];
+    var was = stack[stack.length - 1], see = function (x) { return x && /ui-(enter|out)/.test(x.className) ? +getComputedStyle(x).opacity : 1; };
+    var half = was && was !== id && stack.length === 1 ? see($(was)) : 1, mine = $(id).classList.contains('ui-out') ? see($(id)) : 0; // read before either is put away
     stack.forEach(function (s) { var e = $(s); if (e) { e.hidden = true; e.inert = false; e.style.zIndex = ''; e.classList.remove('is-under', 'is-in'); } });
     var old = was && was !== id && stack.length === 1 ? $(was) : null;
     stack = [id]; var el = $(id); el.hidden = false; el.inert = false; watchNav(el); told();
     // another tab: the new screen fades in rather than snapping (first open and the same tab again stay still)
     if (was && was !== id && el) {
       // The one they leave stays underneath until the new one is there: with it gone at once the page was empty for a moment (30 December 2026). It counts as hidden all the while.
-      [].forEach.call(doc.querySelectorAll('.ui-leaving'), function (x) { x.classList.remove('ui-leaving'); });
-      if (old && old !== el) { old.classList.add('ui-leaving'); clearTimeout(old._leave); old._leave = setTimeout(function () { old.classList.remove('ui-leaving'); }, 300); }
-      el.classList.remove('ui-enter'); void el.offsetWidth; el.classList.add('ui-enter'); clearTimeout(el._enter); el._enter = setTimeout(function () { el.classList.remove('ui-enter'); }, 400);
+      // Tapped again half way it goes on from there: back to the one underneath, the one on top fades out from where it is; on to a third, both stay under it (30 December 2026: the page blinked).
+      var back = half < 1 && el.classList.contains('ui-leaving') && !mine;
+      if (half === 1) [].forEach.call(doc.querySelectorAll('.ui-leaving'), function (x) { if (x !== old) gone(x); });
+      clearTimeout(el._leave); el.classList.remove('ui-leaving', 'ui-out', 'ui-enter');
+      if (old && old !== el) { old.classList.add('ui-leaving'); if (back) { old.classList.remove('ui-enter'); old.style.setProperty('--o', half); old.classList.add('ui-out'); } clearTimeout(old._leave); old._leave = setTimeout(function () { gone(old); }, back ? 250 : 300); }
+      if (!back) { el.style.setProperty('--o', mine); void el.offsetWidth; el.classList.add('ui-enter'); clearTimeout(el._enter); el._enter = setTimeout(function () { el.classList.remove('ui-enter'); }, 400); }
     }
     if (toastEl && toastEl.classList.contains('is-open')) placeToast();
     return el;
@@ -1319,14 +1339,15 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
     if (quiet) { void el.offsetWidth; el.style.transition = ''; if (prev) prev.style.transition = ''; }
     return el;
   }
-  function pop() {
+  function pop(how) {
     seed();
     if (stack.length < 2) return;
     var id = stack.pop(), el = $(id), prev = $(stack[stack.length - 1]);
-    el.style.transform = ''; prev.style.transform = ''; prev.inert = false; told();
+    if (how && how.ms) { el.style.transition = 'transform ' + how.css; prev.style.transition = 'transform ' + how.css + ', filter ' + how.css; setTimeout(function () { if (!prev._held) prev.style.transition = ''; if (!el._held) el.style.transition = ''; }, how.ms + 60); }
+    el.style.transform = ''; prev.style.transform = ''; prev.style.filter = ''; prev.inert = false; told();
     el.classList.add('is-in'); prev.classList.remove('is-under'); if (toastEl && toastEl.classList.contains('is-open')) placeToast();
     // hide it once it has slid away, unless it was opened again meanwhile
-    after(el, msOf('--t-screen'), function () { if (stack.indexOf(id) < 0) { el.hidden = true; el.style.zIndex = ''; el.classList.remove('is-in'); } });
+    after(el, msOf('--t-screen'), function () { if (stack.indexOf(id) < 0) { el.hidden = true; el.style.zIndex = ''; el.classList.remove('is-in'); } snugSoon(); /* the page beneath, once it stands still and nothing lies on it */ });
   }
   function top() { seed(); return stack[stack.length - 1]; }
   function watchNav(el) {
@@ -1339,29 +1360,44 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
       nav.classList.toggle('is-scrolled', sc.scrollTop > edge);
     }, { passive: true });
   }
+  // How fast the finger was at the end, in points a millisecond, from the last 90 of them: [[place, time], ...]
+  function speed(last, now) { var a = last[0], z = last[last.length - 1]; return a && z[1] > a[1] && now - z[1] < 90 ? (z[0] - a[0]) / (z[1] - a[1]) : 0; }
+  // The rest of the way at the speed of the finger: the start of the curve is as steep as the finger was fast, (speed x time) / way to go.
+  function carry(v, way, out) {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return null;
+    var ms = out ? 300 : 420, k = way ? Math.max(1, Math.min(6, v * ms / way)) : 1, x1 = Math.min(0.3, 0.9 / k);
+    return { ms: ms, css: ms + 'ms cubic-bezier(' + x1.toFixed(3) + ', ' + (x1 * k).toFixed(3) + ', ' + (out ? '.3, 1' : '.1, 1') + ')' };
+  }
   // swipe from the left edge to go back, following the finger
   (function () {
-    var sx = 0, sy = 0, el = null, prev = null, w = 0, on = false, t0 = 0, lastX = 0;
+    var sx = 0, sy = 0, el = null, prev = null, w = 0, on = false, had = 0, dx = 0, dim = 1, last = [];
     doc.addEventListener('touchstart', function (e) {
       if (stack.length < 2 || e.touches.length !== 1 || doc.querySelector('.ui-sheet.is-open')) return;
       var x = e.touches[0].clientX; if (x > 24) return;
       el = $(stack[stack.length - 1]); prev = $(stack[stack.length - 2]); w = el.offsetWidth;
-      sx = x; sy = e.touches[0].clientY; lastX = x; t0 = Date.now(); on = false;
+      sx = x; sy = e.touches[0].clientY; dx = 0; last = []; on = false;
     }, { passive: true });
     doc.addEventListener('touchmove', function (e) {
       if (!el) return;
-      var dx = e.touches[0].clientX - sx, dy = e.touches[0].clientY - sy;
-      if (!on) { if (Math.abs(dy) > Math.abs(dx) || dx < 6) { if (Math.abs(dy) > 10) el = null; return; } on = true; el.style.transition = prev.style.transition = 'none'; }
-      lastX = e.touches[0].clientX; var f = Math.max(0, Math.min(1, dx / w));
-      el.style.transform = 'translateX(' + (f * 100) + '%)'; prev.style.transform = 'translateX(' + (-28 + 28 * f) + '%)';
+      var x = e.touches[0].clientX, dy = e.touches[0].clientY - sy;
+      if (!on) {
+        if (Math.abs(dy) > Math.abs(x - sx) || x - sx < 6) { if (Math.abs(dy) > 10) el = null; return; }
+        // From where the page is, also when it is caught while it still slides in
+        var m = getComputedStyle(el).transform; had = m && m !== 'none' ? Math.max(0, new DOMMatrixReadOnly(m).m41) : 0;
+        on = true; sx = x; el._held = prev._held = true; el.style.transition = prev.style.transition = 'none'; dim = root.hasAttribute('data-dark') ? 0.7 : 0.94;
+      }
+      last = last.filter(function (k) { return e.timeStamp - k[1] < 90; }); last.push([x, e.timeStamp]);
+      dx = Math.max(0, Math.min(w, had + x - sx)); var f = dx / w;
+      el.style.transform = 'translateX(' + (f * 100) + '%)'; prev.style.transform = 'translateX(' + (-28 + 28 * f) + '%)'; prev.style.filter = 'brightness(' + (dim + (1 - dim) * f).toFixed(3) + ')';
     }, { passive: true });
-    var end = function () {
+    var end = function (e) {
       if (!el) return; var cur = el, pr = prev; el = null;
       if (!on) return;
-      cur.style.transition = pr.style.transition = '';
-      var dx = lastX - sx, v = dx / Math.max(1, Date.now() - t0);
-      if (dx > w * 0.35 || v > 0.6) { requestAnimationFrame(function () { pop(); }); }
-      else { cur.style.transform = ''; pr.style.transform = ''; }
+      cur._held = pr._held = false; void cur.offsetWidth; cur.style.transition = pr.style.transition = '';
+      // As a sheet: where the finger's speed would carry it says whether it goes back, and it goes on at that speed.
+      var v = speed(last, e.timeStamp), out = e.type === 'touchend' && dx + v * 499 > w / 2;
+      if (out) { var how = carry(v, w - dx, true); requestAnimationFrame(function () { pop(how); }); }
+      else { cur.style.transform = pr.style.transform = pr.style.filter = ''; }
     };
     doc.addEventListener('touchend', end); doc.addEventListener('touchcancel', end);
     window.addEventListener('blur', end);
@@ -1371,8 +1407,8 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
   var openSheets = [];
   // For VoiceOver and a keyboard: an open sheet is where they are, what is under it cannot be wandered into, and closing it
   // puts them back on the button that opened it (the last one tapped: an iPhone does not focus a button when it is tapped).
-  var tapped = null, veiled = null;
-  doc.addEventListener('click', function (e) { tapped = e.target && e.target.closest ? e.target.closest('button, a, [role="button"]') : null; }, true);
+  var tapped = null, tapAt = 0, veiled = null;
+  doc.addEventListener('click', function (e) { tapped = e.target && e.target.closest ? e.target.closest('button, a, [role="button"]') : null; tapAt = Date.now(); }, true);
   function into(el) {
     el.setAttribute('aria-modal', 'true'); if (!el.hasAttribute('tabindex')) el.tabIndex = -1;
     if (!el._from) el._from = tapped;
@@ -1387,7 +1423,11 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
   }
   function backdrop() {
     var b = doc.querySelector('.ui-backdrop');
-    if (!b) { b = doc.createElement('div'); b.className = 'ui-backdrop'; b.hidden = true; doc.body.appendChild(b); b.addEventListener('click', function () { slipped(openSheets[openSheets.length - 1]); closeSheet(); }); }
+    if (!b) { b = doc.createElement('div'); b.className = 'ui-backdrop'; b.hidden = true; doc.body.appendChild(b); b.addEventListener('click', function (e) {
+      // the second of two quick taps neither closes the sheet under this one nor lands on what is behind: for a moment that spot takes none, and any other does (30 December 2026)
+      if (e.detail) { var spot = doc.createElement('div'); spot.className = 'ui-spot'; spot.style.left = e.clientX + 'px'; spot.style.top = e.clientY + 'px'; spot.onclick = function (x) { x.stopPropagation(); }; doc.body.appendChild(spot); setTimeout(function () { spot.remove(); }, 350); }
+      slipped(openSheets[openSheets.length - 1]); closeSheet();
+    }); }
     return b;
   }
   function openSheet(id, opts) {
@@ -1443,13 +1483,11 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
       if (openSheets.length === 1) { var b = backdrop(); b.style.transition = 'none'; b.style.opacity = String(Math.max(0, 1 - dy / el.offsetHeight)); }
     };
     var end = function (e) {
-      if (!on) return; on = false; el.classList.remove('is-drag'); var b = backdrop(); b.style.transition = b.style.opacity = '';
-      var a = last[0], z = last[last.length - 1], v = z[1] > a[1] && e.timeStamp - z[1] < 90 ? (z[0] - a[0]) / (z[1] - a[1]) : 0, h = el.offsetHeight, out = dy + v * 499 > h / 2;
-      // The start of the curve is as steep as the finger was fast: (speed x time) / way to go.
-      var ms = out ? 300 : 420, way = out ? h * 1.05 - dy : -dy, k = way ? Math.max(1, Math.min(6, v * ms / way)) : 1, x1 = Math.min(0.3, 0.9 / k);
-      if (!matchMedia('(prefers-reduced-motion: reduce)').matches) el.style.transition = 'transform ' + ms + 'ms cubic-bezier(' + x1.toFixed(3) + ', ' + (x1 * k).toFixed(3) + ', ' + (out ? '.3, 1' : '.1, 1') + ')';
+      if (!on) return; on = false; el.classList.remove('is-drag'); var b = backdrop();
+      var v = speed(last, e.timeStamp), h = el.offsetHeight, out = dy + v * 499 > h / 2, how = carry(v, out ? h * 1.05 - dy : -dy, out);
+      void b.offsetWidth; el.style.transition = how ? 'transform ' + how.css : ''; b.style.transition = how ? 'opacity ' + how.css : ''; b.style.opacity = ''; // the dark goes with it, in the same time
       if (out) { slipped(el); closeSheet(el); } else el.style.transform = '';
-      setTimeout(function () { if (!on) el.style.transition = ''; }, ms + 60);
+      if (how) setTimeout(function () { if (!on) el.style.transition = b.style.transition = ''; }, how.ms + 60);
     };
     el.querySelectorAll('.ui-sheet-grab, .ui-sheet-head').forEach(function (h) {
       h.addEventListener('pointerdown', start); h.addEventListener('pointermove', move);
@@ -1496,6 +1534,17 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
   /* ---------------- toast with Undo ---------------- */
   var toastEl = null, toastTimer = 0, toastAt = 0;
   // Where the toast sits: above a tab bar, above a short open sheet (never over its buttons), and a floating button moves up out of its way.
+  // How far up the screen a bar of the app's own reaches that stands at its foot (Countdowns' dock, a rest timer): 0 without one. The tab bar and the round
+  // button are the kit's own and have their places. offsetTop, so a screen or a bar that is still sliding counts as where it is going.
+  function barTop(sc) {
+    var most = 0;
+    [].forEach.call(sc.children, function (e) {
+      if (!e.offsetHeight || e.offsetHeight > 130 || e.offsetWidth < sc.offsetWidth * 0.5 || e.matches('.ui-tabbar, .ui-tabadd, .ui-fab, .ui-toast, .ui-nav')) return;
+      var st = getComputedStyle(e); if (!/absolute|fixed/.test(st.position) || st.visibility === 'hidden' || st.pointerEvents === 'none' || +st.opacity === 0) return;
+      var up = sc.offsetHeight - e.offsetTop; if (up - e.offsetHeight < 110 && up > most) most = up;
+    });
+    return most;
+  }
   function placeToast() {
     if (!toastEl) return;
     seed();
@@ -1505,7 +1554,8 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
     toastEl.classList.toggle('up', !!(onTop && onTop.classList.contains('has-tabbar') && !onTop.classList.contains('no-tabs')) && !sh);
     toastEl.classList.toggle('over-float', !!(onTop && onTop.querySelector('.ui-tabbar.float')));
     var top = sh ? window.innerHeight - sh.offsetHeight : 0;
-    toastEl.style.bottom = sh && top > 110 ? (window.innerHeight - top + 10) + 'px' : '';
+    var bar = sh || !onTop ? 0 : barTop(onTop);
+    toastEl.style.bottom = sh && top > 110 ? (window.innerHeight - top + 10) + 'px' : bar ? (bar + 8) + 'px' : '';
     if (gone) { void toastEl.offsetWidth; toastEl.style.transition = ''; }
     var fab = on && !sh && onTop ? onTop.querySelector('.ui-fab:not(.in-bar)') : null, lift = fab ? toastEl.offsetHeight + 10 : 0;
     doc.querySelectorAll('.ui-fab').forEach(function (f) { f.style.translate = f === fab && lift ? '0 -' + lift + 'px' : ''; });
@@ -1534,13 +1584,14 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
       var gone = Math.abs(dx) > Math.min(90, el.offsetWidth * 0.3) || dy > 28;
       if (!gone) { el.style.transform = ''; el.style.opacity = ''; toastTimer = setTimeout(hideToast, 2200); return; }
       el.style.transform = axis === 'x' ? 'translate(' + (dx > 0 ? 120 : -120) + '%,0)' : 'translateY(140%)'; el.style.opacity = '0';
-      setTimeout(function () { hideToast(); el.style.transition = 'none'; el.style.transform = ''; el.style.opacity = ''; void el.offsetWidth; el.style.transition = ''; }, 260);
+      var mine = toastAt;
+      setTimeout(function () { if (mine === toastAt) hideToast(); /* a newer one is not taken along (30 December 2026) */ el.style.transition = 'none'; el.style.transform = ''; el.style.opacity = ''; void el.offsetWidth; el.style.transition = ''; }, 260);
     };
     el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end); el.addEventListener('lostpointercapture', end);
   }
   // The app has no room left and nothing was kept: whatever it was about to say ("Added") is not true, and the page round it says so instead (28 December 2026).
   var fullAt = 0;
-  addEventListener('host-full', function () { fullAt = Date.now(); if (toastEl && fullAt - toastAt < 1500) hideToast(); });
+  addEventListener('host-full', function () { fullAt = Date.now(); if (toastEl) hideToast(); /* however long the save took: a slow phone answered after 1.5 seconds and "added" stayed (30 December 2026) */ });
   function toast(text, opts) {
     opts = opts || {};
     if (Date.now() - fullAt < 1200) return;
@@ -1548,7 +1599,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
     toastEl.innerHTML = '<span></span>' + (opts.undo ? '<button type="button">' + esc(opts.label || 'Undo') + '</button>' : '');
     toastEl.firstChild.textContent = text;
     var btn = toastEl.querySelector('button');
-    if (btn) btn.addEventListener('click', function () { hideToast(); opts.undo(); });
+    var was = going; if (btn) btn.addEventListener('click', function () { hideToast(); if (was && was.sc.isConnected) make(was, -1, opts.undo); else opts.undo(); });
     clearTimeout(toastTimer); toastAt = Date.now();
     placeToast(); void toastEl.offsetWidth; toastEl.classList.add('is-open'); placeToast();
     toastTimer = setTimeout(hideToast, opts.ms || 3800);
@@ -1562,6 +1613,44 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
   }
 
   /* ---------------- rows that swipe left to delete ---------------- */
+  // What stood under a row that goes moves up into its place, and makes room again on Undo. The app draws its list afresh, so the new page is put where the old
+  // one stood and let go (FLIP, Paul Lewis; as lib/flight.ts). Only place and see-through, so the phone's graphics chip does it.
+  var going = null;
+  function foot(sc) { var a = sc.children, b = 0; for (var i = 0; i < a.length; i++) { var r = a[i].getBoundingClientRect(); if (r.height) b = Math.max(b, r.bottom); } return b + sc.scrollTop; }
+  function make(go, by, fn) {
+    var sc = go.sc, was = foot(sc), top = sc.scrollTop; fn();
+    if (!sc.isConnected || !sc.getClientRects().length || root.classList.contains('ui-still') || matchMedia('(prefers-reduced-motion: reduce)').matches || !sc.animate) return;
+    var d = was - foot(sc), up = top - sc.scrollTop, // up: a page scrolled to its end that got shorter came down by so much
+      how = { duration: 240, easing: 'cubic-bezier(.2, .8, .2, 1)' }, n = 0;
+    if (d * by <= 0 || Math.abs(d) > innerHeight || up < 0 || up > Math.max(0, d) + 1) return; // nothing went, or the page is another one
+    if (sc.getAnimations && sc.getAnimations({ subtree: true }).some(function (x) { return x.transitionProperty === 'transform' && !x.effect.target.matches('.ui-swipe-row, button'); })) return; // the app moves them itself (to-do, shopping)
+    if (by > 0) go.all.forEach(function (g) { if (g.b - g.y <= d + 3) go.at = g; }); // the row alone, or with the box and the heading that stood round it alone
+    var at = go.at.y - sc.scrollTop, tops = go.at.tops, slide = function (c, px) { if (px) { n++; c.animate({ translate: ['0 ' + px + 'px', '0 0'] }, how); } };
+    var back = function (c) { n++; c._back = true; c.animate({ opacity: [0, 1] }, how).onfinish = function () { c._back = false; }; };
+    (function walk(e, k) {
+      for (var i = 0; i < e.children.length && n < 60; i++) {
+        var c = e.children[i], r = c.getBoundingClientRect(); if (!r.height || r.top > innerHeight + Math.abs(d) || r.bottom < -Math.abs(d)) continue;
+        if (r.bottom <= at + 1) slide(c, -up); // above it
+        else if (r.top < at - 1 || k < tops.length && Math.abs(r.top + sc.scrollTop - tops[k]) < 1.5) walk(c, k + 1); // the box it stood in
+        else if (d < 0 && r.bottom <= at - d + 1) back(c); // the row that is back
+        else slide(c, d - up);
+      }
+    })(sc, 0);
+  }
+  function take(wrap, fn) {
+    var sc = wrap.closest('.ui-scroll, .ui-sheet-body'); if (!sc) return fn();
+    var tops = [], all = [], put = function (from, to, inside) { var y = from.getBoundingClientRect().top + sc.scrollTop; all.push({ y: y, b: to.getBoundingClientRect().bottom + sc.scrollTop, tops: tops.slice(0, inside) }); };
+    for (var e = wrap.parentElement; e && e !== sc; e = e.parentElement) tops.unshift(e.getBoundingClientRect().top + sc.scrollTop);
+    var el = wrap, k = tops.length; put(wrap, wrap, k);
+    while (el !== sc) {
+      var p = el.parentElement, n = [].filter.call(p.children, function (c) { return c.offsetHeight; }).length, h = el.previousElementSibling, head = h && h.offsetHeight && h.offsetHeight < 60 && !h.matches('.ui-swipe') && !h.querySelector('.ui-swipe');
+      if (head) put(h, el, k);
+      if (p === sc || n > (head ? 2 : 1)) break;
+      el = p; k--; put(el, el, k);
+    }
+    going = { sc: sc, all: all, at: all[0] };
+    try { make(going, 1, fn); } finally { going = null; }
+  }
   function swipeRow(wrap, onDelete) {
     var row = wrap.querySelector('.ui-swipe-row'), act = wrap.querySelector('.ui-swipe-act');
     var x0 = 0, y0 = 0, dx = 0, base = 0, on = false, axis = '';
@@ -1575,13 +1664,13 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
     var end = function () {
       if (!on) return; on = false; row.style.transition = '';
       if (axis !== 'x') return;
-      if (dx < -wrap.offsetWidth * 0.55) { row.style.transform = 'translateX(-100%)'; setTimeout(function () { onDelete(); }, 180); return; }
+      if (dx < -wrap.offsetWidth * 0.55) { row.style.transform = 'translateX(-100%)'; setTimeout(function () { take(wrap, onDelete); }, 180); return; }
       row._open = dx < -48; row.style.transform = row._open ? 'translateX(-96px)' : '';
       row._swiped = Date.now(); if (!row._open) shut();
     };
     row.addEventListener('pointerup', end); row.addEventListener('pointercancel', end);
     row.addEventListener('click', function (e) { if (row._swiped && Date.now() - row._swiped < 300) { e.stopPropagation(); e.preventDefault(); } else if (row._open) { e.stopPropagation(); e.preventDefault(); row._open = false; row.style.transform = ''; shut(); } }, true);
-    act.addEventListener('click', function () { onDelete(); });
+    act.addEventListener('click', function () { take(wrap, onDelete); });
   }
 
   /* ---------------- a flash card: tap to flip, swipe right for know, left for still learning ---------------- */
@@ -1644,7 +1733,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
     var mo = toDate(o.month), m = new Date(mo.getFullYear(), mo.getMonth(), 1), now = new Date(), today = ymd(now);
     if (o.sel != null) o.sel = dayKey(o.sel);
     var atNow = !o.future && m.getFullYear() === now.getFullYear() && m.getMonth() === now.getMonth();
-    var first = o.first === 0 || o.first === 1 ? o.first : AMERICA ? 0 : 1; // the day a week starts on: 0 Sunday, 1 Monday
+    var first = o.first === 0 || o.first === 1 ? o.first : FIRST; // the day a week starts on: 0 Sunday, 1 Monday
     var lead = (m.getDay() + 7 - first) % 7, n = new Date(m.getFullYear(), m.getMonth() + 1, 0).getDate(), cells = '';
     for (var i = 0; i < lead; i++) cells += '<span></span>';
     for (var d = 1; d <= n; d++) {
@@ -1667,7 +1756,15 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
     var sc = el.closest('.ui-screen, .ui-sheet') || doc.body, same = sc.getElementsByClassName(el.classList[0] || 'ui-ring');
     return kind + ' ' + sc.id + ' ' + el.className + ' ' + [].indexOf.call(same, el) + '/' + same.length;
   }
-  function seenAs(key, el, val) { if (el.isConnected && el.getClientRects().length) DRAWN[key] = val; } // one drawn on a screen nobody sees has not been seen
+  function seenAs(key, el, val, from, ms) { if (el.isConnected && el.getClientRects().length) { DRAWN[key] = val; RUNS[key] = ms ? [from, val, performance.now(), ms] : null; } } // one drawn on a screen nobody sees has not been seen
+  // Where it is now: drawn again while it still fills it goes on from there (30 December 2026: two taps within half a second, and the ring leapt to where the first one was going).
+  var RUNS = {};
+  function lastAt(key) {
+    var r = RUNS[key], k = r ? (performance.now() - r[2]) / r[3] : 1; if (k >= 1) return DRAWN[key];
+    var a = 0, b = 1, m = 0; for (var i = 0; i < 14; i++) { m = (a + b) / 2; if (0.6 * m * (1 - m) * (1 - m) + 0.6 * m * m * (1 - m) + m * m * m < k) a = m; else b = m; } // cubic-bezier(.2, .8, .2, 1), --ease
+    k = 2.4 * m * (1 - m) * (1 - m) + 3 * m * m * (1 - m) + m * m * m;
+    var mix = function (x, y) { return x + (y - x) * k; }; return r[1].map ? r[1].map(function (y, j) { return mix(r[0][j] || 0, y); }) : mix(r[0], r[1]);
+  }
   // fill(name, el, to, put): the same for a bar of an app's own. put(x) puts it at x; it starts from where it was last seen under that name.
   function fill(name, el, to, put) {
     if (!el) return;
@@ -1677,21 +1774,23 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
   function ring(el, frac, size, width, color) {
     size = size || 120; width = width || 10; var r = (size - width) / 2, c = 2 * Math.PI * r;
     frac = Math.max(0, Math.min(1, frac)) || 0;
-    var key = drawnKey('ring', el), from = DRAWN[key] || 0;
+    var key = drawnKey('ring', el), from = lastAt(key) || 0;
     var inner = el.querySelector(':scope > div');
     var label = inner ? inner.outerHTML : '';
     el.style.width = el.style.height = size + 'px';
     el.innerHTML = '<svg width="' + size + '" height="' + size + '" viewBox="0 0 ' + size + ' ' + size + '"><circle class="track" cx="' + size / 2 + '" cy="' + size / 2 + '" r="' + r + '" stroke-width="' + width + '"/><circle class="bar" cx="' + size / 2 + '" cy="' + size / 2 + '" r="' + r + '" stroke-width="' + width + '" stroke-dasharray="' + c + '" stroke-dashoffset="' + c * (1 - from) + '"' + (color ? ' style="stroke:' + color + '"' : '') + '/></svg>' + label;
     var bar = el.querySelector('.bar');
     if (from) bar.style.transitionDuration = '420ms'; // on from where it was is a short way
-    requestAnimationFrame(function () { requestAnimationFrame(function () { if (from !== frac) bar.style.strokeDashoffset = c * (1 - frac); seenAs(key, el, frac); }); });
+    requestAnimationFrame(function () { requestAnimationFrame(function () { if (from !== frac) bar.style.strokeDashoffset = c * (1 - frac); seenAs(key, el, frac, from, from ? 420 : 560); }); });
   }
   function count(el, to, ms, fmt) {
     var show = fmt || function (v) { return Math.round(v); };
-    var from = parseFloat(el.getAttribute('data-n')); if (isNaN(from)) from = parseFloat(el.textContent) || 0; to = Number(to) || 0; el.setAttribute('data-n', to);
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches || from === to) { el.textContent = show(to); return; }
-    var t0 = performance.now(), d = ms || 620;
-    var step = function (now) { var k = Math.max(0, Math.min(1, (now - t0) / d)) /* a frame may be stamped before t0: 0 to 40 showed -303 (24 December 2026) */, e = 1 - Math.pow(1 - k, 3); el.textContent = show(from + (to - from) * e); if (k < 1) requestAnimationFrame(step); };
+    // Counted on from what it says now, not from where the last tap was taking it; the kit's own watching leaves the figures in between alone (30 December 2026)
+    var run = el._count, from = run ? run.at : parseFloat(el.getAttribute('data-n')); if (isNaN(from)) from = parseFloat(el.textContent) || 0; to = Number(to) || 0; el.setAttribute('data-n', to);
+    if (run && run.to === to) { run.show = show; el.textContent = show(run.at); return; }
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches || from === to) { el._count = null; el.textContent = show(to); return; }
+    var t0 = performance.now(), d = ms || 620, me = el._count = { at: from, to: to, show: show };
+    var step = function (now) { if (el._count !== me) return; var k = Math.max(0, Math.min(1, (now - t0) / d)) /* a frame may be stamped before t0: 0 to 40 showed -303 (24 December 2026) */, e = 1 - Math.pow(1 - k, 3); me.at = from + (to - from) * e; var t = String(me.show(me.at)); if (el.textContent !== t) el.textContent = t; if (k < 1) requestAnimationFrame(step); else { setTimeout(function () { if (el._count === me) el._count = null; }, 0); snugSoon(); } };
     requestAnimationFrame(step);
   }
 
@@ -1701,7 +1800,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
   //     day its freeze covered shows a snowflake}. Days still to come cannot be tapped.
   function week(el, o) {
     var sel = dayKey(o.sel) || ymd(), p = (dayKey(o.end) || sel).split('-'), d = new Date(+p[0], +p[1] - 1, +p[2]), today = ymd();
-    var mon = new Date(d); if (o.end) mon.setDate(d.getDate() - 6); else mon.setDate(d.getDate() - (d.getDay() + 6) % 7);
+    var mon = new Date(d); if (o.end) mon.setDate(d.getDate() - 6); else mon.setDate(d.getDate() - (d.getDay() + 7 - FIRST) % 7);
     var W = ['S', 'M', 'T', 'W', 'T', 'F', 'S'], html = '', r = 17, c = 2 * Math.PI * r;
     for (var i = 0; i < 7; i++) {
       var day = new Date(mon); day.setDate(mon.getDate() + i);
@@ -1731,12 +1830,13 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
      Whole days are counted by number (day 0 is Thursday 1 January 1970), so the clocks changing never moves one. */
   function dayNo(k) { var p = String(k).split('-'); return Math.round(Date.UTC(+p[0], +p[1] - 1, +p[2]) / 864e5); }
   function noDay(n) { return new Date(n * 864e5).toISOString().slice(0, 10); }
-  function weekNo(n) { return Math.floor((n + 3) / 7); } // Monday to Sunday
+  function weekNo(n, first) { return Math.floor((n + 4 - first) / 7); } // Monday to Sunday, or Sunday to Saturday in America: as every week on the page is drawn
   function dayName(n) { return new Date(n * 864e5).toLocaleDateString('en-GB', { weekday: 'long', timeZone: 'UTC' }); }
   // UI.streak(days, o) works out the run from the days something was logged. days: a list ('YYYY-MM-DD', a Date or a time;
   // any order, repeats are fine) or an object keyed by day. Any entry counts. Each week, Monday to Sunday, one freeze covers
   // one missed day; a second missed day in the same week ends the run. Today is not missed until it is over. o.off(key) ->
-  // true for a day it is not meant for (a habit for weekdays): it neither counts nor breaks. Nothing is saved: it is read
+  // true for a day it is not meant for (a habit for weekdays): it neither counts nor breaks. o.first: the day their week starts on, 0 Sunday or
+  // 1 Monday, where the app lets them pick it; UI.dots and UI.milestone go by the same. Nothing is saved: it is read
   // afresh from the app's own entries, so the history, the best run and the total are never lost.
   // -> { n: days in the run now, best: the longest run, total: days with an entry, first: the first of them or '', today: is
   //      there one today, spare: is this week's freeze still there, frozen: the day it kept in this run this week or '',
@@ -1744,7 +1844,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
   //      'off' | '' (before the first) }
   function streak(days, o) {
     o = o || {};
-    var t = dayNo(ymd()), wk = weekNo(t), on = {}, mark = {}, used = {}, first = null, from = 0, total = 0, n = 0, best = 0;
+    var first1 = o.first === 0 || o.first === 1 ? o.first : FIRST, t = dayNo(ymd()), wk = weekNo(t, first1), on = {}, mark = {}, used = {}, first = null, from = 0, total = 0, n = 0, best = 0;
     (Array.isArray(days) ? days : Object.keys(days || {}).filter(function (k) { return days[k]; })).forEach(function (d) {
       var x = dayNo(typeof d === 'string' ? d.slice(0, 10) : d == null ? '' : ymd(toDate(d))); if (!(x <= t) || on[x]) return; // a day to come never counts
       on[x] = true; total++; if (first == null || x < first) first = x;
@@ -1753,13 +1853,13 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
       if (on[d]) { mark[d] = 'done'; if (!n) from = d; n++; if (n > best) best = n; continue; }
       if (d === t) break;
       if (o.off && o.off(noDay(d))) { mark[d] = 'off'; continue; }
-      if (n && used[weekNo(d)] == null) { used[weekNo(d)] = d; mark[d] = 'freeze'; continue; }
+      if (n && used[weekNo(d, first1)] == null) { used[weekNo(d, first1)] = d; mark[d] = 'freeze'; continue; }
       mark[d] = 'missed'; n = 0;
     }
-    var ice = used[wk], r = { n: n, best: best, total: total, first: first == null ? '' : noDay(first), today: !!on[t], spare: ice == null, frozen: n && ice > from ? noDay(ice) : '',
+    var ice = used[wk], r = { week: first1, n: n, best: best, total: total, first: first == null ? '' : noDay(first), today: !!on[t], spare: ice == null, frozen: n && ice > from ? noDay(ice) : '',
       state: function (k) { var x = dayNo(dayKey(k)); return x > t ? 'next' : mark[x] || (x !== t ? '' : o.off && o.off(noDay(t)) ? 'off' : 'today'); } };
     r.note = !n ? (best > 1 ? 'Your best run is ' + best + ' days' : '') : r.frozen ? 'Your freeze covered ' + (ice === t - 1 ? 'yesterday' : dayName(ice)) :
-      !r.spare ? 'This week\u2019s freeze is used, and a new one comes on Monday' : 'Miss a day ' + (weekNo(t + 1) === wk ? 'this' : 'next') + ' week and your freeze keeps the run going';
+      !r.spare ? 'This week\u2019s freeze is used, and a new one comes on ' + (first1 ? 'Monday' : 'Sunday') : 'Miss a day ' + (weekNo(t + 1, first1) === wk ? 'this' : 'next') + ' week and your freeze keeps the run going';
     return r;
   }
   // UI.dots(el, run, o) draws this week, Monday to Sunday, as seven dots: done, a freeze, missed, today (a ring until there
@@ -1769,10 +1869,10 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
   var DOTSAY = { done: 'done', freeze: 'a freeze', missed: 'missed', today: 'nothing yet', next: 'to come', off: 'a day off', '': 'before you started' };
   function dots(el, run, o) {
     el = $(el); if (!el) return; o = o || {};
-    var t = dayNo(ymd()), mon = t - (t + 3) % 7, html = '', say = [], was = el._now;
+    var f1 = run.week === 0 || run.week === 1 ? run.week : FIRST, t = dayNo(ymd()), mon = t - (t + 4 - f1) % 7, html = '', say = [], was = el._now;
     for (var i = 0; i < 7; i++) {
       var st = run.state(noDay(mon + i)), now = mon + i === t;
-      html += '<span class="' + (st || 'before') + (now ? ' now' : '') + (now && was === 'today' && st === 'done' ? ' new' : '') + '"><i>' + (st === 'done' ? icon(o.icon || 'check') : st === 'freeze' ? icon('snow') : '') + '</i>' + (o.bare ? '' : '<b>' + 'MTWTFSS'.charAt(i) + '</b>') + '</span>';
+      html += '<span class="' + (st || 'before') + (now ? ' now' : '') + (now && was === 'today' && st === 'done' ? ' new' : '') + '"><i>' + (st === 'done' ? icon(o.icon || 'check') : st === 'freeze' ? icon('snow') : '') + '</i>' + (o.bare ? '' : '<b>' + 'SMTWTFS'.charAt((i + f1) % 7) + '</b>') + '</span>';
       say.push(dayName(mon + i) + ' ' + DOTSAY[st]); if (now) el._now = st;
     }
     if (!el.classList.contains('ui-dots')) el.classList.add('ui-dots');
@@ -1801,7 +1901,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
         }
         mileEl.querySelector('.ui-mile-ic').innerHTML = icon((o && o.icon) || 'check');
         mileEl.querySelector('.ui-mile-n').textContent = hit[0] + ' days'; mileEl.querySelector('.ui-mile-t').textContent = hit[1];
-        mileEl.querySelector('.ui-mile-p').textContent = run.spare ? run.note + '.' : 'This week\u2019s freeze is used. You get a new one on Monday.';
+        mileEl.querySelector('.ui-mile-p').textContent = run.spare ? run.note + '.' : 'This week\u2019s freeze is used. You get a new one on ' + ((run.week == null ? FIRST : run.week) ? 'Monday' : 'Sunday') + '.';
         openSheet(mileEl);
       };
       setTimeout(open, 700);
@@ -1825,15 +1925,21 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
     items.forEach(function (x) {
       var h = (x.v || 0) / top * 100, inner = '';
       if (x.parts && x.parts.length && x.v) inner = x.parts.map(function (pt) { return '<em style="flex:' + Math.max(0, pt.v) * 1000 + ';background:' + (pt.color || pt.c || 'var(--accent)') + '"></em>'; }).join('');
-      html += '<span class="ui-bars-col' + (x.cls ? ' ' + x.cls : '') + '" title="' + esc(x.label + ': ' + fmt(x.v || 0)) + '"><i style="--h:' + h.toFixed(2) + '%"' + (x.v ? '' : ' class="nil"') + '>' + inner + '</i></span>';
+      html += '<span class="ui-bars-col' + (x.cls ? ' ' + x.cls : '') + '" title="' + esc(x.label + ': ' + fmt(x.v || 0)) + '"><i style="height:' + h.toFixed(2) + '%"' + (x.v ? '' : ' class="nil"') + '>' + inner + '</i></span>';
     });
     html += '</div><div class="ui-bars-x" style="--bar-gap:' + gap + '">' + items.map(function (x, i) { return '<span>' + (shown(i) ? esc(x.label) : '') + '</span>'; }).join('') + '</div>';
     el.classList.add('ui-bars');
-    var key = drawnKey('bars', el), was = DRAWN[key], now = items.map(function (x) { return ((x.v || 0) / top * 100).toFixed(2) + '%'; }), same = was && was.length === now.length;
-    el.classList.toggle('is-in', !!same); el.innerHTML = html;
-    var is = [].slice.call(el.querySelectorAll('.ui-bars-col > i'));
-    if (same) is.forEach(function (x, i) { x.style.setProperty('--h', was[i]); x.style.transitionDuration = '420ms'; });
-    requestAnimationFrame(function () { requestAnimationFrame(function () { if (same) is.forEach(function (x, i) { x.style.setProperty('--h', now[i]); }); el.classList.add('is-in'); seenAs(key, el, now); }); });
+    var key = drawnKey('bars', el), was = lastAt(key), now = items.map(function (x) { return +((x.v || 0) / top * 100).toFixed(2); }), same = was && was.length === now.length;
+    if (!same) was = now.map(function () { return 0; });
+    el.innerHTML = html;
+    // Each stands at its height from the start and comes up from under the line by its place alone, which the phone's graphics chip does; its height was worked out by the page 60 times a second (30 December 2026).
+    var is = [].slice.call(el.querySelectorAll('.ui-bars-col > i')), ms = same ? 420 : 560, moves = !matchMedia('(prefers-reduced-motion: reduce)').matches && now.some(function (h, i) { return h !== was[i]; });
+    clearTimeout(el._up); el.classList.toggle('is-up', moves);
+    if (moves) is.forEach(function (x, i) { var h = now[i], w = was[i]; if (h !== w) x.style.transform = h > w ? 'translateY(' + ((h - w) / h * 100).toFixed(2) + '%)' : h ? 'scaleY(' + (w / h).toFixed(4) + ')' : ''; });
+    requestAnimationFrame(function () { requestAnimationFrame(function () {
+      if (moves) { is.forEach(function (x) { if (x.style.transform) { x.style.transition = 'transform ' + ms + 'ms var(--ease)'; x.style.transform = 'none'; } }); el._up = setTimeout(function () { el.classList.remove('is-up'); is.forEach(function (x) { x.style.transition = x.style.transform = ''; }); }, ms + 80); }
+      seenAs(key, el, now, was, moves ? ms : 0);
+    }); });
   }
 
   // its numbers are shadcn's and Framework7's (both MIT): a line of 2, light lines across only, the figures on the far side, no dots on a long one
@@ -2125,17 +2231,38 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
     }
     return null;
   }
+  // What only moves the page about: no word on it is another, so nothing is fitted afresh for it (30 December 2026: a tab was fitted two or three times while it
+  // faded in, 0.2 s each on a slow phone).
+  var MOVES = /(^|\s)(ui-enter|ui-leaving|ui-out|is-new|is-in|is-under|is-up|is-sw|is-drag|from-[rl]|ui-rolled-up|ui-rolled-down)(?=\s|$)/g;
+  function plainly(m) {
+    var t = m.target, c = t.nodeType === 1 ? t : t.parentElement; if (!c) return true;
+    if (c._count) return true;
+    if (m.type !== 'attributes') return false;
+    if (m.attributeName === 'hidden') return t.hidden && /(^|\s)ui-(screen|sheet|backdrop)(\s|$)/.test(t.className);
+    var clean = function (s) { return String(s || '').replace(MOVES, '').replace(/\s+/g, ' ').trim(); }, a = clean(m.oldValue), b = clean(t.getAttribute('class'));
+    return a === b || t.classList.contains('ui-backdrop') || t.classList.contains('ui-toast') && !t.classList.contains('is-open');
+  }
+  // still fading in by a move of ours: read as it will be, not half seen (words on a tab half way in were made darker, and pale again after)
+  function fading(e) { return e._back || e.classList.contains('ui-nav-title') || /ui-enter|ui-rise|from-[rl]|ui-rolled/.test(e.getAttribute('class') || '') && !!e.getAnimations && e.getAnimations().length > 0; }
+  function inSight(e) { return e.nodeType === 1 && (e.hidden || e.classList.contains('ui-leaving')) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT; }
   function readable() {
     // our own changes never animate (a colour fading in would be measured half way and undone), so each element we touch
     // has its transitions held off until its style has settled
-    var held = [];
+    var held = [], again = false, runs = new Map(), sliding = function (e) { var h = e.closest('.ui-screen, .ui-sheet'); if (!h || !h.getAnimations) return false; if (!runs.has(h)) runs.set(h, h.getAnimations().length > 0); return runs.get(h); };
     function hold(e) { if (e._rdHeld) return; e._rdHeld = e.style.transition || ' '; e.style.transition = 'none'; held.push(e); }
-    var done = doc.querySelectorAll('[data-kit-rd]');
+    var done = doc.querySelectorAll('[data-kit-rd]'), had = new Set(done);
     for (var i = 0; i < done.length; i++) { hold(done[i]); if (done[i]._rdOwn && done[i].style.color === done[i]._rdSet) done[i].style.color = done[i]._rdOwn; else if (done[i].style.color === done[i]._rdSet) done[i].style.removeProperty('color'); if (done[i].getAttribute('data-kit-rd') === 'o') done[i].style.removeProperty('opacity'); if (done[i].getAttribute('data-kit-rd') === 'w') done[i].style.removeProperty('background-color'); done[i].removeAttribute('data-kit-rd'); }
     var deep = doc.querySelectorAll('[data-kit-rf]'), ai = doc.documentElement.hasAttribute('data-ai');
     for (i = 0; i < deep.length; i++) { hold(deep[i]); deep[i].style.removeProperty('background-color'); deep[i].removeAttribute('data-kit-rf'); }
-    var w = doc.createTreeWalker(doc.body, NodeFilter.SHOW_TEXT), seen = new Set(), n;
+    // The boxes the words stand in are the same few for all of them: each is read once.
+    var box = new Map(), read = function (b) {
+      var x = box.get(b); if (x) return x; var s = getComputedStyle(b), o = parseFloat(s.opacity), p = false;
+      for (var q = 0; q < 2 && !p; q++) { var ps = getComputedStyle(b, q ? '::after' : '::before'); if (ps && ps.content !== 'none' && ps.content !== 'normal' && ps.display !== 'none') { var pc = rdRgba(ps.backgroundColor); p = !!pc && pc.a >= 0.5; } }
+      x = { pic: !!s.backgroundImage && s.backgroundImage !== 'none', o: o >= 0 && o < 1 && !fading(b) ? o : 1, c: rdRgba(s.backgroundColor), p: p }; box.set(b, x); return x;
+    };
+    var w = doc.createTreeWalker(doc.body, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT, { acceptNode: inSight }), seen = new Set(), n;
     while ((n = w.nextNode())) {
+      if (n.nodeType !== 3) continue;
       if (!/[\p{L}\p{N}]/u.test(n.nodeValue)) continue;
       var el = n.parentElement; if (!el || seen.has(el)) continue; seen.add(el);
       if (el.closest('svg, script, style, [disabled], [aria-disabled="true"], [data-rd-off]') || !el.getClientRects().length) continue;
@@ -2145,21 +2272,23 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
       if (el.classList.contains('ui-nav-title') && !el.closest('.is-scrolled, .show-title')) continue;
       var lay = [], pic = false, up = 1, fill = null;
       for (var b = el; b && b.nodeType === 1; b = b.parentElement) {
-        var s2 = getComputedStyle(b); if (s2.backgroundImage && s2.backgroundImage !== 'none') { pic = true; break; }
-        if (b !== el) { var ob = parseFloat(s2.opacity); if (ob >= 0 && ob < 1) up *= ob; }
+        var s2 = read(b); if (s2.pic) { pic = true; break; }
+        if (b !== el) up *= s2.o;
         // a fill drawn by a ::before or ::after behind the words counts too (the chosen day's disc in the week rings was
         // missed, so white on green was "fixed" to dark grey: fresh-eyes review, 21 Dec)
-        var pf = rdPseudoFill(b, el); if (pf) { lay.push(pf); if (pf.a >= 0.95) break; }
-        var c = rdRgba(s2.backgroundColor); if (c && c.a > 0) { lay.push(c); if (c.a >= 0.95) { fill = b; break; } }
+        var pf = s2.p && rdPseudoFill(b, el); if (pf) { lay.push(pf); if (pf.a >= 0.95) break; }
+        var c = s2.c; if (c && c.a > 0) { lay.push(c); if (c.a >= 0.95) { fill = b; break; } }
       }
       if (pic) continue;
       var bg = { r: 255, g: 255, b: 255, a: 1 }; for (var k = lay.length - 1; k >= 0; k--) bg = rdOnto(lay[k], bg);
-      var fc = rdRgba(st.color); if (!fc) continue; var op = parseFloat(st.opacity); if (!(op >= 0)) op = 1; if (up < 0.3) continue; var fa = fc.a; fc.a = fa * op * up; var fg = rdOnto(fc, bg);
+      var fc = rdRgba(st.color); if (!fc) continue; var op = parseFloat(st.opacity); if (!(op >= 0) || op < 1 && fading(el)) op = 1; if (up < 0.3) continue; var fa = fc.a; fc.a = fa * op * up; var fg = rdOnto(fc, bg);
       var fs = parseFloat(st.fontSize), wt = parseInt(st.fontWeight, 10) || 400, need = (fs >= 24 || (fs >= 18.66 && wt >= 700)) ? 3 : 4.5;
       if (rdCr(fg, bg) >= need) continue;
       // something drawn behind the words (not their own box) is a picture: leave it to the eye
       var r = el.getClientRects()[0], x = (r.left + r.right) / 2, y = (r.top + r.bottom) / 2, drawn = false;
-      if (x >= 0 && y >= 0 && x < innerWidth && y < innerHeight) {
+      // Not on the screen yet, on a page that is on its way: what is drawn behind the words cannot be asked for. Once it stands (words on a picture were made dark on their way in, 30 December 2026).
+      if (!(x >= 0 && y >= 0 && x < innerWidth && y < innerHeight)) { if (!had.has(el) && sliding(el)) { again = true; continue; } }
+      else {
         var under = doc.elementsFromPoint(x, y);
         var mine = false; for (var u = 0; u < under.length && !drawn; u++) { var q = under[u]; if (q === el) mine = true; if (q === fill) break;
           if (mine && !q.contains(el) && !el.contains(q)) { var qf = rdRgba(getComputedStyle(q).backgroundColor); if (qf && qf.a > 0.5) { drawn = true; break; } } // a level of water, a coloured bar: not one of the boxes they stand in (30 December 2026)
@@ -2172,13 +2301,13 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
       if (wash && wash.a > 0 && wash.a < 0.5 && lay.length > 1 && lay[0].a === wash.a && !el.style.backgroundColor && op === 1) {
         var bare = { r: 255, g: 255, b: 255, a: 1 }, thin = null; for (var k2 = lay.length - 1; k2 >= 1; k2--) bare = rdOnto(lay[k2], bare);
         for (var wa = wash.a - 0.02; wa >= 0.06 && !thin; wa -= 0.02) { var wb = rdOnto({ r: wash.r, g: wash.g, b: wash.b, a: wa }, bare); if (rdCr(rdOnto(fc, wb), wb) >= need + 0.05) thin = wa; }
-        if (thin) { hold(el); el.style.setProperty('background-color', 'rgba(' + Math.round(wash.r) + ',' + Math.round(wash.g) + ',' + Math.round(wash.b) + ',' + thin.toFixed(2) + ')'); el.setAttribute('data-kit-rd', 'w'); continue; }
+        if (thin) { hold(el); el.style.setProperty('background-color', 'rgba(' + Math.round(wash.r) + ',' + Math.round(wash.g) + ',' + Math.round(wash.b) + ',' + thin.toFixed(2) + ')'); el.setAttribute('data-kit-rd', 'w'); box.delete(el); continue; }
       }
       // white words that nearly read on a strong colour turned black ("Red's go" on red). In an app the AI wrote the colour goes a
       // little deeper instead, as real apps do, and every white word on it reads (26 December 2026)
       if (ai && fill && fill !== doc.body && lay.length === 1 && op === 1 && up === 1 && fc.a > 0.9 && rdLum(fc) > 0.85 && rdCr(fg, bg) >= 3 && !fill.style.backgroundColor) {
         var dp = null; for (var d1 = 0.02; d1 <= 0.2 && !dp; d1 += 0.02) { var db = { r: bg.r * (1 - d1), g: bg.g * (1 - d1), b: bg.b * (1 - d1), a: 1 }; if (rdCr(fg, db) >= need + 0.05) dp = db; }
-        if (dp) { hold(fill); fill.style.setProperty('background-color', 'rgb(' + Math.floor(dp.r) + ',' + Math.floor(dp.g) + ',' + Math.floor(dp.b) + ')'); fill.setAttribute('data-kit-rf', ''); continue; }
+        if (dp) { hold(fill); fill.style.setProperty('background-color', 'rgb(' + Math.floor(dp.r) + ',' + Math.floor(dp.g) + ',' + Math.floor(dp.b) + ')'); fill.setAttribute('data-kit-rf', ''); box.delete(fill); continue; }
       }
       var dark = { r: 0, g: 0, b: 0, a: 1 }, light = { r: 255, g: 255, b: 255, a: 1 };
       var to = rdCr(dark, bg) >= rdCr(light, bg) ? dark : light;
@@ -2198,10 +2327,15 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
     }
     held.forEach(function (e) { void getComputedStyle(e).color; });
     held.forEach(function (e) { e.style.transition = e._rdHeld === ' ' ? '' : e._rdHeld; e._rdHeld = null; });
+    if (again) setTimeout(snugSoon, 420);
   }
   // a colour or fill the app animates is measured again once it has arrived
-  doc.addEventListener('transitionend', function (e) { if (/color|opacity|background/.test(e.propertyName || '')) snugSoon(); }, true);
-  doc.addEventListener('animationend', function () { snugSoon(); }, true);
+  doc.addEventListener('transitionend', function (e) {
+    var t = e.target; if (!/color|opacity|background/.test(e.propertyName || '') || t.matches('.ui-backdrop:not(.is-open), .ui-toast, .ui-nav, .ui-nav-title')) return;
+    if (e.propertyName === 'opacity' && tapped && tapped.contains(t) && Date.now() - tapAt < 700) return; // a button that lights up again after a press
+    snugSoon();
+  }, true);
+  doc.addEventListener('animationend', function (e) { if (!/^ui-/.test(e.animationName || '')) snugSoon(); }, true);
   // Words show in full (the law: nothing ends in "…"). Words set to cut short that would be cut are first set a little
   // smaller (down to 86%), then allowed onto a second line; a clamp of lines that would hide words is lifted. Worked out
   // afresh on every pass, so a shorter name later goes back to its own size.
@@ -2214,12 +2348,15 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
     var g = doc.createRange(); g.selectNodeContents(e);
     return g.getBoundingClientRect().width > e.getBoundingClientRect().width - parseFloat(st.paddingLeft) - parseFloat(st.paddingRight) - parseFloat(st.borderLeftWidth) - parseFloat(st.borderRightWidth) + 0.05;
   }
+  // The size of an element's letters as it would be written. With the phone's larger text an iPhone gives the size after it has grown: written back like
+  // that it grew once more, and long words left their buttons (30 December 2026). doc.__says: bigText in src/lib/native.ts.
+  function grown(st) { return doc.__says ? (parseFloat(st.getPropertyValue('-webkit-text-size-adjust')) || 100) / 100 : 1; }
   function fitWords() {
     var done = doc.querySelectorAll('[data-kit-fit]');
     for (var i = 0; i < done.length; i++) { var d = done[i]; ['font-size', 'white-space', 'text-overflow', 'overflow', '-webkit-line-clamp', 'display', 'height', 'max-height', 'line-height'].forEach(function (p) { d.style.removeProperty(p); }); d.removeAttribute('data-kit-fit'); }
-    var all = doc.body.getElementsByTagName('*'), list = [];
-    for (var j = 0; j < all.length; j++) {
-      var e = all[j]; if (!e.firstChild || e.closest('svg, [data-fit-off], [data-rd-off]')) continue;
+    var walk = doc.createTreeWalker(doc.body, NodeFilter.SHOW_ELEMENT, { acceptNode: inSight }), list = [], e; // what is put away is not looked at
+    while ((e = walk.nextNode())) {
+      if (!e.firstChild || e.closest('svg, [data-fit-off], [data-rd-off]')) continue;
       var st = getComputedStyle(e), clamp = st.webkitLineClamp && st.webkitLineClamp !== 'none';
       if (st.textOverflow !== 'ellipsis' && !clamp) continue;
       if (!e.getClientRects().length) continue;
@@ -2233,15 +2370,17 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
         e.setAttribute('data-kit-fit', ''); return;
       }
       if (!wide(e, st)) return;
-      var fs = parseFloat(st.fontSize), lh = st.lineHeight;
-      for (var k = 0.96; k >= 0.855 && fs * k >= 10.5; k -= 0.02) {
+      var big = grown(st), fs = parseFloat(st.fontSize) / big, lh = parseFloat(st.lineHeight) / big, k;
+      for (k = 0.96; k >= 0.855 && fs * k >= 10.5; k -= 0.02) {
         e.style.setProperty('font-size', (fs * k).toFixed(2) + 'px'); e.setAttribute('data-kit-fit', '');
         if (!wide(e, st)) return;
       }
       e.style.setProperty('font-size', Math.max(Math.min(fs, 10.5), fs * 0.92).toFixed(2) + 'px');
       e.style.setProperty('white-space', 'normal'); e.style.setProperty('text-overflow', 'clip'); e.style.setProperty('overflow', 'visible');
-      if (lh !== 'normal' && parseFloat(lh) > fs * 1.5) e.style.setProperty('line-height', '1.25');
+      if (lh > fs * 1.5) e.style.setProperty('line-height', '1.25');
       if (parseFloat(st.height) && st.display !== 'inline') e.style.setProperty('height', 'auto');
+      // one long word has no second line to go to: larger letters give back what they grew by, and no more
+      if (doc.__big > 100) for (k = 0.9; k >= 0.855 * 100 / doc.__big && e.scrollWidth > e.clientWidth; k -= 0.03) e.style.setProperty('font-size', (fs * k).toFixed(2) + 'px');
     });
   }
   // Every control gives a finger room (the law of tap targets: 44 points, Apple's minimum). A small control with nothing
@@ -2253,7 +2392,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
     // a text box with no box drawn round it (a big title field in a sheet) counts as a control too (21 Dec)
     var ts = doc.querySelectorAll('button, a[href], [role="button"], input:not([type]), input[type=text], input[type=search], input[type=email], input[type=number], input[type=tel], input[type=url]'), todo = [];
     for (var j = 0; j < ts.length; j++) {
-      var e = ts[j]; if (e.closest('svg, [data-tapfit-off], [data-rd-off], .ui-swipe-act') || (e.parentElement && e.parentElement.closest('button, a[href], [role="button"]'))) continue;
+      var e = ts[j]; if (e.closest('[hidden], .ui-leaving, svg, [data-tapfit-off], [data-rd-off], .ui-swipe-act') || (e.parentElement && e.parentElement.closest('button, a[href], [role="button"]'))) continue;
       var st = getComputedStyle(e); if (st.display === 'none' || st.position === 'absolute' || st.position === 'fixed') continue;
       var r = e.getBoundingClientRect(); if (!r.width || !r.height || (r.width >= 44 && r.height >= 44)) continue;
       var pbg = e.parentElement ? rdRgba(getComputedStyle(e.parentElement).backgroundColor) : null; if (pbg && pbg.a > 0.05 && e.parentElement.getBoundingClientRect().height < 50 && e.parentElement.children.length > 1 && [].every.call(e.parentElement.children, function (k) { return k.tagName === 'BUTTON'; })) continue; // a segment of a filled control
@@ -2263,7 +2402,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
       todo.push([e, st, r]);
     }
     var all = [];
-    for (var a = 0; a < ts.length; a++) { var ra = ts[a].getBoundingClientRect(); if (ra.width && ra.height) all.push([ts[a], ra]); }
+    for (var a = 0; a < ts.length; a++) { var ra = ts[a].getBoundingClientRect(); if (ra.width && ra.height && !ts[a].closest('.ui-leaving')) all.push([ts[a], ra]); }
     todo.forEach(function (x) {
       var e = x[0], st = x[1], r = x[2], dy = Math.max(0, (44 - r.height) / 2), dx = Math.max(0, (44 - r.width) / 2);
       // never grow into another control: stop half way to the nearest one
@@ -2305,7 +2444,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
     was = t.value; setTimeout(function () { if (doc.activeElement === t && t.value === was) t.blur(); }, 0);
   });
   function snugWatch() {
-    try { new MutationObserver(snugSoon).observe(doc.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['hidden', 'class'] }); } catch (e) { /* old browser: the padding stays */ }
+    try { new MutationObserver(function (m) { if (!m.every(plainly)) snugSoon(); }).observe(doc.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeOldValue: true, attributeFilter: ['hidden', 'class'] }); } catch (e) { /* old browser: the padding stays */ }
     window.addEventListener('resize', snugSoon); snugSoon();
   }
 
@@ -2378,7 +2517,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
         if (/^(settings|options)$/i.test(label) && el.matches('button,a,[role=button]')) { el.classList.add('ui-host-hide'); if (!el.dataset.hostid) el.dataset.hostid = 'h' + (++hostN); el.dataset.hostlabel = 'Settings'; return; }
         var need = h.r.right - (x0 - 6); if (need <= 0) return;
         // A big title that runs under it gets a little smaller, never below 24 points.
-        var fs = parseFloat(getComputedStyle(el).fontSize) || 0;
+        var cs = getComputedStyle(el), fs = parseFloat(cs.fontSize) / grown(cs) || 0;
         if (fs >= 22 && !el.matches('input,select') && h.r.width > 90) {
           var ext = function () { var rr = hostRect(el); return rr.right; }, f = fs; while (f > 22 && hostHits(x0, top, W).some(function (q) { return q.el === el; })) { f -= 1; el.style.fontSize = f + 'px'; }
           if (!hostHits(x0, top, W).some(function (q) { return q.el === el; })) return;
@@ -2390,7 +2529,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
           // Still under the bar: the title gets a little smaller (never below 24 points); then a button that is not the
           // app's main action (add, new, log) moves into the bar's menu, by its own name.
           var w = el.closest('.ui-hosttitle'), t = w && w.querySelector('h1, .ui-largetitle'), still = function () { return hostHits(x0, top, W).some(function (q) { return q.el === el; }); };
-          var shrink = function (min) { if (!t) return; var f2 = parseFloat(getComputedStyle(t).fontSize) || 0; while (f2 > min && still()) { f2 -= 1; t.style.fontSize = f2 + 'px'; } };
+          var shrink = function (min) { if (!t) return; var cs = getComputedStyle(t), f2 = parseFloat(cs.fontSize) / grown(cs) || 0; while (f2 > min && still()) { f2 -= 1; t.style.fontSize = f2 + 'px'; } };
           shrink(28); if (!still()) return;
           if (!/\b(add|new|log|start)\b|\d/i.test(label) && label.length <= 24) { el.classList.add('ui-host-hide'); if (!el.dataset.hostid) el.dataset.hostid = 'h' + (++hostN); el.dataset.hostlabel = label.charAt(0).toUpperCase() + label.slice(1); if (t) { var keep = t.style.fontSize; t.style.fontSize = ''; if (hostHits(x0, top, W).some(function (q) { return q.el === t || (q.el.closest && q.el.closest('.ui-hosttitle') === w); })) t.style.fontSize = keep; } return; }
           shrink(22);
@@ -2541,9 +2680,9 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
   // (anything with class ui-roll or ui-bignum, or data-roll).
   // A chosen chip pops when it is tapped, not each time its screen is shown.
   doc.addEventListener('click', function (e) {
-    var b = e.target && e.target.closest ? e.target.closest('.ui-chip') : null; if (!b) return;
-    var r = b.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
-    setTimeout(function () { var at = b.isConnected ? b : doc.elementFromPoint(x, y), c = at && at.closest ? at.closest('.ui-chip.on') : null; if (!c) return; c.classList.add('is-new'); setTimeout(function () { c.classList.remove('is-new'); }, 700); }, 0);
+    var b = e.target && e.target.closest ? e.target.closest('.ui-chip, .ui-tick, .ui-rows [data-tap], .ui-rows [data-lead]') : null; if (b && !b.matches('.ui-chip, .ui-tick')) b = b.querySelector('.ui-tick'); if (!b) return;
+    var r = b.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2, tick = b.classList.contains('ui-tick'); if (tick && b.classList.contains('on')) return;
+    setTimeout(function () { var at = b.isConnected ? b : doc.elementFromPoint(x, y), c = at && at.closest ? at.closest(tick ? '.ui-tick.on' : '.ui-chip.on') : null; if (!c) return; c.classList.add('is-new'); setTimeout(function () { c.classList.remove('is-new'); }, 700); }, 0);
   }, true);
   function segThumbs() {
     var segs = doc.querySelectorAll('.ui-seg');
@@ -2551,8 +2690,10 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
       var sg = segs[i], on = sg.querySelector('button.on'); if (!sg.offsetParent) continue;
       var th = sg.querySelector(':scope > .ui-seg-thumb');
       if (!on) { if (th) th.style.opacity = '0'; continue; }
-      if (!th) { th = doc.createElement('span'); th.className = 'ui-seg-thumb'; th.setAttribute('aria-hidden', 'true'); sg.appendChild(th); sg.classList.add('has-thumb'); /* last, so that the first child stays the first choice for an app that counts them */ th.style.transition = 'none'; }
-      var x = on.offsetLeft, w = on.offsetWidth;
+      if (!th) { th = doc.createElement('span'); th.className = 'ui-seg-thumb'; th.setAttribute('aria-hidden', 'true'); th._k = drawnKey('seg', sg); sg.appendChild(th); sg.classList.add('has-thumb'); /* last, so that the first child stays the first choice for an app that counts them */ th.style.transition = 'none'; }
+      var x = on.offsetLeft, w = on.offsetWidth, p = th._x === undefined && Date.now() - tapAt < 400 ? DRAWN[th._k] : null;
+      if (p && p[0] !== x) { th.style.transform = 'translateX(' + p[0] + 'px)'; th.style.width = p[1] + 'px'; void th.offsetWidth; th.style.transition = ''; } // the app drew its picker afresh at the tap: it slides all the same
+      DRAWN[th._k] = [x, w];
       if (th._x !== x || th._w !== w) { th.style.transform = 'translateX(' + x + 'px)'; th.style.width = w + 'px'; th.style.opacity = '1'; th._x = x; th._w = w; if (th.style.transition === 'none') { void th.offsetWidth; th.style.transition = ''; } }
     }
   }
@@ -2574,6 +2715,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
       var n = muts[i].target, el = n.nodeType === 1 ? n : n.parentElement;
       el = el && el.closest ? el.closest('.ui-roll, .ui-bignum, [data-roll]') : null;
       if (!el || seen.indexOf(el) >= 0) continue; seen.push(el);
+      if (el._count || el.querySelector && [].some.call(el.querySelectorAll('[data-n]'), function (x) { return x._count; })) { rollWas.set(el, el.textContent); continue; } // it counts: one movement, not two
       var txt = el.textContent, was = rollWas.get(el), now = Date.now(), last = el._rollAt || 0; rollWas.set(el, txt);
       if (was === undefined || was === txt) continue;
       el._rollAt = now; if (now - last < 1500) continue; // a clock ticking: no roll every second
@@ -2584,7 +2726,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
   }
   function motionWatch() {
     try {
-      new MutationObserver(function (m) { rolls(m); listsIn(); requestAnimationFrame(function () { sides(); segThumbs(); }); }).observe(doc.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['class', 'hidden'] });
+      new MutationObserver(function (m) { if (m.every(function (x) { var c = x.target.nodeType === 1 ? x.target : x.target.parentElement; if (!c || !c._count) return false; if (rollWas) rollWas.set(c, c.textContent); return true; })) return; rolls(m); listsIn(); requestAnimationFrame(function () { sides(); segThumbs(); }); }).observe(doc.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['class', 'hidden'] });
     } catch (e) { /* old browser: no motion */ }
     window.addEventListener('resize', segThumbs); setTimeout(function () { sides(); segThumbs(); }, 50);
     $$all('.ui-roll, .ui-bignum, [data-roll]').forEach(function (el) { if (rollWas) rollWas.set(el, el.textContent); });
@@ -2724,7 +2866,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
 
   // The address of one of our pictures: a photo (ph-sea, ph-snow: Poly Haven, CC0) or an object (as in obj3), for an <img> or a background.
   function asset(name) { return (doc.documentElement.getAttribute('data-kit3d') || 'kit3d/').replace(/\/?$/, '/') + name + '.webp'; }
-  window.UI = { clock: clock, look: function () { try { window.dispatchEvent(new Event('ui-look')); } catch (e) { /* fine */ } }, fill: fill, num: num, onDay: onDay, bell: bell, wall: wall, units: units, sos: sos, money: money, obj3: obj3, asset: asset, face: face, rows: rows, chips: chips, form: form, drop: drop, on: featOn, features: function () { return FEATS.map(function (f) { return { id: f.id, label: f.label, on: !OFF[f.id] }; }); }, confirm: confirmSheet, need: need, ymd: ymd, calendar: calendar, week: week, streak: streak, dots: dots, milestone: milestone, bars: bars, line: line, theme: theme, palette: palette, contrast: contrast, icon: icon, store: store, show: show, panes: panes, push: push, pop: pop, top: top, sheet: openSheet, close: closeSheet, awake: awake, copy: copy, toast: toast, saved: saved, reached: reached, swipeRow: swipeRow, deck: deck, ring: ring, count: count, esc: esc, say: say, canSay: canSay, sw: sw, stack: function () { return stack.slice(); } };
+  window.UI = { clock: clock, first: FIRST, look: function () { try { window.dispatchEvent(new Event('ui-look')); } catch (e) { /* fine */ } }, fill: fill, num: num, onDay: onDay, bell: bell, wall: wall, units: units, sos: sos, money: money, obj3: obj3, asset: asset, face: face, rows: rows, chips: chips, form: form, drop: drop, on: featOn, features: function () { return FEATS.map(function (f) { return { id: f.id, label: f.label, on: !OFF[f.id] }; }); }, confirm: confirmSheet, need: need, ymd: ymd, calendar: calendar, week: week, streak: streak, dots: dots, milestone: milestone, bars: bars, line: line, theme: theme, palette: palette, contrast: contrast, icon: icon, store: store, show: show, panes: panes, push: push, pop: function () { pop(); }, top: top, sheet: openSheet, close: closeSheet, awake: awake, copy: copy, toast: toast, saved: saved, reached: reached, swipeRow: swipeRow, deck: deck, ring: ring, count: count, esc: esc, say: say, canSay: canSay, sw: sw, stack: function () { return stack.slice(); } };
   theme();
   if (doc.body) sprite(); else doc.addEventListener('DOMContentLoaded', sprite);
   doc.addEventListener('DOMContentLoaded', function () { setTimeout(seed, 0); });
@@ -2822,8 +2964,8 @@ html.ui-still .bb-tile .live i::after { animation: none; }
 .bb-side { height: 132px; border-radius: 26px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; background: var(--fill); color: var(--ink); position: relative; }
 .bb-side b { font: 800 28px/1 var(--ui-display); }
 .bb-side small { font: 600 15px/19px var(--ui-font); font-variant-numeric: tabular-nums; color: var(--ink2); }
-.bb-side.on { background: var(--feed); color: #fff; box-shadow: 0 8px 18px -10px rgba(0, 0, 0, .3); }
-.bb-side.on small { color: rgba(255, 255, 255, .9); }
+.bb-side.on { background: var(--feed); color: #2a1f45; box-shadow: 0 8px 18px -10px rgba(0, 0, 0, .3); }
+.bb-side.on small { color: #2a1f45; }
 .bb-side .last { position: absolute; top: 10px; font: 700 11px/1 var(--ui-font); padding: 4px 8px; border-radius: 999px; background: color-mix(in srgb, var(--feed) 16%, transparent); color: color-mix(in oklab, var(--feed) 62%, var(--ink)); }
 .bb-side.on .last { background: rgba(255, 255, 255, .25); color: #fff; }
 .bb-amt { display: flex; align-items: center; justify-content: center; gap: 18px; margin: 4px 0 12px; }
@@ -2834,6 +2976,7 @@ html.ui-still .bb-tile .live i::after { animation: none; }
 .bb-nap button { height: 116px; border-radius: 24px; background: var(--fill); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; font: 700 17px/21px var(--ui-font); color: var(--ink); }
 .bb-nap button svg { width: 40px; height: 40px; }
 .bb-nap button:active { transform: scale(.96); transition-duration: 60ms; }
+#fd-cap { min-height: 40px; } .bb-or { display: flex; gap: 8px; margin-top: 8px; } .bb-or .ui-btn { flex: 1; white-space: nowrap; } .bb-or #fd-drop { color: var(--bad); }
 .bb-row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .bb-lab { display: block; margin: 14px 0 6px; font: 600 15px/19px var(--ui-font); color: var(--ink2); }
 .bb-more { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
@@ -2935,12 +3078,17 @@ html[data-growth="plain"] .bb-lines { display: none !important; }
 .bb-tile .ic, .bb-tile.dark .ic { width: 58px; height: 58px; margin: 0 0 auto -4px; border-radius: 0; background: none; } .bb-tile .ic svg { width: 58px; height: 58px; }
 .bb-tile b { margin-top: 12px; font: 800 20px/24px var(--ui-display); }
 .bb-tile small { font: 600 15px/19px var(--ui-font); opacity: 1; color: color-mix(in srgb, var(--ink) 74%, transparent); white-space: normal; text-overflow: clip; }
+/* room for two lines in each, so the name stays put when the words under it change */
+.bb-tile:not(.more) small { min-height: 38px; }
+.bb-tile .live.new { animation: ui-fade var(--m-snappy) both; }
 .bb-tile .live { background: color-mix(in srgb, var(--tc) 60%, var(--surface)); color: var(--ink); } .bb-tile .live i { background: var(--ink); }
 .bb-tile.more { grid-column: 1 / -1; min-height: 60px; flex-direction: row; align-items: center; gap: 12px; padding: 8px 18px; border-radius: 22px; background: var(--surface); } .bb-tile.more b { margin: 0; font-size: 17px; } .bb-tile.more small { margin-left: auto; font: 400 15px/20px var(--ui-font); color: var(--ink2); text-align: right; }
 .bb-next { margin-top: 12px; padding: 16px 18px; border-radius: 22px; background: var(--surface); color: var(--ink); } .bb-next h2 { display: none; }
 .bb-nx .k { color: var(--ink2); font: 400 15px/20px var(--ui-font); margin-bottom: 2px; } .bb-nx .k svg { width: 20px; height: 20px; } .bb-nx b { font: 750 26px/30px var(--ui-display); }
 .bb-nx small, .bb-next .note { color: var(--ink2); } .bb-next .note { font: 400 13px/17px var(--ui-font); }
 #home .bb-sec { margin-top: 24px; } #home .bb-sh { align-items: center; margin-bottom: 2px; } .bb-sh h2 { font: 700 20px/26px var(--ui-display); } .bb-day { padding: 0; margin-right: -8px; } .bb-day .ui-iconbtn { width: 44px; height: 44px; background: none; box-shadow: none; }
+/* a time a little while ago, in one tap */
+.bb-ago { margin-top: 8px; }
 .bb-sums { margin: 0 var(--side) 12px; font: 400 15px/20px var(--ui-font); color: var(--ink2); }
 .bb-dy { position: relative; height: 46px; border-radius: 14px; background: var(--surface); overflow: hidden; } .bb-dy i { position: absolute; top: 0; bottom: 0; border-radius: 5px; background: var(--c); } .bb-dy u { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--ink); }
 .bb-hr { display: flex; justify-content: space-between; margin: 6px 0 0; font: 600 13px/18px var(--ui-font); color: var(--ink2); font-variant-numeric: tabular-nums; }
@@ -2968,9 +3116,9 @@ html[data-growth="plain"] .bb-lines { display: none !important; }
           <div class="bb-next" id="next"></div>
           <div class="bb-sec">
             <div class="bb-sh"><h2 id="d-lab"></h2><span class="bb-day"><button class="ui-iconbtn" type="button" id="d-prev" aria-label="Day before"></button><button class="ui-iconbtn" type="button" id="d-next" aria-label="Day after"></button></span></div>
-            <p class="bb-sums" id="figs"></p>
+            <div id="d-pane" class="ui-pane"><p class="bb-sums" id="figs"></p>
             <div class="bb-ribbon" id="ribbon"></div>
-            <div class="bb-list" id="list"></div>
+            <div class="bb-list" id="list"></div></div>
           </div>
           <div style="height:30px"></div>
         </div>
@@ -2998,9 +3146,9 @@ html[data-growth="plain"] .bb-lines { display: none !important; }
         <div class="bb-top" style="padding-top:4px"><div class="bb-who"><h1 class="ui-largetitle" style="font-size:34px;line-height:41px">Insights</h1><p id="in-sub"></p></div></div>
         <div class="bb-sec" style="margin-top:18px"><div class="bb-ifigs" id="in-figs"></div></div>
         <div class="bb-sec"><div class="bb-sh"><h2>The last 7 days</h2><span>Midnight to midnight</span></div><div class="bb-panel bb-week"><div id="in-week"></div><div class="bb-legend"><span style="--c:var(--sleep)"><i></i>Sleep</span><span style="--c:var(--feed)"><i></i>Feed</span><span style="--c:var(--nappy)"><i></i>Nappy</span></div></div></div>
-        <div class="bb-sec"><div class="bb-sh"><h2>Sleep</h2><span id="in-sleep-s"></span></div><div class="bb-panel"><div id="in-sleep"></div></div></div>
+        <div class="bb-sec"><div class="bb-sh"><h2>Sleep</h2><span id="in-sleep-s"></span></div><div class="bb-panel"><div id="in-sleep"></div><div class="bb-legend"><span style="--c:#4a55b8"><i></i><b id="in-sl-n" style="font-weight:inherit"></b></span><span style="--c:#a9b5f3"><i></i>Day</span></div><p class="bb-pnote" id="in-sl-p" hidden></p></div></div>
         <div class="bb-sec"><div class="bb-sh"><h2>Feeds</h2><span id="in-feed-s"></span></div><div class="bb-panel"><div id="in-feed"></div></div></div>
-        <div class="bb-sec"><div class="bb-sh"><h2>Nappies</h2><span id="in-nap-s"></span></div><div class="bb-panel"><div id="in-nap"></div></div></div>
+        <div class="bb-sec"><div class="bb-sh"><h2>Nappies</h2><span id="in-nap-s"></span></div><div class="bb-panel"><div id="in-nap"></div><div class="bb-legend"><span style="--c:var(--nappy)"><i></i>Wet</span><span style="--c:#c08a1e"><i></i>Both</span><span style="--c:#7d4a1c"><i></i>Dirty</span></div></div></div>
         <div class="bb-sec"><div class="bb-sh"><h2>Growth</h2><span><button type="button" id="in-gr-open">Charts</button><button type="button" id="in-grow-add">Add</button></span></div><div class="bb-panel"><div id="in-grow"></div></div></div>
         <div class="bb-sec" id="in-al" hidden><div class="bb-sh"><h2>Allergens</h2><span id="in-al-s"></span></div><div class="bb-panel"><div id="in-al-b"></div></div></div>
         <div class="bb-sec" id="in-firsts"><div class="bb-sh"><h2>Firsts</h2><button type="button" id="in-fs-open">See all</button></div><div id="in-fs-b"></div></div>
@@ -3067,7 +3215,7 @@ html[data-growth="plain"] .bb-lines { display: none !important; }
       <div class="bb-big" id="fd-total">0:00</div>
       <p class="bb-cap" id="fd-cap">Tap a side to start its timer</p>
       <div class="bb-sides"><button class="bb-side" type="button" data-side="L"><span class="last" hidden>Last</span><b>L</b><small id="fd-l">0:00</small></button><button class="bb-side" type="button" data-side="R"><span class="last" hidden>Last</span><b>R</b><small id="fd-r">0:00</small></button></div>
-      <button class="ui-btn plain block" type="button" id="fd-manual" style="margin-top:8px">Enter the minutes instead</button>
+      <div class="bb-or"><button class="ui-btn plain" type="button" id="fd-manual">Enter the minutes instead</button><button class="ui-btn plain" type="button" id="fd-drop" hidden>Throw it away</button></div>
       <div id="fd-man" hidden><div class="bb-row2"><div><span class="bb-lab">Left, minutes</span><input enterkeyhint="done" class="ui-input" id="fd-ml" type="number" inputmode="numeric" min="0" max="120" placeholder="0"></div><div><span class="bb-lab">Right, minutes</span><input enterkeyhint="done" class="ui-input" id="fd-mr" type="number" inputmode="numeric" min="0" max="120" placeholder="0"></div></div></div>
     </div>
     <div id="fd-bottle" hidden>
@@ -3076,7 +3224,8 @@ html[data-growth="plain"] .bb-lines { display: none !important; }
       <span class="bb-lab">What was in it</span>
       <div class="ui-seg" id="bo-what"><button type="button" data-v="formula">Formula</button><button type="button" data-v="breast milk">Breast milk</button></div>
     </div>
-    <span class="bb-lab">When it started</span><input class="ui-input" id="fd-when" type="datetime-local">
+    <span class="bb-lab">When it started</span><input class="ui-input" id="fd-when" type="datetime-local"><div class="ui-chips bb-ago" id="fd-ago"></div>
+    <div id="fd-del-w" hidden><button class="ui-btn danger block" type="button" id="fd-del" style="margin-top:16px">Delete</button></div>
     <div style="height:18px"></div>
   </div></div>
 </div>
@@ -3088,8 +3237,9 @@ html[data-growth="plain"] .bb-lines { display: none !important; }
   <div class="ui-sheet-body"><div class="ui-pad">
     <div class="bb-big" id="sl-big">0:00</div>
     <p class="bb-cap" id="sl-cap"></p>
-    <div><div><span class="bb-lab">Fell asleep</span><input class="ui-input" id="sl-from" type="datetime-local"></div><div><span class="bb-lab">Woke up</span><input class="ui-input" id="sl-to" type="datetime-local"></div></div>
+    <div><div><span class="bb-lab">Fell asleep</span><input class="ui-input" id="sl-from" type="datetime-local"><div class="ui-chips bb-ago" id="sl-ago"></div></div><div><span class="bb-lab">Woke up</span><input class="ui-input" id="sl-to" type="datetime-local"></div></div>
     <button class="ui-btn tinted block" type="button" id="sl-stop" style="margin-top:16px">Woke up now</button>
+    <div id="sl-del-w" hidden><button class="ui-btn danger block" type="button" id="sl-del" style="margin-top:16px">Delete</button></div>
     <div style="height:18px"></div>
   </div></div>
 </div>
@@ -3101,7 +3251,7 @@ html[data-growth="plain"] .bb-lines { display: none !important; }
   <div class="ui-sheet-body"><div class="ui-pad">
     <span class="bb-lab" style="margin-top:0">Colour, if dirty</span><div class="bb-cols" id="np-cols"></div><p class="bb-cnote" id="np-note"></p>
     <div class="bb-nap" id="np-btns"></div>
-    <span class="bb-lab">When</span><input class="ui-input" id="np-when" type="datetime-local">
+    <span class="bb-lab">When</span><input class="ui-input" id="np-when" type="datetime-local"><div class="ui-chips bb-ago" id="np-ago"></div>
     <div id="np-del-w" hidden><button class="ui-btn danger block" type="button" id="np-del" style="margin-top:16px">Delete</button></div>
     <div style="height:18px"></div>
   </div></div>
@@ -3114,7 +3264,6 @@ html[data-growth="plain"] .bb-lines { display: none !important; }
   <div class="ui-sheet-body"><div class="ui-pad">
     <div id="lg-body"></div>
     <span class="bb-lab">When</span><input class="ui-input" id="lg-when" type="datetime-local">
-    <div id="lg-warn"></div>
     <div id="lg-del-w" hidden><button class="ui-btn danger block" type="button" id="lg-del" style="margin-top:16px">Delete</button></div>
     <div style="height:18px"></div>
   </div></div>
@@ -3143,8 +3292,10 @@ html[data-growth="plain"] .bb-lines { display: none !important; }
 </div>
 <script type="application/json" id="ui-sources">
 [
-{"id":"nhs-fever","by":"NHS","title":"High temperature (fever) in children","for":"38 °C under 3 months, 39 °C from 3 to 6 months, and when to call 111 or 999"},
-{"id":"nhs-urgent-baby","by":"NHS","title":"When to get urgent medical help for babies and children under 5","for":"When to call 999 or go to A&E, and a temperature under 36 °C"},
+{"id":"aap-fever","by":"American Academy of Pediatrics (AAP)","title":"Fever: When to Call the Pediatrician","for":"100.4 °F under 3 months, and when to call","us":1},
+{"id":"aap-solids","by":"American Academy of Pediatrics (AAP)","title":"When Can Babies Start Solid Foods? Readiness & Feeding Tips","for":"One new food at a time, from around 6 months","us":1},
+{"id":"nhs-fever","by":"NHS","title":"High temperature (fever) in children","for":"38 °C under 3 months, 39 °C from 3 to 6 months, and when to get urgent help"},
+{"id":"nhs-urgent-baby","by":"NHS","title":"When to get urgent medical help for babies and children under 5","for":"Signs that need help at once, and a temperature under 36 °C"},
 {"id":"nhs-nappy","by":"NHS","title":"How to change your baby’s nappy","for":"What the colours can be, and when to talk to someone"},
 {"id":"nhs-jaundice","by":"NHS","title":"Jaundice in babies","for":"Pale or creamy poo"},
 {"id":"nhs-baby-allergies","by":"NHS","title":"Food allergies in babies and young children","for":"Which foods, one at a time, from around 6 months"},
@@ -3167,13 +3318,39 @@ html[data-growth="plain"] .bb-lines { display: none !important; }
   var dayStart = function (k) { return parse(k).getTime(); };
   var addDays = function (k, n) { var d = parse(k); d.setDate(d.getDate() + n); return ymd(d); };
   var pad = function (n) { return ('0' + n).slice(-2); };
-  var hm = function (t) { var d = new Date(t); return pad(d.getHours()) + ':' + pad(d.getMinutes()); };
+  var dayEnd = function (k) { return dayStart(addDays(k, 1)); }; // the clocks change twice a year: a day is not always 24 hours
+  var hm = UI.clock;
+  // An American phone reads diaper and doctor; every other phone reads the words as they stand
+  var AM = !!host && host.sos === '911', AWAY = !!host && host.sos === 'away'; // AWAY: neither there nor in the UK, so British words, and nobody's numbers, red book or health visitor
+  var am = function (t) {
+    if (!AM && !AWAY) return t;
+    t = String(t).replace(/an urgent GP or midwife appointment or call 111/g, 'an urgent appointment with your doctor').replace(/health visitor or GP|GP or health visitor|health visitor/g, 'doctor').replace(/the red book or /g, '').replace(/, which the red book’s charts are based on/g, '');
+    return UI.sos(AWAY ? t.replace(/against the charts in the red book/g, 'against growth charts') : t
+      .replace(/nappies/g, 'diapers').replace(/Nappies/g, 'Diapers').replace(/nappy/g, 'diaper').replace(/Nappy/g, 'Diaper').replace(/Soya/g, 'Soy').replace(/first holiday/g, 'first vacation'));
+  };
   // a length of time never breaks across two lines
   var dur = function (ms) { var m = Math.max(0, Math.round(ms / MIN)); return m < 60 ? m + '\u00a0min' : Math.floor(m / 60) + 'h\u00a0' + pad(m % 60) + 'm'; };
   var clock = function (ms) { var s = Math.max(0, Math.floor(ms / 1000)), h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60); return (h ? h + ':' + pad(m) : m) + ':' + pad(s % 60); };
-  var ago = function (t) { var m = Math.round((Date.now() - t) / MIN); return m < 1 ? 'Just now' : m < 60 ? m + '\u00a0min ago' : Math.floor(m / 60) + 'h\u00a0' + pad(m % 60) + 'm ago'; };
+  var ago = function (t) { var m = Math.round((Date.now() - t) / MIN); return m < 1 ? 'Just now' : m < 60 ? m + '\u00a0min ago' : m < 1440 ? Math.floor(m / 60) + 'h\u00a0' + pad(m % 60) + 'm ago' : daysAgo(t); };
+  var daysAgo = function (t) { var n = Math.round((dayStart(ymd()) - dayStart(ymd(new Date(t)))) / DAY); return n < 2 ? 'Yesterday' : n + '\u00a0days ago'; };
   var local = function (t) { var d = new Date(t); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + 'T' + pad(d.getHours()) + ':' + pad(d.getMinutes()); };
   var fromLocal = function (v, fb) { var t = v ? new Date(v).getTime() : NaN; return isFinite(t) ? t : fb; };
+  // A time still to come is no time for a log. More than 12 hours ahead (23:30 typed just after midnight) is the day before; nearer than that, null
+  var past = function (t) { var now = Date.now(); if (t <= now + 2 * MIN) return Math.min(t, now); if (t - now > 12 * HR && t - now < DAY) { var d = new Date(t); d.setDate(d.getDate() - 1); return d.getTime(); } return null; };
+  // what a "when" box says. was: the time it was filled with, given back to the second if nobody touched it
+  function whenOf(sel, was) {
+    var v = $(sel).value, t = was && v === local(was) ? past(was) : past(fromLocal(v, Date.now()));
+    if (t === null) UI.need(sel, 'That time has not come yet'); return t;
+  }
+  var movedTo = function (sel, t) { return fromLocal($(sel).value, t) - t > HR ? ' for ' + (ymd(new Date(t)) === ymd() ? 'today' : 'yesterday') + ' at ' + hm(t) : ''; };
+  // "5 min ago" in one tap, where the phone's own wheel takes six; a second tap puts back what the box held
+  function agoChips(box, sel, show, after) {
+    var el = $(box), was = $(sel).value; el.hidden = !show; if (!show) { el.innerHTML = ''; return; }
+    el.innerHTML = [5, 15, 30].map(function (m) { return '<button class="ui-chip" type="button" data-ago="' + m + '" aria-pressed="false">' + m + '\u00a0min ago</button>'; }).join('');
+    var all = Array.prototype.slice.call(el.children), pick = function (b) { all.forEach(function (x) { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', x === b); }); };
+    all.forEach(function (b) { b.onclick = function () { var on = !b.classList.contains('on'); pick(on ? b : null); $(sel).value = on ? local(Date.now() - b.getAttribute('data-ago') * MIN + MIN / 2) : was; if (after) after(); }; });
+    $(sel).oninput = function () { pick(null); };
+  }
   var plural = function (n, w) { return n + ' ' + w + (n === 1 ? '' : 's'); };
 
   /* ---------- the drawings, made for this app ---------- */
@@ -3183,7 +3360,7 @@ html[data-growth="plain"] .bb-lines { display: none !important; }
   var bi = function (k) { return OBJ[k] ? '<svg viewBox="0 0 24 24" aria-hidden="true">' + UI.obj3(OBJ[k], 24, 24, 1) + '</svg>' : '<svg viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="' + B[k] + '"/></svg>'; };
   var KIND = {
     breast: { name: 'Breastfeed', c: 'var(--feed)', ic: 'feed' }, bottle: { name: 'Bottle', c: 'var(--bottle)', ic: 'bottle' },
-    sleep: { name: 'Sleep', c: 'var(--sleep)', ic: 'sleep' }, nappy: { name: 'Nappy', c: 'var(--nappy)', ic: 'nappy' },
+    sleep: { name: 'Sleep', c: 'var(--sleep)', ic: 'sleep' }, nappy: { name: am('Nappy'), c: 'var(--nappy)', ic: 'nappy' },
     pump: { name: 'Pumping', c: 'var(--pump)', ic: 'pump' }, solid: { name: 'Solids', c: 'var(--solid)', ic: 'solid' },
     med: { name: 'Medicine', c: 'var(--med)', ic: 'med' }, temp: { name: 'Temperature', c: 'var(--temp)', ic: 'temp' },
     grow: { name: 'Growth', c: 'var(--grow)', ic: 'grow' }
@@ -3225,16 +3402,17 @@ html[data-growth="plain"] .bb-lines { display: none !important; }
 
   /* ---------- reading what was logged ---------- */
   var sorted = function () { return S.ev.slice().sort(function (a, b) { return b.t - a.t; }); };
-  var last = function (pred) { return sorted().filter(pred)[0] || null; };
+  var last = function (pred) { var now = Date.now(); return sorted().filter(function (e) { return e.t <= now && pred(e); })[0] || null; };
+  var lastSleep = function () { return S.ev.reduce(function (m, e) { return e.k === 'sleep' && e.end && e.end <= Date.now() && (!m || e.end > m.end) ? e : m; }, null); };
   var isFeed = function (e) { return e.k === 'breast' || e.k === 'bottle'; };
   var vol = function (ml) { return S.set.vol === 'oz' ? (Math.round(ml / 29.57 * 10) / 10) + ' oz' : Math.round(ml) + ' ml'; };
   // pounds, ounces and inches where the weight is in pounds; °F is a setting of its own, since the UK weighs babies in pounds and takes temperatures in °C
   var LBS = function () { return S.set.wt === 'lb'; }, US = function () { return S.set.tf; };
-  var inTxt = function (cm) { return LBS() ? Math.round(cm / 2.54 * 10) / 10 + ' in' : cm + ' cm'; };
-  var wtTxt = function (kg) { if (S.set.wt === 'lb') { var oz = kg * 35.274, lb = Math.floor(oz / 16); return lb + ' lb ' + Math.round(oz - lb * 16) + ' oz'; } return (Math.round(kg * 100) / 100) + ' kg'; };
+  var inTxt = function (cm) { return LBS() ? Math.round(cm / 2.54 * 10) / 10 + ' in' : Math.round(cm * 10) / 10 + ' cm'; };
+  var wtTxt = function (kg) { if (S.set.wt === 'lb') { var oz = Math.round(kg * 35.274) /* whole ounces first: there is no 16 oz */, lb = Math.floor(oz / 16); return (lb ? lb + ' lb ' : '') + oz % 16 + ' oz'; } return (Math.round(kg * 100) / 100) + ' kg'; };
   function ageText() {
     if (!S.baby || !S.baby.born) return '';
-    var b = parse(S.baby.born), days = Math.floor((Date.now() - b.getTime()) / DAY);
+    var b = parse(S.baby.born), days = Math.round((dayStart(ymd()) - b.getTime()) / DAY);
     if (days < 0) return 'Due ' + b.toLocaleDateString('en-GB', { day: 'numeric', month: 'long' });
     if (days < 14) return plural(days, 'day') + ' old';
     if (days < 120) return plural(Math.floor(days / 7), 'week') + (days % 7 ? ', ' + plural(days % 7, 'day') : '') + ' old';
@@ -3244,24 +3422,24 @@ html[data-growth="plain"] .bb-lines { display: none !important; }
   function feedDetail(e) {
     if (e.k === 'bottle') return vol(e.ml) + ' ' + (e.what || 'bottle');
     var l = Math.round((e.l || 0) / MIN), r = Math.round((e.r || 0) / MIN);
-    return (l ? 'L ' + l + 'm' : '') + (l && r ? ', ' : '') + (r ? 'R ' + r + 'm' : '') || 'Breastfeed';
+    return (l ? 'L ' + l + 'm' : '') + (l && r ? ', ' : '') + (r ? 'R ' + r + 'm' : '') || (e.l || e.r ? 'Under a minute' : 'Breastfeed');
   }
   function detail(e) {
     switch (e.k) {
       case 'breast': case 'bottle': return feedDetail(e);
       case 'sleep': return e.end ? dur(e.end - e.t) + ', ' + hm(e.t) + ' to ' + hm(e.end) : 'Asleep since ' + hm(e.t);
-      case 'nappy': return (({ wet: 'Wet', dirty: 'Dirty', both: 'Wet and dirty' })[e.what] || 'Nappy') + (e.c && e.what !== 'wet' && COL[e.c] ? ', ' + COL[e.c][0].toLowerCase() : '');
+      case 'nappy': return (({ wet: 'Wet', dirty: 'Dirty', both: 'Wet and dirty' })[e.what] || am('Nappy')) + (e.c && e.what !== 'wet' && COL[e.c] ? ', ' + COL[e.c][0].toLowerCase() : '');
       case 'pump': return 'L ' + vol(e.l || 0) + ', R ' + vol(e.r || 0);
       case 'solid': return (e.food || 'Food') + (e.al && e.al.length ? ' (' + e.al.map(function (a) { return alName(a).toLowerCase(); }).join(', ') + ')' : '') + (e.rx === 'help' ? ', a reaction' : e.rx === 'mild' ? ', a mild reaction' : e.react ? ', ' + e.react : '');
-      case 'med': return e.name || 'Medicine';
-      case 'temp': return US() ? Math.round((e.c * 9 / 5 + 32) * 10) / 10 + ' °F' : e.c + ' °C';
+      case 'med': return (e.name || 'Medicine') + (e.note ? ', ' + e.note : '');
+      case 'temp': return US() ? Math.round((e.c * 9 / 5 + 32) * 10) / 10 + ' °F' : Math.round(e.c * 10) / 10 + ' °C';
       case 'grow': return [e.kg ? wtTxt(e.kg) : '', e.cm ? inTxt(e.cm) + ' long' : '', e.head ? 'head ' + inTxt(e.head) : ''].filter(Boolean).join(', ');
     }
     return '';
   }
   // the gap between feeds, from the last ten (the middle one, so a long night does not pull it)
   function feedGap() {
-    var f = sorted().filter(isFeed).slice(0, 11).map(function (e) { return e.t; }), g = [];
+    var f = sorted().filter(function (e) { return isFeed(e) && e.t <= Date.now(); }).slice(0, 11).map(function (e) { return e.t; }), g = [];
     for (var i = 0; i < f.length - 1; i++) { var d = f[i] - f[i + 1]; if (d > 40 * MIN && d < 6 * HR) g.push(d); }
     if (g.length < 3) return 0; g.sort(function (a, b) { return a - b; }); return g[Math.floor(g.length / 2)];
   }
@@ -3284,11 +3462,16 @@ html[data-growth="plain"] .bb-lines { display: none !important; }
     renderNext(); renderTiles(); renderDay();
   }
   function renderNext() {
-    var lf = last(isFeed), gap = feedGap(), sleeping = S.run.sleep, ls = last(function (e) { return e.k === 'sleep' && e.end; });
+    var lf = last(isFeed), gap = feedGap(), sleeping = S.run.sleep, ls = lastSleep();
     var html = '<h2>Coming up</h2><div class="bb-nx">';
-    if (lf && gap) { var due = lf.t + gap, late = Date.now() > due; html += '<div><span class="k">' + bi('feed') + 'Next feed</span><b>' + (late ? 'Around now' : hm(due)) + '</b><small>' + (late ? 'It has been ' + dur(Date.now() - lf.t) : 'Or so') + '. Usually every ' + dur(gap) + '</small></div>'; }
-    else html += '<div><span class="k">' + bi('feed') + 'Next feed</span><b>' + (lf ? hm(lf.t) : '—') + '</b><small>' + (lf ? 'Last feed. A few more and it learns the rhythm' : 'Log a feed to start') + '</small></div>';
+    // two days with nothing logged are a gap in the log, not a baby who has been awake or hungry for 49 hours
+    var old = function (t) { return Date.now() - t > 16 * HR; }, long = function (t) { return Date.now() - t < DAY ? dur(Date.now() - t) + ' ago' : daysAgo(t); };
+    if (S.run.breast) html += '<div><span class="k">' + bi('feed') + 'Feeding</span><b id="nx-fd">' + dur(breastTotal()) + '</b><small>Since ' + hm(S.run.breast.t) + '</small></div>';
+    else if (lf && old(lf.t)) html += '<div><span class="k">' + bi('feed') + 'Last feed</span><b>' + long(lf.t) + '</b><small>Log a feed to carry on</small></div>';
+    else if (lf && gap) { var due = lf.t + gap, late = Date.now() > due; html += '<div><span class="k">' + bi('feed') + 'Next feed</span><b>' + (late ? 'Around now' : hm(due)) + '</b><small>' + (late ? 'It has been ' + dur(Date.now() - lf.t) : 'Or so') + '. Usually every ' + dur(gap) + '</small></div>'; }
+    else html += '<div><span class="k">' + bi('feed') + (lf ? 'Since last feed' : 'Next feed') + '</span><b>' + (lf ? dur(Date.now() - lf.t) : '—') + '</b><small>' + (lf ? 'At ' + hm(lf.t) + '. A few more and it shows the next' : 'Log a feed to start') + '</small></div>';
     if (sleeping) html += '<div><span class="k">' + bi('sleep') + 'Asleep</span><b id="nx-sl">' + dur(Date.now() - sleeping.t) + '</b><small>Since ' + hm(sleeping.t) + '</small></div>';
+    else if (ls && old(ls.end)) html += '<div><span class="k">' + bi('sleep') + 'Last sleep</span><b>' + long(ls.end) + '</b><small>Log a sleep to carry on</small></div>';
     else if (ls) {
       var ag = awakeGap(), awake = Date.now() - ls.end;
       html += ag ? '<div><span class="k">' + bi('sleep') + 'Next nap</span><b>' + (awake > ag ? 'Around now' : hm(ls.end + ag)) + '</b><small>Awake ' + dur(awake) + '. Usually ' + dur(ag) + ' between sleeps</small></div>'
@@ -3300,17 +3483,19 @@ html[data-growth="plain"] .bb-lines { display: none !important; }
   }
   function tileTxt(k) {
     if (k === 'feed') { if (S.run.breast) return '<small id="t-feed">' + clock(breastTotal()) + ' feeding</small>'; var f = last(isFeed); return '<small>' + (f ? ago(f.t) + ', ' + esc(feedDetail(f)) : 'Breast or bottle') + '</small>'; }
-    if (k === 'sleep') { if (S.run.sleep) return '<small id="t-sleep">' + clock(Date.now() - S.run.sleep.t) + ' asleep</small>'; var s = last(function (e) { return e.k === 'sleep' && e.end; }); return '<small>' + (s ? 'Woke ' + ago(s.end).toLowerCase() : 'Tap when they drop off') + '</small>'; }
+    if (k === 'sleep') { if (S.run.sleep) return '<small id="t-sleep">' + clock(Date.now() - S.run.sleep.t) + ' asleep</small>'; var s = lastSleep(); return '<small>' + (s ? 'Woke ' + ago(s.end).toLowerCase() : 'Tap when they drop off') + '</small>'; }
     if (k === 'nappy') { var n = last(function (e) { return e.k === 'nappy'; }); return '<small>' + (n ? ago(n.t) + ', ' + detail(n).toLowerCase() : 'Wet or dirty, one tap') + '</small>'; }
     if (k === 'pump') { var p = last(function (e) { return e.k === 'pump'; }); return '<small>' + (p ? ago(p.t) + ', ' + vol((p.l || 0) + (p.r || 0)) : 'Left and right') + '</small>'; }
     return '';
   }
+  var LIVE = {};
   function renderTiles() {
-    var T = [['feed', 'Feed', 'var(--feed)', !!S.run.breast], ['sleep', S.run.sleep ? 'Sleeping' : 'Sleep', 'var(--sleep)', !!S.run.sleep], ['nappy', 'Nappy', 'var(--nappy)', false], ['pump', 'Pumping', 'var(--pump)', false]];
+    var T = [['feed', 'Feed', 'var(--feed)', !!S.run.breast], ['sleep', S.run.sleep ? 'Sleeping' : 'Sleep', 'var(--sleep)', !!S.run.sleep], ['nappy', am('Nappy'), 'var(--nappy)', false], ['pump', 'Pumping', 'var(--pump)', false]];
     $('#tiles').innerHTML = T.map(function (t) {
       return '<button class="bb-tile' + (t[3] ? ' run' : '') + '" type="button" data-tile="' + t[0] + '" style="--tc:' + t[2] + '">' +
-        (t[3] ? '<span class="live"><i></i>Live</span>' : '') + '<span class="ic">' + bi(t[0]) + '</span><b>' + t[1] + '</b>' + tileTxt(t[0]) + '</button>';
+        (t[3] ? '<span class="live' + (LIVE[t[0]] === false ? ' new' : '') + '"><i></i>Live</span>' : '') + '<span class="ic">' + bi(t[0]) + '</span><b>' + t[1] + '</b>' + tileTxt(t[0]) + '</button>';
     }).join('') + '<button class="bb-tile more" type="button" data-tile="more"><b>More</b><small>Solids, medicine, temperature, growth</small></button>';
+    T.forEach(function (t) { LIVE[t[0]] = t[3]; });
     $$('#tiles [data-tile]').forEach(function (b) { b.onclick = function () { tapTile(b.getAttribute('data-tile')); }; });
   }
   function tapTile(k) {
@@ -3321,33 +3506,58 @@ html[data-growth="plain"] .bb-lines { display: none !important; }
     else openMore();
   }
   function startSleep() {
-    S.run.sleep = { t: Date.now() }; save(); renderHome(); startTick();
+    S.run.sleep = { t: Date.now() }; V.day = ymd(); save(); renderHome(); startTick();
     UI.toast('Sleep started at ' + hm(S.run.sleep.t), { undo: function () { delete S.run.sleep; save(); renderHome(); } });
   }
-  function dayEvents(k) { var a = dayStart(k), b = a + DAY; return sorted().filter(function (e) { return (e.t >= a && e.t < b) || (e.k === 'sleep' && e.end && e.end > a && e.t < a); }); }
-  function sleepIn(a, b) { var ms = 0; S.ev.forEach(function (e) { if (e.k === 'sleep' && e.end) ms += Math.max(0, Math.min(e.end, b) - Math.max(e.t, a)); }); if (S.run.sleep) ms += Math.max(0, Math.min(Date.now(), b) - Math.max(S.run.sleep.t, a)); return ms; }
+  function dayEvents(k) { var a = dayStart(k), b = dayEnd(k); return sorted().filter(function (e) { return (e.t >= a && e.t < b) || (e.k === 'sleep' && e.end && e.end > a && e.t < a); }); }
+  // two sleeps that overlap (two parents, or a timer and one typed in) are one stretch: each minute counts once
+  function sleepIn(a, b) {
+    var ms = 0, to = a;
+    S.ev.concat(S.run.sleep ? [{ k: 'sleep', t: S.run.sleep.t, end: Date.now() }] : []).filter(function (e) { return e.k === 'sleep' && e.end > a && e.t < b; }).sort(function (x, y) { return x.t - y.t; })
+      .forEach(function (e) { var f = Math.max(e.t, to), t = Math.min(e.end, b); if (t > f) { ms += t - f; to = t; } });
+    return ms;
+  }
+  var a7 = function (k, h) { var d = parse(k); d.setHours(h); return d.getTime(); };
   function stats(k) {
-    var a = dayStart(k), b = a + DAY, e = S.ev.filter(function (x) { return x.t >= a && x.t < b; });
-    var feeds = e.filter(isFeed), ml = feeds.reduce(function (s, x) { return s + (x.ml || 0); }, 0), np = e.filter(function (x) { return x.k === 'nappy'; });
-    return { feeds: feeds.length, ml: ml, sleep: sleepIn(a, Math.min(b, Date.now())), wet: np.filter(function (x) { return x.what !== 'dirty'; }).length, dirty: np.filter(function (x) { return x.what !== 'wet'; }).length, nappies: np.length };
+    var a = dayStart(k), b = dayEnd(k), e = S.ev.filter(function (x) { return x.t >= a && x.t < b; });
+    var feeds = e.filter(isFeed), ml = feeds.reduce(function (s, x) { return s + (S.set.vol === 'oz' ? Math.round((x.ml || 0) / 29.57 * 10) / 10 * 29.57 : x.ml || 0); }, 0) /* the ounces each one shows, added up: eight of 3 oz came to 24.1 */, np = e.filter(function (x) { return x.k === 'nappy'; });
+    return { feeds: feeds.length, ml: ml, sleep: sleepIn(a, Math.min(b, Date.now())), night: sleepIn(a, a7(k, 7)) + sleepIn(a7(k, 19), b), wet: np.filter(function (x) { return x.what !== 'dirty'; }).length, dirty: np.filter(function (x) { return x.what !== 'wet'; }).length, nappies: np.length };
+  }
+  // The days an average may count: of the last six, those with something logged, and the first only if the log began by six that morning.
+  // half: the only one there is began part way through (yesterday); no days at all: only today so far
+  function wholeDays() {
+    var logged = function (k) { var s = stats(k); return s.feeds || s.nappies || s.sleep; }, days = [], i, k;
+    for (i = 6; i >= 1; i--) { k = addDays(ymd(), -i); if (logged(k)) days.push(k); }
+    var from = S.ev.reduce(function (m, e) { return isFeed(e) || e.k === 'nappy' || e.k === 'sleep' ? Math.min(m, e.t) : m; }, Infinity), half = false;
+    if (days.length && ymd(new Date(from)) === days[0] && from - dayStart(days[0]) > 6 * HR) { if (days.length === 1 && days[0] === addDays(ymd(), -1)) half = true; else days.shift(); }
+    var st = days.map(stats);
+    return { n: st.length, half: half, avg: function (f) { return st.length ? st.reduce(function (s, x) { return s + f(x); }, 0) / st.length : 0; } };
+  }
+  // each one is counted once: one wet and one of both read "2 wet, 1 dirty", which looks like three
+  function napSplit(s) {
+    var both = s.wet + s.dirty - s.nappies, p = [[s.wet - both, 'wet'], [s.dirty - both, 'dirty'], [both, both === s.nappies ? 'wet and dirty' : 'both']].filter(function (x) { return x[0]; });
+    return p.length === 1 ? (s.nappies > 1 ? 'all ' : '') + p[0][1] : p.map(function (x) { return x[0] + ' ' + x[1]; }).join(', ');
   }
   function renderFigs() {
     var s = stats(V.day);
     $('#figs').hidden = !s.feeds && !s.sleep && !s.nappies; // no row of noughts before the first feed, sleep or nappy (22 December 2026)
-    $('#figs').textContent = [s.feeds ? plural(s.feeds, 'feed') + (s.ml ? ' (' + vol(s.ml) + ')' : '') : '', s.sleep ? dur(s.sleep) + ' asleep' : '', s.nappies ? (s.nappies === 1 ? '1 nappy' : s.nappies + ' nappies') + ' (' + s.wet + ' wet, ' + s.dirty + ' dirty)' : ''].filter(Boolean).join(', ');
+    $('#figs').textContent = [s.feeds ? plural(s.feeds, 'feed') + (s.ml ? ' (' + vol(s.ml) + ')' : '') : '', s.sleep ? dur(s.sleep) + ' asleep' : '', s.nappies ? am(s.nappies === 1 ? '1 nappy' : s.nappies + ' nappies') + ' (' + napSplit(s) + ')' : ''].filter(Boolean).join(', ');
   }
+  var hour = function (h) { return AM ? UI.clock(h * 60).replace(':00', '') : pad(h % 24); };
   function ribbon(k) {
-    var a = dayStart(k), p = function (t) { return Math.max(0, Math.min(100, (t - a) / DAY * 100)); }, g = '';
+    var a = dayStart(k), z = dayEnd(k), p = function (t) { return Math.max(0, Math.min(100, (t - a) / (z - a) * 100)); }, g = '';
     var bar = function (c, s, e) { var w = Math.max(1.4, p(e) - p(s)); g += '<i style="--c:var(--' + c + ');left:' + Math.min(100 - w, p(s)).toFixed(2) + '%;width:' + w.toFixed(2) + '%"></i>'; };
-    S.ev.concat(S.run.sleep ? [{ k: 'sleep', t: S.run.sleep.t, end: Date.now() }] : []).forEach(function (e) { if (e.k === 'sleep' && e.end && e.end > a && e.t < a + DAY) bar('sleep', e.t, e.end); });
-    S.ev.forEach(function (e) { if (e.t >= a && e.t < a + DAY) { if (isFeed(e)) bar('feed', e.t, e.t); else if (e.k === 'nappy') bar('nappy', e.t, e.t); } });
+    S.ev.concat(S.run.sleep ? [{ k: 'sleep', t: S.run.sleep.t, end: Date.now() }] : []).forEach(function (e) { if (e.k === 'sleep' && e.end && e.end > a && e.t < z) bar('sleep', e.t, e.end); });
+    S.ev.forEach(function (e) { if (e.t >= a && e.t < z) { if (isFeed(e)) bar('feed', e.t, e.t); else if (e.k === 'nappy') bar('nappy', e.t, e.t); } });
     if (k === ymd()) g += '<u style="left:' + p(Date.now()).toFixed(2) + '%"></u>';
-    return '<div class="bb-dy" aria-hidden="true">' + g + '</div><div class="bb-hr" aria-hidden="true"><span>00:00</span><span>06:00</span><span>12:00</span><span>18:00</span><span>24:00</span></div>';
+    return '<div class="bb-dy" aria-hidden="true">' + g + '</div><div class="bb-hr" aria-hidden="true">' + [0, 6, 12, 18, 24].map(function (h) { return '<span>' + (AM ? hour(h) : pad(h) + ':00') + '</span>'; }).join('') + '</div>';
   }
+  // today, or the day of something saved ahead of it before such a time was turned down: it can still be reached and put right
+  var lastDay = function () { return S.ev.reduce(function (m, e) { var k = ymd(new Date(e.t)); return k > m ? k : m; }, ymd()); };
   function renderDay() {
     var k = V.day, today = ymd(), list = dayEvents(k);
     $('#d-lab').textContent = k === today ? 'Today' : k === addDays(today, -1) ? 'Yesterday' : parse(k).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
-    $('#d-next').disabled = k >= today; $('#d-next').style.opacity = k >= today ? .3 : 1;
+    var end = lastDay(); $('#d-next').disabled = k >= end; $('#d-next').style.opacity = k >= end ? .3 : 1;
     $('#ribbon').innerHTML = ribbon(k); renderFigs();
     if (!list.length) { $('#list').innerHTML = '<div class="bb-none">Nothing logged ' + (k === today ? 'yet today. Tap a tile above.' : 'that day.') + '</div>'; return; }
     $('#list').innerHTML = list.map(function (e) { var K = KIND[e.k]; return '<div class="ui-swipe bb-sw" data-id="' + e.id + '"><button class="ui-swipe-act" type="button">Delete</button><button class="ui-swipe-row bb-ev" type="button" data-ev="' + e.id + '"><span class="dot" style="--tc:' + K.c + '">' + bi(K.ic) + '</span><span class="m"><b>' + K.name + '</b><small>' + esc(detail(e)) + '</small></span><time>' + hm(e.t) + '</time></button></div>'; }).join('');
@@ -3360,8 +3570,12 @@ html[data-growth="plain"] .bb-lines { display: none !important; }
     UI.toast(KIND[e.k].name + ' deleted', { undo: function () { S.ev.push(e); save(); renderHome(); if (UI.top() === 'ins') renderIns(); if (UI.top() === 'grow') renderGrow(); } });
   }
   $('#d-prev').innerHTML = icon('back'); $('#d-next').innerHTML = icon('forward');
-  $('#d-prev').onclick = function () { V.day = addDays(V.day, -1); renderDay(); };
-  $('#d-next').onclick = function () { if (V.day < ymd()) { V.day = addDays(V.day, 1); renderDay(); } };
+  function goDay(n) {
+    if (n > 0 && V.day >= lastDay()) return; V.day = addDays(V.day, n); renderDay();
+    var p = $('#d-pane'); p.classList.remove('from-r', 'from-l'); void p.offsetWidth; p.classList.add(n > 0 ? 'from-r' : 'from-l');
+  }
+  $('#d-prev').onclick = function () { goDay(-1); };
+  $('#d-next').onclick = function () { goDay(1); };
   function openEvent(id) {
     var e = S.ev.filter(function (x) { return x.id === id; })[0]; if (!e) return;
     if (isFeed(e)) openFeed(e); else if (e.k === 'sleep') openSleep(e); else if (e.k === 'nappy') openNappy(e); else openLog(e.k, e);
@@ -3376,6 +3590,7 @@ html[data-growth="plain"] .bb-lines { display: none !important; }
       var a = $('#t-sleep'); if (a && S.run.sleep) a.textContent = clock(Date.now() - S.run.sleep.t) + ' asleep';
       var b = $('#t-feed'); if (b && S.run.breast) b.textContent = clock(breastTotal()) + ' feeding';
       var n = $('#nx-sl'); if (n && S.run.sleep) n.textContent = dur(Date.now() - S.run.sleep.t);
+      var nf = $('#nx-fd'); if (nf && S.run.breast) nf.textContent = dur(breastTotal());
       if ($('#sh-feed').classList.contains('is-open')) paintBreast();
       if ($('#sh-sleep').classList.contains('is-open') && F.sl && !F.sl.id) paintSleep();
     }, 1000);
@@ -3392,8 +3607,9 @@ html[data-growth="plain"] .bb-lines { display: none !important; }
     F.what = e && e.what ? e.what : (last(function (x) { return x.k === 'bottle'; }) || { what: 'formula' }).what;
     $('#fd-t').textContent = e ? 'Edit feed' : 'Feed';
     $('#fd-when').value = local(e ? e.t : (S.run.breast ? S.run.breast.t : Date.now()));
-    $('#fd-man').hidden = !e || e.k !== 'breast'; $('#fd-manual').hidden = !!e;
+    $('#fd-man').hidden = !e || e.k !== 'breast'; $('#fd-manual').hidden = !!e; $('#fd-del-w').hidden = !e;
     if (e && e.k === 'breast') { $('#fd-ml').value = Math.round((e.l || 0) / MIN) || ''; $('#fd-mr').value = Math.round((e.r || 0) / MIN) || ''; } else { $('#fd-ml').value = ''; $('#fd-mr').value = ''; }
+    agoChips('#fd-ago', '#fd-when', !e);
     paintFeed(); UI.sheet('sh-feed', { onClose: function () { renderHome(); } }); startTick();
   }
   function paintFeed() {
@@ -3403,6 +3619,7 @@ html[data-growth="plain"] .bb-lines { display: none !important; }
   }
   function paintBreast() {
     var r = S.run.breast, ls = lastSide(), editing = !!F.e;
+    $('#fd-drop').hidden = editing || !r; $('#fd-ago').hidden = editing || !!r && F.kind === 'breast'; $('#fd-manual').textContent = r && !editing ? 'Enter minutes' : 'Enter the minutes instead';
     $('#fd-total').textContent = editing ? dur(((+$('#fd-ml').value || 0) + (+$('#fd-mr').value || 0)) * MIN) : clock(breastTotal());
     $('#fd-cap').textContent = editing ? 'Change the minutes below' : r && r.on ? 'Feeding on the ' + (r.on === 'L' ? 'left' : 'right') + '. Tap it to pause, the other to switch' : r ? 'Paused. Tap a side to carry on, or Save' : ls ? 'Last feed ended on the ' + (ls === 'L' ? 'left' : 'right') + '. Start on the ' + (ls === 'L' ? 'right' : 'left') : 'Tap a side to start its timer';
     $$('.bb-side').forEach(function (b) { var s = b.getAttribute('data-side'); b.classList.toggle('on', !!(r && r.on === s)); b.querySelector('.last').hidden = !(ls && ls === s && !r); b.disabled = editing; b.style.opacity = editing ? .45 : 1; });
@@ -3428,9 +3645,14 @@ html[data-growth="plain"] .bb-lines { display: none !important; }
   $('#bo-minus').innerHTML = icon('minus'); $('#bo-plus').innerHTML = icon('add');
   $('#bo-minus').onclick = function () { F.ml = Math.max(S.set.vol === 'oz' ? 14.8 : 10, F.ml - (S.set.vol === 'oz' ? 14.785 : 10)); paintBottle(); };
   $('#bo-plus').onclick = function () { F.ml = Math.min(400, F.ml + (S.set.vol === 'oz' ? 14.785 : 10)); paintBottle(); };
+  $('#fd-drop').onclick = function () {
+    var r = S.run.breast; if (!r) return; delete S.run.breast; save(); UI.close('sh-feed'); renderHome(); startTick();
+    UI.toast('Feed thrown away', { undo: function () { if (!S.run.breast) S.run.breast = r; save(); renderHome(); startTick(); } });
+  };
+  $('#fd-del').onclick = function () { var id = F.e.id; UI.close('sh-feed'); removeEv(id); };
   $('#fd-cancel').onclick = function () { UI.close('sh-feed'); };
   $('#fd-save').onclick = function () {
-    var when = fromLocal($('#fd-when').value, Date.now()), e = F.e;
+    var e = F.e, when = whenOf('#fd-when', e ? e.t : S.run.breast && S.run.breast.t), ran = S.run.breast && Object.assign({}, S.run.breast); if (when === null) return;
     if (F.kind === 'bottle') {
       if (e && e.k !== 'bottle') { removeQuiet(e); e = null; }
       if (!e) { e = { id: uid(), k: 'bottle' }; S.ev.push(e); }
@@ -3438,7 +3660,10 @@ html[data-growth="plain"] .bb-lines { display: none !important; }
       if (!F.e && S.run.breast && !breastTotal()) delete S.run.breast;
     } else {
       var l, r, side;
-      var manL = +$('#fd-ml').value || 0, manR = +$('#fd-mr').value || 0, man = !$('#fd-man').hidden && (manL || manR);
+      var manL = Math.max(0, +$('#fd-ml').value || 0), manR = Math.max(0, +$('#fd-mr').value || 0), man = !$('#fd-man').hidden && (manL || manR);
+      if (Math.max(manL, manR) > 120) { UI.need(manL > 120 ? '#fd-ml' : '#fd-mr', 'That is over 2 hours on one side: check the minutes'); return; }
+      // a timer nobody stopped (asleep while feeding) is asked about, never saved as it stands
+      if (!man && !F.e && breastTotal() > 90 * MIN) { $('#fd-man').hidden = false; $('#fd-manual').hidden = true; UI.need('#fd-ml', 'The timer ran for ' + dur(breastTotal()) + '. How many minutes was it really?'); return; }
       if (man || F.e) { l = manL * MIN; r = manR * MIN; side = manR && !manL ? 'R' : manL && !manR ? 'L' : (e && e.last) || 'R'; }
       else { var run = S.run.breast; if (!run || !breastTotal()) { UI.need('.bb-sides', 'Tap a side to time it, or enter the minutes'); return; } if (run.on) { if (run.on === 'L') run.l += Date.now() - run.since; else run.r += Date.now() - run.since; } l = run.l; r = run.r; side = run.last; when = Math.min(when, run.t); }
       if (!l && !r) { UI.need('#fd-man', 'Add the minutes on each side'); return; }
@@ -3447,9 +3672,15 @@ html[data-growth="plain"] .bb-lines { display: none !important; }
       e.t = when; e.l = l; e.r = r; e.end = when + l + r; e.last = side; delete e.ml; delete e.what;
       if (!F.e) delete S.run.breast;
     }
+    if (!F.e) V.day = ymd(new Date(when));
     save(); UI.close('sh-feed'); renderHome(); startTick();
-    UI.toast(F.e ? 'Feed updated' : 'Feed saved');
+    UI.toast((F.e ? 'Feed updated' : 'Feed saved') + movedTo('#fd-when', when) + (F.e ? '' : nth(e, 'feeds')), F.e ? undefined : { undo: undoNew(e, 'breast', ran) });
   };
+  function redraw() { renderHome(); if (UI.top() === 'ins') renderIns(); if (UI.top() === 'grow') renderGrow(); }
+  // the way back from something just logged; run: the timer it came from, which goes on as if it had never been stopped
+  function undoNew(e, k, run) { return function () { removeQuiet(e); if (k && run && !S.run[k]) S.run[k] = run; save(); redraw(); startTick(); }; }
+  // the list under the tiles shows the day the new thing went to, and the note says how many that makes today
+  function nth(e, what) { return ymd(new Date(e.t)) === ymd() ? '. ' + stats(ymd())[what] + ' today' : ''; }
   function removeQuiet(e) { var i = S.ev.indexOf(e); if (i >= 0) S.ev.splice(i, 1); }
 
   /* ---------- a sleep ---------- */
@@ -3458,49 +3689,65 @@ html[data-growth="plain"] .bb-lines { display: none !important; }
     F.sl = e ? e : running ? { t: S.run.sleep.t } : { id: 'new', t: Date.now() - HR, end: Date.now() };
     $('#sl-t').textContent = e ? 'Edit sleep' : running ? 'Sleeping' : 'Add a sleep';
     $('#sl-from').value = local(F.sl.t); $('#sl-to').value = F.sl.end ? local(F.sl.end) : '';
-    $('#sl-stop').hidden = !running; $('#sl-to').parentNode.style.opacity = running ? .5 : 1;
+    $('#sl-stop').hidden = !running; $('#sl-del-w').hidden = !running && !(e && e.id !== 'new'); $('#sl-del').textContent = running ? 'Not asleep' : 'Delete'; $('#sl-to').parentNode.style.opacity = running ? .5 : 1;
+    agoChips('#sl-ago', '#sl-from', !!running, paintSleep);
     paintSleep(); UI.sheet('sh-sleep', { onClose: function () { renderHome(); } }); startTick();
   }
   function paintSleep() {
-    var a = fromLocal($('#sl-from').value, F.sl.t), b = F.sl.id ? fromLocal($('#sl-to').value, F.sl.end || Date.now()) : Date.now();
+    var box = function (sel, was) { var v = $(sel).value, t = was && v === local(was) ? was : fromLocal(v, was || Date.now()), p = past(t); return p === null ? t : p; };
+    var a = box('#sl-from', F.sl.t), b = F.sl.id ? box('#sl-to', F.sl.end) : Date.now();
     var running = !F.sl.id && !F.sl.end && S.run.sleep;
     $('#sl-big').textContent = running ? clock(Date.now() - a) : dur(Math.max(0, b - a));
-    $('#sl-cap').textContent = running ? 'Asleep since ' + hm(a) : b > a ? hm(a) + ' to ' + hm(b) : 'Woke up must be after fell asleep';
+    // nobody pressed Woke up: it asks when, up here, and the button that would be turned down is away
+    var over = running && Date.now() - a > 16 * HR; $('#sl-stop').hidden = !running || over; $('#sl-to').parentNode.style.opacity = running && !over ? .5 : 1;
+    $('#sl-cap').textContent = over ? 'That is over 16 hours. When did they wake up?' : running ? 'Asleep since ' + hm(a) : b > a ? hm(a) + ' to ' + hm(b) : 'Woke up must be after fell asleep';
   }
   $('#sl-from').addEventListener('input', paintSleep); $('#sl-to').addEventListener('input', paintSleep);
   $('#sl-cancel').onclick = function () { UI.close('sh-sleep'); };
-  $('#sl-stop').onclick = function () { $('#sl-to').value = local(Date.now()); finishSleep(); };
-  function finishSleep() {
-    var a = fromLocal($('#sl-from').value, F.sl.t), b = fromLocal($('#sl-to').value, NaN);
+  // dropped with no question: it can be put back from the note
+  function dropSleep(words) {
+    var r = S.run.sleep; delete S.run.sleep; save(); UI.close('sh-sleep'); renderHome(); startTick();
+    UI.toast(words, { undo: function () { if (!S.run.sleep) S.run.sleep = r; save(); renderHome(); startTick(); } });
+  }
+  $('#sl-del').onclick = function () { if (F.sl.id) { var id = F.sl.id; UI.close('sh-sleep'); removeEv(id); } else if (S.run.sleep) dropSleep('Sleep taken away'); };
+  $('#sl-stop').onclick = function () { $('#sl-to').value = local(Date.now()); finishSleep(true); };
+  function finishSleep(stopped) {
     var running = !F.sl.id && !F.sl.end && S.run.sleep;
+    var a = whenOf('#sl-from', F.sl.t); if (a === null) return;
+    if (stopped && Date.now() - a < MIN) { dropSleep('Under a minute, so nothing was saved'); return; }
+    var b = stopped ? Date.now() : $('#sl-to').value ? whenOf('#sl-to', F.sl.end) : NaN; if (b === null) return;
+    if (running && !isFinite(b) && Date.now() - a > 16 * HR) { UI.need('#sl-to'); return; } // the question stands at the top: a note would lie over Not asleep
     if (running && !isFinite(b)) { S.run.sleep.t = a; save(); UI.close('sh-sleep'); renderHome(); UI.toast('Still asleep, from ' + hm(a)); return; }
     if (!isFinite(b)) { UI.need('#sl-to', 'Add when they woke up'); return; }
     if (b <= a) { UI.need('#sl-to', 'Woke up must be after fell asleep'); return; }
     if (b - a > 16 * HR) { UI.need('#sl-from', 'That is over 16 hours: check the times'); return; }
     var e = F.sl.id && F.sl.id !== 'new' ? F.sl : null;
     if (!e) { e = { id: uid(), k: 'sleep' }; S.ev.push(e); }
-    e.t = a; e.end = Math.min(b, Date.now());
+    e.t = a; e.end = b;
+    var over = S.ev.filter(function (x) { return x !== e && x.k === 'sleep' && x.end && x.t < b && x.end > a; })[0];
     if (running) delete S.run.sleep;
+    if (!F.sl.id || F.sl.id === 'new') V.day = ymd(new Date(b));
     save(); UI.close('sh-sleep'); renderHome(); startTick();
-    UI.toast('Sleep saved: ' + dur(e.end - e.t));
+    UI.toast('Sleep saved: ' + dur(e.end - e.t) + (over ? '. It overlaps the one from ' + hm(over.t) : ''), F.sl === e ? undefined : { undo: undoNew(e, 'sleep', running ? { t: a } : null) });
   }
-  $('#sl-save').onclick = finishSleep;
+  $('#sl-save').onclick = function () { finishSleep(false); };
 
   /* ---------- a nappy ---------- */
   var NP = null;
   function openNappy(e) {
-    NP = e; NPC = e && e.c ? e.c : ''; paintCols(); $('#np-t').textContent = e ? 'Edit nappy' : 'Nappy';
+    NP = e; NPC = e && e.c ? e.c : ''; paintCols(); $('#np-t').textContent = am(e ? 'Edit nappy' : 'Nappy');
     $('#np-when').value = local(e ? e.t : Date.now()); $('#np-del-w').hidden = !e;
     $('#np-btns').innerHTML = [['wet', 'Wet'], ['dirty', 'Dirty'], ['both', 'Both']].map(function (n) { return '<button type="button" data-np="' + n[0] + '"' + (e && e.what === n[0] ? ' style="background:color-mix(in srgb, var(--nappy) 30%, var(--fill))"' : '') + '><span style="color:' + (n[0] === 'wet' ? '#3a8fd9' : n[0] === 'dirty' ? '#a0682c' : '#c08a1e') + '">' + bi(n[0]) + '</span>' + n[1] + '</button>'; }).join('');
     $$('#np-btns [data-np]').forEach(function (b) { b.onclick = function () {
-      var what = b.getAttribute('data-np'), when = fromLocal($('#np-when').value, Date.now());
+      var what = b.getAttribute('data-np'), when = whenOf('#np-when', NP && NP.t); if (when === null) return;
       var c = what === 'wet' ? '' : NPC;
-      if (NP) { NP.what = what; NP.t = when; NP.c = c; } else S.ev.push({ id: uid(), k: 'nappy', t: when, what: what, c: c });
+      var add = NP ? null : { id: uid(), k: 'nappy', t: when, what: what, c: c };
+      if (NP) { NP.what = what; NP.t = when; NP.c = c; } else { S.ev.push(add); V.day = ymd(new Date(when)); }
       save(); UI.close('sh-nappy'); renderHome();
       var worry = c && COL[c] && COL[c][3]();
-      UI.toast(worry ? COL[c][0] + ' poo: ' + worry : (NP ? 'Changed to ' : '') + ({ wet: 'Wet', dirty: 'Dirty', both: 'Wet and dirty' })[what] + (NP ? '' : ' nappy logged') + (c ? ', ' + COL[c][0].toLowerCase() : ''), worry ? { ms: 9000 } : undefined);
+      UI.toast(worry ? COL[c][0] + ' poo: ' + am(worry) : (NP ? 'Changed to ' : '') + ({ wet: 'Wet', dirty: 'Dirty', both: 'Wet and dirty' })[what] + (NP ? '' : am(' nappy logged')) + (c ? ', ' + COL[c][0].toLowerCase() : '') + movedTo('#np-when', when) + (add ? nth(add, 'nappies') : ''), { ms: worry ? 9000 : 0, undo: add ? undoNew(add) : null });
     }; });
-    UI.sheet('sh-nappy');
+    agoChips('#np-ago', '#np-when', !e); UI.sheet('sh-nappy');
   }
   $('#np-cancel').onclick = function () { UI.close('sh-nappy'); };
   $('#np-del').onclick = function () { var id = NP.id; UI.close('sh-nappy'); removeEv(id); };
@@ -3509,7 +3756,8 @@ html[data-growth="plain"] .bb-lines { display: none !important; }
   var LG = { k: '', e: null };
   // what is typed, in kilos, centimetres and °C whichever way it was asked
   function readGrow() { var n = function (id) { var x = $(id); return x ? UI.num(x.value, true) || 0 : 0; }, two = LBS(); return { kg: two ? Math.round((n('#lg-a') * 16 + n('#lg-a2')) / 35.274 * 1000) / 1000 : n('#lg-a'), cm: two ? Math.round(n('#lg-b') * 25.4) / 10 : n('#lg-b'), head: two ? Math.round(n('#lg-c') * 25.4) / 10 : n('#lg-c') }; }
-  function readC() { var c = UI.num($('#lg-a').value, true); return c === null ? NaN : Math.round((US() ? (c - 32) * 5 / 9 : c) * 10) / 10; }
+  // four places of °C for one typed in °F, so that 101 comes back as 101; one that was not typed over (LG.was) is kept as it is
+  function readC() { var t = $('#lg-a').value, c = UI.num(t, true); return LG.was && t === LG.was[0] ? LG.was[1] : c === null ? NaN : US() ? Math.round((c - 32) * 5 / 9 * 1e4) / 1e4 : Math.round(c * 10) / 10; }
   function openLog(k, e, typed) {
     LG = { k: k, e: e }; var K = KIND[k], v = typed || e || {}, h = '';
     $('#lg-t').textContent = (e ? 'Edit ' : '') + K.name.toLowerCase().replace(/^./, function (c) { return e ? c : c.toUpperCase(); });
@@ -3518,23 +3766,36 @@ html[data-growth="plain"] .bb-lines { display: none !important; }
     if (k === 'solid') h = '<span class="bb-lab">What they had</span><input enterkeyhint="done" class="ui-input" id="lg-a" type="text" maxlength="40" value="' + esc(v.food || '') + '" placeholder="Mashed banana"><span class="bb-lab">How it went</span><div class="ui-seg" id="lg-react"><button type="button" data-v="loved it">Loved it</button><button type="button" data-v="ate some">Ate some</button><button type="button" data-v="not keen">Not keen</button></div>';
     if (k === 'solid') h += '<span class="bb-lab">Any of these in it?</span><div class="bb-als" id="lg-al">' + ALG.map(function (a) { var on = (v.al || []).indexOf(a[0]) >= 0; return '<button type="button" class="ui-chip' + (on ? ' on' : '') + '" data-al="' + a[0] + '" aria-pressed="' + on + '">' + a[1] + '</button>'; }).join('') + '</div>' +
       '<span class="bb-lab">Any reaction?</span><div class="ui-seg" id="lg-rx"><button type="button" data-v="none">None</button><button type="button" data-v="mild">Mild</button><button type="button" data-v="help">Bad</button></div><div id="lg-rxw"></div>';
-    if (k === 'med') h = '<span class="bb-lab">Medicine</span><input enterkeyhint="done" class="ui-input" id="lg-a" type="text" maxlength="40" value="' + esc(v.name || '') + '" placeholder="Name"><span class="bb-lab">How much was given</span><input enterkeyhint="done" class="ui-input" id="lg-b" type="text" maxlength="30" value="' + esc(v.note || '') + '" placeholder="As on the label"><p class="ui-footnote" style="margin-top:8px">Check the dose on the label or with your pharmacist.</p>';
+    if (k === 'med') h = '<span class="bb-lab">Medicine</span><input enterkeyhint="done" class="ui-input" id="lg-a" type="text" maxlength="40" value="' + esc(v.name || '') + '" placeholder="Name"><div class="ui-chips bb-ago" id="lg-meds"></div><p class="bb-pnote" id="lg-last" hidden></p><span class="bb-lab">How much was given</span><input enterkeyhint="done" class="ui-input" id="lg-b" type="text" maxlength="30" value="' + esc(v.note || '') + '" placeholder="As on the label"><p class="ui-footnote" style="margin-top:8px">Check the dose on the label or with your pharmacist.</p>';
     var box = function (id, lab, val, hint, step) { return '<div><span class="bb-lab">' + lab + '</span><input enterkeyhint="done" class="ui-input" id="' + id + '" type="text" inputmode="decimal" step="' + step + '" min="0" value="' + (val || '') + '" placeholder="' + hint + '"></div>'; };
-    var f = k === 'temp' && US(), lb = k === 'grow' && LBS(), inch = function (cm) { return cm ? Math.round(cm / 2.54 * 100) / 100 : ''; }, oz = v.kg ? v.kg * 35.274 : 0;
-    if (k === 'temp') h = '<div id="lg-u"></div>' + box('lg-a', 'Temperature, ' + (f ? '°F' : '°C'), v.c ? (f ? Math.round((v.c * 9 / 5 + 32) * 10) / 10 : v.c) : '', f ? '98.6' : '37.0', '0.1') + '<button class="bb-srcb" type="button" data-srcs>See the sources</button>';
+    var f = k === 'temp' && US(), lb = k === 'grow' && LBS(), inch = function (cm) { return cm ? Math.round(cm / 2.54 * 100) / 100 : ''; }, oz = v.kg ? Math.round(v.kg * 352.74) / 10 : 0;
+    if (k === 'temp') h = '<div id="lg-u"></div>' + box('lg-a', 'Temperature, ' + (f ? '°F' : '°C'), v.c ? (f ? Math.round((v.c * 9 / 5 + 32) * 10) / 10 : Math.round(v.c * 10) / 10) : '', f ? '98.6' : '37.0', '0.1') + '<div id="lg-warn"></div><button class="bb-srcb" type="button" data-srcs>See the sources</button>';
     if (k === 'grow') h = '<div id="lg-u"></div><div class="bb-row2">' + (lb ? box('lg-a', 'Weight, lb', oz ? Math.floor(oz / 16) : '', '11', '1') + box('lg-a2', 'and oz', oz ? Math.round((oz % 16) * 10) / 10 : '', '8', '0.1') : box('lg-a', 'Weight, kg', v.kg, '5.20', '0.01') + box('lg-b', 'Length, cm', v.cm, '58', '0.1')) + '</div>' +
       (lb ? '<div class="bb-row2">' + box('lg-b', 'Length, in', inch(v.cm), '23', '0.1') + box('lg-c', 'Head, in', inch(v.head), '15.4', '0.1') + '</div>' : box('lg-c', 'Head, cm', v.head, '39', '0.1'));
-    $('#lg-body').innerHTML = h; $('#lg-when').value = local(e ? e.t : Date.now()); $('#lg-del-w').hidden = !e; $('#lg-warn').innerHTML = '';
+    $('#lg-body').innerHTML = h; $('#lg-when').value = local(e ? e.t : Date.now()); $('#lg-del-w').hidden = !e;
     LG.react = v.react || ''; LG.al = (v.al || []).slice(); LG.rx = v.rx || '';
     $$('#lg-al [data-al]').forEach(function (b) { b.onclick = function () { var a = b.getAttribute('data-al'), i = LG.al.indexOf(a); if (i >= 0) LG.al.splice(i, 1); else LG.al.push(a); var on = i < 0; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }; });
-    var rxw = function () { var w = $('#lg-rxw'); if (w) w.innerHTML = LG.rx === 'help' ? UI.sos('<div class="bb-warn"><b>If their lips, tongue or throat swell, or they struggle to breathe, call 999 now.</b> For anything else, call your GP or NHS 111.</div>') : LG.rx === 'mild' ? '<div class="bb-warn" style="background:var(--fill)">Stop giving that food, and talk to your GP before trying it again.</div>' : ''; };
+    var rxw = function () { var w = $('#lg-rxw'); if (w) w.innerHTML = LG.rx === 'help' ? UI.sos('<div class="bb-warn"><b>If their lips, tongue or throat swell, or they struggle to breathe, call 999 now.</b> For anything else, call your GP or NHS 111.</div>') : LG.rx === 'mild' ? '<div class="bb-warn" style="background:var(--fill)">Stop giving that food, and talk to your GP before trying it again.</div>' : ''; if (w) w.innerHTML = am(w.innerHTML); };
     $$('#lg-rx [data-v]').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-v') === LG.rx); b.onclick = function () { LG.rx = b.getAttribute('data-v'); $$('#lg-rx [data-v]').forEach(function (x) { x.classList.toggle('on', x === b); }); rxw(); }; });
     rxw();
     $$('#lg-react [data-v]').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-v') === LG.react); b.onclick = function () { LG.react = b.getAttribute('data-v'); $$('#lg-react [data-v]').forEach(function (x) { x.classList.toggle('on', x === b); }); }; });
     if (k === 'grow') UI.units.choose('lg-u', [['kg', 'kg, cm'], ['lb', 'lb, in']], S.set.wt, function (u) { var now = Object.assign({}, e || {}, readGrow()); S.set.wt = u; save(); openLog(k, e, now); });
     if (k === 'temp') UI.units.choose('lg-u', [['c', '°C'], ['f', '°F']], f ? 'f' : 'c', function (u) { var c = readC(); S.set.tf = u === 'f'; save(); openLog(k, e, { c: c || '' }); });
-    if (k === 'temp') { $('#lg-a').addEventListener('input', tempWarn); tempWarn(); $('#lg-body [data-srcs]').onclick = openSources; }
-    UI.sheet('sh-log'); if (!e) setTimeout(function () { var a = $('#lg-a'); if (a) try { a.focus({ preventScroll: true }); } catch (x) { /* fine */ } }, 360);
+    if (k === 'temp') { LG.was = v.c ? [$('#lg-a').value, v.c] : null; $('#lg-a').addEventListener('input', tempWarn); tempWarn(); $('#lg-body [data-srcs]').onclick = openSources; }
+    if (k === 'med') medChips(e);
+    UI.sheet('sh-log'); if (!e && !(k === 'med' && $('#lg-meds').children.length)) setTimeout(function () { var a = $('#lg-a'); if (a) try { a.focus({ preventScroll: true }); } catch (x) { /* fine */ } }, 360);
+  }
+  // the medicines given before, in one tap, and when each was last given and how much. The amount is only shown, never filled in: it is on the label
+  function medChips(e) {
+    var had = sorted().filter(function (x) { return x.k === 'med' && x.name && x !== e && x.t <= Date.now(); }), low = function (t) { return String(t).trim().toLowerCase(); }, seen = {}, names = had.filter(function (x) { var n = low(x.name); return seen[n] ? false : (seen[n] = 1); }).slice(0, 3), a = $('#lg-a');
+    var tell = function () {
+      var x = e ? null : had.filter(function (y) { return low(y.name) === low(a.value); })[0], p = $('#lg-last'); p.hidden = !x; p.textContent = x ? 'Last given ' + ago(x.t).toLowerCase() + (Date.now() - x.t < 2 * DAY ? ', at ' + hm(x.t) : '') + (x.note ? ': ' + x.note : '') : '';
+      $$('#lg-meds button').forEach(function (b, i) { var on = low(names[i].name) === low(a.value); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
+    };
+    $('#lg-meds').innerHTML = e ? '' : names.map(function (x) { return '<button class="ui-chip" type="button" style="max-width:100%"><span style="overflow:hidden;text-overflow:ellipsis">' + esc(x.name) + '</span></button>'; }).join('');
+    $('#lg-meds').hidden = !!e || !names.length;
+    $$('#lg-meds button').forEach(function (b, i) { b.onclick = function () { a.value = low(a.value) === low(names[i].name) ? '' : names[i].name; tell(); }; });
+    a.addEventListener('input', tell); tell();
   }
   function weeksOld() { return S.baby && S.baby.born ? (Date.now() - parse(S.baby.born).getTime()) / DAY / 7 : 99; }
   // What the NHS says at each age, said as theirs: "High temperature (fever) in children" has 111 for a baby under 3 months at 38 °C
@@ -3542,29 +3803,38 @@ html[data-growth="plain"] .bb-lines { display: none !important; }
   // same, so both are given (22 December 2026). Nothing is worked out here: the two numbers are the NHS's.
   function tempSay(c) {
     var w = weeksOld();
+    // In America and Canada the first, the third and the time it may last are the pediatricians' own (AAP, read on 30 December 2026).
+    if (AM && c >= 38 && w < 13) return ['Under 3 months with 38 °C or more', 'Call your doctor right away, day or night. That is what the American Academy of Pediatrics says. If they seem very unwell, call 911.'];
+    if (AM && c >= 39 && w < 26) return ['3 to 6 months with 39 °C or more', 'Call your doctor right away. If they seem very unwell, call 911.'];
+    if (AM && c >= 38) return ['38 °C or more counts as a fever', 'The American Academy of Pediatrics says to call your doctor if it lasts more than 24 hours in a child under 2, if there is another sign like a rash or trouble breathing, or if they seem very ill. In an emergency, call 911.'];
+    if (AWAY && c >= 38 && w < 26 && (w < 13 || c >= 39)) return [w < 13 ? 'Under 3 months with 38 °C or more' : '3 to 6 months with 39 °C or more', 'Get medical help straight away: call your doctor now. If they seem very unwell, call your local emergency number.'];
+    if (AWAY && c >= 38) return ['38 °C or more counts as a high temperature', 'Call your doctor if it has lasted 5 days, if there is another sign like a rash, or if you’re worried. In an emergency, call your local emergency number.'];
     if (c >= 38 && w < 13) return ['Under 3 months with 38 °C or more', 'The NHS says to get medical help straight away: call 111 now. If they seem very unwell, call 999 or go to A&E.'];
     if (c >= 39 && w < 26) return ['3 to 6 months with 39 °C or more', 'The NHS says to get medical help straight away: call 111 now. If they seem very unwell, call 999 or go to A&E.'];
     if (c >= 38) return ['The NHS counts 38 °C or more as a high temperature', 'It says to call 111 if it has lasted 5 days, if there is another sign like a rash, or if you’re worried. In an emergency, call 999.'];
     if (c > 0 && c < 36) return ['Under 36 °C', 'The NHS says this can be a sign of serious illness in babies and young children. Check twice more within 10 minutes. If it is still that low, call 999 or go to A&E.'];
     return null;
   }
-  function tempWarn() { var s = tempSay(readC()); $('#lg-warn').innerHTML = s ? UI.sos(heatIn('<div class="bb-warn"><b>' + s[0] + '.</b> ' + s[1] + '</div>')) : ''; }
+  function tempWarn() { var s = tempSay(readC()), w0 = $('#lg-warn').innerHTML; $('#lg-warn').innerHTML = s ? UI.sos(heatIn('<div class="bb-warn"><b>' + s[0] + '.</b> ' + s[1] + '</div>')) : ''; if (s && !w0) $('#lg-warn').scrollIntoView({ block: 'nearest' }); } // on a small phone it came up under the keyboard
   // the NHS's own numbers, in Fahrenheit for somebody whose thermometer reads that
   function heatIn(t) { return S.set.tf ? t.replace(/(\d+) °C/g, function (m, n) { return (n * 9 / 5 + 32).toFixed(1).replace('.0', '') + ' °F'; }) : t; }
   $('#lg-cancel').onclick = function () { UI.close('sh-log'); };
   $('#lg-del').onclick = function () { var id = LG.e.id; UI.close('sh-log'); removeEv(id); };
   $('#lg-save').onclick = function () {
-    var k = LG.k, a = $('#lg-a'), b = $('#lg-b'), c = $('#lg-c'), when = fromLocal($('#lg-when').value, Date.now()), d = {}, u = S.set.vol === 'oz' ? 29.57 : 1;
+    var k = LG.k, a = $('#lg-a'), b = $('#lg-b'), c = $('#lg-c'), d = {}, u = S.set.vol === 'oz' ? 29.57 : 1;
+    var odd = k === 'pump' || k === 'grow' ? $$('#lg-body input').filter(function (x) { return x.value.trim() && UI.num(x.value, true) === null; })[0] : null;
+    if (odd) { UI.need(odd, 'Numbers only here, like 3.5'); return; }
     if (k === 'pump') { d.l = Math.round((UI.num(a.value, true) || 0) * u); d.r = Math.round((UI.num(b.value, true) || 0) * u); if (!d.l && !d.r) { UI.need(a, 'Add how much from each side'); return; } }
     if (k === 'solid') { d.food = a.value.trim(); if (!d.food) { UI.need(a, 'What did they have?'); return; } d.react = LG.react; d.al = LG.al.slice(); d.rx = LG.rx; }
     if (k === 'med') { d.name = a.value.trim(); if (!d.name) { UI.need(a, 'Which medicine?'); return; } d.note = b.value.trim(); }
     if (k === 'temp') { d.c = readC(); if (!(d.c >= 30 && d.c <= 44)) { UI.need(a, 'Add the temperature in ' + (US() ? '°F' : '°C')); return; } }
     if (k === 'grow') { d = readGrow(); if (!d.kg && !d.cm && !d.head) { UI.need(a, 'Add a weight, length or head size'); return; } }
-    var e = LG.e; if (!e) { e = { id: uid(), k: k }; S.ev.push(e); }
+    var when = whenOf('#lg-when', LG.e && LG.e.t); if (when === null) return;
+    var e = LG.e; if (!e) { e = { id: uid(), k: k }; S.ev.push(e); if (UI.top() === 'home') V.day = ymd(new Date(when)); }
     Object.keys(d).forEach(function (x) { e[x] = d[x]; }); e.t = when;
     save(); UI.close('sh-log'); renderHome(); if (UI.top() === 'ins') renderIns(); if (UI.top() === 'grow') renderGrow();
-    UI.toast(KIND[k].name + (LG.e ? ' updated' : ' saved'));
-    var ts = k === 'temp' ? tempSay(d.c) : null; if (ts && (d.c < 36 || (d.c >= 38 && weeksOld() < 13) || (d.c >= 39 && weeksOld() < 26))) setTimeout(function () { UI.toast(heatIn(ts[0]) + '. The NHS says to get medical help straight away.', { ms: 9000 }); }, 600);
+    UI.toast(KIND[k].name + (LG.e ? ' updated' : ' saved') + movedTo('#lg-when', when), LG.e ? undefined : { undo: undoNew(e) });
+    var ts = k === 'temp' ? tempSay(d.c) : null; if (ts && (d.c < 36 || (d.c >= 38 && weeksOld() < 13) || (d.c >= 39 && weeksOld() < 26))) setTimeout(function () { UI.toast(UI.sos(heatIn(ts[0]) + (d.c < 36 ? '. Check twice more within 10 minutes. If it is still that low, call 999 or go to A&E.' : AM ? '. Call your doctor right away.' : AWAY ? '. Call your doctor now.' : '. The NHS says to get medical help straight away: call 111 now.')), { ms: 9000 }); }, 600);
     if (k === 'solid' && d.rx === 'help') setTimeout(function () { UI.toast(UI.sos('Swelling or trouble breathing: call 999 now'), { ms: 9000 }); }, 600);
   };
 
@@ -3592,27 +3862,30 @@ html[data-growth="plain"] .bb-lines { display: none !important; }
     // the week: each day a row of 24 hours
     var W = 340, rowH = 22, g = '', L = 34;
     days.forEach(function (k, r) {
-      var a = dayStart(k), y = r * (rowH + 8), x = function (t) { return L + Math.max(0, Math.min(1, (t - a) / DAY)) * (W - L); };
+      var a = dayStart(k), z = dayEnd(k), y = r * (rowH + 8), x = function (t) { return L + Math.max(0, Math.min(1, (t - a) / (z - a))) * (W - L); };
       g += '<text x="0" y="' + (y + 15) + '" font-size="11" font-weight="600" fill="var(--ink2)" font-family="system-ui">' + (k === today ? 'Today' : parse(k).toLocaleDateString('en-GB', { weekday: 'short' })) + '</text>';
       g += '<rect x="' + L + '" y="' + y + '" width="' + (W - L) + '" height="' + rowH + '" rx="6" fill="var(--fill)"/>';
-      S.ev.concat(S.run.sleep ? [{ k: 'sleep', t: S.run.sleep.t, end: Date.now() }] : []).forEach(function (e) { if (e.k === 'sleep' && e.end > a && e.t < a + DAY) g += '<rect x="' + x(e.t).toFixed(1) + '" y="' + y + '" width="' + Math.max(1.5, x(e.end) - x(e.t)).toFixed(1) + '" height="' + rowH + '" rx="4" fill="var(--sleep)"/>'; });
-      S.ev.forEach(function (e) { if (e.t >= a && e.t < a + DAY) { if (isFeed(e)) g += '<rect x="' + (x(e.t) - 1.2).toFixed(1) + '" y="' + (y + 2) + '" width="2.4" height="' + (rowH - 4) + '" rx="1.2" fill="var(--feed)"/>'; else if (e.k === 'nappy') g += '<circle cx="' + x(e.t).toFixed(1) + '" cy="' + (y + rowH - 3) + '" r="2" fill="var(--nappy)"/>'; } });
+      S.ev.concat(S.run.sleep ? [{ k: 'sleep', t: S.run.sleep.t, end: Date.now() }] : []).forEach(function (e) { if (e.k === 'sleep' && e.end > a && e.t < z) g += '<rect x="' + x(e.t).toFixed(1) + '" y="' + y + '" width="' + Math.max(1.5, x(e.end) - x(e.t)).toFixed(1) + '" height="' + rowH + '" rx="4" fill="var(--sleep)"/>'; });
+      S.ev.forEach(function (e) { if (e.t >= a && e.t < z) { if (isFeed(e)) g += '<rect x="' + (x(e.t) - 1.2).toFixed(1) + '" y="' + (y + 2) + '" width="2.4" height="' + (rowH - 4) + '" rx="1.2" fill="var(--feed)"/>'; else if (e.k === 'nappy') g += '<circle cx="' + x(e.t).toFixed(1) + '" cy="' + (y + rowH - 3) + '" r="2" fill="var(--nappy)"/>'; } });
     });
     var H = days.length * (rowH + 8) + 14;
-    [0, 6, 12, 18, 24].forEach(function (hh) { g += '<text x="' + (L + hh / 24 * (W - L) - (hh === 24 ? 12 : 0)) + '" y="' + (H - 2) + '" font-size="9" fill="var(--ink3)" font-family="system-ui">' + pad(hh % 24) + '</text>'; });
+    [0, 6, 12, 18, 24].forEach(function (hh) { g += '<text x="' + (L + hh / 24 * (W - L) - (hh === 24 ? (AM ? 26 : 12) : 0)) + '" y="' + (H - 2) + '" font-size="9" fill="var(--ink3)" font-family="system-ui">' + hour(hh) + '</text>'; });
     $('#in-week').innerHTML = '<svg viewBox="0 0 ' + W + ' ' + H + '" aria-hidden="true">' + g + '</svg>';
     var st = days.map(function (k) { return { k: k, s: stats(k) }; }), lab = function (k) { return k === today ? 'Today' : parse(k).toLocaleDateString('en-GB', { weekday: 'narrow' }); };
-    var full = st.slice(0, 6), avg = function (f) { return full.reduce(function (s, x) { return s + f(x.s); }, 0) / full.length; };
-    UI.bars($('#in-sleep'), { items: st.map(function (x) { return { label: lab(x.k), v: x.s.sleep / HR, parts: [{ v: 1, color: 'var(--sleep)' }] }; }), fmt: function (v) { return (Math.round(v * 10) / 10) + 'h'; }, height: 120 });
-    $('#in-sleep-s').textContent = 'About ' + (Math.round(avg(function (s) { return s.sleep / HR; }) * 10) / 10) + 'h a day';
+    var W6 = wholeDays(), say = function (f, unit, by) { var v = Math.round(W6.avg(f) * by) / by; return !v ? '' : W6.half ? v + unit + ' yesterday' : 'About ' + v + unit + ' a day'; };
+    UI.bars($('#in-sleep'), { items: st.map(function (x) { return { label: lab(x.k), v: x.s.sleep / HR, parts: [{ v: x.s.sleep - x.s.night, color: '#a9b5f3' }, { v: x.s.night, color: '#4a55b8' }].filter(function (p) { return p.v > 0; }) }; }), fmt: function (v) { return (Math.round(v * 10) / 10) + 'h'; }, height: 120 });
+    var slp = W6.avg(function (s) { return s.sleep; }), ngt = W6.avg(function (s) { return s.night; }), oc = function (h) { return AM ? hour(h) : pad(h) + ':00'; };
+    $('#in-sleep-s').textContent = !slp ? '' : W6.half ? dur(slp) + ' yesterday' : 'About ' + dur(slp) + ' a day';
+    $('#in-sl-n').textContent = 'Night, ' + oc(19) + ' to ' + oc(7);
+    $('#in-sl-p').hidden = !slp; $('#in-sl-p').textContent = (W6.half ? 'Yesterday: ' : 'About ') + dur(ngt) + ' at night and ' + dur(slp - ngt) + ' in the day.';
     UI.bars($('#in-feed'), { items: st.map(function (x) { return { label: lab(x.k), v: x.s.feeds, parts: [{ v: 1, color: 'var(--feed)' }] }; }), height: 110 });
-    $('#in-feed-s').textContent = 'About ' + Math.round(avg(function (s) { return s.feeds; })) + ' a day';
-    UI.bars($('#in-nap'), { items: st.map(function (x) { return { label: lab(x.k), v: x.s.nappies, parts: [{ v: x.s.nappies - Math.min(x.s.wet, x.s.dirty), color: 'var(--nappy)' }, { v: Math.min(x.s.wet, x.s.dirty), color: '#c08a1e' }] }; }), height: 110 });
-    $('#in-nap-s').textContent = 'About ' + Math.round(avg(function (s) { return s.nappies; })) + ' a day';
+    $('#in-feed-s').textContent = say(function (s) { return s.feeds; }, '', 1);
+    UI.bars($('#in-nap'), { items: st.map(function (x) { return { label: lab(x.k), v: x.s.nappies, parts: [{ v: x.s.nappies - x.s.wet, color: '#7d4a1c' }, { v: x.s.wet + x.s.dirty - x.s.nappies, color: '#c08a1e' }, { v: x.s.nappies - x.s.dirty, color: 'var(--nappy)' }].filter(function (p) { return p.v; }) }; }), height: 110 });
+    $('#in-nap-s').textContent = say(function (s) { return s.nappies; }, '', 1);
     var gr = S.ev.filter(function (e) { return e.k === 'grow' && e.kg; }).sort(function (a, b) { return a.t - b.t; });
     if (gr.length && UI.on('growth') && tableOf('w')) { var lg2 = gr[gr.length - 1], pc = placeOf('w', lg2.kg, lg2.t); $('#in-grow').innerHTML = growChart('w', true) + '<p class="bb-pnote">' + esc(wtTxt(lg2.kg)) + (pc != null ? ', ' + cenTxt(pc) + ', an estimate' : '') + '. ' + (Date.now() - lg2.t < 2 * DAY ? 'Measured lately.' : 'Measured ' + ago(lg2.t).toLowerCase() + '.') + '</p>'; }
     else if (gr.length) { UI.line($('#in-grow'), { points: gr.map(function (e) { return { t: e.t, v: S.set.wt === 'lb' ? e.kg * 2.2046 : e.kg }; }), fmt: function (v) { return S.set.wt === 'lb' ? (Math.round(v * 10) / 10) + ' lb' : (Math.round(v * 100) / 100) + ' kg'; }, height: 150 }); }
-    else $('#in-grow').innerHTML = '<p class="bb-none" style="padding:6px 2px">Add a weight from the red book or a weigh-in to see the line.</p>';
+    else $('#in-grow').innerHTML = am('<p class="bb-none" style="padding:6px 2px">Add a weight from the red book or a weigh-in to see the line.</p>');
   }
   $('#in-grow-add').onclick = function () { openLog('grow', null); };
 
@@ -3659,12 +3932,12 @@ html[data-growth="plain"] .bb-lines { display: none !important; }
     $('#np-cols').innerHTML = Object.keys(COL).map(function (k) { var on = NPC === k; return '<button type="button" data-c="' + k + '" style="--c:' + COL[k][1] + '"' + (k === 'pale' || k === 'yellow' ? ' class="light"' : '') + ' aria-pressed="' + on + '" aria-label="' + COL[k][0] + '">' + icon('check') + '</button>'; }).join('');
     var n = $('#np-note'), c = COL[NPC];
     if (!c) n.innerHTML = '';
-    else { var w = c[3](); n.innerHTML = w ? '<span class="bb-warn" style="display:block;margin:0"><b>' + esc(c[0]) + ':</b> ' + esc(UI.sos(w)) + '</span>' : esc(c[2] || (NPC === 'black' ? 'A baby’s first poo is sticky and greenish-black, says the NHS.' : '')); }
+    else { var w = c[3](); n.innerHTML = w ? '<span class="bb-warn" style="display:block;margin:0"><b>' + esc(c[0]) + ':</b> ' + esc(am(w)) + '</span>' : esc(am(c[2] || (NPC === 'black' ? 'A baby’s first poo is sticky and greenish-black, says the NHS.' : ''))); }
     $$('#np-cols [data-c]').forEach(function (b) { b.onclick = function () { var k = b.getAttribute('data-c'); NPC = NPC === k ? '' : k; paintCols(); }; });
   }
 
   /* ---------- allergens: the foods the NHS says to offer one at a time, from around 6 months ---------- */
-  var ALG = [['milk', 'Cows’ milk'], ['egg', 'Egg'], ['wheat', 'Wheat'], ['peanut', 'Peanut'], ['nuts', 'Tree nuts'], ['seeds', 'Seeds'], ['soya', 'Soya'], ['fish', 'Fish'], ['shell', 'Shellfish']];
+  var ALG = [['milk', 'Cows’ milk'], ['egg', 'Egg'], ['wheat', 'Wheat'], ['peanut', 'Peanut'], ['nuts', 'Tree nuts'], ['seeds', 'Seeds'], ['soya', am('Soya')], ['fish', 'Fish'], ['shell', 'Shellfish']];
   var alName = function (k) { return (ALG.filter(function (a) { return a[0] === k; })[0] || ['', k])[1]; };
   function alHtml() {
     var sol = S.ev.filter(function (e) { return e.k === 'solid'; }).sort(function (a, b) { return a.t - b.t; }), first = {}, rx = {};
@@ -3672,7 +3945,7 @@ html[data-growth="plain"] .bb-lines { display: none !important; }
     var n = Object.keys(first).length;
     $('#in-al-s').textContent = n + ' of ' + ALG.length + ' tried';
     $('#in-al-b').innerHTML = '<div class="bb-alg">' + ALG.map(function (a) { var t = first[a[0]], r = rx[a[0]]; return '<div class="' + (r ? 'rx' : t ? 'on' : '') + '"><b>' + esc(a[1]) + '</b><small>' + (r ? 'A reaction' : t ? new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) : 'Not yet') + '</small></div>'; }).join('') + '</div>' +
-      '<p class="bb-pnote">The NHS says to offer these from around 6 months, one at a time, so you can spot any reaction. If there is an allergy or eczema in the family, talk to your GP or health visitor first. Log a food with Solids and pick what was in it.</p>';
+      am('<p class="bb-pnote">' + (AM ? 'The American Academy of Pediatrics says to start one new food at a time, from around 6 months,' : 'The NHS says to offer these from around 6 months, one at a time,') + ' so you can spot any reaction. If there is an allergy or eczema in the family, talk to your GP or health visitor first. Log a food with Solids and pick what was in it.</p>');
   }
 
   /* ---------- insights: the figures that matter most ---------- */
@@ -3682,13 +3955,13 @@ html[data-growth="plain"] .bb-lines { display: none !important; }
     wk.forEach(function (e) { var k = ymd(new Date(e.end)); byDay[k] = Math.max(byDay[k] || 0, e.end - e.t); });
     var lens = Object.keys(byDay).map(function (k) { return byDay[k]; }), avgLong = lens.length ? lens.reduce(function (a, b) { return a + b; }, 0) / lens.length : 0;
     var gap = feedGap(), br = S.ev.filter(function (e) { return e.k === 'breast' && e.t > now - 7 * DAY && (e.l || e.r); }), brAvg = br.length ? br.reduce(function (s, e) { return s + (e.l || 0) + (e.r || 0); }, 0) / br.length : 0;
-    var full = []; for (var i = 1; i <= 6; i++) full.push(stats(addDays(ymd(), -i)));
-    var fd = full.reduce(function (s, x) { return s + x.feeds; }, 0) / 6, ml = full.reduce(function (s, x) { return s + x.ml; }, 0) / 6;
+    var W6 = wholeDays(), now0 = stats(ymd()), of = function (f) { return W6.n ? W6.avg(f) : f(now0); }, fd = of(function (x) { return x.feeds; }), ml = of(function (x) { return x.ml; });
+    var one = !W6.n || W6.half, per = !W6.n ? ' today' : W6.half ? ' yesterday' : ' a day', over = !W6.n ? 'So far' : W6.half ? 'The day you started' : W6.n === 6 ? 'Over the last 6 days' : 'Over ' + plural(W6.n, 'whole day');
     var fig = function (c, t, v, sub) { return '<div class="bb-ifig" style="--fc:' + c + '"><i></i><small>' + t + '</small><b>' + v + '</b><span>' + sub + '</span></div>'; };
     $('#in-figs').innerHTML = fig('var(--sleep)', 'Longest sleep', longest ? dur(longest) : '—', avgLong ? 'Last 24 hours. Usually ' + dur(avgLong) : 'In the last 24 hours') +
       fig('var(--feed)', 'Between feeds', gap ? dur(gap) : '—', gap ? 'Usually, from the last ten' : 'A few more feeds first') +
-      fig('var(--feed)', 'Feeds a day', fd ? String(Math.round(fd)) : '—', ml ? 'About ' + vol(ml) + ' from bottles' : 'Over the last 6 days') +
-      (brAvg ? fig('var(--bottle)', 'Each breastfeed', dur(brAvg), 'On average, both sides') : fig('var(--nappy)', 'Nappies a day', String(Math.round(full.reduce(function (s, x) { return s + x.nappies; }, 0) / 6)), 'Over the last 6 days'));
+      fig('var(--feed)', 'Feeds' + per, fd ? String(Math.round(fd)) : '—', ml ? (one ? '' : 'About ') + vol(ml) + ' from bottles' : over) +
+      (brAvg ? fig('var(--bottle)', 'Each breastfeed', dur(brAvg), 'On average, both sides') : fig('var(--nappy)', am('Nappies') + per, String(Math.round(of(function (x) { return x.nappies; }))), over));
   }
   function insExtras() {
     var old = weeksOld(), sol = S.ev.some(function (e) { return e.k === 'solid'; });
@@ -3746,7 +4019,7 @@ html[data-growth="plain"] .bb-lines { display: none !important; }
   function tableOf(k) { return LINES ? LINES.table(k) : null; }
   function placeOf(k, v, t) { return LINES ? LINES.place(k, v, t) : null; }
   function cenTxt(p) { return LINES ? LINES.say(p) : ''; }
-  var GK = { w: { name: 'Weight', key: 'kg', fmt: function (v) { return wtTxt(v); } }, l: { name: 'Length', key: 'cm', fmt: function (v) { return (Math.round(v * 10) / 10) + ' cm'; } }, h: { name: 'Head', key: 'head', fmt: function (v) { return (Math.round(v * 10) / 10) + ' cm'; } } };
+  var GK = { w: { name: 'Weight', key: 'kg', fmt: function (v) { return wtTxt(v); } }, l: { name: 'Length', key: 'cm', fmt: function (v) { return inTxt(v); } }, h: { name: 'Head', key: 'head', fmt: function (v) { return inTxt(v); } } };
   var GV = { k: 'w' };
   function growChart(k, small) {
     var tb = tableOf(k), K = GK[k], pts = S.ev.filter(function (e) { return e.k === 'grow' && e[K.key] > 0; }).sort(function (a, b) { return a.t - b.t; }).map(function (e) { return { m: monthsOld(e.t), v: e[K.key] }; }).filter(function (p) { return p.m != null && p.m >= 0 && p.m <= 24; });
@@ -3757,8 +4030,8 @@ html[data-growth="plain"] .bb-lines { display: none !important; }
     if (!isFinite(lo)) return '';
     var pad2 = (hi - lo) * 0.05; lo -= pad2; hi += pad2;
     var X = function (mm) { return pl + (mm - x0) / (x1 - x0) * (W - pl - pr); }, Y = function (v) { return pt + (1 - (v - lo) / (hi - lo)) * (H - pt - pb); }, g = '';
-    var conv = function (v) { return k === 'w' && S.set.wt === 'lb' ? v * 2.2046 : v; }, span = conv(hi) - conv(lo), st = span > 40 ? 10 : span > 16 ? 4 : span > 8 ? 2 : span > 4 ? 1 : 0.5;
-    for (var gv = Math.ceil(conv(lo) / st) * st; gv <= conv(hi); gv += st) { var yy = Y(k === 'w' && S.set.wt === 'lb' ? gv / 2.2046 : gv); g += '<line x1="' + pl + '" x2="' + (W - pr) + '" y1="' + yy.toFixed(1) + '" y2="' + yy.toFixed(1) + '" stroke="var(--line)" stroke-width="1"/><text x="' + (pl - 6) + '" y="' + (yy + 3).toFixed(1) + '" font-size="12" text-anchor="end" fill="var(--ink3)" font-family="system-ui">' + (Math.round(gv * 10) / 10) + '</text>'; }
+    var by = !LBS() ? 1 : k === 'w' ? 2.2046 : 1 / 2.54, conv = function (v) { return v * by; }, span = conv(hi) - conv(lo), st = span > 40 ? 10 : span > 16 ? 4 : span > 8 ? 2 : span > 4 ? 1 : 0.5;
+    for (var gv = Math.ceil(conv(lo) / st) * st; gv <= conv(hi); gv += st) { var yy = Y(gv / by); g += '<line x1="' + pl + '" x2="' + (W - pr) + '" y1="' + yy.toFixed(1) + '" y2="' + yy.toFixed(1) + '" stroke="var(--line)" stroke-width="1"/><text x="' + (pl - 6) + '" y="' + (yy + 3).toFixed(1) + '" font-size="12" text-anchor="end" fill="var(--ink3)" font-family="system-ui">' + (Math.round(gv * 10) / 10) + '</text>'; }
     if (tb) {
       g += LINES.draw(tb, x0, x1, X, Y, W - pr);
     }
@@ -3775,7 +4048,7 @@ html[data-growth="plain"] .bb-lines { display: none !important; }
     if (LINES && !tableOf(GV.k)) h += LINES.ask();
     if (!list.length) h += '<div class="bb-first" style="padding-top:18px"><h2 style="font-size:22px;line-height:27px">No ' + K.name.toLowerCase() + ' yet</h2><p>Add one from the red book or a weigh-in, and it goes on the chart.</p><button class="ui-btn" type="button" id="gr-first">Add a measurement</button></div>';
     else {
-      var e0 = list[0], prev = list[1], pc = placeOf(GV.k, e0[K.key], e0.t), ch = prev ? e0[K.key] - prev[K.key] : null, days = prev ? Math.round((e0.t - prev.t) / DAY) : 0;
+      var e0 = list[0], prev = list[1], pc = placeOf(GV.k, e0[K.key], e0.t), as = function (v) { return GV.k === 'w' && LBS() ? Math.round(v * 35.274) / 35.274 : v; }, ch = prev ? as(e0[K.key]) - as(prev[K.key]) : null, days = prev ? Math.round((e0.t - prev.t) / DAY) : 0;
       h += '<div class="bb-gcard"><div class="v"><b>' + esc(K.fmt(e0[K.key])) + '</b>' + (pc != null ? '<span>' + esc(cenTxt(pc).replace(/^around/, 'About')) + '</span>' : '') + '</div><p>' + esc(new Date(e0.t).toLocaleDateString('en-GB', { day: 'numeric', month: 'long' })) + (ch != null ? ', ' + (ch >= 0 ? '+' : '−') + esc(K.fmt(Math.abs(ch))) + ' in ' + plural(Math.max(1, days), 'day') : '') + '</p>' +
         (LINES ? LINES.warn(pc) : '') + '</div>';
       var ch1 = PLAIN || tableOf(GV.k) ? growChart(GV.k, false) : '';
@@ -3783,7 +4056,7 @@ html[data-growth="plain"] .bb-lines { display: none !important; }
       h += '<p class="bb-gnote">' + (tableOf(GV.k) ? LINES.note : '') + (GV.k === 'w' ? 'It is normal to lose some weight in the first few days, and most babies are at or above their birth weight by 3 weeks. ' : '') + 'If you are worried about how your baby is growing, talk to your health visitor or GP. <button type="button" data-srcs style="color:var(--accent);font-weight:600">Sources</button></p>';
       h += '<div class="bb-glist">' + list.map(function (e) { var p = placeOf(GV.k, e[K.key], e.t), mo = monthsOld(e.t); return '<button type="button" class="bb-grow" data-g="' + e.id + '"><b>' + esc(K.fmt(e[K.key])) + '</b><small class="r">' + esc(p != null ? cenTxt(p).replace(/^around the /, '') : mo != null && mo > 24 ? 'Over 2 years' : '') + '</small><small>' + esc(new Date(e.t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })) + '</small><small class="r">' + esc(mo != null && mo >= 0 ? (mo < 1 ? plural(Math.max(0, Math.round(mo * 30.4375 / 7)), 'week') : plural(Math.floor(mo), 'month')) : '') + '</small></button>'; }).join('') + '</div>';
     }
-    $('#gr-body').innerHTML = h;
+    $('#gr-body').innerHTML = am(h);
     $$('#gr-sex [data-v]').forEach(function (b) { b.onclick = function () { S.baby.sex = b.getAttribute('data-v'); save(); renderGrow(); { if (LINES) UI.toast(LINES.saved); } }; });
     $$('#gr-body [data-srcs]').forEach(function (b) { b.onclick = openSources; });
     var gf = $('#gr-first'); if (gf) gf.onclick = function () { openLog('grow', null); };
@@ -3794,7 +4067,7 @@ html[data-growth="plain"] .bb-lines { display: none !important; }
 
   /* ---------- Sources: the pages the health facts here come from, each opened by our own page (host.open) ---------- */
   function openSources() {
-    var H = window.host, go = !!(H && typeof H.open === 'function'), list = JSON.parse($('#ui-sources').textContent).filter(function (s) { return !PLAIN || !/growth$/.test(s.id); }).map(function (s) { if (PLAIN && s.id === 'nhs-baby-weight') s.for = 'Weight in the first 3 weeks'; return s; });
+    var H = window.host, go = !!(H && typeof H.open === 'function'), list = JSON.parse($('#ui-sources').textContent).filter(function (s) { return (AM || !s.us) && (!PLAIN || !/growth$/.test(s.id)); }).map(function (s) { if (PLAIN && s.id === 'nhs-baby-weight') s.for = 'Weight in the first 3 weeks'; return s; });
     $('#src-say').textContent = "The health facts here come from these pages, in our own shorter words. The rest is counted from what you log. Checked in December 2026.";
     $('#src-list').innerHTML = list.map(function (s) {
       var row = '<span class="ui-row-main"><span class="ui-row-title">' + esc(s.title) + '</span><span class="ui-row-sub">' + esc(s.by + '. ' + s.for) + '</span></span>';
@@ -3821,7 +4094,7 @@ html[data-growth="plain"] .bb-lines { display: none !important; }
     $('#fs-sub').textContent = done.length ? plural(done.length, 'first') + ' so far' : (S.baby ? S.baby.name + ', ' + ageText() : '');
     $('#fs-body').innerHTML = (done.length ? '<div class="bb-sec" style="margin-top:18px"><div class="bb-sh"><h2>So far</h2></div><div class="bb-flist">' + done.map(fRow).join('') + '</div></div>' : '') +
       (todo.length ? '<div class="bb-sec"' + (done.length ? '' : ' style="margin-top:18px"') + '><div class="bb-sh"><h2>Still to come</h2></div><div class="bb-flist">' + todo.map(fTodo).join('') + '</div></div>' : '') +
-      '<p class="bb-gnote">Every baby is different, and these ages are only a rough guide, from the health services named in Sources. If you are worried about how your baby is developing, talk to your health visitor.</p>';
+      am('<p class="bb-gnote">Every baby is different, and these ages are only a rough guide, from the health services named in Sources. If you are worried about how your baby is developing, talk to your health visitor.</p>');
     wireFirsts('#fs-body');
   }
   var FI = null;
@@ -3832,7 +4105,7 @@ html[data-growth="plain"] .bb-lines { display: none !important; }
   function paintFirst() {
     var f = fOf(FI.key), canPhoto = host && typeof host.photo === 'function';
     $('#fi-t').textContent = FI.x ? 'Edit' : f ? f[1] : 'Your own first';
-    $('#fi-body').innerHTML = (f ? '<div class="bb-fhead"><span class="ic">' + bi('first') + '</span><b>' + esc(f[1]) + '</b></div>' : '<span class="bb-lab" style="margin-top:0">What was it?</span><input enterkeyhint="done" class="ui-input" id="fi-title" type="text" maxlength="40" autocomplete="off" placeholder="First swim, first holiday" value="' + esc(FI.title) + '">') +
+    $('#fi-body').innerHTML = (f ? '<div class="bb-fhead"><span class="ic">' + bi('first') + '</span><b>' + esc(f[1]) + '</b></div>' : '<span class="bb-lab" style="margin-top:0">What was it?</span><input enterkeyhint="done" class="ui-input" id="fi-title" type="text" maxlength="40" autocomplete="off" placeholder="' + am('First swim, first holiday') + '" value="' + esc(FI.title) + '">') +
       '<span class="bb-lab">When</span><input class="ui-input" id="fi-d" type="date" max="' + ymd() + '"' + (S.baby && S.baby.born ? ' min="' + S.baby.born + '"' : '') + ' value="' + FI.d + '">' +
       '<span class="bb-lab">A note</span><input enterkeyhint="done" class="ui-input" id="fi-note" type="text" maxlength="80" autocomplete="off" placeholder="Where you were, who was there" value="' + esc(FI.note) + '">' +
       (FI.img ? '<div class="bb-fimg"><img src="' + esc(FI.img) + '" alt="The photo"></div><button class="ui-btn danger block" type="button" id="fi-noph" style="margin-top:10px">Remove the photo</button>' : canPhoto ? '<button class="ui-btn gray block" type="button" id="fi-ph" style="margin-top:16px">' + icon('camera') + ' Add a photo</button>' : '') +
@@ -3862,6 +4135,10 @@ html[data-growth="plain"] .bb-lines { display: none !important; }
   UI.onDay(function (t, was) { if (V.day === was) V.day = t; renderHome(); if (UI.top() === 'ins') renderIns(); });
   document.addEventListener('visibilitychange', function () { if (!document.hidden && UI.top() === 'home') renderHome(); });
   setInterval(function () { if (!document.hidden && UI.top() === 'home' && !$('.ui-sheet.is-open')) { renderNext(); renderTiles(); } }, 60000);
+  if (AM || AWAY) { // the words that stand in the page itself
+    var tw = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT), tn; while ((tn = tw.nextNode())) { if (!/^(SCRIPT|STYLE)$/.test(tn.parentNode.nodeName) && am(tn.data) !== tn.data) tn.data = am(tn.data); }
+    $$('[aria-label], [data-confirm]').forEach(function (e) { ['aria-label', 'data-confirm'].forEach(function (a) { if (e.hasAttribute(a)) e.setAttribute(a, am(e.getAttribute(a))); }); });
+  }
   nightLight(!!S.set.night, true);
   renderHome(); UI.show('home'); startTick();
 })();

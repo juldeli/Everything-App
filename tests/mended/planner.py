@@ -162,3 +162,55 @@ def a_get_up_time_for_later_waits_for_its_day(a):
     a.tap(css='#tl [data-tab=set]'); val = "document.querySelector('#s-w').value"; a.yes(a.js(val) == '07:00', 'Settings already has the time for Thursday')
     _put(a, '#s-w', '06:30'); a.tap(css='#set [data-tab=tl]'); a.tap(css='#go-today'); a.yes('06:30' in a.text(), 'a new time in Settings does not move today')
     a.days(2); a.yes('09:30' in a.text() and a.text().count('Wake up') == 1, 'Thursday does not have its own time once'); a.tap(css='#tl [data-tab=set]'); a.yes(a.js(val) == '09:30', 'on Thursday Settings has the old time')
+
+def the_first_day_begins_with_getting_up_done(a):
+    "Set up at eleven, the first page said getting up at seven was still to do, and that the next thing in life was bed."
+    a.open('empty', at='2026-12-16T11:03'); a.tap(css='#rt-go'); a.yes(a.count('.pl-row.done:has-text("Wake up")') == 1, 'getting up is not done at eleven')
+    a.open('empty', at='2026-12-16T06:10'); a.tap(css='#rt-go'); a.yes(a.count('.done') == 0, 'getting up at seven is done at ten past six')
+
+def an_open_day_offers_things_to_fit_in(a):
+    "A day with nothing but getting up and bed was an empty page; what waited in the inbox was not offered."
+    a.open(_with(_daily('Wake up', '2026-12-01', '07:00'), _daily('Go to bed', '2026-12-01', '22:30'), _once('Renew passport', None, None)), at='2026-12-16T11:03')
+    a.yes(a.count('.pl-fit') == 4 and 'Renew passport' in a.js("document.querySelector('.pl-fit').innerText"), 'four things, the inbox first, are not offered')
+    a.tap(css='.pl-fit'); t = _tasks(a, 'Renew passport')[0]; a.yes((t['date'], t['start']) == ('2026-12-16', '11:30'), 'one tap does not put it in the next free time')
+    a.tap(css='.pl-fit'); a.yes(_tasks(a, 'Do the laundry')[0]['start'] == '12:00', 'the second does not follow the first'); a.tap('Undo'); a.yes(not _tasks(a, 'Do the laundry') and len(_tasks(a, 'Renew passport')) == 1, 'Undo does not take back only the last')
+    a.tap(css='[data-d="2026-12-15"]'); a.yes(a.count('.pl-fit') == 0, 'a day gone by offers things too')
+
+def nothing_is_fitted_in_after_bedtime(a):
+    "Nothing may be offered when no free time is left before bed."
+    a.open(_with(_daily('Wake up', '2026-12-01', '07:00'), _daily('Go to bed', '2026-12-01', '22:30')), at='2026-12-16T22:20'); a.yes(a.count('.pl-fit') == 0, 'it is offered at twenty past ten'); a.tap(css='[data-d="2026-12-17"]'); a.yes(a.count('.pl-fit') == 4, 'tomorrow offers nothing')
+
+def a_time_in_the_name_sets_the_time(a):
+    "Dentist 3pm was kept as a name, at the time the app had picked."
+    for said, name, day, at in (('Dentist 3pm', 'Dentist', '16', '15:00'), ('Swim tomorrow at 7:15am', 'Swim', '17', '07:15'), ('Tea 18:30', 'Tea', '16', '18:30'), ('Nap 3:30', 'Nap', '16', '15:30'), ('Lunch 12pm', 'Lunch', '16', '12:00'), ('Finish by 5pm', 'Finish by 5pm', '16', None), ('Shift 9am to 5pm', 'Shift 9am to 5pm', '16', None), ('Shoes size 10', 'Shoes size 10', '16', None), ('Pay 12.50', 'Pay 12.50', '16', None)):
+        a.open(_with(_daily('Wake up', '2026-12-01', '07:00')), at='2026-12-16T09:41'); a.tap(css='#tl [data-add]'); a.type(said, css='#tk-n'); a.tap(css='#tk-save'); t = _tasks(a, name)
+        a.yes(t and t[0]['date'] == '2026-12-' + day and t[0]['start'] == (at or '10:00'), f'"{said}" became {[(x["title"], x["date"], x["start"]) for x in a.saved["planner:v1"]["tasks"]][1:]}')
+
+def a_time_set_by_hand_beats_the_name(a):
+    "The time in the name must not come back over the one chosen after it."
+    a.open(_with(_daily('Wake up', '2026-12-01', '07:00')), at='2026-12-16T09:41'); a.tap(css='#tl [data-add]'); a.type('Dentist 3pm', css='#tk-n'); _put(a, '#tk-s', '16:00'); a.type('x', css='#tk-n'); a.tap(css='#tk-save'); a.yes(a.saved['planner:v1']['tasks'][1]['start'] == '16:00', 'the time chosen by hand is lost')
+
+def words_half_typed_are_there_when_they_come_back(a):
+    "A phone call in the middle of a task, and every word of it was gone."
+    a.open(_with(_daily('Wake up', '2026-12-01', '07:00')), at='2026-12-16T09:41'); a.tap(css='#tl [data-add]'); a.type('Pack for Leeds', css='#tk-n'); a.tap(css='#tk-dur [data-m="45"]'); a.type('Socks', css='#tk-sub'); a.reopen()
+    a.yes(a.count('#sh-task') == 1 and a.js("[document.querySelector('#tk-n').value, document.querySelector('#tk-sub').value].join()") == 'Pack for Leeds,Socks', 'the task is not there as it was left'); a.tap(css='#tk-save'); t = _tasks(a, 'Pack for Leeds'); a.yes(len(t) == 1 and t[0]['mins'] == 45 and len(t[0]['subs']) == 1, 'it is not saved whole')
+    a.reopen(); a.yes(a.count('#sh-task') == 0, 'it comes back after it was added'); a.tap(css='#tl [data-add]'); a.type('No', css='#tk-n'); a.tap('Cancel'); a.reopen(); a.yes(a.count('#sh-task') == 0, 'it comes back after Cancel')
+    a.tap(css='#tl [data-tab=ib]'); a.type('Buy PE kit', css='#ib-q'); a.reopen(); a.yes(a.js("document.querySelector('#ib-q').value") == 'Buy PE kit', 'the inbox box is empty'); a.days(1); a.yes(a.js("document.querySelector('#ib-q').value") == '', 'yesterday\'s words are still in the box')
+
+def the_morning_routine_starts_after_getting_up(a):
+    "Our own morning routine overlapped with our own Wake up, and on a day of lying in it began before it."
+    r = {'id': 'r', 'name': 'Morning routine', 'ic': 'sun', 'col': 5, 'start': '07:00', 'items': [{'title': 'Wake up', 'ic': 'sun', 'col': 5, 'mins': 10}, {'title': 'Shower', 'ic': 'drop', 'col': 1, 'mins': 15}]}
+    for wake, shower in (('07:00', '07:15'), ('09:30', '09:45')):
+        a.open(_with(_daily('Wake up', '2026-12-01', wake), routines=[r]), at='2026-12-16T06:30'); a.tap(css='#v-rt'); a.tap(css='[data-rta]'); a.yes(_tasks(a, 'Shower')[0]['start'] == shower and 'Overlaps' not in a.text(), f'after getting up at {wake} the shower is at {_tasks(a, "Shower")[0]["start"]}')
+
+def wind_down_ends_at_bedtime(a):
+    "The ready Wind down put Go to bed ten minutes before the bedtime in Settings."
+    a.open(_with(_daily('Wake up', '2026-12-01', '07:00'), sleep='23:00'), at='2026-12-16T12:00'); a.tap(css='#v-rt'); a.tap(css='[data-rtu="1"]'); a.tap(css='[data-rta]'); a.yes(_tasks(a, 'Go to bed')[0]['start'] == '23:00', 'Go to bed is not at bedtime')
+
+def free_time_gone_by_is_not_offered(a):
+    "At eleven a row from seven still said fifteen hours free."
+    a.open(_with(_daily('Wake up', '2026-12-01', '07:00'), _daily('Go to bed', '2026-12-01', '22:30')), at='2026-12-16T11:03'); a.yes('15 h' not in a.text(), 'hours gone by are still free')
+
+def one_step_reads_as_one_step(a):
+    "A task with one step read 0 of 1 steps."
+    a.open(_with(_once('Pack', '2026-12-16', '15:00', subs=[{'t': 'Socks', 'done': {}}]), _once('Early', '2026-12-16', '12:00')), at='2026-12-16T11:03'); a.yes('1 step' in a.text() and 'of 1 steps' not in a.text(), 'it does not say 1 step')

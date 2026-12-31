@@ -15,11 +15,12 @@
 // Then Apple's own question, where the phone has one (lib/age.ts, the same day): the stricter of the two is what is kept. Under 13 from
 // us is the strictest there is, so Apple is not asked. Until its sheet is answered there is no age, so nothing is sent.
 import '../you.css';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { APPLE_AGE, SHARE_FIRST } from '../config';
 import { type Ages, askApple, stricter } from '../lib/age';
 import { blockAi, bootAi } from '../lib/ai';
-import { href } from '../lib/router';
+import { href, moves, step } from '../lib/router';
+import { warmRise } from '../pieces/RiseStage';
 import { acceptTerms } from '../lib/terms';
 import { bootTracking, patchSettings, tooYoung } from '../lib/track';
 import { Slab, toast } from '../ui/kit';
@@ -36,16 +37,22 @@ export function Age() {
   const [wait, setWait] = useState<Ages | ''>(''); // answered here, and Apple's sheet may be up
   const [slow, setSlow] = useState(false); // nothing for ten seconds: a way on. With Apple's sheet over it, nobody can tap it
   const sure = useRef<Ages | ''>(''); // what has been kept
+  const busy = useRef(false);
+  useEffect(warmRise, []); // the first screen, which comes next, has its phone full from its first picture
   const pick = (age: Ages) => {
-    if (!again) return setSaid(age);
+    if (!again) return step('push', () => setSaid(age));
     void keep(age);
   };
   const keep = async (age: Ages) => {
     acceptTerms();
     if (age === 'u13') return settle(age);
-    setWait(age);
+    if (busy.current) return;
+    busy.current = true;
+    // Only when there is a moment to wait for: with no question from Apple these words were there for a single picture (30 December 2026).
+    const soon = window.setTimeout(() => setWait(age), 150);
     const t = window.setTimeout(() => setSlow(true), 10000);
     const apples = await askApple();
+    window.clearTimeout(soon);
     window.clearTimeout(t);
     const both = stricter(age, apples);
     // They had gone on without it, and it came after all: it still counts when it is the stricter.
@@ -54,11 +61,19 @@ export function Age() {
     if (APPLE_AGE && both !== age) toast(`Your Apple Account says ${both === 'u13' ? 'you are under 13' : 'you are 13 to 17'}, so we go by that.`);
   };
   const settle = (age: Ages) => {
+    const here = !sure.current; // (or they are past this screen already)
     sure.current = age;
-    patchSettings({ age, seen: true, ...(age === 'adult' && SHARE_FIRST === 'adult' ? {} : { track: false, rec: false }) });
-    if (tooYoung(age)) blockAi(); // the page they come to says why (Ready.tsx)
-    bootTracking(); // starts only if sharing is on
-    bootAi(); // the check whether this phone may use the AI waited for this answer; nothing is sent for under 13
+    const put = () => {
+      patchSettings({ age, seen: true, ...(age === 'adult' && SHARE_FIRST === 'adult' ? {} : { track: false, rec: false }) });
+      if (tooYoung(age)) blockAi(); // the page they come to says why (Ready.tsx)
+      // Once the answer is kept, never before, and when the next screen has come: what they fetch would hold up the slide.
+      window.setTimeout(() => {
+        bootTracking(); // starts only if sharing is on
+        bootAi(); // the check whether this phone may use the AI waited for this answer; nothing is sent for under 13
+      }, moves() ? 600 : 0);
+    };
+    if (here) step('push', put);
+    else put();
   };
   if (wait)
     return (
@@ -90,7 +105,7 @@ export function Age() {
           <Slab size="lg" onClick={() => void keep(said)}>
             Yes, that is right
           </Slab>
-          <Slab size="lg" sound="back" onClick={() => (setSaid(''), setAgain(true))}>
+          <Slab size="lg" sound="back" onClick={() => step('pop', () => (setSaid(''), setAgain(true)))}>
             No, change it
           </Slab>
         </div>

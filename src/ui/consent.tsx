@@ -5,7 +5,7 @@ import '../privacy2.css';
 import { NATIVE, PRIVACY_URL, STORE, TRIES } from '../config';
 import { MENUS } from '../lib/menus';
 import { LineIcon } from './icons';
-import { aiAgreed, answerAi, answerLook, useAskingAi, useAskingLook } from '../lib/consent';
+import { aiAgreed, answerAi, answerLook, shareAnswered, useAskingAi, useAskingLook, useAskingShare } from '../lib/consent';
 import { readyOpen } from '../lib/plan';
 import { acceptTerms, useTermsOk } from '../lib/terms';
 import { NeedsOk } from '../pieces/NeedsOk';
@@ -109,7 +109,7 @@ function StoreAsk({ asking }: { asking: boolean }) {
       </Sheet>
       {/* Look-ups go to our own server and not to Claude, so they are asked about by themselves (22 December 2026): asking for the weather
           brought up the whole question about Claude. */}
-      <Sheet open={looking} onClose={() => answerLook(false)} title="Can this app look things up?">
+      <Sheet open={looking} onClose={() => answerLook(false)} title="Can apps here look things up?">
         <div className="k-consent sh-wrap">
           <p>It sends what you search for, or the town you type for the weather, to our own server, which asks the source for it. We add nothing that says who you are.</p>
           <Slab tone="acc" size="lg" sound="pick" onClick={() => answerLook(true)}>
@@ -134,13 +134,15 @@ export const OPENED = 'opened-one';
 /**
  * Whether we may count which screens are used (22 December 2026, row 5.5 of tests/launch.md, reopened): asked once, of adults, when they
  * come back from the first mini app they opened, so never over an app and never before there is anything to say it about. Nothing is
- * counted until the yes (canTrack in lib/track.ts). Two buttons of one size and one colour; closing the sheet is a no.
+ * counted until the yes (canTrack in lib/track.ts). The switch under You puts the same question. Two buttons of one size and one colour; closing the sheet is a no.
  */
 function ShareAsk() {
   const s = { ...SETTINGS0, ...useStore<Partial<Settings>>('settings', SETTINGS0) };
   const opened = useStore<boolean>(OPENED, false);
   const { parts } = useRoute();
-  const no = () => patchSettings({ share: 'no' });
+  const asked = useAskingShare();
+  const answer = (ok: boolean) => (ok ? setTracking(true) : patchSettings({ share: 'no' }), shareAnswered());
+  const no = () => answer(false);
   const now = opened && !parts[0] && mayAskShare(s);
   // The library is seen first, and is there for the sheet to be drawn over: opened with the very first screen, it would stand outside the app.
   const [open, setOpen] = useState(false);
@@ -150,12 +152,12 @@ function ShareAsk() {
     return () => window.clearTimeout(t);
   }, [now]);
   return (
-    <Sheet open={now && open} onClose={no} title="Can we see which screens you use?">
+    <Sheet open={asked || (now && open)} onClose={no} title="Can we see which screens you use?">
       <div className="p2-body p2-share">
         <p>
           It helps us fix what is confusing. Never what you type. The counts go to PostHog, with a random name for this phone. Change it any time in You.
         </p>
-        <Slab size="lg" sound="pick" onClick={() => setTracking(true)}>
+        <Slab size="lg" sound="pick" onClick={() => answer(true)}>
           Yes, share
         </Slab>
         <Slab size="lg" sound="back" onClick={no}>

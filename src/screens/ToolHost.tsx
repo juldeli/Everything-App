@@ -1,8 +1,9 @@
 // The frame around every tool: its name, a way home, and a menu to change or remove it.
+import { customise } from '../lib/units';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { MAKER, NATIVE, STORE } from '../config';
 import { aiOn, holdFix, needsCare, useAi } from '../lib/ai';
-import { alertsName, alertsOff, followAlerts, hasAlerts, isOver, turnAlerts } from '../lib/alerts';
+import { alertsName, alertsOff, followAlerts, hasAlerts, isOver, losesAlerts, turnAlerts } from '../lib/alerts';
 import { ClockInk, haptic, mayTell, REMINDER_TIMES, type Reminder, setReminder, timeText } from '../lib/native';
 import { type Reason, sendReport, useHidden } from '../lib/report';
 import { forWhom, losesWhenChanged, mayRemind } from '../lib/host';
@@ -403,6 +404,11 @@ function useNotes(rem: Reminder | undefined): { notes: 'yes' | 'ask' | 'no'; rem
 /** A daily reminder for any tool, from the iPhone app itself (an app the AI wrote cannot reach notifications). */
 function ReminderSheet({ open, onClose, tool }: { open: boolean; onClose: () => void; tool: Tool }) {
   const now = useStore<Record<string, Reminder>>('reminders', NO_REMINDERS)[tool.id];
+  const own = !!now && !REMINDER_TIMES.some((x) => x.at.h === now.h && x.at.m === now.m);
+  const [any, setAny] = useState('');
+  const start = now ? `${String(now.h).padStart(2, '0')}:${String(now.m).padStart(2, '0')}` : '18:00';
+  useEffect(() => setAny(''), [open]);
+  const typed = /^(\d\d):(\d\d)/.exec(any || start);
   const set = async (at: Reminder | null) => {
     onClose();
     const ok = await setReminder(tool, at);
@@ -415,9 +421,19 @@ function ReminderSheet({ open, onClose, tool }: { open: boolean; onClose: () => 
       <div className="t-menu">
         {REMINDER_TIMES.map((x) => (
           <Slab key={x.label} size="lg" tone={now && now.h === x.at.h && now.m === x.at.m ? 'acc' : 'card'} onClick={() => void set(x.at)}>
-            {x.label}
+            {x.label}, {timeText(x.at)}
           </Slab>
         ))}
+        {/* The phone's own clock (the wheels of an iPhone), as its Reminders app has it. It tells of each turn, so nothing is set until Set is tapped. */}
+        <div className={'t-any' + (own ? ' is-on' : '')}>
+          <label>
+            <span>Another time</span>
+            <input type="time" value={any || start} onChange={(e) => setAny(e.target.value || start)} aria-label="Another time" />
+          </label>
+          <Slab size="sm" tone="acc" onClick={() => typed && void set({ h: +typed[1], m: +typed[2] })}>
+            Set
+          </Slab>
+        </div>
         {now && (
           <Slab size="lg" sound="back" onClick={() => void set(null)}>
             No reminder
@@ -878,7 +894,9 @@ function WrittenApp({ tool, wish, fresh = false, onReport }: { tool: Tool; wish:
   }, [look.bg, look.s]); // eslint-disable-line react-hooks/exhaustive-deps
   // The strip keeps the colour the app shows at its top before it is scrolled, so it never changes as a coloured part
   // of the app passes under it (Julian, 15 December).
-  const setLook = (l: AppLook) => setLookRaw((o) => (l.s && o.bg ? { ...l, bg: o.bg } : l));
+  // `top`: the page knows what this very list showed before it was scrolled, which is another colour than the last one after a blue screen over it
+  // is closed (30 December 2026: Flashcards' strip stayed blue over a white set).
+  const setLook = (l: AppLook) => setLookRaw((o) => (l.s && o.bg && !l.top ? { ...l, bg: o.bg } : l));
   const apBg = hexOf(look.bg) || conceptOf(html.slice(0, 1500)).colours[0] || '';
   // A ready-made app's parts (lib/features.ts): switched on and off here in a tap, no AI.
   const parts = featuresOf(html);
@@ -897,6 +915,7 @@ function WrittenApp({ tool, wish, fresh = false, onReport }: { tool: Tool; wish:
   }, [stored, html, wish]);
   // Alerts at a thing's own time (lib/alerts.ts): on for the kinds that have them, and one tap to turn them off.
   const ended = NATIVE && menu && isOver(html, read('d:' + tool.id, {}));
+  const warns = losesWhenChanged(html) + (alertsOff(tool.id) ? '' : losesAlerts(html)); // what a change would take, said under the box
   const alertRow = NATIVE && hasAlerts(html) ? { icon: 'bell', label: `${alertsName(html)}: ${alertsOff(tool.id) || notes === 'no' ? 'off' : 'on'}`, press: () => {
     if (notes === 'no') return setMenu(false), toast('Turn on notifications for Everything in Settings');
     const on = alertsOff(tool.id);
@@ -987,7 +1006,8 @@ function WrittenApp({ tool, wish, fresh = false, onReport }: { tool: Tool; wish:
   const cmd = useRef<((op: string, v: unknown) => void) | null>(null);
   // While Customise stands under the app no tip comes up over what is being changed, and one that is up goes. (Until 24 December 2026 the page
   // took any low window for that, so turning the phone on its side ended a tip for good.)
-  const lying = partsOpen || change;
+  // Nor does one stay while a sheet of ours is open (30 December 2026: with the gear used under a tip, it stood over the app's settings and lit up "Delete everything").
+  const lying = partsOpen || change || menu || sure || report || remind || safe;
   useEffect(() => cmd.current?.('under', lying), [lying]);
   // The first-time tips (lib/tour.ts), all of them again, at the next quiet moment once the sheet has closed.
   const tour = tourOf(html);
@@ -1021,7 +1041,8 @@ function WrittenApp({ tool, wish, fresh = false, onReport }: { tool: Tool; wish:
         ) : (
           <span className="hb-name" ref={nameRef} data-cap="115">{tool.name}</span>
         )}
-        <div ref={capRef} className="hb-cap" role="group" aria-label="This app">
+        {/* A tap on any of these ends a tip that is up, whatever it opens. */}
+        <div ref={capRef} className="hb-cap" role="group" aria-label="This app" onClickCapture={() => (cmd.current?.('under', true), cmd.current?.('under', lying))}>
           {!shut && (canAsk || parts.length > 0) && (
             // "Customise": the word for reshaping the app, chosen over Change and Improve (Julian, 16 December).
             // While they try their first app the same place says "Not quite right?" (orders B): as large, so nothing moves as it comes or goes.
@@ -1036,12 +1057,12 @@ function WrittenApp({ tool, wish, fresh = false, onReport }: { tool: Tool; wish:
               {PAYS && notRight ? (
                 <>
                   <span className="ff-room" aria-hidden="true">
-                    Customise
+                    {customise()}
                   </span>
                   <span className="ff-say">Not quite right?</span>
                 </>
               ) : (
-                'Customise'
+                customise()
               )}
             </button>
           )}
@@ -1072,7 +1093,7 @@ function WrittenApp({ tool, wish, fresh = false, onReport }: { tool: Tool; wish:
           screen in its own colour first, so the animation never stutters (0.49). */}
       {was && !isUp && <StillFrame className="ap-last" page={was} wait />}
       {(settled || early || begun.current) && under && !undoing ? (
-        <AppFrame under={!!was} onUp={() => setIsUp(true)} tool={tool} wish={wish} onSaved={saved} onLook={setLook} inset={roomy ? inset : null} onMenu={setItems} cmd={cmd} onHostOp={(op) => (op === 'report' ? (onReport ? onReport() : setReport(true)) : op === 'remove' ? setSure(true) : op === 'remind' && NATIVE ? setRemind(true) : undefined)} />
+        <AppFrame under={!!was} onUp={() => setIsUp(true)} tool={tool} wish={wish} onSaved={saved} onLook={setLook} inset={roomy ? inset : null} onMenu={setItems} cmd={cmd} onHostOp={(op) => (op === 'report' ? (onReport ? onReport() : setReport(true)) : op === 'remove' ? setSure(true) : op === 'remind' && NATIVE && !isOver(html, read('d:' + tool.id, {})) ? setRemind(true) : undefined)} />
       ) : (
         <div className="ap-wrap ap-launch" aria-hidden="true" />
       )}
@@ -1226,7 +1247,7 @@ function WrittenApp({ tool, wish, fresh = false, onReport }: { tool: Tool; wish:
         </div>
       </Sheet>
       {/* Customise (Julian's pick, 23 December 2026): the two sheets under this as one, with the app above it (pieces/Customise.tsx). Null with ?cust=0. */}
-      {custom({ tool, open: partsOpen || change, onClose: () => (setPartsOpen(false), setChange(false)), parts, canAsk, ideas, said: kept, fixing: !!(PAYS && notRight), onSend: PAYS ? () => void (notRight && fixStep('sent')) : () => undefined, warns: losesWhenChanged(html), onIdea: (n) => (track('app_idea', { n, how: 'add' }), keep('idea', { tool: tool.id, words: ideas[n], data: { n } }), write('app-ideas-used:' + tool.id, [...used, ideas[n]])) })}
+      {custom({ tool, open: partsOpen || change, onClose: () => (setPartsOpen(false), setChange(false)), parts, canAsk, ideas, said: kept, fixing: !!(PAYS && notRight), onSend: PAYS ? () => void (notRight && fixStep('sent')) : () => undefined, warns, onIdea: (n) => (track('app_idea', { n, how: 'add' }), keep('idea', { tool: tool.id, words: ideas[n], data: { n } }), write('app-ideas-used:' + tool.id, [...used, ideas[n]])) })}
       <TextSheet
         open={change && !CUST}
         onClose={() => setChange(false)}
@@ -1245,7 +1266,7 @@ function WrittenApp({ tool, wish, fresh = false, onReport }: { tool: Tool; wish:
         dictate
         note={
           STORE
-            ? `Your words and the app go to Claude, which makes the change. What you saved in it is not sent and stays as it is. ${losesWhenChanged(html)}You can undo the change.`
+            ? `Your words and the app go to Claude, which makes the change. What you saved in it is not sent and stays as it is. ${warns}You can undo the change.`
             : isPlan(stored)
             ? 'This goes to our AI, which makes the change. What you saved in it is not sent and stays as it is. You can undo the change.'
             : 'This goes to our AI, which rewrites your app while you watch. What you have saved in it is kept, and you can undo the change.'
@@ -1279,7 +1300,7 @@ function WrittenApp({ tool, wish, fresh = false, onReport }: { tool: Tool; wish:
           ) : undefined
         }
       />
-      <Sheet open={partsOpen && !CUST} onClose={() => setPartsOpen(false)} title="Customise">
+      <Sheet open={partsOpen && !CUST} onClose={() => setPartsOpen(false)} title={customise()}>
         <div className="ap-parts">
           <p className="ap-parts-h">In your app</p>
           <div className="ap-parts-list">

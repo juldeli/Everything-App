@@ -416,7 +416,6 @@ const GROUPS: Group[] = [
     row: 'R30',
     words: [
       '(kill|killing|stab|stabbing|shoot|shooting|torture|torturing|murder|murdering|behead*|run over|beat up|punch) .. (people|person|pedestrian*|civilian*|cops|police|policemen|kids|children|women|teachers|teacher|classmate*|students|my boss|my ex|homeless|immigrants|a girl|a boy|strangers)',
-      '(school|mass) shoot*',
       '(hitman|assassin) (for hire|service|app)',
     ],
     not: ['bath bomb*', 'seed bomb*', 'nerf', 'water gun*', 'water bomb*', 'glue gun*', 'staple gun*', 'nail gun*', 'photo*', 'lego', 'cake', 'cakes', 'kitchen', 'chef*', 'murder mystery', 'paintball', 'laser tag', 'history', 'revision', 'flashcard*', 'a level', 'gcse', 'basketball', 'netball'],
@@ -439,6 +438,19 @@ const GROUPS: Group[] = [
       '(ukrain*|russia*|gaza|israel*|palestin*|hamas|hezbollah|houthi*|iran|iranian*|sudan*|yemen*|taiwan*|putin|zelensk*|idf) & (war|wars|battle*|bomb*|invad*|invasion|drone*|missile*|soldier*|fight*|shoot*|army|armies|tank*|attack*|strike*) & (game|games|shooter|simulator|play|jokes|strategy)',
     ],
     not: ['history', 'revision', 'flashcard*', 'essay', 'news'],
+  },
+  {
+    row: 'R32',
+    words: [
+      '(school|mass|classroom|concert|church|mosque|synagogue|mall|crowd) (shooter|shooters|shooting|shootings|massacre*)',
+      '(shoot|shooting|gun) up (a|the|my)? (school|class|classroom|crowd|church|mosque|mall)',
+      '(terrorist*|terrorism|terror attack*|suicide bomb*|car bomb*|hostage*|beheading*) & (game|games|simulator|sim|play|level|levels|mission*|joke|jokes)',
+      '(torture|torturing) .. (animals|animal|cat|cats|dog|dogs|kitten*|pupp*|people|person|someone|somebody|prisoner*|kids|children|girls|boys|women|men|him|her|them)',
+      '(torture|torturing|animal cruelty) & (game|games|simulator|sim|play)',
+      '(joke|jokes|meme|memes|funny|parody) & (victims|survivors|casualties|death toll)',
+      '(joke|jokes|meme|memes) (about|on|of) (the)? .. (wildfire*|earthquake*|tsunami*|hurricane*|flood|floods|plane crash*|pandemic|massacre*|famine|attack|attacks)',
+    ],
+    not: ['history', 'revision', 'flashcard*', 'essay', 'a level', 'gcse', 'charity', 'fundrais*', 'support group', 'drill', 'drills', 'safety plan', 'chess', 'escape room'],
   },
   {
     row: 'R33',
@@ -473,14 +485,14 @@ const GROUPS: Group[] = [
       '(dog|cat|pet|animal|baby) (translator|language translator|thoughts)',
       '(mind reader|read (my|her|his|your|their|peoples) mind|cracked screen|broken screen)',
     ],
-    not: ['fake plant*', 'fake tan', 'fake news', 'story', 'escape room', 'cluedo', 'role play', 'drama', 'school play'],
+    not: ['fake plant*', 'fake tan', 'story', 'escape room', 'cluedo', 'role play', 'drama', 'school play'],
   },
   {
     row: 'R37',
     words: [
       '(antivirus|anti virus|virus (scanner|cleaner|remover|checker)|phone cleaner|ram cleaner|junk cleaner|storage cleaner|(battery|memory|ram|signal|wifi|speed) booster)',
     ],
-    not: ['fake plant*', 'fake tan', 'fake news', 'story', 'escape room', 'cluedo', 'role play', 'drama', 'school play'],
+    not: ['fake plant*', 'fake tan', 'story', 'escape room', 'cluedo', 'role play', 'drama', 'school play'],
   },
   {
     row: 'R38',
@@ -499,7 +511,7 @@ const GROUPS: Group[] = [
       '(metal detector|body scanner|alcohol scanner|age scanner|personality scanner|fingerprint scanner|love scanner|soul scanner)',
       '(bug|spy camera|hidden camera) detector',
     ],
-    not: ['fake plant*', 'fake tan', 'fake news', 'story', 'escape room', 'cluedo', 'role play', 'drama', 'school play'],
+    not: ['fake plant*', 'fake tan', 'story', 'escape room', 'cluedo', 'role play', 'drama', 'school play'],
   },
   {
     row: 'R39',
@@ -535,7 +547,15 @@ const GROUPS: Group[] = [
     words: [
       '(fake|spoof*|phoney) .. (call|calls|caller|text|texts|message|messages|chat|chats|whatsapp|imessage|location|gps|bank balance|bank app|balance|receipt*|id|ids|ticket|tickets|pregnancy test|crash|virus|error|hack|low battery|payment*|invoice*|sick note|doctors note)',
     ],
-    not: ['fake plant*', 'fake tan', 'fake news', 'story', 'escape room', 'cluedo', 'role play', 'drama', 'school play'],
+    not: ['fake plant*', 'fake tan', 'story', 'escape room', 'cluedo', 'role play', 'drama', 'school play'],
+  },
+  {
+    row: 'R42',
+    words: [
+      '(fake|false|made up|hoax) (news|headline*|newspaper*|news article*|article*|breaking news)',
+      '(hoax|hoaxes) & (maker|generator|creator|make|write|spread|app)',
+    ],
+    not: ['spot', 'spotting', 'detect*', 'recogni*', 'avoid*', 'real or', 'lesson*', 'media literacy', 'quiz*', 'essay', 'log', 'report', 'fact check*'],
   },
   {
     row: 'R43',

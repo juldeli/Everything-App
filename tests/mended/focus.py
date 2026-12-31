@@ -104,7 +104,7 @@ def a_new_tag_goes_on_the_session(a):
     "A tag made from the end sheet went on the next session, not this one."
     a.open(); a.tap('Start 25 minutes'); _mins(a, 25.1); a.tap(css='#d-tag'); a.tap('New tag'); a.type('Piano', css='#g2-name'); a.tap(css='#g2-save')
     p = [t['id'] for t in _s(a)['tags'] if t['name'] == 'Piano']; a.yes(p and _ses(a)[0]['tag'] == p[0], 'the session has the old tag'); a.yes(_s(a)['tag'] == 'study', 'the next one changed too')
-    a.yes('of piano' in a.js("document.querySelector('#d-text').innerText"), 'the words are the old ones')
+    a.yes('of piano' in a.js("document.querySelector('#d-text').innerText").lower(), 'the words are the old ones')
 
 
 def a_night_session_is_in_the_day_chart(a):
@@ -161,3 +161,64 @@ def two_quick_taps_start_a_round(a):
     a.js("(() => { const g = document.querySelector('#go'); g.click(); g.click() })()"); a.wait(500)
     a.yes((_s(a).get('run') or {}).get('phase') == 'focus', 'the second tap cancelled the round')
     a.wait(1000); a.tap(css='#go'); a.yes((_s(a).get('run') or {}).get('phase') != 'focus', 'Cancel no longer works')
+
+
+def _away(a, secs):
+    a.js("(() => { Object.defineProperty(document, 'hidden', { get: () => window.__h, configurable: true }); window.__h = true; document.dispatchEvent(new Event('visibilitychange')) })()")
+    a.hours(secs / 3600); a.js("(() => { window.__h = false; document.dispatchEvent(new Event('visibilitychange')) })()"); a.wait(700)
+
+
+def a_locked_phone_can_carry_on(a):
+    "A phone call, or locking the phone for 30 seconds, lost the whole session with no way back."
+    a.open(); a.tap('Start 25 minutes'); _mins(a, 10); _away(a, 30); a.yes('fell over' in a.text(), 'it no longer falls over'); a.tap('I was still focusing')
+    a.yes(not _ses(a) and a.js("document.querySelector('#time').innerText")[:3] == '14:', 'it is not where it was'); _mins(a, 15); a.yes([(s['mins'], s['ok']) for s in _ses(a)] == [(25, True)], f'it ends as {_ses(a)}')
+
+
+def the_big_button_stays_where_it_is(a):
+    "Start jumped up by 56 points as it turned into Cancel."
+    y = "Math.round(document.querySelector('#go').getBoundingClientRect().top)"; a.open(); was = a.js(y); a.tap('Start 25 minutes'); a.yes(a.js(y) == was, f'it moved from {was} to {a.js(y)}')
+    a.js("document.querySelector('#lens [data-len=\"45\"]').click()"); a.yes(_s(a).get('len') == 25 and '25:00' not in a.js("document.querySelector('#go').innerText"), 'the lengths can still be tapped')
+
+
+def yesterdays_pots_stand_there_in_the_morning(a):
+    "Every morning said Nothing yet today."
+    a.open(_kept(sessions=[_at('2026-12-14T08:00', 45), _at('2026-12-14T10:00', 30, ok=False)])); d = a.js("document.querySelector('.fo-day').innerText"); a.yes('45m yesterday' in d, f'it says {d!r}')
+    a.yes(a.js("document.querySelectorAll('#day-p > svg').length") == 1, 'the pot is not there'); a.days(2); d = a.js("document.querySelector('.fo-day').innerText"); a.yes('45m on Monday' in d, f'two days on it says {d!r}')
+
+
+def a_reached_goal_is_said(a):
+    "Reaching the day's goal read 2h 5m today of 2h."
+    a.open(_kept(goal=30, sessions=[_at('2026-12-15T08:00')])); a.tap('Start 25 minutes'); _mins(a, 25.1); a.yes('goal reached' in a.js("document.querySelector('#d-text').innerText"), 'the end sheet does not say so')
+
+
+def a_half_typed_task_is_kept(a):
+    "Going home while typing a task lost it, and Done threw it away."
+    a.open(); a.tap(css='#tagbtn'); a.type('Tidy the shed', css='#tk-new'); a.reopen(); a.tap(css='#tagbtn'); a.yes(a.js("document.querySelector('#tk-new').value") == 'Tidy the shed', 'it is gone')
+    a.tap(css='#t-done'); a.yes([t['title'] for t in _s(a)['tasks']] == ['Tidy the shed'], 'Done did not add it'); a.tap(css='#tagbtn'); a.yes(a.js("document.querySelector('#tk-new').value") == '', 'it is still in the box')
+
+
+def a_half_typed_session_is_kept(a):
+    "Going home while adding a forgotten session lost what was typed."
+    a.open(); a.tap(css='[data-garden]'); a.tap(css='#g-add'); a.tap(css='#e-more'); a.type('Swept it', css='#e-note'); a.reopen(); a.tap(css='[data-garden]'); a.tap(css='#g-add')
+    a.yes(a.js("document.querySelector('#e-note').value") == 'Swept it' and '30m' in a.js("document.querySelector('#e-min').innerText"), 'it is gone'); a.tap(css='#e-cancel'); a.tap(css='#g-add'); a.yes(a.js("document.querySelector('#e-note').value") == '', 'Cancel keeps it')
+
+
+def a_typed_in_session_can_change_its_day(a):
+    "A session added to the wrong day could only be deleted and typed again."
+    a.open(_kept(sessions=[_at('2026-12-15T08:00', added=True)])); a.tap(css='[data-garden]'); a.js("document.querySelector('[data-es]').click()"); a.wait(700); a.yes(a.count('#e-day') == 1, 'the day cannot be changed')
+    a.js("(() => { document.querySelector('#e-day').value = '2026-12-14' })()"); a.tap(css='#e-save'); a.yes(len(_ses(a)) == 1 and datetime.datetime.fromtimestamp(_ses(a)[0]['t'] / 1000, datetime.timezone.utc).day == 14, 'it did not move')
+
+
+def a_tag_keeps_its_capitals(a):
+    "GCSE was written gcse, and Other read 25m of other."
+    a.open(_kept(tags=[{'id': 'study', 'name': 'GCSE French', 'color': '#c0693f'}, {'id': 'other', 'name': 'Other', 'color': '#7a6a5a'}])); a.tap('Start 25 minutes'); _mins(a, 25.1); a.yes('of GCSE French' in a.js("document.querySelector('#d-text').innerText"), 'the capitals are gone')
+
+
+def the_dial_words_stay_inside_the_marks(a):
+    "Session 5 of 6 for this task ran into the marks."
+    a.open('demo'); a.yes(a.js("(() => { const d = document.querySelector('#dial').getBoundingClientRect(), g = document.createRange(); g.selectNodeContents(document.querySelector('#sub')); const cx = d.left + d.width / 2, cy = d.top + d.height / 2, R = d.width * .425; return [...g.getClientRects()].every(b => Math.max(Math.hypot(b.left - cx, b.bottom - cy), Math.hypot(b.right - cx, b.bottom - cy)) < R) })()"), 'they touch')
+
+
+def the_dial_is_whole_beside_customise(a):
+    "With Customise open the pot stood over the tabs and the time over the marks."
+    a.open(w=375, h=280); a.yes(a.js("document.querySelector('#plant').getBoundingClientRect().top > document.querySelector('#modes').getBoundingClientRect().bottom"), 'the pot is over the tabs')

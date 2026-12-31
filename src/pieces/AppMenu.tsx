@@ -1,7 +1,7 @@
 // An app's menu in the app's own colours (?menus=1, lib/menus.ts). Matched to Revolut's Security screen: the thing it is about stands in the
 // middle at the top, what is used most is three round buttons under it, and the rest are rows in a soft card. Report is one of the round ones and
 // Remove the last row, in red: both in sight as it opens, on the smallest iPhone too (App Review Guidelines 1.2 and 4.7).
-import type { CSSProperties, ReactElement, ReactNode } from 'react';
+import { type CSSProperties, type ReactElement, type ReactNode, useEffect } from 'react';
 import { inkOn, readable } from '../lib/make';
 import { sfx } from '../lib/sound';
 import { cx } from '../lib/util';
@@ -28,6 +28,16 @@ export function AppMenu({ tool, open, onClose, bg, rows, safe, undo, onReport, o
   const look = useLook(tool);
   const kind = useKind(tool);
   const art = `${import.meta.env.BASE_URL}posters/kit-${kind}.webp`;
+  // Its drawing is ready before the menu is asked for: fetched and unpacked only then, the sheet set out with an empty place in it (30 December 2026).
+  useEffect(() => {
+    if (!kind) return;
+    const t = window.setTimeout(() => {
+      const i = new Image();
+      i.src = art;
+      void i.decode?.().catch(() => undefined);
+    }, 1200); // not while the app itself is still opening
+    return () => window.clearTimeout(t);
+  }, [kind, art]);
   const [round, list] = [rows.filter((r) => r.short), rows.filter((r) => !r.short)];
   const row = (r: MenuRow, i: number) => (
     <button key={i} type="button" className="mn-row" onClick={() => (sfx('tap'), r.press())}>
@@ -43,8 +53,8 @@ export function AppMenu({ tool, open, onClose, bg, rows, safe, undo, onReport, o
           {kind ? (
             // our drawing of its kind, and the same drawing as light behind it (the first round's letter alone was "sparse and generic")
             <>
-              <img className="mn-glow" src={art} alt="" aria-hidden="true" />
-              <img className="mn-art" src={art} alt="" aria-hidden="true" />
+              <img className="mn-glow" src={art} alt="" decoding="sync" aria-hidden="true" />
+              <img className="mn-art" src={art} alt="" decoding="sync" aria-hidden="true" />
             </>
           ) : (
             <span className="mn-mark h-mk" style={markStyle(look.acc)} aria-hidden="true">

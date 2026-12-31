@@ -19,8 +19,8 @@ export WEB="${WEB:-$PWD/dist}" IOS="${IOS:-$PWD/dist-ios}"
 export DIST="$WEB" NATIVE_DIST="$IOS" # the names some of them know these two by
 export FONTCONFIG_FILE="${FONTCONFIG_FILE:-$PWD/tools/sim/fonts.conf}" # words as wide as on an iPhone
 
-ALL=(quick main logs live ai apps mended lint sheet_cover laws crit streaks escape sealed heavy worn selftest health privacy ready native survive first landing rise consent sheets library lib2 pay plans2 freefix privacy2 plan planflow links feel feelb feelc fixwalks fixwalks2 shell reviewer reviewer2 another keepy moves change opts less tips listen game play menus askpics stage halfway ends testers uncover ease felt)
-CLOUD=(quick main logs live ai-{1..2}-2 apps-{1..34}-34 mended-{1..8}-8 lint sheet_cover laws-{1..4}-4 crit-chromium crit-webkit streaks escape-chromium escape-webkit sealed-chromium sealed-webkit heavy-chromium heavy-webkit worn-chromium worn-webkit selftest-chromium selftest-webkit health privacy ready native-chromium native-webkit survive-chromium survive-webkit first landing rise-chromium rise-webkit consent sheets library lib2 pay plans2 freefix privacy2 plan-{1..3}-3 planflow-{1..2}-2 links feel-chromium-{1..2}-2 feel-webkit-{1..2}-2 feelb-{1..4}-4 feelc-{1..2}-2 fixwalks fixwalks2-{1..2}-2 shell-chromium shell-webkit reviewer-chromium-{1..2}-2 reviewer-webkit-{1..2}-2 reviewer2-chromium-{1..4}-4 reviewer2-webkit-{1..4}-4 another-chromium another-webkit keepy-chromium keepy-webkit moves-chromium moves-webkit change-{1..2}-2 opts-{1..6}-6 less tips-chromium-{1..4}-4 tips-webkit-{1..4}-4 listen-chromium listen-webkit game play menus-chromium menus-webkit askpics halfway-chromium halfway-webkit stage-chromium stage-webkit ends testers uncover-{1..2}-2 ease-chromium ease-webkit felt-chromium felt-webkit)
+ALL=(quick main logs live ai apps mended lint sheet_cover laws crit streaks escape sealed heavy worn selftest health privacy ready native survive first landing rise consent sheets library lib2 pay plans2 freefix privacy2 plan planflow links feel feelb feelc fixwalks fixwalks2 shell reviewer reviewer2 another keepy moves change opts less tips listen game play menus askpics stage halfway ends testers uncover ease felt american)
+CLOUD=(quick main logs live ai-{1..2}-2 apps-{1..34}-34 mended-{1..8}-8 lint sheet_cover laws-{1..4}-4 crit-chromium crit-webkit streaks escape-chromium escape-webkit sealed-chromium sealed-webkit heavy-chromium heavy-webkit worn-chromium worn-webkit selftest-chromium selftest-webkit health privacy ready native-chromium native-webkit survive-chromium survive-webkit first landing rise-chromium rise-webkit consent sheets library lib2 pay plans2 freefix privacy2 plan-{1..3}-3 planflow-{1..2}-2 links feel-chromium-{1..2}-2 feel-webkit-{1..2}-2 feelb-{1..4}-4 feelc-{1..2}-2 fixwalks fixwalks2-{1..2}-2 shell-chromium shell-webkit reviewer-chromium-{1..2}-2 reviewer-webkit-{1..2}-2 reviewer2-chromium-{1..4}-4 reviewer2-webkit-{1..4}-4 another-chromium another-webkit keepy-chromium keepy-webkit moves-chromium moves-webkit change-{1..2}-2 opts-{1..6}-6 less tips-chromium-{1..4}-4 tips-webkit-{1..4}-4 listen-chromium listen-webkit game play menus-chromium menus-webkit askpics halfway-chromium halfway-webkit stage-chromium stage-webkit ends testers uncover-{1..2}-2 ease-chromium ease-webkit felt-chromium felt-webkit american-{1..3}-3)
 
 name="${1:-}"
 [ -z "$name" ] && { printf '%s\n' "${ALL[@]}"; exit 0; }
@@ -30,6 +30,7 @@ share='' # "2-3" is the second of three shares: every share together is the whol
 [[ "$name" =~ ^(.+)-([0-9]+-[0-9]+)$ ]] && { name="${BASH_REMATCH[1]}"; share="${BASH_REMATCH[2]}"; }
 engine=''
 case "$name" in *-chromium | *-webkit) engine="--engine=${name##*-}"; name="${name%-*}" ;; esac
+case "$name" in reviewer | american) ;; *) export PYTHONPATH="$PWD/tests/british${PYTHONPATH:+:$PYTHONPATH}" ;; esac # a British phone, where a test says nothing else
 known() { case " $* " in *" ${share:-whole} "*) ;; *) echo "There is no share $share of $name"; exit 2 ;; esac; }
 
 built() { [ -f "$WEB/index.html" ] || npx vite build --logLevel warn --outDir "$WEB" --emptyOutDir; }
@@ -66,6 +67,8 @@ case "$name" in
   mended) kit; python3 tests/mended.py ${share:+--share=$share} ;;
   # The look check finds every borrowed part on a page made of them, and none on our own apps.
   lint) kit; python3 tests/lint.py ;;
+  # Every tab and button of our 32 apps as an American phone shows them: no British word left.
+  american) kit; python3 tests/american.py ${share:+--share=$share} ;;
   # A sheet that opens can be tapped, in the apps the AI wrote (22 December: in two of three of them none could).
   sheet_cover) python3 tests/shared.py && python3 tests/sheet_cover.py && python3 tests/pick2.py && python3 tests/raised.py ;; # small tests of the kit by itself
   # The laws of layout (21 December): the breaker (passing screens broken on purpose, every break caught), the exam (every fault to the eye
@@ -120,7 +123,7 @@ case "$name" in
   sheets) built; phone; PORT=8881 python3 tests/sheets.py ;;
   library) built; phone; PORT=8821 python3 tests/library.py ;;
   # An app opens out of its card and goes back into it, comes off the screen in a hand, and the orange full stop goes along (29 December 2026).
-  lib2) built; DIST="$WEB" PORT=9661 python3 tests/lib2.py moves edges stop ;;
+  lib2) built; DIST="$WEB" PORT=9661 python3 tests/lib2.py moves edges stop swift ;;
   # Buying: Apple's shop stood in for. Every pay screen and price, every state a plan can be in, and the iPhone app both with plans on (built
   # by the test itself) and as it is sent while they are off.
   pay) built; phone; PORT=8911 python3 tests/pay.py ;;
@@ -188,7 +191,7 @@ case "$name" in
     known whole 1-4 2-4 3-4 4-4; built; phone
     walk=5,6,7,8,9; case "$share" in 1-4) walk=5 ;; 2-4) walk=6,8 ;; 3-4) walk=7 ;; 4-4) walk=9 ;; esac
     size=se; case "$engine" in *webkit) size=pro ;; esac
-    PORT=8935 python3 tests/reviewer2.py --walk=$walk --phone=$size --mode=light $engine --shots="${SHOTS:-/tmp/reviewer2}"
+    PORT=${PORT:-8935} python3 tests/reviewer2.py --walk=$walk --phone=$size --mode=light $engine --shots="${SHOTS:-/tmp/reviewer2}"
     ;;
   # Apple's age question beside ours, an iPad's window, how many questions a wish gets, and the build without the four health apps.
   shell)

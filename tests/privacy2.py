@@ -164,6 +164,10 @@ def part_share(browser):
         if not yes:
             # Changed later, under You.
             p.go('#/you'); p.page.click('[role=switch][aria-label="Share how I use it"]'); p.wait(3600)
+            if p.sheet() != ASKED or p.counted(): fault(where, f'the switch under You does not ask first: "{p.sheet()[:80]}", {len(p.counted())} things went')
+            else:
+                p.press('Yes, share')
+                p.wait(3600)
             if not p.counted(): fault(where, 'switched on under You, nothing is counted, so this proves nothing')
         p.done(where)
     for age in ('teen', 'u13'):
@@ -426,7 +430,7 @@ def part_box(browser):
         p.wish(words)
         p.page.wait_for_selector('.rd-care')
         buttons = [flat(b) for b in p.page.locator('.scr button:visible').all_inner_texts() if b.strip()]
-        if p.of('make', 'net', 'ai') or '988' not in p.text('.scr') or len(buttons) > 1: fault('box', f'"{words}": the care screen has {buttons}, and sent {p.of("make", "net", "ai")}')
+        if p.of('make', 'net', 'ai') or not re.search('988|116 123', p.text('.scr')) or len(buttons) > 1: fault('box', f'"{words}": the care screen has {buttons}, and sent {p.of("make", "net", "ai")}')
         p.done('box')
     return 'box: no coach in quit, sleep and skincare, ours or changed, whatever the page asks; the tips stay; the care screen has the numbers, a way back and no app'
 
@@ -465,7 +469,7 @@ def part_words(browser):
     for f, t in {**screens, 'public/privacy.html': page}.items():
         if re.search(r'answer (?:every|each|all|your) reports?|reports? (?:is|are) answered', t, re.I): fault('words', f'{f} promises to answer a report')
     if 'Your answer stays on this phone' in screens['src/screens/Age.tsx']: fault('words', 'the age screen says the answer stays on this phone')
-    for w in ('nothing is counted until you say yes', 'unless you tap Send', 'On the web link only, the sleep, quit and skincare apps have a coach'):
+    for w in ('Nothing is counted until you say yes', 'If you use the web link', 'the sleep, quit and skincare apps have a coach'):
         if w not in page: fault('words', f'the privacy page does not say "{w}"')
     if "SHARE_FIRST: 'adult' | 'asked' = 'asked'" not in READ('src/config.ts'): fault('words', 'the privacy page says nothing is counted before a yes, and SHARE_FIRST in src/config.ts says otherwise')
     return 'words: 18 and over only where the setting says so; reports are looked at within 24 hours and never promised an answer; the privacy page says what the app does'

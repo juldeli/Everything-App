@@ -37,6 +37,25 @@ export function lateKeys(): Set<string> {
 const fileOf = (key: string): string => `${DIR}/${encodeURIComponent(key)}.json`;
 const keyOf = (name: string): string => decodeURIComponent(name.replace(/\.json$/, ''));
 
+function keep(out: Map<string, unknown>, name: string, text: string): void {
+  try {
+    out.set(keyOf(name), JSON.parse(text));
+  } catch {
+    /* a damaged file is left out; the web view's copy (if any) fills in */
+  }
+}
+/** Every file in one answer (Feel.swift, `kept`): asked for one by one, each was a question to the phone and an answer back, and the first screen
+ *  waited for them all (30 December 2026). null: an older shell, or a folder that is not there yet, and then each is asked for as before. */
+async function atOnce(): Promise<[string, string][] | null> {
+  try {
+    const { registerPlugin } = await import('@capacitor/core');
+    const r = await registerPlugin<{ kept(o: { dir: string }): Promise<{ names: string[]; texts: string[] }> }>('EverythingAllows').kept({ dir: DIR });
+    return Array.isArray(r?.names) && r.names.length === r.texts?.length ? r.names.map((n, i) => [n, r.texts[i]]) : null;
+  } catch {
+    return null;
+  }
+}
+
 /** Everything kept in files, or null on the web link (or if files cannot be used, when the web view's storage is all there is). */
 export async function loadFiles(): Promise<Map<string, unknown> | null> {
   if (!NATIVE) return null;
@@ -44,14 +63,16 @@ export async function loadFiles(): Promise<Map<string, unknown> | null> {
     fs = await import('@capacitor/filesystem');
     const { Filesystem, Directory, Encoding } = fs;
     const out = new Map<string, unknown>();
-    const list = await Filesystem.readdir({ path: DIR, directory: Directory.Data }).catch(() => null);
+    const some = await atOnce();
+    if (some) for (const [name, text] of some) keep(out, name, text);
+    const list = some ? null : await Filesystem.readdir({ path: DIR, directory: Directory.Data }).catch(() => null);
     // All at once (22 December 2026): one after another, the wait at every start grew with each app made.
     await Promise.all(
       (list?.files || []).map(async (f) => {
         if (f.type !== 'file' || !f.name.endsWith('.json')) return;
         try {
           const r = await Filesystem.readFile({ path: `${DIR}/${f.name}`, directory: Directory.Data, encoding: Encoding.UTF8 });
-          out.set(keyOf(f.name), JSON.parse(String(r.data)));
+          keep(out, f.name, String(r.data));
         } catch {
           /* a damaged file is left out; the web view's copy (if any) fills in */
         }

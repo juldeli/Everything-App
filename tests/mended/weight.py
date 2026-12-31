@@ -18,13 +18,13 @@ def putting_the_first_weight_right_moves_the_start(a):
     a.open(_log(a, ('2026-12-15', 90))); a.tap(css='#go-goal'); a.type('75', css='#gl-g'); a.tap(css='#gl-save')
     _weigh(a, 80)
     if _up(a, '#sh-ask'): a.tap(css='#ak-ok', wait=1500)
-    a.yes('0% there' in a.text() and not _up(a, '#sh-cel'), 'a mended first weight still counts as weight lost')
+    a.yes('5.0 kg to go' in a.text() and '% there' not in a.text() and not _up(a, '#sh-cel'), 'a mended first weight still counts as weight lost')
 
 
 def a_goal_saved_before_follows_the_first_weight_too(a):
     "The copy of the first weight inside a goal saved by an older version stayed wrong as well."
     a.open(_log(a, ('2026-12-15', 90), goal=75, start={'d': '2026-12-15', 'kg': 90}, mile=2)); _weigh(a, 80)
-    a.yes('0% there' in a.text(), 'the older goal still starts from the wrong weight')
+    a.yes('5.0 kg to go' in a.text() and '% there' not in a.text(), 'the older goal still starts from the wrong weight')
 
 
 def a_start_typed_by_hand_is_kept(a):
@@ -66,7 +66,7 @@ def the_second_day_says_what_changed(a):
 def no_prediction_is_for_a_day_that_has_gone(a):
     "After a month away a milestone of five days ago was called today, and the goal was still nine days off."
     a.open(_log(a, ('2026-11-10', 80), ('2026-11-14', 79), ('2026-11-16', 78), goal=75, rate='pace')); t = a.text()
-    a.yes('Weigh in to see new dates' in t, 'nothing asks for a new weigh-in'); a.yes('Milestone 1' not in t and 'Your goal' not in t, 'dates are still shown')
+    a.yes('Weigh in to see new dates' in t, 'nothing asks for a new weigh-in'); t = a.js("document.querySelector('#pr-k').closest('.wt-card').innerText"); a.yes('Milestone 1' not in t and 'Your goal' not in t, 'dates are still shown')
     a.yes(a.js("document.querySelector('.wt-chg b').innerText") == '–', 'a change in 7 days, with no weigh-in in them')
 
 
@@ -203,3 +203,89 @@ def the_sum_for_bmi_in_pounds_comes_out(a):
     "The height was cut to one decimal, so the sum shown could give another BMI than the one above it."
     a.open({'weight:v1': {'log': [{'d': '2026-12-15', 'kg': 71.8, 'note': ''}], 'set': {'unit': 'lb', 'hunit': 'cm', 'adult': True, 'h': 168}}}, us=True)
     a.yes('25.4' in a.text() and '158.3 ÷ 66.14 ÷ 66.14 × 703' in a.text(), 'the sum does not give the number shown')
+
+
+# ---------- a week lived with it (30 December 2026, round four) ----------
+_THREE = (('2026-12-13', 80), ('2026-12-14', 79.8), ('2026-12-15', 79.6))
+
+
+def a_flight_west_never_says_minus_one_days(a):
+    "Weighed in after midnight, then flown west: Latest -1 days ago, Last time was -1 days ago, and Save today put a second number under it."
+    a.open(_log(a, *_THREE[:2], ('2026-12-16', 79.6))); t = a.text(); a.yes('-1 days' not in t and '−1 days' not in t, 'minus one days ago')
+    a.yes(a.js("document.querySelector('#wt-save').innerText") == 'Saved', 'the last weigh-in is not taken for the latest'); a.tap(css='#su .ui-tabadd'); a.yes('Edit weight' in a.text(), 'the plus starts a second one')
+    a.open(_log(a, *_THREE[:2], ('2026-12-16', 79.6), wday=3)); a.yes('-1 days' not in a.text() and 'Next weigh-in' in a.text(), 'the weekly card is wrong')
+    a.open(_log(a, *_THREE[:2], ('2026-12-25', 79.6))); a.yes('-10 days' not in a.text() and a.js("document.querySelector('#wt-save').innerText") == 'Save today', 'a day far ahead, from a clock that was wrong')
+
+
+def a_weight_half_typed_is_kept(a):
+    "A weight and a note half typed were gone after going home or a call."
+    a.open(_log(a, *_THREE[:2])); a.tap(css='#su .ui-tabadd'); a.type('79.3', css='#lg-w'); a.type('ate late', css='#lg-note'); a.reopen()
+    a.yes(_up(a, '#sh-log') and a.js("[document.querySelector('#lg-w').value, document.querySelector('#lg-note').value].join()") == '79.3,ate late', 'what was typed is gone')
+    a.tap(css='#lg-go', wait=1200); a.yes(a.saved['weight:v1']['log'][-1]['kg'] == 79.3, 'it does not save'); a.reopen(); a.yes(not _up(a, '#sh-log'), 'it comes back after Save')
+    a.tap(css='#su .ui-tabadd'); a.type('60', css='#lg-w'); a.tap('Cancel'); a.reopen(); a.yes(not _up(a, '#sh-log'), 'it comes back after Cancel')
+    a.tap(css='#su .ui-tabadd'); a.type('60', css='#lg-w'); a.days(1); a.yes(not _up(a, '#sh-log'), 'it comes back a day later')
+
+
+def a_weight_half_typed_in_stones_is_kept(a):
+    "The same in two boxes, on a day gone by."
+    a.open(_log(a, *_THREE, unit='st')); a.tap(css='#su .ui-tabadd'); a.tap(css='#lg-prev'); a.type('12', css='#lg-st'); a.type('5.5', css='#lg-lb'); a.reopen()
+    a.yes(_up(a, '#sh-log') and a.js("[document.querySelector('#lg-st').value, document.querySelector('#lg-lb').value].join()") == '12,5.5' and 'Monday 14 December' in a.text(), 'the stones are gone')
+
+
+def the_number_box_is_ready_to_type_in(a):
+    "Type your weight opened a sheet and then waited for another tap; with no weight yet, plus and minus did nothing."
+    a.open(); a.tap('Log your first weight'); a.yes(a.js("document.activeElement.id") in ('lg-st', 'lg-w'), 'the first weigh-in waits for a tap')
+    a.js('document.activeElement.blur()'); a.tap(css='#lg-plus'); a.yes(a.js("document.activeElement.id") in ('lg-st', 'lg-w'), 'plus does nothing')
+    a.open(_log(a, *_THREE)); a.tap(css='#wt-now'); a.yes(a.js("document.activeElement.id") == 'lg-w', 'a tap on the number does not let it be typed')
+
+
+def the_first_days_count_what_is_done(a):
+    "The first day said 91.4 four times over, 0% there and 0 of 4 milestones done; the first week was four dashes."
+    a.open(_log(a, ('2026-12-15', 80), goal=75)); t = a.text(); a.yes('1 of 3 days done' in t and a.count('.wt-ln .wt-miles i.on') == 1, 'the first day is not counted')
+    a.yes('0% there' not in t and '0 of' not in t and a.count('.wt-stat div') == 0, 'it starts at nought'); a.yes('Milestone 1 of 3: 78.0 kg, 2.0 kg to go' in t, 'the first milestone is not named')
+    a.open(_log(a, *_THREE, goal=75)); a.yes(a.count('.wt-chg') == 0 and a.count('#rc-chart svg') == 1, 'a card of dashes in the first week')
+    a.open(_log(a, ('2026-12-08', 80), *_THREE[1:])); a.yes(a.count('.wt-chg') == 1, 'the changes do not come after a week')
+
+
+def the_next_milestone_is_named(a):
+    "It said 1 of 3 milestones done, and never what the next one was."
+    a.open(_log(a, ('2026-11-01', 80), ('2026-12-10', 77), ('2026-12-15', 77), goal=75, mile=2)); a.yes('Milestone 2 of 3: 76.0 kg' in a.text(), a.js("document.querySelector('#su-body .wt-bar').parentNode.innerText"))
+    a.open(_log(a, ('2026-11-01', 70), ('2026-12-15', 70), goal=73, mile=2, unit='kg')); a.yes('Milestone 1 of 2: 72.0 kg, 2.0 kg to go' in a.text(), 'putting on weight')
+
+
+def weighing_in_is_asked_for_once(a):
+    "Under Save today a card said Time to weigh in, with a second button for the same thing."
+    a.open(_log(a, *_THREE[:2])); a.yes('Time to weigh in' not in a.text() and 'Save today' in a.text(), 'it asks twice')
+    a.open(_log(a, *_THREE[:2], wday=2)); a.yes('weigh-in day' in a.text(), 'the weekly day is gone')
+
+
+def the_ruler_stays_put_from_day_to_day(a):
+    "Before the day's weigh-in the line above the ruler took two lines, after it one: the ruler jumped."
+    top = "document.querySelector('#wt-ru').getBoundingClientRect().top"
+    a.open(_log(a, *_THREE)); y = a.js(top); a.open(_log(a, *(('2026-12-%02d' % (int(d[-2:]) - 1), k) for d, k in _THREE))); a.yes(abs(a.js(top) - y) < 1, f'{y} and {a.js(top)}')
+    a.open(_log(a, ('2026-12-13', 80), ('2026-12-14', 79.6))); a.yes(abs(a.js(top) - y) < 1 and '0.4 kg less than before' in _line(a), 'it jumps on the third day')
+    a.tap(css='#su .ui-tabadd'); a.yes('The same as the day before' in a.text(), 'the sheet says 0.0 kg since the day before')
+
+
+def another_pace_leaves_the_rest_of_the_page_alone(a):
+    "Last 30 days wrote the whole page anew: the photos went blank for a frame, and a number set on the ruler was lost."
+    d = _log(a, *_THREE, goal=75); d['weight:v1']['photos'] = [{'id': 'p1', 'd': '2026-12-13', 'pose': 'front', 'img': 'data:image/gif;base64,R0lGODlhAQABAAAAACw='}]
+    a.open(d); a.js("window.__i = document.querySelector('#ph-card img')"); a.tap(css='#pr-k [data-v=recent]'); a.yes(a.js('__i.isConnected'), 'the photo was written anew')
+    a.yes('Keep logging' in a.text() and a.saved['weight:v1']['set']['rate'] == 'recent', 'the pace did not change'); _weigh(a, 79.5); a.yes(a.js('__i.isConnected'), 'a weigh-in writes the photo anew')
+
+
+def an_event_opens_after_another_pace(a):
+    "Guards the mend: the rows under the switch are new ones and must still open."
+    d = _log(a, ('2026-12-01', 81), ('2026-12-08', 80.5), *_THREE, goal=75); d['weight:v1']['events'] = [{'id': 'e1', 'name': 'Trip', 'd': '2027-01-20'}]
+    a.open(d); a.tap(css='#pr-k [data-v=overall]'); a.tap(css='[data-ev=e1]'); a.yes(_up(a, '#sh-event') and 'Edit event' in a.text(), 'the event does not open')
+
+
+def delete_everything_takes_the_height_too(a):
+    "Delete everything kept the height."
+    a.open(_log(a, *_THREE, goal=75)); a.tap(css='#su [data-tab=set]'); a.tap(css='#s-wipe'); a.tap(css='#ak-ok', wait=900); a.yes(not a.saved['weight:v1']['set'].get('h'), 'the height is still there')
+    a.tap('Undo'); a.yes(a.saved['weight:v1']['set']['h'] == 178 and len(a.saved['weight:v1']['log']) == 3, 'Undo does not bring it all back')
+
+
+def the_new_day_comes_by_itself(a):
+    "Left open past midnight it stayed on yesterday, and Saved today stood there on a day with no weigh-in."
+    a.open(_log(a, *_THREE), at='2026-12-15T23:58'); a.hours(0.1); a.wait(21000); a.yes('Wednesday 16 December' in a.text() and 'Save today' in a.text(), 'it is still yesterday')

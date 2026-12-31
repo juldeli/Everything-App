@@ -18,6 +18,8 @@
          never scroll the page
   calm   Reduce Motion: no fade at all, and no scrolling to be seen
   way    on the web link too every app that has tips has a way to see them again
+  quiet  they come by themselves once, on the first quiet screen of a new app: never after the first real tap, never again another day, and
+         the gear ends them (30 December 2026)
 """
 import functools, gzip, http.server, io, json, os, re, shutil, socketserver, subprocess, sys, tempfile, threading, time, traceback
 
@@ -493,7 +495,65 @@ def part_way(b, size, dark, tag):
     s.end(f'{tag} way')
 
 
-PARTS = {'all': part_all, 'hands': part_hands, 'calm': part_calm, 'way': part_way}
+def part_quiet(b, size, dark, tag):
+    """30 December 2026: a first tip stood over an app's settings and lit up "Delete everything"; others came up in the middle of using an app, or on a
+    later day, and took the next tap."""
+    if dark and not OPT.get('dark'): return
+    s = Phone(b, ['water', 'habits', 'periods', 'todo'], size, dark, seen=False, used=False)
+    none = lambda where, secs: yes(not s.tip(secs), f'{where}: a tip comes up by itself')
+    press = lambda sel: (s.f.locator(sel).first.scroll_into_view_if_needed(), s.f.locator(sel).first.tap())
+
+    # Used at once: nobody who is already getting on with it is shown how.
+    where = f'{tag} the first tap comes before the tips'
+    s.p.evaluate("(id) => { location.hash = '#/t/' + id }", s.ids['water'])
+    s.p.wait_for_selector('iframe.ap-frame.is-loaded', timeout=30000)
+    s.f = s.p.query_selector('iframe.ap-frame').content_frame()
+    press('.wa-cup')
+    none(where, 5)
+    yes(s.kept('app-tour:' + s.ids['water']) == [], f'{where}: it is not noted ({s.kept("app-tour:" + s.ids["water"])})')
+    s.home()
+    s.open('water')
+    none(where + ', opened again', 4)
+    s.home()
+
+    # Shown once, on the first quiet screen; the gear ends them, and nothing comes over what it opens.
+    where = f'{tag} the gear under a tip'
+    s.open('habits')
+    t = s.tip(12)
+    yes(t, f'{where}: no first tip on a new app')
+    s.p.locator('.hb-gear').tap()
+    s.p.wait_for_timeout(600)  # timing: why: the fade of the tip, 0.2 s
+    yes(s.f.evaluate(GONE), f'{where}: the tip is still there under our menu')
+    L.row(s.p, 'App settings').tap()
+    none(where + ', then its settings', 5)
+    s.home()
+    s.open('habits')
+    none(f'{tag} another day', 4)
+    s.home()
+
+    # The first questions of an app are not yet using it: its tips come after them.
+    where = f'{tag} an app with a first question'
+    s.open('periods')
+    press('#su-when [data-v="0"]')
+    s.p.wait_for_timeout(300)
+    press('#su-go')
+    yes(s.tip(12), f'{where}: no tips after it')
+    s.home()
+
+    # Opened and only looked at until a tap: then none, however long it is left alone.
+    where = f'{tag} read to the end'
+    s.open('todo')
+    t = s.tip(12)
+    while t:
+        s.on(t['next'])
+        t = s.tip(4, t['say'])
+    s.p.wait_for_timeout(400)
+    press('[data-tab=up]:visible')
+    none(where + ', half a minute later', 28)
+    s.end(f'{tag} quiet')
+
+
+PARTS = {'all': part_all, 'hands': part_hands, 'calm': part_calm, 'way': part_way, 'quiet': part_quiet}
 
 
 def main():

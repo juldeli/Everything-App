@@ -6,7 +6,7 @@ import { mayJob } from '../lib/widest';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { EMark } from '../ui/mark';
 import { CODE_WAY, LINK, NATIVE, STORE } from '../config';
-import { aiOn } from '../lib/ai';
+import { aiOn, startsAgain } from '../lib/ai';
 import { type Photo, netAsk, netCall, netWeb, readPhoto } from '../lib/net';
 import { jobOf } from '../lib/pass';
 import { appBrought, appSetup, checkApp, clearApp, conceptOf, frameDoc, inkOn, saveAppBrought, saveAppHtml, writeApp } from '../lib/make';
@@ -26,7 +26,7 @@ import { cleanFields } from '../lib/table';
 import { cx } from '../lib/util';
 import type { Tool } from '../recipe/types';
 import { type ImportSpec, type Imported, ImportSheet } from './ImportSheet';
-import { UNITS_KEY, keepUnits, unitsOf } from '../lib/units';
+import { UNITS_KEY, keepUnits, unitsOf, customise, dayWay } from '../lib/units';
 import { PhotoSheet, pickPhoto } from './PhotoSheet';
 import { AdultSheet } from './AdultSheet';
 import { askStars, nextLook, starsDue, usedToday } from '../lib/stars';
@@ -40,8 +40,8 @@ import { LeftLine } from './Left';
 import { Sheet, Slab, toast } from '../ui/kit';
 import { cameraOff, coverApp, haptic, pressBack, tellNewApp, watchRun } from '../lib/native';
 import { askEach } from '../lib/ask';
-import { agreeAtOnce, agreeToAi, agreeToLook, tappedIn } from '../lib/consent';
-import { dropBell, followAlerts } from '../lib/alerts';
+import { agreeAtOnce, agreeToAi, agreeToLook, stillAsks, tappedIn } from '../lib/consent';
+import { dropBell, followAlerts, isOver } from '../lib/alerts';
 import { keepAwake } from '../lib/awake';
 import { aiKitOf, gameOf } from '../lib/kit';
 import { forWhom, hostSays, noBox, ours, reach, withoutReminder } from '../lib/host';
@@ -98,7 +98,10 @@ const mayPlace = (html: string): boolean => {
   return m === 'running' || m === 'golf';
 };
 
-export type AppLook = { bg: string; s: boolean; n: boolean };
+/** The apps left in the middle of a run or a round that they were given a yes for: opened again they go on with it, and are not asked again
+ *  (30 December 2026). It ends with the run, and with Everything itself. */
+const MEASURING = new Set<string>();
+export type AppLook = { bg: string; s: boolean; n: boolean; /** bg is what the list that is scrolled now showed at its top. */ top?: boolean };
 export type HostInset = { top: number; cap: number };
 export type HostItem = { id: string; label: string };
 export function AppFrame({ tool, wish, onLook, inset, onMenu, cmd, onHostOp, onSaved, under, onUp }: { tool: Tool; wish: string; onLook?: (l: AppLook) => void; inset?: HostInset | null; onMenu?: (items: HostItem[]) => void; cmd?: { current: ((op: string, v: unknown) => void) | null }; onHostOp?: (op: 'report' | 'remove' | 'remind') => void; onSaved?: () => void; under?: boolean; onUp?: () => void }) {
@@ -204,7 +207,8 @@ export function AppFrame({ tool, wish, onLook, inset, onMenu, cmd, onHostOp, onS
   // Whether this app may know where the phone is (lib/ask.ts), until it is closed: the sheet is open until the person answers.
   const [ring, setRing] = useState<Ring | null>(null); // a goal is met: the marker goes round its number
   const [place, setPlace] = useState(false);
-  const placeOk = useRef(false);
+  const [wasOver] = useState(() => isOver(html, read('d:' + tool.id, {}))); // Pregnancy, once "I'm no longer pregnant": as it opens, so the page is never drawn again for it
+  const placeOk = useRef(MEASURING.has(tool.id));
   const locate = useRef<() => void>(() => undefined);
   // Whether this app may ask the AI (lib/ask.ts, AskAiSheet): the app's question waits until the person answers.
   const [askAi, setAskAi] = useState(false);
@@ -365,6 +369,8 @@ export function AppFrame({ tool, wish, onLook, inset, onMenu, cmd, onHostOp, onS
       if (!keptAs(tool.id)) return; // removed a moment ago: its last save must not come back
       write('d:' + tool.id, kv.current);
       void followAlerts(tool, html, kv.current, true);
+      // Its days are over: the row for a daily reminder goes from its own settings too, or it could be set again and nothing would come.
+      if (NATIVE && isOver(html, kv.current)) frame.current?.contentWindow?.postMessage({ __host: 1, op: 'noremind' }, '*');
       if (appBrought(tool.id).length) saveAppBrought(tool.id, []);
     };
     const allow = (k: 'web' | 'ai'): boolean => {
@@ -422,7 +428,7 @@ export function AppFrame({ tool, wish, onLook, inset, onMenu, cmd, onHostOp, onS
       if (STORE && !r.ok && r.why === 'blocked') setBlocked(true);
       if (!r.ok && (r.why === 'device_limit' || r.why === 'budget') && !LIMIT_SAID.done) {
         LIMIT_SAID.done = true;
-        toast('Today’s AI is used up until tomorrow. The rest of this app still works.');
+        toast(`Today’s AI is used up. It starts again ${startsAgain()}. The rest of this app still works.`);
       }
       return r.ok ? helpedAll(r.data) : null; // our server's words on who to call, for where this phone is
     };
@@ -433,7 +439,7 @@ export function AppFrame({ tool, wish, onLook, inset, onMenu, cmd, onHostOp, onS
       const key = 'app-ai:' + tool.id;
       const had = read<boolean | 'both'>(key, false);
       if (!(STORE || askEach()) || had === 'both' || (had && !(both && look))) return Promise.resolve(true);
-      if (asking.current) return asking.current;
+      if (asking.current) return stillAsks(), asking.current;
       // After a no, only a tap in the app asks again: one that looks things up by itself would bring the question straight back.
       if (saidNo.current && !(tapIn.current > saidNo.current && Date.now() - tapIn.current < 5000)) return Promise.resolve(false);
       const ask = async (): Promise<boolean> => {
@@ -498,7 +504,7 @@ export function AppFrame({ tool, wish, onLook, inset, onMenu, cmd, onHostOp, onS
       // Twice each time it is opened: a fault that comes back with every new page would go on being paid for.
       if (tried.current.size > 1) {
         tried.current.add(html);
-        return toast('This app has a fault. Tap Customise to say what is wrong.');
+        return toast(`This app has a fault. Tap ${customise()} to say what is wrong.`);
       }
       // In the App Store version nothing is sent by itself (row 8.3): a line says so, and a tap on it does the rest.
       if (!STORE) return mendNow.current(err);
@@ -528,8 +534,8 @@ export function AppFrame({ tool, wish, onLook, inset, onMenu, cmd, onHostOp, onS
           tried.current.delete(html);
           if (r.why === 'blocked') return setBlocked(true);
           setFault(err);
-          if (r.why !== 'consent') toast(r.why === 'unread' ? 'It could not be checked just now, so the app is as it was. Try again' : r.why === 'network' ? 'Claude could not be reached. Check your connection and try again' : 'That did not fix it. Try again, or tap Customise to say what is wrong');
-        } else toast('This app has a fault. Tap Customise to say what is wrong.');
+          if (r.why !== 'consent') toast(r.why === 'unread' ? 'It could not be checked just now, so the app is as it was. Try again' : r.why === 'network' ? 'Claude could not be reached. Check your connection and try again' : `That did not fix it. Try again, or tap ${customise()} to say what is wrong`);
+        } else toast(`This app has a fault. Tap ${customise()} to say what is wrong.`);
       });
     };
     const on = (e: MessageEvent) => {
@@ -688,12 +694,14 @@ export function AppFrame({ tool, wish, onLook, inset, onMenu, cmd, onHostOp, onS
         });
       } else if (d.op === 'loc') {
         if (d.v === 'stop') {
+          MEASURING.delete(tool.id);
           stopWatch();
           return;
         }
         if (!mayPlace(html)) return win.postMessage({ __host: 1, op: 'loc', v: { error: 'denied' } }, '*');
         if (watch.current !== null || nativeStop.current || place) return;
         const begin = () => {
+          MEASURING.add(tool.id);
           note({ t: 'loc' });
           const fix = (v: unknown) => {
             const p = v as Partial<LatLon>;
@@ -773,7 +781,7 @@ export function AppFrame({ tool, wish, onLook, inset, onMenu, cmd, onHostOp, onS
           const num = typeof at.t === 'string' && /^(?=.*\d)[\d.,:%£$€ a-z]{1,10}$/i.test(at.t.trim()) ? at.t.trim() : '';
           if (spot && num && starsDue(tool.id)) winScreen({ look: LOOKS[nextLook(LOOKS.length)], num, name: tool.name, colour, x: spot.x, y: spot.y, then: askStars });
           else if (spot) setRing({ ...spot, n: Date.now(), colour });
-          else moment('saved', new Date().toLocaleString('en-GB', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }));
+          else moment('saved', new Date().toLocaleString(dayWay(), { day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit' }));
         }
         win.postMessage({ __host: 1, id: d.id, v: ok }, '*');
       } else if (d.op === 'awake') {
@@ -801,7 +809,7 @@ export function AppFrame({ tool, wish, onLook, inset, onMenu, cmd, onHostOp, onS
       } else if (d.op === 'look') {
         const v = d.v && typeof d.v === 'object' ? (d.v as Kv) : {};
         const bg = typeof v.bg === 'string' && /^(rgba?\([\d.,\s%]+\)|#[0-9a-f]{3,8})$/i.test(v.bg) ? v.bg : '';
-        lookRef.current?.({ bg, s: v.s === true, n: v.n === true });
+        lookRef.current?.({ bg, s: v.s === true, n: v.n === true, top: v.top === true });
       } else if (d.op === 'menu') {
         const list = Array.isArray(d.v) ? (d.v as unknown[]) : [];
         const items = list
@@ -813,18 +821,21 @@ export function AppFrame({ tool, wish, onLook, inset, onMenu, cmd, onHostOp, onS
       } else if (d.op === 'tour' && first?.hears(d, html, toursOn() && !filming(tool.id), (v) => win.postMessage({ __host: 1, id: d.id, v }, '*'))) {
         // ?feel=open: answered there
       } else if (d.op === 'tour') {
-        // The tips the app has not shown yet; then each one as it is shown, or all of them off when closed with the cross.
+        // The first tips, once: nothing is kept until one has shown or the app was used without ('used'), and after that none comes by itself.
+        // Then each one as it is shown, or all of them off when closed with the cross.
         const key = 'app-tour:' + tool.id;
         const was = read<TourSeen | null>(key, null);
         if (d.v === 'ask' && typeof d.id === 'number') {
           // Never under the reveal (?feel=reveal, Reveal in screens/ToolHost.tsx): a new app gets its tips once that has gone. Nor while Customise is open.
-          const tell = (): void => void ((!NATIVE && document.documentElement.hasAttribute('data-rv')) || document.documentElement.matches('[data-under], [data-un]') ? window.setTimeout(tell, 300) : win.postMessage({ __host: 1, id: d.id, v: toursOn() && !filming(tool.id) ? unseenTips(html, was) : null }, '*'));
+          const tell = (): void => void ((!NATIVE && document.documentElement.hasAttribute('data-rv')) || document.documentElement.matches('[data-under], [data-un]') ? window.setTimeout(tell, 300) : win.postMessage({ __host: 1, id: d.id, v: toursOn() && was === null && !filming(tool.id) ? unseenTips(html, null) : null }, '*'));
           tell();
         } else if (d.v === 'seen' && typeof d.k === 'string' && was !== 'off') {
           const had = Array.isArray(was) ? was : [];
           if (!had.includes(d.k)) write(key, [...had, d.k.slice(0, 120)].slice(-40));
           track('app_tour', { how: 'seen', model: modelIdOf(html) || 'ai', n: had.length + 1 });
           note({ t: 'tip' });
+        } else if (d.v === 'used') {
+          if (was === null && !filming(tool.id)) write(key, []);
         } else if (d.v === 'off') {
           write(key, 'off');
           track('app_tour', { how: 'off', model: modelIdOf(html) || 'ai' });
@@ -876,7 +887,7 @@ export function AppFrame({ tool, wish, onLook, inset, onMenu, cmd, onHostOp, onS
   }
   busy.current = mending || !!(imp || shot || ask18 || place || askAi || going || to || fault || blocked) || watch.current !== null || !!nativeStop.current || !!asking.current;
   if (!fontReady || (FEEL && !first)) return <div className="ap-wrap ap-launch" aria-hidden="true" />;
-  const page = withoutReminder(frameDoc(forWhom(html), true, appSetup(tool.id), brought, fontById(fontId), accent, firstInset, units), html);
+  const page = withoutReminder(frameDoc(forWhom(html), true, appSetup(tool.id), brought, fontById(fontId), accent, firstInset, units), html, wasOver);
   return (
     <div className={cx('ap-wrap', !!game && 'is-game')}>
       <iframe ref={frame} key={again + ':' + (planned ? pageHash(stored) : html.length + ':' + html.slice(-40))} className={cx('ap-frame', loaded && 'is-loaded')} title={tool.name} sandbox="allow-scripts allow-forms" onLoad={up} srcDoc={first ? first.page(page) : page} />

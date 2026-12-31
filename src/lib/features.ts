@@ -16,14 +16,20 @@ export type Feat = { id: string; label: string; say: string; icon: string };
 /** Parts that can never fill in the iPhone app, because nothing there looks up what they show (lib/net.ts: matches and league tables).
  *  "Your team" in the morning brief only ever said that nothing was looked up (22 December 2026). Off there, and not offered. */
 const DEAD: readonly string[] = [...(NATIVE ? ['sport'] : []), ...(STORE ? ['fert', 'match'] : [])]; // fert: the guessed fertile days of Period Tracker, which the App Store version has none of (row R13 of the server's rules.ts); match: the matching game of Flashcards, for Apple says no game is in the app (30 December 2026)
+/** The journal's PIN is its own switch, under More, behind the lock: as a part here it could be switched off above a locked journal, and the pages read
+ *  (30 December 2026). A journal made before that still lists it, or has it off: there too it is not offered, and the PIN they set holds. */
+const OWN_LOCK = 'lock';
 /** The page as this build can show it: without the parts that would stay empty. */
-export const liveParts = (html: string): string => (DEAD.length && allParts(html).some((f) => DEAD.includes(f.id)) ? withOff(html, [...offOf(html), ...DEAD]) : html);
+export const liveParts = (html: string): string => {
+  const page = offOf(html).includes(OWN_LOCK) ? withOff(html, offOf(html).filter((x) => x !== OWN_LOCK)) : html;
+  return DEAD.length && allParts(page).some((f) => DEAD.includes(f.id)) ? withOff(page, [...offOf(page), ...DEAD]) : page;
+};
 
 const ID = /^[a-z0-9_-]{1,24}$/i;
 const clip = (v: unknown, n: number) => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, n) : '');
 
 /** The parts a page can switch on and off, in its own order. */
-export const featuresOf = (html: string): Feat[] => allParts(html).filter((f) => !DEAD.includes(f.id) && !(STORE && !NATIVE && f.label === ASK_BOX) && !(NEEDS_AI.test(f.label + ' ' + f.say) && tooYoung()));
+export const featuresOf = (html: string): Feat[] => allParts(html).filter((f) => !DEAD.includes(f.id) && f.id !== OWN_LOCK && !(STORE && !NATIVE && f.label === ASK_BOX) && !(NEEDS_AI.test(f.label + ' ' + f.say) && tooYoung()));
 /** Parts that are the AI's: "Plan with AI", cards from notes, a plate read from a photo. Somebody too young for it had a switch that did nothing. */
 const NEEDS_AI = /\b(?:AI|Claude)\b/;
 /** Skincare's box that asks Claude, which the App Store version does not have (noBox in lib/host.ts): no switch for it there either. Only for the web

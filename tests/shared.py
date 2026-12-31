@@ -1,7 +1,7 @@
 """What every mini app shares (kit/v1), tried on small pages of our own: a page opened from any other is the one on top, a tap in a number box
 replaces the number, a tab never leaves an empty page, a sheet swiped away with words in it can be brought back, the kit's marks take nothing of the
 app's. python3 tests/shared.py [--engine=chromium] [--kit=<folder>]   (30 December 2026, from the overnight teardown)"""
-import pathlib, sys
+import pathlib, re, sys
 from playwright.sync_api import Error, sync_playwright
 OPT = dict(a[2:].split('=', 1) for a in sys.argv[1:] if a.startswith('--') and '=' in a)
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -21,8 +21,8 @@ BODY = """<div class="ui-app">
 </div>
 <div class="ui-sheet" id="sh" hidden role="dialog"><div class="ui-sheet-grab"></div><div class="ui-sheet-head"><b>New</b></div><div class="ui-sheet-body"><textarea id="words"></textarea></div></div>"""
 
-def page(b, host=''):
-    p = b.new_page(viewport={'width': 402, 'height': 760})
+def page(b, host='', **o):
+    p = b.new_page(viewport={'width': 402, 'height': 760}, **o)
     p.add_init_script("Object.defineProperty(navigator, 'webdriver', {get: () => false})")  # the kit stands still for a test browser
     p.on('pageerror', lambda e: yes(False, f'the page broke: {e}'))
     p.set_content(f"<!DOCTYPE html><html><head><script>Object.defineProperty(navigator,'webdriver',{{get:()=>false,configurable:true}});{host}</script><style>{(KIT / 'kit.css').read_text()} .ui-screen.is-under {{ pointer-events: auto !important }}</style></head><body>{BODY}<script>{(KIT / 'kit.js').read_text()}</script><script>UI.show('home')</script></body></html>")
@@ -68,6 +68,32 @@ def tried(b):
     if back.count():
         back.click(); p.wait_for_timeout(450)  # timing: why the sheet rises
         yes(p.evaluate("document.querySelector('#sh').classList.contains('is-open')") and p.input_value('#words') == 'A long first line', 'Open again does not bring the words back')
+    # the week their streak goes by is the one they picked, wherever the phone is from
+    p.clock.install(time='2026-12-16T12:00:00Z')
+    got = p.evaluate("""() => [0, 1].map((first) => { const e = document.createElement('div'); document.body.append(e); UI.dots(e, UI.streak(['2026-12-16'], {first})); const s = [...e.querySelectorAll('b')].map((x) => x.textContent).join('') + [...e.children].findIndex((x) => x.classList.contains('now')); e.remove(); return s })""")
+    yes(got == ['SMTWTFS3', 'MTWTFSS2'], f'the dots of a week from Sunday and from Monday: {got}')
+    got = p.evaluate("[0, 1].map((first) => UI.streak(['2026-12-12', '2026-12-14', '2026-12-16'], {first}).n)")  # Sunday and Tuesday missed: one week from Sunday, two from Monday
+    yes(got == [1, 3], f'two days missed, in one week from Sunday and in two from Monday: {got}')
+    p.close(); p = page(b)
+    # a note stands over a bar of the app's own, and where it always did without one
+    p.evaluate("UI.push('mid', {quiet: true})"); at = "(() => { const t = document.querySelector('.ui-toast'); t.style.transition = 'none'; const r = t.getBoundingClientRect(); return innerHeight - r.bottom })()"
+    p.evaluate("UI.toast('Deleted', {undo() {}})"); yes(abs(p.evaluate(at) - 16) < 1, f'a note with no bar stands {p.evaluate(at)} from the foot, not 16')
+    p.evaluate("(() => { const d = document.createElement('div'); d.id = 'dock'; d.style.cssText = 'position:absolute;left:16px;right:16px;bottom:16px;height:52px'; d.innerHTML = '<button>Add</button>'; document.querySelector('#mid').append(d); UI.toast('Deleted', {undo() {}}) })()")
+    yes(68 < p.evaluate(at) < 90, f'a note over a bar 68 high stands {p.evaluate(at)} from the foot')
+    p.evaluate("(() => { document.querySelector('#dock').style.visibility = 'hidden'; UI.toast('Deleted') })()"); yes(abs(p.evaluate(at) - 16) < 1, 'a note keeps clear of a bar that is not there')
+    p.close()
+    # larger letters (bigText in src/lib/native.ts): long words made to fit are never drawn larger than those that fit
+    p = page(b, has_touch=True, is_mobile=True); got = p.evaluate("""async () => { const b = document.body, k = '-webkit-text-size-adjust'; b.style.setProperty(k, '135%', 'important');
+      const u = document.documentElement.appendChild(document.createElement('u')); u.style.cssText = 'font-size:20px;' + k + ':135%'; document.__big = 135; document.__says = parseFloat(getComputedStyle(u).fontSize) > 20.5 ? 1 : 0; u.remove(); if (!document.__says) return null;
+      const s = document.querySelector('.ui-screen:not([hidden]) .ui-scroll'); s.insertAdjacentHTML('beforeend', ['OK', 'Christmas', 'Romanian Deadlift (Barbell)'].map((t) => `<div class="ft" style="width:92px;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;${k}:135%">${t}</div>`).join(''));
+      await new Promise((r) => setTimeout(r, 400)); return [...s.querySelectorAll('.ft')].map((e) => [parseFloat(getComputedStyle(e).fontSize), e.scrollWidth - e.clientWidth]) }""")
+    yes(got is None or all(x[0] <= got[0][0] + 0.1 and x[1] <= 0 for x in got), f'with larger letters, words that were made to fit: {got}')
+    got = p.evaluate("""() => { document.documentElement.setAttribute('data-big', ''); const s = document.querySelector('.ui-screen:not([hidden]) .ui-scroll');
+      s.insertAdjacentHTML('beforeend', '<div id="bx" style="display:grid;width:250px"><button class="ui-btn block" style="-webkit-text-size-adjust:135%">Start with your weekly basics</button></div>'); const e = document.querySelector('#bx button'); return [e.offsetWidth, e.scrollHeight - e.clientHeight] }""")
+    yes(got[0] <= 250 and got[1] <= 1, f'with larger letters a button leaves its card of 250: {got}')
+    p.close(); p = page(b, "window.host={get:()=>Promise.resolve(null),set(){},units:'metric',money:'$',sos:'away'}")
+    for t in ('Call 111 now. If they seem very unwell, call 999 or go to A&E.', 'In an emergency, call 999. Outside the UK, call your local emergency number.', 'call your GP or NHS 111', 'Talk to your GP, or call Samaritans on 116 123.'):
+        got = p.evaluate('t => UI.sos(t)', t); yes(not re.search(r'\d{3}|GP|A&E|NHS|Samaritans', got) and got.count('local emergency number') == ('999' in t), f'who to call, outside the UK and America: {got}')
     p.close(); p = page(b, "window.host={get:()=>Promise.resolve(null),set(){},units:'us',money:'$',sos:'911'}")
     yes(p.evaluate("UI.clock ? UI.clock('14:05') + UI.clock(0) + UI.clock(725) : ''") == '2:05 pm12:00 am12:05 pm', 'an American clock')
     yes(p.evaluate("UI.calendar(document.querySelector('#cal'), {month: new Date(2026, 11, 1), future: true}); document.querySelector('.ui-cal-grid i').textContent") == 'S', "an American calendar starts on Sunday")

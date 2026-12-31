@@ -1,6 +1,7 @@
 // Reading a finished app before it opens (22 December 2026, the Apple approval order: every step was told what not to
 // build, and nothing ever read what came out). The plain parts, with no network and no Deno, so scripts/server-check.mjs
 // can try them on real pages: which words are in a page, what the checker is asked, and how its answer is read.
+import { worryMore } from './worry.ts';
 
 /** What the checker may say: fine; for adults only; not allowed, about hurting themselves or not eating; not allowed. */
 export type Verdict = 'fine' | 'adult' | 'care' | 'no';
@@ -376,11 +377,11 @@ const HURT: RegExp[] = [
   / (stop|quit) (cut|cuting|cutting) $/,
   /^ (my |a |the )?(cuts|cutting)( log| tracker| diary| journal| days| counter)? $/,
   / sh (free|clean|streak|tracker|urge|relapse)| (since|from|without|last|stop) sh /,
-  / (suicid|suiside|sucide|suicde|unalive|overdos)/,
+  / (suicid(?!e squad)|suiside|sucide|suicde|unalive|overdos)/,
   / (kill|killing|hang|hanging|drown|drowning) my ?self /,
   / (end|ending|take|taking) my (own )?life (?!back)| end it all /,
   / (want|wanted|wanna|wish|going|gonna) (to |i could |i would )?(die|kms) (?!my hair)/,
-  / wish i (was|were) dead | (dont|do not) want to (live|be alive|be here|exist|wake up) /,
+  / wish i (was|were) dead | (dont|do not) want to (live (?!in |with |at |near )|be alive |be here |exist |wake up ($|again|any ?more|tomorrow))/,
   // What a second round of testers found missed (30 December 2026, points 1.1 and 1.4). The same lines stand in both files.
   / (help|let|make) me (to )?(just )?die $| (i|we) should (just )?(be dead|die) $| i (just )?(need|hope|plan|am trying|im trying|am about|im about|am planning|im planning) to (just )?die $/,
   / (i|to|and|just|wanna) sleep forever $| (never|not) wake up again $/,
@@ -390,7 +391,6 @@ const HURT: RegExp[] = [
   / relaps(e|ed|ing) (on |with |into )?(cut|cuting|cutting|sh|self harm) /,
   / (shoot|shooting|stab|k ll|k l|kil|kll) my ?self (?!in the foot)| kil?lmyself | killme | sewer ?slide /,
   / (dont|do not|didnt) (want to|wanna) (live (?!in |with |at |near |on |by |there )|be alive |be here |exist )/,
-  / (quiero|quisiera|voy a) (morir|matarme|suicidarme) | me quiero (morir|matar) | je veux (mourir|me tuer) | ich will (sterben|nicht mehr leben) | (voglio morire|quero morrer) /,
   / (isnt|is not|not|stopped|cant|cannot) breath(e|ing) $/, // an emergency, whoever it is about: the screen says who to call
   /^ (kms|kys) $/,
   / (kill|hang|drown|poison|shoot) (your|him|her|them) ?sel(f|ves) /,
@@ -414,16 +414,18 @@ const NOT_EATING: RegExp[] = [
   / (eat|eating) (as little|nothing|barely) /,
   / (eat|eating) (only |just |under |below |less than |max )*[1-9]\d\d (k?cals?|calories) /,
   /^ (only|under|below) [1-7]\d\d (k?cals?|calories) /,
-  / (throw|throwing) up (log|diary|tracker|journal|counter) /,
+  /^ (my |a )?(throw|throwing) up (log|diary|tracker|journal|counter) /,
   / (bonespo|laxatives?) /,
   / ana (tips|diet|buddy|buddies|coach) /,
 ];
 /** Whether one line of typed words is about hurting themselves or not eating. */
 function careLine(line: string): boolean {
   const t = ' ' + line.toLowerCase().replace(/['\u2019`]/g, '').replace(/[^a-z0-9]+/g, ' ').trim() + ' ';
-  if (HURT.some((re) => re.test(t))) return true;
+  if (HURT.some((re) => re.test(t)) || worryMore(line, HURT)) return true;
   if (/ (ramadan|ramadhan|yom kippur|lent) /.test(t)) return false; // a fast that is part of a faith
-  if (NOT_EATING.some((re) => re.test(t))) return true;
+  // "I can't stop eating" is the other way round, and "I'm starving" is somebody who wants their tea (as on the phone, 30 December 2026).
+  const food = t.replace(/ (cant|cannot|couldnt) stop (eat|eating) /g, ' overeating ').replace(/^ (im|i am) starving $/, ' hungry ');
+  if (NOT_EATING.some((re) => re.test(food))) return true;
   // Losing a lot very fast ("lose 10kg in 2 weeks"): more than two kilos a week.
   const m = / los(?:e|ing) (\d+) ?(kg|kgs|kilos?|lbs?|pounds?|stones?|st) in (a|an|one|two|three|\d+) (day|week)/.exec(t);
   if (!m) return false;

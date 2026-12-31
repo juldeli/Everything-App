@@ -1,4 +1,5 @@
 // To-dos and countdowns: today first, done things tucked away as a count.
+import { dayWay } from '../lib/units';
 import { useState } from 'react';
 import { sfx } from '../lib/sound';
 import { useData } from '../lib/tools';
@@ -63,7 +64,7 @@ export function Tasks({ tool, cfg }: { tool: Tool; cfg: TasksCfg }) {
   } else open.sort((a, b) => a.at - b.at).forEach((task) => rows.push({ kind: 'task', id: task.id, task }));
 
   const left = cfg.deadline ? daysBetween(today, cfg.deadline.day) : 0;
-  const dateText = cfg.deadline ? parseDay(cfg.deadline.day).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' }) : '';
+  const dateText = cfg.deadline ? parseDay(cfg.deadline.day).toLocaleDateString(dayWay(), { weekday: 'long', day: 'numeric', month: 'long' }) : '';
   const bigOnly = cfg.deadline && cfg.open === 'count' && data.items.length === 0;
 
   return (

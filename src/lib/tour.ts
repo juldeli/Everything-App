@@ -3,8 +3,8 @@
  * blur the rest of the screen to teach user how to use each mini app. shouldn't be cumbersome or annoying").
  *
  * Each app has a few tips, each one sentence pointing at one control. The script that shows them (tour-run.js) goes
- * into every live app's page; it asks the phone for the tips not seen yet and shows one or two at a quiet moment when
- * their controls are on screen, so a tip about ticking something off waits until there is something to tick.
+ * into every live app's page; on the first quiet screen of a new app it shows the one or two whose controls are there. After the first
+ * real tap, and on any later day, none comes by itself (30 December 2026): the rest are under "Show the tips again".
  *
  * Tips for the ready-made apps are written here (their pages are left as they are). An app the AI writes ends with
  * <!--TOUR: [{"sel":"#add","say":"Tap + to add your first plant."}]--> and is read the same way.
@@ -13,6 +13,7 @@
 import RUN from './tour-run.js?raw';
 import { kitOf } from './kit';
 import type { ModelId } from './models';
+import { local } from './american';
 
 /** `need`: a tip about something that only matters once there is something in the app waits until this is in the page. */
 export type Tip = { sel: string; say: string; need?: string };
@@ -51,7 +52,7 @@ export const MODEL_TOUR: Record<ModelId, TourPlan> = {
     tips: [
       { sel: '#fab', say: 'Tap + Food to log a meal: snap a photo, say it, or search.' },
       { sel: '#week', say: 'Tap a day to look back at what you ate.' },
-      { sel: '#hero-btn', say: 'Tap the plate to switch between left and eaten.' },
+      { sel: '#hero-btn', say: 'Tap the ring to switch between left and eaten.' },
       { sel: '[data-tab=prog]', say: 'Your weight and trends are in Progress.', need: '[data-item]' },
     ],
   },
@@ -145,7 +146,7 @@ export const MODEL_TOUR: Record<ModelId, TourPlan> = {
   },
   books: {
     tips: [
-      { sel: '[data-add]', say: 'Tap + to add a book: search for it or type it in.' },
+      { sel: '[data-add]', say: 'Tap + to add a book.' },
       { sel: '#goal', say: 'Your reading goal for the year. Tap to change it.' },
       { sel: '[data-timer]', say: "Tap to time your reading, then say what page you're on." },
       { sel: '#streak', say: 'Read a little each day to keep your streak going.' },
@@ -154,7 +155,7 @@ export const MODEL_TOUR: Record<ModelId, TourPlan> = {
   baby: {
     wait: '#f-go',
     tips: [
-      { sel: '#tiles', say: 'Tap a tile to log a feed, a sleep or a nappy.' },
+      { sel: '#tiles', say: 'Tap a tile to log a feed, a sleep or a change.' },
       { sel: '#night', say: 'For night feeds, tap the moon to dim the screen.' },
       { sel: '[data-ins]', say: 'Patterns and growth are in Insights.' },
     ],
@@ -330,7 +331,7 @@ export function tipsOfNote(html: string): Tip[] | null {
 /** An app's tips: a ready-made app's from the list above, an AI-written one's from its note. */
 export function tourOf(html: string): TourPlan | null {
   const id = modelIdOf(html);
-  if (id) return MODEL_TOUR[id];
+  if (id) return { ...MODEL_TOUR[id], tips: MODEL_TOUR[id].tips.map((t) => ({ ...t, say: local(t.say) })) };
   const tips = tipsOfNote(html);
   return tips ? { tips } : null;
 }

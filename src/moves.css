@@ -41,3 +41,7 @@ html[data-vt='fade']::view-transition-new(root) { animation-name: vt-seen; anima
 @media (prefers-reduced-motion: reduce) { .jn-step { animation-name: mv-step-calm; } }
 @keyframes mv-step-calm { from { opacity: 0.4; } }
 /* ?feel=back lays the picture of the last visit in grey itself (pieces/Back.tsx). */
+
+/* The swipe back under the finger (lib/edge.ts): the page that goes lies over the library, which is where it will be. */
+.app[data-edge] > .scr { position: relative; z-index: 2; background-color: var(--paper); box-shadow: -14px 0 34px -10px rgba(0, 0, 0, 0.28); will-change: transform; pointer-events: none; }
+.app[data-edge] > .lb-stage[hidden] { visibility: visible; content-visibility: visible; z-index: 0; will-change: transform; }

@@ -124,3 +124,59 @@ def bmi_in_pounds_is_worked_out_in_pounds(a):
     for us, sum_ in ((True, '158.3 ÷ 66.14 ÷ 66.14 × 703'), (False, '71.8 ÷ 1.68 ÷ 1.68')):
         a.open(_data(prof={'aim': 'lose', 'kg': 71.8, 'cm': 168, 'age': 29, 'sex': 'f', 'act': 1.2}, weights={'2026-12-15': 71.8}), us=us); _tab(a, 'prog'); t = _words(a, '#p-bmi')
         a.yes('25.4' in t and sum_ in t and ('metres' in t) != us, t)
+
+# ---------- the third round, 30 December 2026 ----------
+def _find(a, q): a.tap(css='#fab'); a.tap(css='[data-opt=find]', wait=1000); a.type(q, css='#find-q'); a.wait(1500)
+
+def a_banana_is_found_with_no_signal(a):
+    "Search knew only packets from the shops, and nothing at all with no signal."
+    a.open(_data()); _find(a, 'banana'); t = _words(a, '#find-body'); a.yes('Banana 1 medium · 105 kcal' in t, t); a.tap(css='#find-body [data-pplus]', wait=1500); a.yes(_rows(a) == [(105, '1 medium')], str(_rows(a)))
+    _find(a, 'banana'); t = _words(a, '#find-body'); a.yes(t.count('Banana') == 1 and 'Your foods' in t, 'it is there twice: ' + t)
+    a.open(_data()); _find(a, 'eggs'); a.yes('Egg, boiled 1 large · 78 kcal' in _words(a, '#find-body'), _words(a, '#find-body'))
+    a.open(_data()); _find(a, 'rice'); a.tap(css='#find-body [data-plain] b', wait=900); a.yes('150' == a.js("document.querySelector('#amt-n').value") and '195' in _words(a, '#amt-k'), _words(a, '#amt-body')); a.tap(css='#amt-add', wait=1500); a.yes(_rows(a) == [(195, '150 g')], str(_rows(a)))
+
+def everyday_foods_are_american_in_america(a):
+    "Plain foods are new: on an American phone they have American names, cups and ounces."
+    a.open(_data(), us=True); _find(a, 'chips'); t = _words(a, '#find-body'); a.yes('Potato chips 1 oz' in t and 'French fries' in t and 'Crisps' not in t, t)
+    a.open(_data(), us=True); _find(a, 'milk'); t = _words(a, '#find-body'); a.yes('2% milk 1 cup' in t and ' ml' not in t, t)
+
+def calories_alone_still_make_a_bar(a):
+    "Food put in with only its calories left the chart on Progress empty, and said 0 g of protein."
+    day = {'items': [_row(1390, '')]}; a.open(_data(goal=GOAL, days={'2026-12-14': day})); _tab(a, 'prog'); a.wait(900)
+    wide = "[...document.querySelectorAll('#k-bars .ui-bars-col > i')].filter(e => { const w = [e, ...e.children].filter(x => getComputedStyle(x).backgroundColor !== 'rgba(0, 0, 0, 0)' && x.getBoundingClientRect().width > 2); return e.getBoundingClientRect().height > 20 && w.some(x => x.getBoundingClientRect().height > 2); }).length"
+    a.yes(a.js(wide) == 1, 'no bar'); a.yes(a.count('#p-mac') == 0, 'it says 0 g')
+    a.open(_data(goal=GOAL, days={'2026-12-14': day, '2026-12-13': {'items': [{**_row(400), 'p': 20, 'c': 50, 'f': 13}]}})); _tab(a, 'prog'); a.wait(900); a.yes(a.js(wide) == 2 and 'Only calories' in _words(a, '#p-kcal'), _words(a, '#p-kcal'))
+
+def today_does_not_pull_the_average_down(a):
+    "Breakfast alone made the average of 1,800 and 320 a day 1,060."
+    a.open(_data(goal=GOAL, days={'2026-12-14': {'items': [_row(1800)]}, '2026-12-15': {'items': [_row(320)]}})); _tab(a, 'prog'); t = _words(a, '#p-kcal'); a.yes('Average 1,800 kcal, up to yesterday' in t, t)
+    a.open(_data(days={'2026-12-15': {'items': [_row(320)]}})); _tab(a, 'prog'); t = _words(a, '#p-kcal'); a.yes('320 kcal so far today' in t, t)
+
+def a_missed_day_keeps_the_one_tap_meal(a):
+    "After a day with nothing logged, Same as yesterday was gone."
+    a.open(_data(foods={'f1': _food()}, days={'2026-12-12': {'items': [_row()]}})); a.yes('Same as Saturday' in _words(a, '#meals'), _words(a, '#meals')); a.tap(css='[data-again=b]', wait=1500); a.yes(_rows(a) == [(300, '1 serving')], str(_rows(a)))
+    a.open(_data(days={'2026-12-08': {'items': [_row()]}})); a.yes(a.count('[data-again]') == 0, 'a week ago is offered by the name of today')
+
+def log_again_starts_with_the_foods_of_this_meal(a):
+    "At breakfast the first food under Log again was last night's dinner."
+    a.open(_data(foods={'f1': {**_food(), 'last': 1}, 'f2': {**_food(name='Curry'), 'id': 'f2', 'last': 9}}, days={'2026-12-14': {'items': [_row(), {**_row(), 'id': 'r2', 'meal': 'd', 'name': 'Curry', 'fid': 'f2'}]}}))
+    first = lambda: _words(a, '#log-recent button'); a.tap(css='[data-add=b]'); a.yes(first().startswith('Beans'), first()); a.tap(css='#log [data-close]'); a.tap(css='[data-add=d]'); a.yes(first().startswith('Curry'), first())
+
+def exercise_can_be_changed(a):
+    "Exercise in the log could only be swiped away."
+    a.open(_data(days={'2026-12-15': {'items': [], 'water': 0, 'burn': [{'id': 'b1', 'name': 'Walking', 'min': 30, 'k': 133}]}})); a.tap(css='[data-bitem]', wait=900); _put(a, '#b-min', 60); a.tap(css='#b-add'); b = _s(a)['days']['2026-12-15']['burn']
+    a.yes(len(b) == 1 and b[0]['min'] == 60 and b[0]['k'] == 266, str(b)); a.tap('Undo'); a.yes(_s(a)['days']['2026-12-15']['burn'][0]['k'] == 133, 'undo')
+    a.tap(css='[data-bitem]', wait=900); a.tap(css='#b-del'); a.yes(not _s(a)['days']['2026-12-15']['burn'], 'still there'); a.tap(css='[data-burn]', wait=900); a.yes(a.count('#b-del') == 0, 'a new one has a Delete')
+
+def a_weight_can_be_deleted(a):
+    "A weight typed on the wrong day could be written over but never taken out."
+    a.open(_data(weights={'2026-12-14': 80, '2026-12-15': 71.8}, prof={'aim': 'lose', 'kg': 71.8, 'cm': 168, 'age': 29, 'target': 66})); _tab(a, 'prog'); a.tap(css='#p-weight [data-weigh]', wait=900); a.tap(css='#w-when [data-v="1"]')
+    a.yes(a.js("document.querySelector('#w-a').value") != '' and a.count('#w-del') == 1, 'no way to delete it'); a.tap(css='#w-del'); a.yes(_s(a)['weights'] == {'2026-12-15': 71.8}, str(_s(a)['weights'])); a.tap('Undo'); a.yes(_s(a)['weights'].get('2026-12-14') == 80, 'undo')
+    a.tap(css='#p-weight [data-weigh]', wait=900); _put(a, '#w-fields input', 12); a.tap(css='#w-when [data-v="1"]'); a.yes(a.js("document.querySelector('#w-fields input').value") == '12', 'what was typed was changed')
+
+def a_phone_call_does_not_lose_the_answers(a):
+    "Leaving in the middle of the questions for a goal lost every answer, and so did leaving Describe it."
+    a.open(_data()); a.tap(css='[data-goal=work]'); a.tap(css='[data-c=lose]', wait=900); a.tap(css='#g-sex [data-v=m]'); a.type('60', css='#g-age'); a.reopen()
+    a.yes('Finish your daily goal' in a.text(), 'nothing says so'); a.tap('Carry on', wait=900); a.yes(a.js("(document.querySelector('#g-age') || {}).value") == '60' and a.count('#g-sex .on') == 1, _words(a, '#g-body'))
+    a.tap(css='#g-back', wait=900); a.yes('Set your daily goal' in a.text(), 'a Cancel is not kept to'); a.tap(css='#fab'); a.tap(css='[data-opt=say]', wait=1200); a.type('Two eggs', css='#say-in'); a.reopen(); a.tap(css='#fab'); a.tap(css='[data-opt=say]', wait=1200); a.yes(a.js("document.querySelector('#say-in').value") == 'Two eggs', 'the words are gone')
+    a.days(1); a.tap(css='#fab'); a.tap(css='[data-opt=say]', wait=1200); a.yes(a.js("document.querySelector('#say-in').value") == '', 'the next day it still has them')

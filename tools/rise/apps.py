@@ -7,6 +7,7 @@ or 'page' (another tab). A place with four numbers is left, top, width and heigh
 
 APPS = {
     'shopping': {
+        'css': '.sp-ed { display: none !important } .sp-rows .sp-row { padding-right: var(--side) !important }',  # the three dots of a row stay behind when it goes
         'parts': ['.sp-list', '[data-settings]', '#h-sub', '#h-form', '.sp-money', '.sp-cat-h', '.sp-row', '#h-foot'],
         'steps': [
             {'tap': '.sp-row >> nth=0', 'gone': '.sp-row >> nth=0', 'below': '.sp-row, .sp-cat-h', 'swap': ['#h-foot', '#h-sub']},
@@ -57,9 +58,15 @@ APPS = {
 # money, clock and measures, and the words of its example that are British. An app that is not here shows nothing of either.
 DATES = ("'en-GB'", "'en-US'")
 AMERICA = {
-    'shopping': [("l1.name = 'Big shop'", "l1.name = 'Groceries'"), ("'Fruit and veg'", "'Produce'"), ("mk('Milk', '2 pints', 'Semi-skimmed'", "mk('Milk', '1 gallon', '2%'"), ('Yoghurt', 'Yogurt'), (' in the basket', ' in the cart')],
+    'shopping': [("l1.name = 'Big shop'", "l1.name = 'Groceries'"), ("'Fruit and veg'", "'Produce'"), ('Yoghurt', 'Yogurt'), (' in the basket', ' in the cart')],
     'savings': [DATES],
-    'planner': [DATES, ('</head>', '<style>.pl-row .tm { white-space: nowrap; font-size: 12.5px !important; letter-spacing: -.02em }</style></head>'), ('Mum’s', 'Mom’s'), ('return hm(m);', 'return UI.clock(m);')],
+    'planner': [DATES, ('</head>', '<style>.pl-row .tm { white-space: nowrap; font-size: 12.5px !important; letter-spacing: -.02em }</style></head>'), ('Mum’s', 'Mom’s')],
     'chores': [DATES, ('Today’s jobs', 'Today’s chores')],
     'countdown': [DATES, ("'Maths paper 1'", "'Math test'"), ("n: 'Mum'", "n: 'Mom'"), ("'Bank holiday'", "'Holiday'"), ("pad(d.getHours()) + ':' + pad(d.getMinutes())", 'UI.clock(d)')],
+}
+
+# What an example says by the season or the year, on every phone (30 December 2026): see DATELESS in shoot.py.
+NEVER_OLD = {
+    'countdown': [("n: 'Christmas Day', t: holNext(holOf('xmas')), allday: true, c: '#34c759', ic: 'fir', tag: 'life', rep: 'y', hol: 'xmas'", "n: 'Concert', t: at(10, 19, 30), allday: false, c: '#3d5afe', ic: 'music', tag: 'life'")],
+    'books': [("'Your ' + stYear + ' in books'", "'Your year in books'"), ("' of reading in ' + stYear", "' of reading this year'")],
 }

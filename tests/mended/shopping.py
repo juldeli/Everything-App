@@ -173,3 +173,87 @@ def an_american_phone_is_shown_american_amounts(a):
     "Paste a list spoke of 200g and tins on an American phone."
     a.open(us=True); a.js("[...document.querySelectorAll('#h-tools button')].find(b => /Paste/.test(b.textContent)).click()"); a.wait(700); t = a.text()
     a.yes('8 oz or 2 cans' in t and '200g' not in t, 'the hint is still in grams and tins')
+
+
+def _shop(a, *things):
+    _add(a, *things)
+    for _ in things: a.tap(css='#h-body [data-buy]')
+
+
+def after_one_shop_what_was_bought_is_offered(a):
+    "Two days after the first shop nothing of it was offered: the app only counted a thing bought twice."
+    a.open(); _shop(a, 'Milk', 'Oat biscuits', 'Eggs'); a.tap('Finish'); a.tap(css='#fn-go'); a.days(2)
+    t = a.js("document.querySelector('#h-more').innerText"); a.yes('Bought before' in t and 'Oat biscuits' in t and 'Last 2 days ago' in t, 'the last shop is not offered')
+    a.tap('Oat biscuits'); a.yes(any(r.startswith('Oat biscuits') for r in _rows(a)), 'a tap does not add it')
+
+
+def the_last_shop_can_be_had_again(a):
+    "An empty list offered the same twenty basics every week, never what they had bought last time."
+    a.open(); a.yes('Start with your weekly basics' in a.text(), 'the first day offers nothing to start with')
+    _shop(a, '2 pints milk', '6 eggs', 'Bread'); a.tap('Finish'); a.tap(css='#fn-go'); a.days(7)
+    a.tap('Get the same as last time'); a.yes('Make it a new list' not in a.text() and 'Delete this one' not in a.text(), 'it is treated as a list of their own')
+    a.tap('Eggs'); a.tap(css='#t-add'); a.yes(sorted(_rows(a)) == ['Bread', 'Milk | 2 pints'], f'the list says {_rows(a)}')
+    a.tap('Undo'); a.yes(_rows(a) == [], 'Undo left some of it')
+
+
+def a_shop_kept_before_today_can_be_had_again_too(a):
+    "Shops kept by the version before hold only names."
+    d = _one({'name': 'Milk', 'cat': 'dairy'}); d['shopping:v1']['items'] = {}; d['shopping:v1']['trips'] = [{'id': 't', 'd': 1765600000000, 'list': 'l1', 'ln': 'Shopping', 'shop': '', 'n': 3, 'spent': None, 'items': ['Milk', 'Eggs', 'Rice']}]
+    a.open(d); a.tap('Get the same as last time'); a.tap(css='#t-add'); a.yes(sorted(_rows(a)) == ['Eggs', 'Milk', 'Rice'], f'the list says {_rows(a)}')
+
+
+def a_half_typed_thing_is_there_after_a_phone_call(a):
+    "Half a line typed was gone when the app was opened again."
+    a.open(); a.type('2 bags spin', css='#h-in'); a.reopen(); a.yes(a.js("document.querySelector('#h-in').value") == '2 bags spin' and 'Spinach' in a.text(), 'the words are gone')
+    a.tap('Spinach', exact=False); a.reopen(); a.yes(a.js("document.querySelector('#h-in').value") == '' and _rows(a) == ['Spinach | 2 bags'], 'the words came back after they were used')
+    a.type('ri', css='#h-in'); a.days(2); a.yes(a.js("document.querySelector('#h-in').value") == '', 'two days later the old words are still in the box')
+
+
+def a_shop_with_every_price_known_keeps_its_total(a):
+    "Finished with nothing typed, a shop of 4.50 was kept with no total, though walking off without finishing kept one."
+    a.open(_one({'name': 'Chicken', 'cat': 'meat', 'p': 4.5})); a.tap(css='#h-body [data-buy]'); a.tap('Finish'); a.yes('about £4.50 is kept' in a.text(), 'the sheet does not say so'); a.tap(css='#fn-go')
+    t = a.saved['shopping:v1']['trips'][0]; a.yes(t['spent'] == 4.5 and t.get('est') is True, f'kept as {t}')
+    a.open(_one({'name': 'Chicken', 'cat': 'meat', 'p': 4.5})); _add(a, 'Milk'); a.tap(css='#h-body [data-buy]'); a.tap(css='#h-body [data-buy]'); a.tap('Finish'); a.tap(css='#fn-go')
+    a.yes(a.saved['shopping:v1']['trips'][0]['spent'] is None, 'the price of one of two things was kept as the total'); a.tap('Your shops'); a.yes('Add total' in a.text(), 'nothing asks what it came to')
+
+
+def a_price_is_kept_with_the_shop_it_was_paid_at(a):
+    "The shop's name is asked at the end, so the prices ticked off before it said no shop, or the wrong one."
+    a.open(_one({'name': 'Chicken', 'cat': 'meat', 'p': 4.5})); a.tap(css='#h-body [data-buy]'); a.tap('Finish'); a.type('Market', css='#fn-shop'); a.tap(css='#fn-go')
+    p = lambda: [x['shop'] for x in a.saved['shopping:v1']['hist']['chicken']['p']]
+    a.yes(p() == ['Market'], f'the price is kept with {p()}'); a.tap('Undo'); a.yes(p() == [''], f'after Undo: {p()}')
+
+
+def an_american_week_of_spending_begins_on_sunday(a):
+    "The bars of each week went from Monday on an American phone."
+    d = _one({'name': 'Milk', 'cat': 'dairy', 'p': 2}); d['shopping:v1']['trips'] = [{'id': 't', 'd': 1797136000000, 'list': 'l1', 'ln': 'Shopping', 'shop': 'Market', 'n': 1, 'spent': 20, 'items': []}]
+    for us, want, no in ((True, 'Dec 13', 'Dec 14'), (False, '14 Dec', '13 Dec')):
+        a.open(d, us=us); a.tap('Your shops'); t = a.js("document.querySelector('#tr-chart').textContent"); a.yes(want in t and no not in t, f'the weeks are {t}')
+
+
+def yesterdays_basket_is_finished_when_the_phone_is_picked_up_again(a):
+    "An app left open kept yesterday's basket and mixed it with today's: only opening it anew finished the shop."
+    a.open(); _shop(a, 'Milk'); a.hours(14); a.js("document.dispatchEvent(new Event('visibilitychange'))"); a.wait(900)
+    a.yes(len(a.saved['shopping:v1']['trips']) == 1 and _rows(a) == [], f'the basket still holds {_rows(a)}')
+
+
+def a_price_does_not_stay_for_an_amount_it_was_not_for(a):
+    "Milk at 1.50 each, changed to kilos, said 1.50 for a kilo."
+    a.open(_one({'name': 'Rice', 'cat': 'cupboard', 'q': 2, 'p': 3})); _open_item(a, 'Rice'); a.tap(css='#i-units [data-u="kg"]'); v = a.js("document.querySelector('#i-p').value")
+    a.yes(v == '', f'it says {v}'); a.tap(css='#i-units [data-u=""]'); a.js("document.querySelector('#i-plus').click()"); a.yes(a.js("document.querySelector('#i-p').value") in ('3.00', '1.50'), 'going back does not bring the price back')
+
+
+def a_tile_shows_all_its_words_on_a_small_phone(a):
+    "On the smallest phone the line under a tile's name was cut in half."
+    a.open('demo', w=375, h=667); a.yes(a.js("[...document.querySelectorAll('#h-more .sp-tile')].every(t => t.scrollHeight <= t.clientHeight + 1)"), 'a tile is too short for its words')
+
+
+def a_new_list_says_what_a_tap_does(a):
+    "Nothing in the list by aisle said that a tap puts a thing in the basket; the bar only said how many twice."
+    a.open(); _add(a, 'Milk', 'Eggs'); a.yes('Tap each thing as you get it' in a.text(), 'it is not said'); a.tap(css='#h-body [data-buy]'); a.yes('Tap each thing' not in a.text() and '1 to get' in a.text(), 'it is still said once they know')
+    a.open(_one({'name': 'Milk', 'cat': 'dairy', 'p': 2})); a.yes('£0.00' not in a.text() and '0 of 1 in the basket' in a.text(), 'an empty basket is a big nought')
+
+
+def toilet_paper_is_not_a_sponge(a):
+    "On an American phone toilet paper and paper towels were drawn as a sponge."
+    a.open(us=True); _add(a, 'Toilet paper', 'Paper towels'); a.yes(a.js("[...document.querySelectorAll('#h-tobuy img')].every(i => !/sponge/.test(i.src))"), 'it is a sponge')

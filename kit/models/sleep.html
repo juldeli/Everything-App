@@ -322,6 +322,11 @@ button.sl-md:active { transform: scale(.92); }
 .sl-tip p { margin: 0 0 12px; font: 400 17px/24px var(--ui-font); }
 .sl-tip p.src { font: 400 13px/18px var(--ui-font); color: var(--ink3); }
 @media (prefers-reduced-motion: reduce) { .sl-snd.on svg { animation: none; } .sl-pline { transition-duration: 1ms; } }
+/* next to their usual, and the one tap at night */
+.sl-usual { margin: 14px 0 0; font: 500 15px/20px var(--ui-font); color: var(--ink); }
+.sl-going { margin-top: 16px; } .sl-tl .sl-going { margin-top: 12px; } .sl-tl .sl-going > .ui-btn:not(.sm) { width: 100%; }
+.sl-going:not([hidden]) { display: flex; align-items: center; justify-content: center; gap: 12px; } .sl-tl .sl-going { justify-content: space-between; }
+.sl-going .ui-btn:not(.sm) { height: 48px; padding: 0 26px; font-size: 17px; } .sl-going p { margin: 0; font: 400 17px/22px var(--ui-font); color: var(--ink2); } .sl-going p b { color: var(--ink); font-weight: 600; }
 /* the small way to where a fact comes from: as high as a finger, in line with the words above it */
 .sl-srcb { display: block; min-height: 44px; margin: 0 0 -8px; padding: 0 12px 0 0; font: 600 15px/20px var(--ui-font); color: var(--accent); }
 
@@ -598,6 +603,18 @@ button.sl-md:active { transform: scale(.92); }
   if (!S.snd.vol || typeof S.snd.vol !== 'object') S.snd.vol = {};
   if (!(S.snd.mins > 0)) S.snd.mins = 60; // until 23 December 2026 it could be 0, for as long as it was open: no phone here can do that, as a locked one stops the sound
   var save = function () { UI.store.set(KEY, S); };
+  // A night keeps the hours it was typed in. S.nights holds moments, so after a flight every night had moved by the hours between: each is put back
+  // on the clock it was logged by (z: minutes from Greenwich there). Nights from before 30 December 2026 have none and take the phone's of now
+  function sameClock() {
+    var moved = false, zone = function (t) { return -new Date(t).getTimezoneOffset(); };
+    var fix = function (x, t, parts) { if (typeof x.z !== 'number') { x.z = zone(t); moved = true; return; } if (x.z === zone(t)) return; var by = (x.z - zone(t)) * M; parts.forEach(function (p) { x[p] += by; }); x.z = zone(t + by); moved = true; };
+    Object.keys(S.nights).forEach(function (k) { var n = S.nights[k]; if (n && n.wake) fix(n, n.wake, ['bed', 'wake']); });
+    Object.keys(S.naps).forEach(function (k) { (S.naps[k] || []).forEach(function (x) { if (x && x.t) fix(x, x.t, ['t']); }); });
+    if (moved) save();
+  }
+  // the morning a bedtime belongs to: from noon on it is the next day's
+  var morningOf = function (t) { var k = ymd(new Date(t)); return new Date(t).getHours() >= 12 ? addDays(k, 1) : k; };
+  var bedFor = function (k) { return S.bed > 0 && morningOf(S.bed) === k && !S.nights[k] ? S.bed : 0; }; // the bedtime they tapped for that night
   var keys = function () { return Object.keys(S.nights).sort(); };
   var inBed = function (n) { return Math.max(0, n.wake - n.bed); };
   var asleep = function (n) { return Math.max(0, inBed(n) - ((n.lat || 0) + (n.awake || 0)) * M); };
@@ -634,12 +651,12 @@ button.sl-md:active { transform: scale(.92); }
   var ringCol = function (k) { return atGoal(k) ? 'var(--accent)' : 'var(--dusk)'; };
   // the hours under the goal over the last 14 nights, added up, naps counted if they count them
   function underAt(k) {
-    var d = 0, bars = [], under = [], same = true;
+    var d = 0, bars = [], under = [], same = true, naps = false;
     for (var i = 13; i >= 0; i--) {
       var kk = addDays(k, -i); if (!S.nights[kk]) { bars.push(null); continue; }
-      var got = dayAsleep(kk); d += Math.max(0, goalOf(kk) - got); bars.push(got); if (goalOf(kk) !== goalMs()) same = false; if (got < goalOf(kk)) under[13 - i] = true;
+      if (napMs(kk)) naps = true; var got = dayAsleep(kk); d += Math.max(0, goalOf(kk) - got); bars.push(got); if (goalOf(kk) !== goalMs()) same = false; if (got < goalOf(kk)) under[13 - i] = true;
     }
-    return { ms: d, bars: bars, under: under, same: same };
+    return { ms: d, bars: bars, under: under, same: same, naps: naps };
   }
 
   /* ---------- drawings (our own) ---------- */
@@ -675,7 +692,7 @@ button.sl-md:active { transform: scale(.92); }
     renderWeek(k);
     $('#n-label').textContent = k === today() ? 'Last night' : nightName(k);
     if (!n) {
-      $('#night').innerHTML = '<div class="sl-ask">' + MOON + '<h2>How did you sleep?</h2><p>Tell it when you went to bed and when you woke up. It takes ten seconds.</p><button class="ui-btn" type="button" id="ask-log">' + (k === today() ? 'Log last night' : 'Log this night') + '</button></div>';
+      $('#night').innerHTML = '<div class="sl-ask">' + MOON + '<h2>How did you sleep?</h2><p>' + (half(k) ? 'You had started on this night. What you put in is still here.' : bedFor(k) ? 'You went to bed at ' + clock(bedFor(k)) + '. Just say when you woke up.' : 'Tell it when you went to bed and when you woke up. It takes ten seconds.') + '</p><button class="ui-btn" type="button" id="ask-log">' + (half(k) ? 'Carry on' : k === today() ? 'Log last night' : 'Log this night') + '</button></div>';
       $('#ask-log').onclick = function () { openLog(k); };
     } else {
       var C = 2 * Math.PI * 107, naps = napsOf(k), a = dayAsleep(k), part = Math.min(1, partOf(k)), ub = usualBed(k), am = Math.round(a / M), off = a - goalOf(k), nap = napSay(k);
@@ -684,6 +701,7 @@ button.sl-md:active { transform: scale(.92); }
         '<div class="sl-ring"><svg viewBox="0 0 236 236" aria-hidden="true"><defs><linearGradient id="sg" x1="1" y1="1" x2="0" y2="0"><stop offset="0" style="stop-color:color-mix(in srgb, var(--accent) 66%, #fff)"/><stop offset="1" style="stop-color:var(--accent)"/></linearGradient></defs><circle cx="118" cy="118" r="107" fill="none" style="stroke:var(--fill2)" stroke-width="17"/><circle class="arc" cx="118" cy="118" r="107" fill="none" stroke="url(#sg)" stroke-width="17" stroke-linecap="round" stroke-dasharray="' + C.toFixed(2) + '" stroke-dashoffset="' + C.toFixed(2) + '" data-to="' + (C * (1 - part)).toFixed(2) + '"/></svg>' +
         '<div><b>' + Math.floor(am / 60) + '<em>h</em>' + String(am % 60).padStart(2, '0') + '<em>m</em></b><span>of your ' + goalOf(k) / H + ' hours</span>' + (nap ? '<span class="nap">' + nap + '</span>' : '') + '</div></div>' +
         '<div class="sl-three"><div><b>' + clock(n.bed) + '</b><small>In bed</small></div><div><b>' + clock(n.bed + (n.lat || 0) * M) + '</b><small>Asleep</small></div><div><b>' + clock(n.wake) + '</b><small>Awake</small></div></div>' +
+        '<div class="sl-going" id="going" hidden></div>' + (usualSay(k) ? '<p class="sl-usual">' + usualSay(k) + '</p>' : '') +
         '<div style="text-align:center"><button type="button" class="why" id="why">How this is worked out' + icon('forward', 'sm') + '</button></div>' +
         '</div>' + weekCard(k) +
         '<div class="sl-card sl-tl">' + timeline(n, [['In bed', hmParts(inBed(n))], ['Usual bedtime', ub == null ? '–' : hhmm(ub)], [off < 0 ? 'Under goal' : 'Over goal', hmParts(Math.abs(off))]]) + (tags ? '<div class="sl-tags">' + tags + '</div>' : '') + (n.text ? '<p style="margin:10px 0 0;font:400 15px/21px var(--ui-font)">' + esc(n.text) + '</p>' : '') +
@@ -697,6 +715,12 @@ button.sl-md:active { transform: scale(.92); }
       $$('#night [data-nap]').forEach(function (b) { b.onclick = function () { openNap(k, +b.getAttribute('data-nap')); }; });
     }
     renderForYou(); renderTonight(); renderUnder(k);
+  }
+  // next to their own usual: the nights in the four weeks before it, once there are three
+  function usualSay(k) {
+    var ks = keys().filter(function (d) { return d < k && d > addDays(k, -29); }); if (ks.length < 3) return '';
+    var d = Math.round((dayAsleep(k) - avgOf(ks.map(dayAsleep))) / M);
+    return Math.abs(d) < 10 ? 'About as long as you usually sleep' : mins(d) + (d > 0 ? ' more' : ' less') + ' than you usually sleep';
   }
   // the seven nights shown above, each from falling asleep to waking, on one clock
   var wkSeen = false;
@@ -754,7 +778,7 @@ button.sl-md:active { transform: scale(.92); }
     if (!/^\d{2}:\d{2}$/.test(v)) { UI.need('#np-time', 'Pick when the nap started'); return; }
     var d = parse(NP.k); d.setHours(+v.slice(0, 2), +v.slice(3, 5), 0, 0);
     if (d.getTime() > Date.now()) { UI.need('#np-time', 'That time hasn\'t come yet'); return; }
-    var list = (S.naps[NP.k] || []).slice(), item = { t: d.getTime(), mins: NP.mins };
+    var list = (S.naps[NP.k] || []).slice(), item = { t: d.getTime(), mins: NP.mins, z: -d.getTimezoneOffset() };
     if (NP.idx >= 0) list[NP.idx] = item; else list.push(item);
     S.naps[NP.k] = list; save(); UI.close('sh-nap'); renderAll();
     UI.toast(NP.idx >= 0 ? 'Nap updated' : 'Nap saved');
@@ -872,8 +896,20 @@ button.sl-md:active { transform: scale(.92); }
   }
   function renderTonight() {
     var T = tonight();
-    $('#tonight').innerHTML = '<div class="row"><div><small>Go to bed</small>' + clock(T.bed) + '</div><div><small>Wake up</small>' + clock(T.wake) + '</div></div><p class="sl-mfoot" style="margin:8px 0 0">For your ' + S.set.goal + ' hours, with 15 minutes to fall asleep.</p>';
+    $('#tonight').innerHTML = '<div class="row"><div><small>Go to bed</small>' + clock(T.bed) + '</div><div><small>Wake up</small>' + clock(T.wake) + '</div></div><p class="sl-mfoot" style="margin:8px 0 0">For your ' + S.set.goal + ' hours, with 15 minutes to fall asleep.</p><div class="sl-going" id="going2" hidden></div>';
+    paintGoing(T);
     $('#tn-more').hidden = !UI.on('wd'); $('#tn-more').onclick = function () { renderBreath(); renderRoutine(); UI.show('wd'); };
+  }
+
+  /* ---------- going to bed: one tap at night, so the morning only has to say when they woke. Offered from three hours before the bedtime to four
+     after it, under the ring when last night is in, else with tonight's times ---------- */
+  function paintGoing(T) {
+    var on = bedFor(morningOf(S.bed || 0)), now = Date.now(), inBed = on && morningOf(on) > today() && now - on < 16 * H, from = now < T.bed - 12 * H ? T.bed - DAY : T.bed;
+    var show = inBed || (now > from - 3 * H && now < from + 4 * H), top = $('#going'), low = $('#going2'), el = top && nightKey() === today() ? top : low;
+    if (top) top.hidden = !(show && el === top); low.hidden = !(show && el === low); if (!show) return;
+    el.innerHTML = inBed ? '<p>In bed since <b>' + clock(on) + '</b></p><button type="button" class="ui-btn gray sm" id="bed-not">Not yet</button>' : '<button type="button" class="ui-btn' + (el === low ? ' gray' : '') + '" id="bed-now">I\'m going to bed</button>';
+    if (inBed) $('#bed-not').onclick = function () { S.bed = 0; save(); renderTonight(); };
+    else $('#bed-now').onclick = function () { S.bed = Math.floor(Date.now() / M) * M; save(); renderTonight(); el.classList.add('ui-rise'); UI.toast('Bedtime saved. Sleep well'); };
   }
 
   /* ---------- the hours under the goal: a sum of their own nights, never something owed ---------- */
@@ -881,27 +917,35 @@ button.sl-md:active { transform: scale(.92); }
     var D = underAt(k), h = Math.round(D.ms / H * 10) / 10, max = Math.max(goalMs() * 1.25, Math.max.apply(null, D.bars.map(function (x) { return x || 0; })));
     var nights = D.bars.filter(function (x) { return x != null; }).length;
     $('#debt').innerHTML = (nights ? '<div class="big"><b>' + h + '<span style="font-size:17px;color:var(--ink2);margin-left:3px">h</span></b><small>under</small></div>' : '') + // nothing to add up before there is a night
-      '<p' + (nights ? '' : ' style="grid-column:1/-1"') + '>' + (nights < 3 ? 'Log a few more nights and this adds up the hours you slept under your goal.' : h < 1 ? '<b>Close to your goal.</b> You slept about your ' + (D.same ? S.set.goal + ' hours' : 'goal') + ' on the ' + nights + ' nights you logged.' : 'The nights under your ' + (D.same ? S.set.goal + ' hours' : 'goal') + ', added up over the ' + nights + ' you logged' + (S.set.naps ? ', naps counted' : '') + '.') + '</p>' +
+      '<p' + (nights ? '' : ' style="grid-column:1/-1"') + '>' + (nights < 3 ? 'Log a few more nights and this adds up the hours you slept under your goal.' : h < 1 ? '<b>Close to your goal.</b> You slept about your ' + (D.same ? S.set.goal + ' hours' : 'goal') + ' on the ' + nights + ' nights you logged.' : 'The nights under your ' + (D.same ? S.set.goal + ' hours' : 'goal') + ', added up over the ' + nights + ' you logged' + (S.set.naps && D.naps ? ', naps counted' : '') + '.') + '</p>' +
       '<div class="sl-debtbar">' + D.bars.map(function (x, i) { return '<i class="' + (D.under[i] ? 'under' : '') + '" style="height:' + (x == null ? 3 : Math.max(4, x / max * 44)).toFixed(1) + 'px' + (x == null ? ';opacity:.4' : '') + '"></i>'; }).join('') + '</div>';
   }
 
   /* ---------- logging a night ---------- */
   var LG = null;
+  // A night half put in is kept as it is typed, so a phone call or going home doesn't lose it
+  var half = function (k) { return S.half && S.half.k === k && S.half.bed && !S.nights[k] ? S.half : null; };
+  function keepHalf() { clearTimeout(keepHalf.t); keepHalf.t = setTimeout(function () { if (!LG || S.nights[LG.k] || !$('#sh-log').classList.contains('is-open')) return; S.half = clone(LG); save(); }, 150); }
+  function dropHalf() { clearTimeout(keepHalf.t); if (S.half) { delete S.half; save(); renderNight(); } }
+  $('#lg-body').addEventListener('input', keepHalf); $('#lg-body').addEventListener('click', function (e) { if (e.target.closest('[data-feel],[data-lat],[data-awake],[data-note]')) keepHalf(); });
   // a bedtime later on the clock than the waking is the evening before; any other is the same day, for somebody who sleeps in the day
   var bedOn = function (k, bed, wake) { return at(k, bed >= wake ? bed - 1440 : bed); };
   function openLog(k) {
     var n = S.nights[k];
     if (n) LG = Object.assign({ k: k }, clone(n));
+    else if (half(k)) LG = clone(half(k));
     else {
       var prev = keys().slice(-1)[0], pn = prev && S.nights[prev], of = function (ms) { var d = new Date(ms); return d.getHours() * 60 + d.getMinutes(); };
       var wm = minsOf(S.set.wake), bm = pn ? of(pn.bed) : ((wm - S.set.goal * 60 - 15) + 1440) % 1440;
+      var like = keys().filter(function (d) { return d < k && d > addDays(k, -9) && freeNight(d) === freeNight(k); }).pop(); if (like) wm = of(S.nights[like].wake); // up when they were on the last morning like it, a weekday or a weekend
       if (pn && at(k, wm) - bedOn(k, bm, wm) > 16 * H) wm = of(pn.wake); // they sleep in the day: the wake-up they logged last
       var wake = at(k, wm); if (wake > Date.now()) { wake = Math.floor(Date.now() / (5 * M)) * 5 * M; wm = of(wake); }
-      var bed = bedOn(k, bm, wm);
+      var bed = bedOn(k, bm, wm), went = bedFor(k);
+      if (went && went < wake - 30 * M) bed = went; else if (went && Date.now() - went > 30 * M) { bed = went; wake = Math.floor(Date.now() / M) * M; }
       LG = { k: k, bed: bed, wake: wake, lat: null, awake: null, feel: 0, notes: [], text: '' };
     }
     $('#lg-t').textContent = k === today() ? 'Last night' : 'Night to ' + nice(parse(k).getTime(), { weekday: 'short', day: 'numeric', month: 'short' });
-    renderLog(); UI.sheet('sh-log');
+    renderLog(); UI.sheet('sh-log', { onClose: dropHalf });
   }
   function renderLog() {
     var t = function (ms) { var d = new Date(ms); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
@@ -942,9 +986,9 @@ button.sl-md:active { transform: scale(.92); }
   function saveLog() {
     var ib = LG.wake - LG.bed;
     if (!(ib > 30 * M && ib < 20 * H)) { UI.toast('Time in bed must be between 30 minutes and 20 hours'); return; }
-    if (LG.wake > Date.now() + 5 * M) { UI.toast('Wake-up time must be in the past'); return; }
-    var k = LG.k, n = { bed: LG.bed, wake: LG.wake, lat: LG.lat, awake: LG.awake, feel: LG.feel || 0, notes: LG.notes.slice(), text: (LG.text || '').trim() };
-    var was = !!S.nights[k]; S.nights[k] = n; save(); UI.close('sh-log'); V.k = k === today() ? null : k; renderAll();
+    if (LG.wake > Date.now() + 5 * M && !(S.nights[LG.k] && S.nights[LG.k].wake === LG.wake)) { /* a night from before a flight west may end later than it is here */ UI.toast('Wake-up time must be in the past'); return; }
+    var k = LG.k, n = { bed: LG.bed, wake: LG.wake, lat: LG.lat, awake: LG.awake, feel: LG.feel || 0, notes: LG.notes.slice(), text: (LG.text || '').trim(), z: -new Date(LG.wake).getTimezoneOffset() };
+    var was = !!S.nights[k]; S.nights[k] = n; if (S.bed && morningOf(S.bed) <= k) S.bed = 0; delete S.half; clearTimeout(keepHalf.t); save(); UI.close('sh-log'); V.k = k === today() ? null : k; renderAll();
     UI.toast(was ? 'Night updated' : 'Night saved: ' + hm(asleep(n)) + ' asleep');
   }
 
@@ -983,7 +1027,7 @@ button.sl-md:active { transform: scale(.92); }
       svg += '<rect x="' + xx.toFixed(1) + '" y="' + y(bm).toFixed(1) + '" width="' + bw.toFixed(1) + '" height="' + Math.max(2, y(wm) - y(bm)).toFixed(1) + '" rx="' + Math.min(8, bw / 2).toFixed(1) + '" style="fill:var(--deep)"/>';
     });
     $('#tr-when').innerHTML = got.length ? svg + '</svg>' : '<p class="sl-pnote" style="margin:4px">Each night shows here as a bar from bed to waking.</p>';
-    $('#tr-reg').textContent = beds.length > 2 ? 'Bedtime varies ±' + Math.round(sd) + ' min' : '';
+    $('#tr-reg').textContent = beds.length > 2 ? 'Bedtime moves ' + mins(sd).replace(' minutes', ' min') : '';
     renderMonth(); renderWeekdays(); renderClock();
     // average asleep on nights with each note against nights without it (all nights, at least two of each): a pattern, not a cause
     var all = keys().map(function (k) { return S.nights[k]; }), rows = [];
@@ -1247,7 +1291,7 @@ button.sl-md:active { transform: scale(.92); }
     $$('#br-opts [data-pat]').forEach(function (b) { b.onclick = function () { if (BR.run) stopBreath(); BR.p = b.getAttribute('data-pat'); renderBreath(); }; });
     $$('#br-opts [data-rounds]').forEach(function (b) { b.onclick = function () { if (BR.run) stopBreath(); BR.rounds = +b.getAttribute('data-rounds'); renderBreath(); }; });
     var steps = PATTERNS[BR.p][1], per = steps.reduce(function (s, x) { return s + x[1]; }, 0);
-    if (!BR.run) { $('#br-say').textContent = 'Ready'; $('#br-left').textContent = Math.round(per * BR.rounds / 6) / 10 + ' minutes'; }
+    if (!BR.run) { $('#br-say').textContent = 'Ready'; $('#br-left').textContent = (per * BR.rounds < 60 ? per * BR.rounds + ' seconds' : plural(Math.round(per * BR.rounds / 60), 'minute')); }
   }
   function stopBreath() { BR.run = false; clearTimeout(BR.timer); stayOn(); var o = $('#br-orb'); o.style.transitionDuration = '1.2s'; o.style.transform = ''; $('#br-go').textContent = 'Start'; renderBreath(); }
   $('#br-go').onclick = function () {
@@ -1303,10 +1347,10 @@ button.sl-md:active { transform: scale(.92); }
     $('#s-data').innerHTML = '<button class="ui-row" type="button" id="s-copy"><span class="ui-row-main"><span class="ui-row-title">Copy your nights</span><span class="ui-row-sub">Ready for a spreadsheet</span></span>' + icon('forward', 'ui-chev') + '</button><button class="ui-row" type="button" id="s-src"><span class="ui-row-main"><span class="ui-row-title">Sources</span><span class="ui-row-sub">Where the health facts here come from</span></span>' + icon('forward', 'ui-chev') + '</button><button class="ui-row danger" type="button" id="s-wipe"><span class="ui-row-main"><span class="ui-row-title">Delete everything</span></span></button>';
     $('#s-src').onclick = openSources;
     $('#s-copy').onclick = function () {
-      $('#tx-text').value = ['Night,Went to bed,Woke up,In bed (h),Asleep (h),Naps (min),Of goal,Felt,Notes'].concat(keys().slice().reverse().map(function (k) { var n = S.nights[k]; return [k, clock(n.bed), clock(n.wake), hrs(inBed(n)), hrs(asleep(n)), Math.round(napMs(k) / M), pct(k), n.feel ? FEELS[n.feel] : '', '"' + (n.notes || []).map(function (id) { return (NOTE[id] || { name: id }).name; }).join('; ') + '"'].join(','); })).join('\n');
+      $('#tx-text').value = ['Night,Went to bed,Woke up,In bed (h),Asleep (h),Naps (min),Of goal,Felt,Notes,Anything else'].concat(keys().slice().reverse().map(function (k) { var n = S.nights[k]; return [k, clock(n.bed), clock(n.wake), hrs(inBed(n)), hrs(asleep(n)), Math.round(napMs(k) / M), pct(k), n.feel ? FEELS[n.feel] : '', '"' + (n.notes || []).map(function (id) { return (NOTE[id] || { name: id }).name; }).join('; ') + '"', '"' + String(n.text || '').replace(/"/g, '""').replace(/\s*\n\s*/g, ' ') + '"'].join(','); })).join('\n');
       UI.sheet('sh-text');
     };
-    $('#s-wipe').onclick = function () { ask({ t: 'Delete everything?', p: 'Every night and nap you\'ve logged. You can undo it straight after.', ok: 'Delete everything', danger: true, onOk: function () { var keep = [S.nights, S.naps, S.goals]; S.nights = {}; S.naps = {}; S.goals = {}; TM.m = null; save(); V.k = null; renderAll(); UI.toast('Everything deleted', { undo: function () { S.nights = keep[0]; S.naps = keep[1]; S.goals = keep[2]; save(); renderAll(); }, ms: 6000 }); } }); };
+    $('#s-wipe').onclick = function () { ask({ t: 'Delete everything?', p: 'Every night and nap you\'ve logged. You can undo it straight after.', ok: 'Delete everything', danger: true, onOk: function () { var keep = [S.nights, S.naps, S.goals]; S.bed = 0; delete S.half; S.nights = {}; S.naps = {}; S.goals = {}; TM.m = null; save(); V.k = null; renderAll(); UI.toast('Everything deleted', { undo: function () { S.nights = keep[0]; S.naps = keep[1]; S.goals = keep[2]; save(); renderAll(); }, ms: 6000 }); } }); };
   }
   function ask(o) {
     $('#ak-t').textContent = o.t; $('#ak-p').textContent = o.p || '';
@@ -1376,6 +1420,7 @@ button.sl-md:active { transform: scale(.92); }
 
   /* ---------- start ---------- */
   if (fresh) { bringIn(); if (!Object.keys(S.nights).length && root.getAttribute('data-demo') === '1') { demo(); demoNaps(); } save(); }
+  sameClock();
   function renderAll() { var t = UI.top(); renderNight(); if (t === 'tr' || t === 'set') renderTrends(); if (t === 'wd' || t === 'set') renderRoutine(); } // Settings may lie over either
   $$('[data-ti]').forEach(function (s) { s.outerHTML = icon(s.getAttribute('data-ti')); });
   $$('[data-back]').forEach(function (b) { b.insertAdjacentHTML('afterbegin', icon('back') + '<span>Back</span>'); b.onclick = function () { UI.pop(); }; });
@@ -1394,7 +1439,7 @@ button.sl-md:active { transform: scale(.92); }
     };
   });
   var lastDay = today();
-  document.addEventListener('visibilitychange', function () { if (document.hidden) { if (BR.run) stopBreath(); return; } if (today() !== lastDay) { lastDay = today(); V.k = null; } renderAll(); });
+  document.addEventListener('visibilitychange', function () { if (document.hidden) { if (BR.run) stopBreath(); return; } if (today() !== lastDay) { lastDay = today(); V.k = null; } sameClock(); renderAll(); });
   setInterval(function () { if (!document.hidden && UI.top() === 'sl') renderTonight(); }, 5 * 60e3);
   renderGuides(); renderTips(); renderSounds();
   renderNight(); UI.show('sl');

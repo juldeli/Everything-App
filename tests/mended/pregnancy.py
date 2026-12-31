@@ -148,3 +148,60 @@ def weeks_stopped_before_can_still_become_a_birth(a):
     "Whoever had stopped the weeks when that was the only way had no way to say that the baby is here."
     a.open(_s(2, over='2026-12-14')); _settings(a); a.yes(a.count('#s-nick') == 0, 'the nickname is asked for after the weeks have stopped'); a.tap(css='#s-born'); a.tap(css='#bo-save'); a.yes('Your baby is here' in a.text() and 'so sorry' not in a.text(), a.text()[:200])
     a.open(_s(190, over='2026-12-14')); _settings(a); a.yes(a.count('#s-born') == 0, 'asked after a loss at 12 weeks')
+
+
+def the_tools_on_today_fit_the_week(a):
+    "At 8 weeks the four tools on Today began with kicks and labour."
+    t = lambda: _box(a, '.pg-tools'); a.open(); a.yes('Labour' not in t() and 'Ask' in t(), 'before the first date: ' + t())
+    a.open(_s(280 - 59)); a.yes('Labour' not in t() and 'Kicks' not in t(), 'at 8 weeks: ' + t())
+    a.open(_s(10)); a.yes(t().startswith('Labour') and 'Kicks' in t(), 'at 38 weeks: ' + t())
+
+def a_vitamin_is_ticked_on_today(a):
+    "The folic acid taken every day was four taps away, under a page of symptoms."
+    a.open(_s(280 - 59)); a.tap(css='#home [data-vit=folic]'); a.yes(a.saved['pregnancy:v1']['vit'] == {'2026-12-15': ['folic']} and 'Taken today' in _box(a, '#home-body'), 'not ticked')
+    _tool(a, 'health'); a.yes(a.js("document.querySelector('#hl-vit [data-v=folic]').getAttribute('aria-pressed')") == 'true', 'two pages say two things')
+    a.tap(css='#health [data-back]'); a.tap(css='#tools .ui-tab[data-tab=home]'); a.tap(css='#home [data-vit=folic]'); a.yes(a.saved['pregnancy:v1']['vit'] == {}, 'a second tap does not take it off')
+    a.days(1); a.yes('Tap when you’ve taken it' in _box(a, '#home-body'), 'ticked already the next day')
+
+def how_you_feel_is_one_tap_from_today(a):
+    "How you feel could only be reached through Tools, and Today never said what was noted."
+    a.open(_s(280 - 59)); a.tap('How do you feel?'); a.tap('Feeling sick'); a.yes('1 noted' in _box(a, '#hl-n'), 'the count stands still'); a.tap(css='#health [data-back]')
+    a.yes('Feeling sick' in _box(a, '#home-body'), 'Today does not say it')
+
+def a_scan_that_is_booked_is_in_coming_up_once(a):
+    "Once the scan was booked, Coming up had it twice, and the day offered was always tomorrow."
+    a.open(_s(280 - 59)); a.tap('Your dating scan'); a.tap('Add an appointment', wait=1200); a.yes(a.js("document.querySelector('#ap-date').value") == '2027-01-02', 'the day offered: ' + a.js("document.querySelector('#ap-date').value"))
+    a.tap(css='#ap-save'); a.yes(a.count('#home [data-appt]') == 1 and a.count('#home [data-mile=scan1]') == 0, 'twice, or not there')
+    a.tap('Dating scan'); a.tap(css='#ap-del'); a.yes(a.count('#home [data-mile=scan1]') == 1, 'not back once it is deleted')
+
+def questions_stand_beside_the_appointment(a):
+    "The questions written for the midwife were not mentioned on the day of the appointment."
+    d = lambda n: int((datetime.datetime(2026, 12, 15, 14, 0) + datetime.timedelta(days=n)).timestamp() * 1000); q = [{'id': 'q', 'text': 'Can I swim?', 'done': False}, {'id': 'r', 'text': 'Old one', 'done': True}]
+    ap = lambda n: [{'id': 'a', 't': d(n), 'what': 'Midwife check', 'where': 'Elm Road', 'note': ''}]
+    a.open(_s(140, appts=ap(1), ask=q)); a.yes('1 question to ask' in a.text(), 'not on the day before'); a.tap('1 question to ask'); a.yes('Can I swim?' in a.text(), 'it does not open them')
+    a.open(_s(140, appts=ap(9), ask=q)); a.yes('to ask' not in _box(a, '#home-body'), 'nine days early')
+
+def a_kick_tapped_by_mistake_comes_off(a):
+    "A tap too many could not be taken off a count."
+    a.open(_s()); _tool(a, 'mov')
+    for _ in range(4): a.tap(css='#mov-btn', wait=150)
+    a.tap('Take one off'); a.tap(css='#mov-done'); a.yes([m['n'] for m in a.saved['pregnancy:v1']['mov']] == [2], str(a.saved['pregnancy:v1']['mov']))
+
+def a_slow_tap_is_never_lost(a):
+    "The buttons were drawn again each second, so a finger down at that moment did nothing."
+    a.open(_s()); _tool(a, 'mov'); a.tap(css='#mov-btn'); a.tap(css='#mov-btn')
+    for css in ('#mov-btn b', '#mov-done'):
+        b = a.page.locator(css).bounding_box(); a.page.mouse.move(b['x'] + b['width'] / 2, b['y'] + b['height'] / 2); a.page.mouse.down(); a.wait(1300); a.page.mouse.up(); a.wait(300)
+        if css == '#mov-btn b': a.yes(a.saved['pregnancy:v1']['movOn']['n'] == 2, 'a kick was lost')
+    a.yes(not a.saved['pregnancy:v1']['movOn'], 'Done was lost')
+
+def the_count_button_is_whole_on_a_small_phone(a):
+    "A long red box pushed the button that counts half off a small phone."
+    a.open(_s(), w=375, h=560); _tool(a, 'mov'); a.wait(900); a.yes(a.js("document.querySelector('#mov-btn').getBoundingClientRect().bottom") < 420, 'still low')
+    y = "document.querySelector('#mov-call').getBoundingClientRect().top"; was = a.js(y); a.tap(css='#mov-btn'); a.yes(abs(a.js(y) - was) < 1, f'moved by {a.js(y) - was}')
+
+def a_second_pregnancy_starts_afresh(a):
+    "What was done in the last pregnancy was left out of Coming up in the next one."
+    old = [{'id': 'a', 't': int(datetime.datetime(2026, 6, 1, 10).timestamp() * 1000), 'what': 'Dating scan', 'where': '', 'note': ''}]
+    a.open(_s(2, over='2026-12-14', born={'d': '2026-12-14', 'name': 'Ada'}, miles={'scan1': '2026-06-01', 'first': '2026-05-01'}, appts=old)); _settings(a); a.tap(css='#s-due'); _set(a, '#d-date', _due(280 - 59)); a.tap(css='#du-save'); a.tap(css='#set [data-back]')
+    t = _box(a, '#home-body'); a.yes(a.count('#home [data-mile=scan1]') == 1 and a.count('#home [data-mile=first]') == 1, t[-600:])

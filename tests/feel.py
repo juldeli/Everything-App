@@ -499,7 +499,7 @@ def part_ends(b):
     tick(p)
     if board(p)['n'] != 1: fault('ends', f'tried again, the board begins with {board(p)}')
     # Stop.
-    p.page.get_by_role('button', name='Stop').click()
+    asking.stop(p.page)
     tick(p, 700)
     if p.page.locator('.jn-waiting, .ap-reveal').count(): fault('ends', 'Stop did not leave the build')
     p.done('ends')

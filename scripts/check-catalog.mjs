@@ -591,7 +591,7 @@ try {
         const kitJs = readFileSync(root + 'kit/v1/kit.js', 'utf8');
         const cut = (from, to) => kitJs.slice(kitJs.indexOf(from), kitJs.indexOf(to, kitJs.indexOf(from)));
         const sums = cut('  function ymd(d)', '  // o: {month: Date, mark(key)') + cut('  function dayNo(k)', '  // UI.dots(el, run, o) draws');
-        const on = (day) => new Function('Date', sums + '\nreturn streak;')(class extends Date {
+        const on = (day) => new Function('Date', 'var FIRST = 1;' + sums + '\nreturn streak;')(class extends Date {
           constructor(...a) { if (a.length) super(...a); else super(day + 'T12:40:00'); }
           static now() { return new Date(day + 'T12:40:00').getTime(); }
         });
@@ -879,6 +879,18 @@ try {
       const handed = frameDoc(made.ok ? made.html : '', true, { s1: 'Sam </script><script>alert(1)' });
       if (handed.includes('</script><script>alert(1)') || !handed.includes('window.host.setup={"s1":"Sam \\u003c/script>')) problems.add('set-up answers must be written into the page so that nothing in them can end the script');
     }
+    // When the day's limit starts again, on the phone's own clock: midnight UTC (30 December 2026: "tomorrow", at noon in New York and at nine in the evening).
+    {
+      const Ai = await server.ssrLoadModule('/src/lib/ai.ts');
+      const was = process.env.TZ;
+      const at = (zone, when) => ((process.env.TZ = zone), Ai.startsAgain(new Date(when)));
+      same('the limit starts again', [at('America/New_York', '2026-12-30T17:00:00Z'), at('America/New_York', '2026-12-31T02:00:00Z'), at('Europe/London', '2026-12-30T17:00:00Z'), at('Europe/London', '2026-07-01T17:00:00Z'), at('Asia/Kolkata', '2026-12-30T21:00:00Z'), at('Asia/Tokyo', '2026-12-30T01:00:00Z')], ['at 7 pm', 'at 7 pm tomorrow', 'at midnight', 'at 1 am tomorrow', 'at 5:30 am', 'at 9 am tomorrow']);
+      process.env.TZ = 'America/New_York';
+      const said = [Ai.whyNow('address', 'wish'), Ai.whyNow('device_limit', 'answers'), Ai.whyNow('device_limit', 'change')];
+      if (!said[0].startsWith('This connection has made all it can today. What you asked for is kept, and it starts again at 7 pm') || !said[1].includes('Your answers are kept, and it starts again at 7 pm') || !said[2].startsWith('No more changes can be made today. What you asked for is kept, and you can send it again at 7 pm')) problems.add('the words at a limit: ' + said.join(' | '));
+      if (was === undefined) delete process.env.TZ;
+      else process.env.TZ = was;
+    }
     // Bringing rows in: reading pasted text and files, cleaning numbers and dates, and matching columns to fields.
     {
       const T = await server.ssrLoadModule('/src/lib/table.ts');
@@ -896,6 +908,9 @@ try {
       same('decimal comma or point', [T.commaColumn(['12,50', '3,2']), T.commaColumn(['1,234.50', '12.30']), T.commaColumn(['1,234', '2,500'])], [true, false, false]);
       same('dates', ['2024-03-12', '2024-03-12T14:33:01Z', '2024.03.12 14:33', '12 Mar 2024', 'Mar 12, 2024', 'Tue, 12 March 2024', '31/02/2024', 'soon'].map((x) => T.readDate(x, true, true)), ['2024-03-12', '2024-03-12T14:33', '2024-03-12T14:33', '2024-03-12', '2024-03-12', '2024-03-12', null, null]);
       same('day or month first, from the whole column', [T.dayFirstColumn(['03/04/2024', '25/04/2024']), T.dayFirstColumn(['04/03/2024', '04/25/2024']), T.dayFirstColumn(['03/04/2024'])], [true, false, true]);
+      globalThis.phoneMoney = 'USD'; // an American phone (30 December 2026: a card's file from the first twelve days of a month went into other months)
+      same('nothing settles it: month first on an American phone, but never with points, and a day over 12 still decides', [T.dayFirstColumn(['12/05/2026', '12/08/2026']), T.dayFirstColumn(['12.05.2026']), T.dayFirstColumn(['25/04/2026', '03/04/2026'])], [false, true, true]);
+      delete globalThis.phoneMoney;
       same('a time with pm', T.readDate('3/12/2024 2:05 pm', false, true), '2024-03-12T14:05');
       const cards = [{ id: 'term', label: 'Term', type: 'text', need: true, hints: ['term', 'front'] }, { id: 'def', label: 'Definition', type: 'text', need: true, hints: ['definition', 'back'] }];
       const quiz = T.headed(T.readText('la casa\tthe house\nel perro\tthe dog'), cards);
@@ -1336,7 +1351,7 @@ try {
     for (const m of help.matchAll(/web link|web app|web version|test link|link code|Reset the app|add to home screen|in the iPhone app/gi)) problems.add(`public/support.html says "${m[0]}": the App Store version shows that page, and there is no other way to have Everything there`);
     // Every place something is looked up is named on the privacy page, and the page keeps to what the photo sheet says.
     const said = read('public/privacy.html');
-    const WHO = { 'open-meteo.com': 'Open-Meteo', 'openfoodfacts.org': 'Open Food Facts', 'frankfurter.dev': 'Frankfurter', 'coingecko.com': 'CoinGecko', 'wikipedia.org': 'Wikipedia', 'wikidata.org': 'Wikidata', 'wikimedia.org': 'Wikimedia Commons', 'algolia.com': 'Hacker News', 'ycombinator.com': 'Hacker News', 'dictionaryapi.dev': 'Free Dictionary API', 'openlibrary.org': 'Open Library', 'espn.com': 'ESPN', 'itunes.apple.com': 'App Store', 'anthropic.com': 'Anthropic' };
+    const WHO = { 'open-meteo.com': 'Open-Meteo', 'openfoodfacts.org': 'Open Food Facts', 'frankfurter.dev': 'Frankfurter', 'wikipedia.org': 'Wikipedia', 'wikidata.org': 'Wikidata', 'wikimedia.org': 'Wikimedia Commons', 'algolia.com': 'Hacker News', 'ycombinator.com': 'Hacker News', 'dictionaryapi.dev': 'Free Dictionary API', 'openlibrary.org': 'Open Library', 'espn.com': 'ESPN', 'itunes.apple.com': 'App Store', 'anthropic.com': 'Anthropic' };
     for (const f of ['supabase/functions/net/index.ts', 'supabase/functions/make/index.ts', 'src/lib/net.ts', 'src/pieces/Brief.tsx', 'src/pieces/Tracker.tsx'])
       for (const [, host] of read(f).replace(/^\s*\/\/.*$/gm, '').matchAll(/https?:\/\/([a-z0-9.-]+)/g)) {
         if (/^(juldeli\.github\.io|localhost|127\.0\.0\.1|www\.w3\.org)$/.test(host)) continue;
@@ -1450,6 +1465,28 @@ try {
     const page = (id) => readFileSync(join(root, `kit/models/${id}.html`), 'utf8');
     if (isOver(page('todo'), ends)) problems.add('another app that keeps a day called "over" would lose its daily reminder');
     if (!isOver(page('pregnancy'), ends)) problems.add('"no longer pregnant" would keep its daily reminder');
+    // The planner's alerts fall on the days its page shows a task (30 December 2026): the two rules are held together over two years.
+    {
+      const { fallsOn, alertsOf } = await server.ssrLoadModule('/src/lib/alerts.ts');
+      const src = page('planner');
+      const line = (from) => src.slice(src.indexOf(from), src.indexOf('\n', src.indexOf(from)));
+      const block = src.slice(src.indexOf('  function occurs(t, day) {'), src.indexOf('  var dayTasks = '));
+      const occurs = new Function(`const ymd = (d) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'), DAY = 864e5; ${['  var parse = ', '  var addDays = ', '  var daysBetween = ', '  var isoDay = ', '  var mondayOf = '].map(line).join('\n')} ${block}; return occurs;`)();
+      const reps = [{ kind: 'once', every: 1 }, { kind: 'daily', every: 1 }, { kind: 'daily', every: 3, end: '2027-02-01' }, { kind: 'weekly', every: 1, days: [1, 3, 5] }, { kind: 'weekly', every: 2 }, { kind: 'weekly', every: 3, days: [7] }, { kind: 'monthly', every: 1 }, { kind: 'monthly', every: 2, dom: 31 }];
+      const days = Array.from({ length: 760 }, (_, i) => ((d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`)(new Date(2026, 11, 1 + i, 12)));
+      for (const date of ['2026-12-06', '2026-12-31', '2027-01-30', '2027-03-28']) for (const rep of reps) {
+        const t = { date, rep, skip: { '2027-01-04': 1 } };
+        const wrong = days.find((d) => !!occurs(t, d) !== fallsOn(t, d));
+        if (wrong) problems.add(`planner: a task from ${date}, ${JSON.stringify(rep)}, stands on ${wrong} in ${occurs(t, wrong) ? 'its page and not in its alerts' : 'its alerts and not on its page'}`);
+      }
+      const now = new Date(2026, 11, 30, 12).getTime();
+      // The list begins on the day it is made, so this day is stood in for (31 December 2026: it failed the day after it was written).
+      const Day = Date;
+      globalThis.Date = class extends Day { constructor(...a) { if (a.length) super(...a); else super(now); } };
+      const got = alertsOf('planner', { 'planner:v1': { tasks: [{ id: 'a', title: 'Dentist', date: '2026-12-31', start: '09:30' }, { id: 'b', title: 'Wake up', date: '2026-12-01', start: '07:00', rep: { kind: 'daily' } }, { id: 'c', title: 'Run', date: '2026-12-29', start: '18:00', rep: { kind: 'daily' }, done: { '2026-12-30': 1 } }, { id: 'd', title: 'Holiday', date: '2026-12-31', allDay: true, start: '09:00' }, { id: 'e', title: 'Some day', date: null, start: null }] } }, now);
+      globalThis.Date = Day;
+      if (got[0]?.body !== 'Dentist' || got[1]?.body !== 'Run' || got.length !== 14 || new Set(got.map((x) => x.key)).size !== 14) problems.add(`planner: its alerts are ${JSON.stringify(got.slice(0, 3))} and ${got.length} in all, not the dentist and thirteen runs`);
+    }
     // Two muscles that share a shape on the map: the one trained last colours it.
     const w = page('workouts');
     if (!w.includes('heat[m] = 1 - rec[m] / 1e4')) problems.add('workouts: the map of how long ago can show a rested muscle over one trained today (upper back and lats share a shape)');

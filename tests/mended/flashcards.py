@@ -104,7 +104,7 @@ def a_card_with_one_side_is_not_dropped(a):
 
 def return_goes_on_to_the_next_box(a):
     "Return left the box and went nowhere: forty extra taps for twenty cards."
-    a.open(); a.tap(css='#hero-new'); a.type('Bones', '#ed-name'); a.enter(); a.enter()
+    a.open(); a.tap(css='#hero-new'); a.type('Bones', '#ed-name'); a.enter()
     for i in range(4): a.page.keyboard.type(f'term{i}'); a.enter(); a.page.keyboard.type(f'meaning{i}'); a.enter()
     a.tap(css='#ed-done'); c = (_s(a)['sets'] or [{'cards': []}])[0]['cards'] if 'cards:v2' in a.saved else []
     a.yes([(x['t'], x['d']) for x in c] == [(f'term{i}', f'meaning{i}') for i in range(4)], f'typed four cards with Return alone, kept {len(c)}')
@@ -227,3 +227,90 @@ def the_iphone_page_holds_nothing_of_match(a):
     t = (pathlib.Path(os.environ.get('KIT_OUT', 'kit/out')) / 'flashcards.html').read_text(); a.yes('/*lines>*/' in t, 'the marks that take them out are gone')
     t = re.sub(r'[ \t]*/\*lines>\*/[\s\S]*?/\*<lines\*/\n?|[ \t]*<!--lines>-->[\s\S]*?<!--<lines-->\n?', '', t)  # as vite.config.ts does for the iPhone
     left = re.findall(r'#match|matchhint|speedy|mt-grid|Play Match|fmtTime|match: \'<svg', t); a.yes(not left, f'still there: {left}')
+
+
+# the third round, 30 December 2026: a week of a student's French cards
+def _due(n, **more):
+    "n cards, all due today, the longest waiting being the last"
+    return _data(_set([(f'mot {i}', f'word {i}') for i in range(n)], studied=1765700000000, lastMode='review'), srs={f's1c{i}': {'q': 2, 'ivl': 3, 'ease': 2.5, 'reps': 2, 'lapses': 0, 'step': 0, 'due': 1765600000000 - i * 86400000} for i in range(n)}, **more)
+
+
+def the_first_card_is_in_view_while_the_title_is_typed(a):
+    "A description and two languages stood between the title and the first card, which lay under the keyboard."
+    a.open(h=874); a.tap(css='#hero-new'); y = a.js("document.querySelector('#ed-cards [data-f=t]').getBoundingClientRect().bottom"); a.yes(y < 874 - 336 - 50, f'the first box ends at {y}, under the keyboard')
+    a.type('Bones', '#ed-name'); a.enter(); a.yes(a.js("document.activeElement.dataset.f") == 't', 'Return on the title does not go to the first card')
+    a.tap(css='#ed-more'); a.type('For Friday', '#ed-desc'); a.enter(); a.page.keyboard.type('Femur'); a.enter(); a.page.keyboard.type('Thigh bone'); a.tap(css='#ed-done')
+    a.yes(_s(a)['sets'][0]['desc'] == 'For Friday', 'the description is not kept'); a.tap(css='#set-edit'); a.yes(a.count('#ed-desc') == 1, 'a set that has a description hides it')
+
+
+def review_counts_cards_not_answers(a):
+    "Five new cards, each asked twice, were called eleven cards reviewed."
+    a.open(_data(_set([('one', 'uno'), ('two', 'dos'), ('three', 'tres')]))); _go(a, mode='review')
+    a.tap(css='#rv-show'); a.tap(css='#rv-rate .again')
+    for _ in range(12):
+        if a.count('#rv-done'): break
+        a.tap(css='#rv-show'); a.tap(css='#rv-rate .good')
+    a.yes('You reviewed 3 cards' in a.text() and 'and 1 needed another go' in a.text(), a.js("document.querySelector('#rv-done').innerText")[:160])
+
+
+def review_begins_with_the_card_on_the_first_page(a):
+    "The card on the first page was not the one Review asked first."
+    a.open(_due(6)); w = a.js("document.querySelector('#hero-stk .front b').textContent"); a.tap(css='#hero-review')
+    got = a.js("document.querySelector('#rv-front').textContent"); a.yes(got == w, f'{w} lay on top, and {got} was asked')
+    seen = []
+    for _ in range(6): seen.append(a.js("document.querySelector('#rv-front').textContent")); a.tap(css='#rv-show'); a.tap(css='#rv-rate .good')
+    a.yes(len(set(seen)) == 6 and a.count('#rv-done') == 1, f'not each card once: {seen}')
+
+
+def nothing_left_to_review_leads_somewhere(a):
+    "With all cards reviewed for the day, the big button opened a page saying that nothing was due."
+    a.open(_due(2)); a.tap(css='#hero-review')
+    for _ in range(2): a.tap(css='#rv-show'); a.tap(css='#rv-rate .good')
+    a.tap(css='#rd-close'); a.reopen(); a.yes('Next review in ' in a.text(), 'the first page does not say when the cards come back'); a.tap(css='#hero-go')
+    a.yes(a.js('UI.top()') in ('learn', 'flash') and 'Nothing is due' not in a.text(), 'it opens ' + a.js('UI.top()'))
+
+
+def the_first_page_counts_down_to_the_exam(a):
+    "An exam date was kept, and only the set's own page ever spoke of it."
+    a.open(_data(_set([('one', 'uno'), ('two', 'dos')], exam='2026-12-24'))); a.yes('Exam in 9 days' in a.js("document.querySelector('#hero').innerText"), 'no word of it')
+    a.days(8); a.yes('Exam tomorrow' in a.js("document.querySelector('#hero').innerText"), 'not on the day before'); a.days(2); a.yes('Exam' not in a.js("document.querySelector('#hero').innerText"), 'still there once it is over')
+
+
+def flashcards_carry_on_where_they_were_left(a):
+    "Leaving at card 4 of 6 began again at card 1."
+    a.open(_data(_set([(f't{i}', f'd{i}') for i in range(6)]))); _go(a, mode='flash'); _swipe(a, 1); _swipe(a, -1); _swipe(a, 1); a.reopen(); _go(a)
+    a.yes('Carry on from card 4 of 6' in a.text(), 'the set does not say so'); a.tap(css='#modes [data-mode=flash]')
+    at = lambda: a.js("[document.querySelector('#fl-pos').textContent, document.querySelector('#fl-front').textContent, document.querySelector('#fl-know').textContent].join()")
+    a.yes(at() == '4 / 6,t3,2', f'it opens at {at()}'); a.tap('Start again'); a.yes(at() == '1 / 6,t0,0', f'Start again opens {at()}')
+    for _ in range(6): _swipe(a, 1)
+    a.yes(a.count('#fl-done') == 1 and 'at' not in _s(a)['sets'][0], 'a finished pass is still kept as half done')
+
+
+def a_card_can_be_put_right_in_flashcards(a):
+    "A slip seen while going through the cards could not be mended there."
+    a.open(_data(_set([('one', 'unno'), ('two', 'dos')]))); _go(a, mode='flash'); a.tap(css='#fl-edit'); a.page.locator('#ce-d').fill('uno'); a.tap(css='#ce-save')
+    a.yes(_s(a)['sets'][0]['cards'][0]['d'] == 'uno' and a.js("document.querySelector('#fl-back').textContent") == 'uno', 'it is not put right')
+
+
+def a_half_done_test_survives_going_home(a):
+    "Going home, or a call, in the middle of a test lost every answer."
+    a.open(_data(_set([('one', 'uno'), ('two', 'dos'), ('three', 'tres')]), opt={'test': {'n': 20, 'with': 'def', 'tf': False, 'mc': True, 'wr': True}})); _go(a, mode='test'); a.tap(css='#tu-go')
+    a.tap(css='#ts-body .fc-opt'); a.type('dos', '#ts-body input'); a.wait(600); q = a.js("[...document.querySelectorAll('#ts-body .qt')].map(x => x.textContent).join()"); a.reopen(); _go(a)
+    a.yes('Half done, 2 of 3 answered' in a.text(), 'the set does not say so'); a.tap(css='#modes [data-mode=test]')
+    a.yes(a.js("[...document.querySelectorAll('#ts-body .qt')].map(x => x.textContent).join()") == q, 'other questions'); a.yes(a.count('#ts-body .picked') == 1 and a.js("document.querySelector('#ts-body input').value") == 'dos', 'the answers are gone')
+    a.tap(css='#ts-submit')
+    if not a.count('.fc-result'): a.tap(css='#ts-submit')
+    a.yes(a.count('.fc-result') == 1 and a.saved.get('cards:test') is None and _s(a)['sets'][0]['test'] is not None, 'it is not marked, or still kept')
+
+
+def a_first_set_is_not_announced_over_the_buttons(a):
+    "You earned a badge: First set lay over the buttons of the set just made."
+    a.open(); a.tap(css='#hero-new'); a.type('Femur', '#ed-cards [data-f=t]'); a.type('Thigh bone', '#ed-cards [data-f=d]'); a.tap(css='#ed-done')
+    a.yes('You earned a badge' not in a.text() and 'first' in _s(a)['ach'], 'it is there, or the badge is not kept')
+
+
+def a_long_word_is_not_broken_in_two(a):
+    "electroencephalography was cut in the middle of the word on its card."
+    a.open(_data(_set([('electroencephalography', 'a record of the brain'), ('two', 'dos')])), w=375, h=667)
+    for m, css in (('flash', '#fl-front'), ('review', '#rv-front')):
+        _go(a, mode=m); n = a.js(f"(() => {{ const r = document.createRange(); r.selectNodeContents(document.querySelector('{css}')); return new Set([...r.getClientRects()].map(x => Math.round(x.top))).size }})()"); a.yes(n == 1, f'{m}: on {n} lines'); a.reopen()

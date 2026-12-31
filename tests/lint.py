@@ -18,7 +18,7 @@ NEW = ['gradient_text', 'glow', 'pulse_dot', 'loop_text', 'gradient_hero', 'no_p
 GOOD = ['water', 'habits', 'calories', 'quit', 'flashcards', 'baby', 'sleep', 'budget', 'meals', 'periods', 'todo']
 # The small faults real apps never have (18 December 2026, Julian on the journal's tab bar): each must be found on a page made
 # of them (tests/lint/fussy.html), and none of them on the hand-made apps.
-FUSSY = ['uneven_row', 'row_lines', 'faint_text', 'cramped', 'cut_shadow', 'covered', 'glow', 'near_edges', 'line_through', 'dup_id']
+FUSSY = ['uneven_row', 'row_lines', 'faint_text', 'cramped', 'cut_shadow', 'covered', 'glow', 'near_edges', 'line_through', 'dup_id', 'torn_word']
 pages = [os.path.join(ROOT, 'tests/lint/slop.html'), os.path.join(ROOT, 'tests/lint/fussy.html'), os.path.join(ROOT, 'tests/lint/noughts.html'), os.path.join(ROOT, 'tests/lint/drew.html')] + [os.path.join(ROOT, f'kit/out/{n}.html') for n in GOOD] + [os.path.join(ROOT, f'kit/out/{n}-demo.html') for n in GOOD]
 # Games on the game kit, as the AI writes them (24 December 2026): a false alarm on one costs a paid repair.
 pages += sorted(glob.glob(os.path.join(ROOT, 'tests/games/kit-*.html')))
@@ -45,6 +45,12 @@ CLOCK = (('<span id="best"></span>', '<span id="best"></span><i id="clock">1:00<
 TICK = "left -= dt; $('clock').textContent = '0:' + String(Math.max(0, Math.ceil(left))).padStart(2, '0');"
 broken('game-frozen.html', 'kit-tap.html', *CLOCK, ('step: function (dt) {', "step: function (dt) { if (UI.top() !== 'home') return; " + TICK))
 broken('game-asks.html', 'kit-tap.html', *CLOCK, ('step: function (dt) {', "step: function (dt) { if (UI.top().id !== 'play') return; " + TICK))
+# Good parts that the tap check sent back by mistake (30 December 2026: 6 of 12 apps, and two of the mends broke the app): an app with an `AC` of its own, a control on a
+# screen that is away, two short panes that slide. And a script that cannot start is said to be that.
+USED = os.path.join(ROOT, 'tests/lint/used.html')
+wpages.append(USED)
+dead = open(USED).read(); assert 'let jobs =' in dead
+open(os.path.join(gdir, 'nostart.html'), 'w').write(dead.replace('let jobs =', 'let q = 1, jobs =', 1)); wpages.append(os.path.join(gdir, 'nostart.html'))
 wout = tempfile.mkdtemp()
 subprocess.run(['node', os.path.join(ROOT, 'scripts/lint-docs.mjs'), '--walk', wout] + wpages, check=True, cwd=ROOT)
 problems = []
@@ -92,6 +98,31 @@ with sync_playwright() as p:
     if serr:
         problems.append('kit stack page threw: ' + serr[0])
     spg.close()
+    # What a month of use found in the kit (30 December 2026): each of these had failed in an app the AI wrote.
+    subprocess.run(['python3', os.path.join(ROOT, 'kit/build.py'), USED, os.path.join(sdir, 'used.html')], check=True, cwd=ROOT)
+    upg = b.new_page(viewport={'width': 390, 'height': 720}, locale='en-US')
+    upg.add_init_script("window.host={units:'us',sos:'911',money:'$',get:()=>Promise.resolve(null),set:()=>Promise.resolve(true)}")
+    uerr = []; upg.on('pageerror', lambda e: uerr.append(str(e)[:120]))
+    upg.goto('file://' + os.path.join(sdir, 'used.html')); upg.wait_for_timeout(900)  # timing: why: the kit's own look at colours and margins runs after a change has settled
+    for want, js in [
+        ('a day as an American phone writes it', "document.getElementById('day').textContent.startsWith('Saturday, July 4')"),
+        ("UI.units.pick('#id') draws its switch", "document.querySelectorAll('#unit button').length === 2 && document.getElementById('kg').textContent.includes('44 lb')"),
+        ('words hidden on purpose stay hidden', "getComputedStyle(document.getElementById('hid')).color === 'rgba(0, 0, 0, 0)'"),
+        ('full-width rows start where their heading does', "Math.abs(document.querySelector('#jobs .ui-row-title').getBoundingClientRect().left - document.getElementById('head').getBoundingClientRect().left) < 1"),
+        ('rows that swipe have their hairline', "getComputedStyle(document.querySelectorAll('#jobs .ui-row')[1], '::before').height === '0.5px'"),
+        ("a row's words start at the left", "getComputedStyle(document.querySelector('#jobs .ui-row-main')).textAlign === 'left'"),
+        ('a short word stands in a day of the calendar', "document.querySelector('[data-d=\"2026-12-12\"].on em').textContent === 'Ava'"),
+        ('the calendar says when its month was changed', "(document.querySelector('[data-cal=\"1\"]').click(), last === '2027-01-01')"),
+        ("a picker's change is heard by the page", "(()=>{let n=-1;document.addEventListener('change',(e)=>{if(e.detail)n=e.detail.index},{once:true});document.querySelectorAll('.ui-seg[data-panes] > button')[1].click();return n===1})()"),
+        ('a tile on a sheet is not the colour of the sheet', "(UI.sheet('sheet'), getComputedStyle(document.querySelector('.us-tile')).backgroundColor !== getComputedStyle(document.getElementById('sheet')).backgroundColor)"),
+    ]:
+        if not upg.evaluate(js): problems.append('kit: ' + want)
+    upg.evaluate("UI.close('sheet')"); upg.wait_for_timeout(600)  # timing: why: the sheet has gone down by then
+    g = upg.locator('#jobs .ui-grip').first.bounding_box(); gx, gy = g['x'] + 22, g['y'] + 22
+    upg.mouse.move(gx, gy); upg.mouse.down(); upg.mouse.move(gx, gy + 60, steps=4); upg.mouse.move(gx, gy + 120, steps=4); upg.mouse.up()
+    if upg.evaluate("jobs.join()") != 'Fix the gate,Paint the shed,Rake the leaves': problems.append('kit: UI.sort should move a row dragged by its grip: ' + upg.evaluate("jobs.join()"))
+    if uerr: problems.append('used.html threw: ' + uerr[0])
+    upg.close()
     ctx = b.new_context(viewport={'width': 390, 'height': 720})
     ctx.add_init_script("window.addEventListener('message', e => { if (e.data && e.data.__lint) window.__faults = e.data.faults; });")
     for f in pages:
@@ -157,6 +188,8 @@ with sync_playwright() as p:
                 print('taps game-asks.html     ', ' '.join(got) or '(clean)', [d for d in pg.evaluate('window.__walk.dbg || []') if d.startswith('play:')]); pg.close(); continue
             want = {'game-deaf.html': 'does nothing', 'game-throws.html': 'throws an error', 'game-slow.html': 'stutters', 'game-frozen.html': 'stands still'}[name]
             if want not in say: problems.append(f'{name}: the thumb that plays a new game should say it {want}: ' + (say[:120] or 'nothing said'))
+        elif name == 'nostart.html':
+            if not any(x['id'] == 'walk_error' and 'as the app opens' in x['say'] for x in pg.evaluate('window.__walk.faults')): problems.append('a script that cannot start should be said to be that (walk_error): ' + ' '.join(got))
         elif name == 'shut.html':
             if 'walk_shut' not in got: problems.append('a sheet that opens with something lying over all of it should be reported by the tap check (walk_shut)')
         else:

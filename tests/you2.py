@@ -291,6 +291,10 @@ def part_rows(b):
         yes(p.store('ai-ok-3') is False and p.page.get_attribute(flip, 'aria-checked') == 'false', f'?you={v}: switching it off does not take the yes back')
         for name, key in (('Buzzes', 'buzz'), ('Share how I use it', 'track')):
             tap(p, f'[role=switch][aria-label="{name}"]')
+            if key == 'track':  # asked first, in words that name PostHog (30 December 2026)
+                yes('PostHog' in p.js(SHEET) and p.page.get_attribute(f'[role=switch][aria-label="{name}"]', 'aria-checked') == 'false', f'?you={v}: sharing starts with no question')
+                p.page.locator('.k-sheet button:has-text("Yes, share")').tap()
+                p.page.wait_for_timeout(400)  # timing: the move this test watches is over by then
             yes((p.store('settings') or {}).get(key) is True, f'?you={v}: "{name}" switched on is not kept')
         yes(not [u for u in p.ours() if '/ai' not in u], f'?you={v}: something was sent: {p.ours()}')
         # Where they lead: the library, the app, the pages.

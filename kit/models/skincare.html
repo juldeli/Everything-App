@@ -95,8 +95,9 @@ MODEL: Skan, SkinSort, Skin Bliss, AcneTrack, FeelinMySkin -->
 
 /* the first open */
 .sk-hello { margin: 18px var(--side) 0; padding: 18px; border-radius: 24px; background: var(--surface); box-shadow: var(--shadow); }
-.sk-hello svg.art { display: block; width: 100%; height: 132px; }
+.sk-hello svg.art { display: block; width: 100%; height: 100px; }
 .sk-hello h3 { margin: 12px 0 4px; font: 700 20px/25px var(--ui-display); }
+.sk-hello.plan h3 { margin-top: 0; }
 .sk-hello p { margin: 0 0 14px; font: 400 15px/21px var(--ui-font); color: var(--ink2); }
 .sk-tpl { display: flex; align-items: center; gap: 12px; width: 100%; padding: 12px 14px; border-radius: 16px; background: var(--fill); text-align: left; color: var(--ink); }
 .sk-tpl + .sk-tpl { margin-top: 8px; }
@@ -244,14 +245,14 @@ MODEL: Skan, SkinSort, Skin Bliss, AcneTrack, FeelinMySkin -->
 .sk-pbar i.now { box-shadow: inset 0 0 0 2px var(--am); } .pm .sk-pbar i.now { box-shadow: inset 0 0 0 2px var(--pm); }
 .sk-pstep { margin-top: 12px; font: 600 15px/19px var(--ui-font); color: var(--ink2); }
 .sk-part { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 12px 0 16px; }
-.sk-part .art { width: clamp(150px, 28vh, 220px); height: clamp(150px, 28vh, 220px); border-radius: 50%; display: grid; place-items: center; }
+.sk-part .art { width: clamp(130px, 24vh, 200px); height: clamp(130px, 24vh, 200px); border-radius: 50%; display: grid; place-items: center; }
 .sk-part .art .bt { width: 48%; height: auto; }
 .sk-part h2 { margin: 16px 0 0; font: 800 28px/33px var(--ui-display); letter-spacing: -0.02em; }
 .sk-part .nm { margin-top: 2px; font: 500 17px/22px var(--ui-font); color: var(--ink2); }
 .sk-part .how { margin: 12px 0 0; max-width: 340px; font: 400 17px/24px var(--ui-font); color: var(--ink); }
 .sk-timer { margin-top: 14px; display: flex; flex-direction: column; align-items: center; gap: 10px; }
 .sk-timer .ui-ring > div { font: 800 22px/1 var(--ui-display); font-variant-numeric: tabular-nums; }
-.sk-pacts { display: grid; grid-template-columns: 56px minmax(0, 1fr) 76px; gap: 10px; align-items: center; }
+.sk-pacts { position: sticky; bottom: calc(var(--safe-bottom) + 18px); background: var(--bg); box-shadow: 0 0 0 8px var(--bg), 0 26px 0 8px var(--bg); display: grid; grid-template-columns: 56px minmax(0, 1fr) 76px; gap: 10px; align-items: center; }
 .sk-pacts.one { grid-template-columns: minmax(0, 1fr); }
 .sk-pacts .ui-btn { height: 54px; }
 .sk-pacts #pl-done, .sk-pacts #pl-home { background: var(--am); } .pm .sk-pacts #pl-done, .pm .sk-pacts #pl-home { background: var(--pm); }
@@ -314,8 +315,8 @@ MODEL: Skan, SkinSort, Skin Bliss, AcneTrack, FeelinMySkin -->
 /* building a routine on the first open */
 .sk-tpl.hi { background: var(--accent-soft); margin-bottom: 4px; }
 .sk-tpl.hi .bts { width: 28px; justify-content: center; color: var(--accent); }
-.sk-qhint { margin: 8px 2px 0; font: 400 13px/18px var(--ui-font); color: var(--ink2); }
-.sk-hello .sk-lab { margin: 16px 2px 8px; }
+.sk-qhint, .sk-hello p.sk-qhint { margin: 8px 0 0; font: 400 13px/18px var(--ui-font); color: var(--ink2); }
+.sk-hello .sk-lab { margin: 16px 0 8px; }
 .sk-plan h4 { display: flex; align-items: center; gap: 8px; margin: 14px 0 4px; font: 700 15px/20px var(--ui-font); }
 .sk-plan h4 svg.ui-i { width: 18px; height: 18px; }
 .sk-plan h4.am { color: var(--am); } .sk-plan h4.pm { color: var(--pm); }
@@ -438,10 +439,10 @@ MODEL: Skan, SkinSort, Skin Bliss, AcneTrack, FeelinMySkin -->
 .sk-step .bt { width: 76px; height: 76px; padding: 5px; box-sizing: border-box; border-radius: 18px; background: color-mix(in srgb, var(--accent) 15%, var(--surface)); }
 .sk-step b { font: 650 19px/24px var(--ui-font); white-space: normal; } .sk-step small { font: 400 15px/20px var(--ui-font); white-space: normal; } .sk-step.done b { color: inherit; text-decoration: none; }
 .sk-tick { width: 32px; height: 32px; } .sk-tick svg { width: 18px; height: 18px; } .sk-step:active { transform: scale(.985); }
-.sk-rt-foot { padding: 4px 4px 0; border: 0; font: 400 15px/20px var(--ui-font); color: var(--ink2); } .sk-rt-empty { padding: 8px 4px; }
+.sk-rt-foot { padding: 4px 0 0; border: 0; font: 400 15px/20px var(--ui-font); color: var(--ink2); } .sk-rt-empty { padding: 8px 0; }
 .sk-rt .sk-alldone { background: none; color: var(--accent); }
 .sk-go { display: flex; gap: 10px; margin-top: 14px; } .sk-go .ui-btn { height: 50px; padding: 0 18px; font: 600 17px/1 var(--ui-font); border-radius: 25px; } .sk-go .sk-start { flex: 1; gap: 8px; background: var(--accent); color: var(--accent-ink); } .sk-go .ui-btn:only-child { flex: 1; }
-.sk-note, .sk-note.sun, .sk-note.ok { margin: 16px var(--side) 0; padding: 0 4px; background: none; border-radius: 0; } .sk-note svg.ui-i { color: var(--accent); } .sk-note b { font: 600 17px/22px var(--ui-font); }
+.sk-note, .sk-note.sun, .sk-note.ok { margin: 16px var(--side) 0; padding: 0; background: none; border-radius: 0; } .sk-note svg.ui-i { color: var(--accent); } .sk-note b { font: 600 17px/22px var(--ui-font); }
 .sk-week { margin-top: 24px; } .sk-sh h2 { font: 650 20px/26px var(--ui-font); }
 .sk-tpl .bts .bt { width: 30px; height: 36px; margin-left: -8px; } .sk-hero { background: var(--surface); } .sk-hero .bt { width: 150px; height: 150px; }
 .sk-part .art { background: var(--surface); grid-template: minmax(0, 1fr) / minmax(0, 1fr); } .sk-part .art .bt { width: 76%; height: 76%; }
@@ -449,6 +450,8 @@ MODEL: Skan, SkinSort, Skin Bliss, AcneTrack, FeelinMySkin -->
 .sk-pcard { background: var(--surface); } .sk-pcard img.art { width: 62px; height: 62px; flex: none; object-fit: contain; }
 .sk-tip .ic { background: none; width: 26px; height: 26px; } .sk-tip .ic svg.ui-i { width: 24px; height: 24px; }
 #t-title { font: 700 34px/41px var(--ui-display); }
+/* a small phone: picture, words and timer all stand above Done */
+@media (max-height: 700px) { .sk-part { padding: 4px 0 8px; } .sk-part .art { width: 96px; height: 96px; } .sk-part h2 { margin-top: 8px; } .sk-part .how { margin-top: 8px; } .sk-timer { flex-direction: row; margin-top: 10px; } }
 </style>
 </head>
 <body>
@@ -520,7 +523,7 @@ MODEL: Skan, SkinSort, Skin Bliss, AcneTrack, FeelinMySkin -->
         <button class="ui-row" type="button" id="st-gp"><span class="ui-row-main"><span class="ui-row-title">When to see a pharmacist or GP</span><span class="ui-row-sub">Signs it’s worth asking</span></span></button>
         <button class="ui-row" type="button" id="s-src"><span class="ui-row-main"><span class="ui-row-title">Sources</span><span class="ui-row-sub">Where the health facts here come from</span></span></button>
         <button class="ui-row" type="button" id="st-copy"><span class="ui-row-main"><span class="ui-row-title">Copy my routine</span><span class="ui-row-sub">As a list, morning and evening</span></span></button>
-        <button class="ui-row danger" type="button" id="st-wipe" data-confirm="Your routine, your products and your diary. You can undo it straight after."><span class="ui-row-main"><span class="ui-row-title">Delete everything</span></span></button>
+        <button class="ui-row danger" type="button" id="st-wipe" data-confirm="Your routine, products and diary, and what you said about your skin. You can undo it straight after."><span class="ui-row-main"><span class="ui-row-title">Delete everything</span></span></button>
       </div></div>
       <p class="sk-explain" style="margin-top:16px">The heads-ups about actives are general guidance, not medical advice. For a skin condition, ask a pharmacist or your GP. What you save stays on this phone.<span id="st-sent"> Only<!--lines>--> <span id="st-ask">a question you type, or</span><!--<lines--> a photo of a pack<!--lines>--><span id="st-ask2">,</span><!--<lines--> is sent to Claude.</span></p>
     </div></div>
@@ -632,12 +635,14 @@ MODEL: Skan, SkinSort, Skin Bliss, AcneTrack, FeelinMySkin -->
   async function saidNo() { try { return !!host && (await host.get('host:no')) === true; } catch (e) { return false; } }
   /*<lines*/
   var DEMO = root.getAttribute('data-demo') === '1';
+  // Under 18 no routine is made with retinol or a glycolic acid (30 December 2026). A product they add themselves stays: a doctor may have given it.
+  var YOUNG = root.getAttribute('data-who') === 'young', GROWN = ['lines', 'texture', 'dull'];
   var uid = function () { return Math.random().toString(36).slice(2, 10); };
   var today = function () { return ymd(new Date()); };
   var addDays = function (k, n) { var d = new Date(k + 'T12:00'); d.setDate(d.getDate() + n); return ymd(d); };
   var between = function (a, b) { return Math.round((new Date(b + 'T12:00') - new Date(a + 'T12:00')) / 864e5); };
   var dow = function (k) { return new Date(k + 'T12:00').getDay(); };
-  var nice = function (k, o) { return new Date(k + 'T12:00').toLocaleDateString('en-GB', o || { weekday: 'long', day: 'numeric', month: 'long' }); };
+  var nice = function (k, o) { return new Date(k + 'T12:00').toLocaleDateString(US ? 'en-US' : 'en-GB', o || { weekday: 'long', day: 'numeric', month: 'long' }); };
   var WEEK = [0, 1, 2, 3, 4, 5, 6].map(function (i) { return (i + (UI.first === 0 ? 0 : 1)) % 7; }), inWeek = function (a, b) { return WEEK.indexOf(a) - WEEK.indexOf(b); };
   var WD = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'], WDL = ['Sundays', 'Mondays', 'Tuesdays', 'Wednesdays', 'Thursdays', 'Fridays', 'Saturdays'];
 
@@ -676,7 +681,7 @@ MODEL: Skan, SkinSort, Skin Bliss, AcneTrack, FeelinMySkin -->
     lines: ['Fine lines', 'Sunscreen every day, and retinol at night, eased in.', ['ret', 'pep'], { type: 'treatment', name: 'Retinol', act: ['ret'], am: false, days: 'ease' }],
     eyes: ['Under eyes', 'A light eye cream can soften dry skin there.', ['eye'], { type: 'eye', name: 'Eye cream' }]
   };
-  var GOALS = [['breakouts', 'Breakouts'], ['redness', 'Redness'], ['dry', 'Dryness'], ['oil', 'Shine'], ['spots', 'Dark spots'], ['dull', 'Dullness'], ['texture', 'Texture'], ['lines', 'Fine lines']];
+  var GOALS = [['breakouts', 'Breakouts'], ['redness', 'Redness'], ['dry', 'Dryness'], ['oil', 'Shine'], ['spots', 'Dark spots'], ['dull', 'Dullness'], ['texture', 'Texture'], ['lines', 'Fine lines']].filter(function (g) { return !YOUNG || GROWN.indexOf(g[0]) < 0; });
   var SKINS = [['Dry', 'Feels tight, can flake'], ['Oily', 'Shiny all over by midday'], ['Combination', 'Oily T-zone, drier cheeks'], ['Normal', 'Rarely a bother'], ['Sensitive', 'Stings or goes red easily']];
   var ZONES = [['forehead', 'Forehead'], ['nose', 'Nose'], ['lcheek', 'Left cheek'], ['rcheek', 'Right cheek'], ['chin', 'Chin'], ['jaw', 'Jawline']];
   var ZHINT = {
@@ -823,7 +828,8 @@ MODEL: Skan, SkinSort, Skin Bliss, AcneTrack, FeelinMySkin -->
   var S;
   try { S = await UI.store.get(KEY); } catch (e) { S = null; }
   if (!S || typeof S !== 'object') S = {};
-  S.set = Object.assign({ skin: '', ease: true, conc: [], preg: false }, S.set || {});
+  var SET0 = function () { return { skin: '', ease: true, conc: [], preg: false }; };
+  S.set = Object.assign(SET0(), S.set || {});
   S.checks = Array.isArray(S.checks) ? S.checks : [];
   S.chat = Array.isArray(S.chat) ? S.chat : [];
   S.prods = Array.isArray(S.prods) ? S.prods : [];
@@ -1008,7 +1014,7 @@ MODEL: Skan, SkinSort, Skin Bliss, AcneTrack, FeelinMySkin -->
     var ck = $('#t-check'); if (ck) ck.onclick = takePhoto;
     var la = $('#t-last'); if (la) la.onclick = function () { var L = photoList(), x = L[L.length - 1]; if (L.length >= 2) { CMP = null; renderCmp(); UI.push('cmp'); } else if (S.diary[x.k]) openEntry(x.k); else openCheckResult(x.check); };
     var tp = $('#t-tip'); if (tp) tp.onclick = function () { tipOff++; var x = $('#t-tipx'); x.textContent = tipToday(); x.classList.remove('ui-rise'); void x.offsetWidth; x.classList.add('ui-rise'); };
-    $$('#today [data-qs]').forEach(function (b) { b.onclick = function () { var v = b.getAttribute('data-qs'); S.set.skin = S.set.skin === v ? '' : v; save(); renderToday(); }; });
+    $$('#today [data-qs]').forEach(function (b) { b.onclick = function () { var v = b.getAttribute('data-qs'); S.set.skin = S.set.skin === v ? '' : v; save(); $$('#today [data-qs]').forEach(function (x) { x.classList.toggle('on', x.getAttribute('data-qs') === S.set.skin); }); $('#t-skinsay').textContent = skinSay(); }; });
     $$('#today [data-qc]').forEach(function (b) { b.onclick = function () { var v = b.getAttribute('data-qc'), i = S.set.conc.indexOf(v); if (i >= 0) S.set.conc.splice(i, 1); else S.set.conc.push(v); save(); b.classList.toggle('on', i < 0); }; });
     var bp = $('#t-plan'); if (bp) bp.onclick = function () { PLANV = true; renderToday(); var c = $('.sk-hello'); if (c) c.scrollIntoView({ block: 'start', behavior: 'smooth' }); };
     var rd = $('#t-redo'); if (rd) rd.onclick = function () { PLANV = false; renderToday(); };
@@ -1020,8 +1026,10 @@ MODEL: Skan, SkinSort, Skin Bliss, AcneTrack, FeelinMySkin -->
   }
   // the steps just made are at the top, and the button that made them is far down
   function toTop() { $('#today .ui-scroll').scrollTop = 0; $('#t-body').classList.remove('ui-rise'); void $('#t-body').offsetWidth; $('#t-body').classList.add('ui-rise'); }
+  // its line is always there, so the questions under it stay where they are
+  function skinSay() { var x = SKINS.filter(function (s) { return s[0] === S.set.skin; })[0]; return x ? x[1] : 'Not sure? Leave it open.'; }
   function helloCard() {
-    var P = prof(), html = '<div class="sk-hello"><svg class="art" viewBox="0 0 320 132" preserveAspectRatio="xMidYMid meet" aria-hidden="true">' + UI.obj3('lotion', 320, 132, .85) + '</svg>';
+    var P = prof(), html = '<div class="sk-hello' + (PLANV ? ' plan' : '') + '">' + (PLANV ? '' : '<svg class="art" viewBox="0 0 320 132" preserveAspectRatio="xMidYMid meet" aria-hidden="true">' + UI.obj3('lotion', 320, 132, .85) + '</svg>');
     if (PLANV) {
       var pl = plan(), am = pl.filter(function (o) { return stepWhen(o).am; }), pm = pl.filter(function (o) { return stepWhen(o).pm; }), row = function (o) { return '<div class="sk-pl">' + bottle(o.type) + '<div><b>' + esc(o.name) + '</b><small>' + esc(whyText(o)) + '</small></div></div>'; };
       var goals = P.conc.map(function (g) { return NEEDS[g] ? NEEDS[g][0].toLowerCase() : ''; }).filter(Boolean);
@@ -1031,11 +1039,11 @@ MODEL: Skan, SkinSort, Skin Bliss, AcneTrack, FeelinMySkin -->
         '<button class="ui-btn block" type="button" id="t-use" style="margin-top:16px">Use this routine</button><button class="ui-btn plain block" type="button" id="t-redo" style="margin-top:4px">Change my answers</button>';
     } else {
       html += '<h3>Build your routine</h3><p>Two quick questions and we’ll put together the steps for your skin, in the right order.</p>' +
-        '<div class="sk-lab">Your skin type</div><div class="ui-chips">' + SKINS.map(function (s) { return '<button type="button" class="ui-chip' + (P.type === s[0] ? ' on' : '') + '" data-qs="' + s[0] + '">' + s[0] + '</button>'; }).join('') + '</div>' + (P.type ? '<p class="sk-qhint">' + esc(SKINS.filter(function (s) { return s[0] === P.type; })[0][1]) + '</p>' : '') +
+        '<div class="sk-lab">Your skin type</div><div class="ui-chips">' + SKINS.map(function (s) { return '<button type="button" class="ui-chip' + (P.type === s[0] ? ' on' : '') + '" data-qs="' + s[0] + '">' + s[0] + '</button>'; }).join('') + '</div>' + '<p class="sk-qhint" id="t-skinsay">' + esc(skinSay()) + '</p>' +
         '<div class="sk-lab">What would you like to work on?</div><div class="ui-chips">' + GOALS.map(function (g) { return '<button type="button" class="ui-chip' + (P.conc.indexOf(g[0]) >= 0 ? ' on' : '') + '" data-qc="' + g[0] + '">' + g[1] + '</button>'; }).join('') + '</div>' +
         '<button class="ui-btn block" type="button" id="t-plan" style="margin-top:18px">Build my routine</button>' +
         '<div class="sk-lab" style="margin-top:24px">Or start simple</div>' +
-        [['basic', 'The basics', say('Cleanser, moisturiser, and sunscreen in the morning'), ['cleanser', 'moisturiser', 'spf']], ['serum', 'Basics and a serum', 'Adds a hydrating serum, morning and evening', ['cleanser', 'serum', 'moisturiser', 'spf']], ['ret', 'With retinol, eased in', 'Adds retinol at night, two nights a week to start. ' + RETSAY, ['cleanser', 'treatment', 'moisturiser', 'spf']]].map(function (x) { return '<button type="button" class="sk-tpl" data-tpl="' + x[0] + '"><span class="bts">' + x[3].map(function (ty) { return bottle(ty); }).join('') + '</span><div><b>' + x[1] + '</b><small>' + x[2] + '</small></div></button>'; }).join('') +
+        [['basic', 'The basics', say('Cleanser, moisturiser, and sunscreen in the morning'), ['cleanser', 'moisturiser', 'spf']], ['serum', 'Basics and a serum', 'Adds a hydrating serum, morning and evening', ['cleanser', 'serum', 'moisturiser', 'spf']], ['ret', 'With retinol, eased in', 'Adds retinol at night, two nights a week to start. ' + RETSAY, ['cleanser', 'treatment', 'moisturiser', 'spf']]].filter(function (x) { return !YOUNG || x[0] !== 'ret'; }).map(function (x) { return '<button type="button" class="sk-tpl" data-tpl="' + x[0] + '"><span class="bts">' + x[3].map(function (ty) { return bottle(ty); }).join('') + '</span><div><b>' + x[1] + '</b><small>' + x[2] + '</small></div></button>'; }).join('') +
         '<button type="button" class="sk-tpl" data-tpl="own"><span class="bts" style="width:28px;justify-content:center;color:var(--accent)">' + icon('add') + '</span><div><b>Add my own products</b><small>One at a time, with when you use each</small></div></button>';
     }
     return html + '</div>';
@@ -1200,9 +1208,9 @@ MODEL: Skan, SkinSort, Skin Bliss, AcneTrack, FeelinMySkin -->
     var p = id ? S.prods.filter(function (x) { return x.id === id; })[0] : null;
     PF = p ? JSON.parse(JSON.stringify(p)) : { id: null, name: '', brand: '', type: 'serum', act: [], am: when ? when === 'am' : true, pm: when ? when === 'pm' : true, days: 'all', start: today(), opened: status === 'new' ? null : today(), pao: 12, price: null, status: status === 'new' ? 'new' : 'use' };
     if (!p && when) { PF.am = when === 'am'; PF.pm = when === 'pm'; }
-    PF.isNew = !p;
+    PF.isNew = !p; PF.typed = undefined;
     $('#pf-t').textContent = p ? 'Edit product' : 'Add a product';
-    renderPF(); UI.sheet('sh-prod');
+    renderPF(); UI.sheet('sh-prod', { onClose: forget });
   }
   function renderPF() {
     var p = PF, body = $('#pf-body'), sc = body.parentNode, y = sc.scrollTop;
@@ -1216,10 +1224,10 @@ MODEL: Skan, SkinSort, Skin Bliss, AcneTrack, FeelinMySkin -->
       '<div class="sk-lab">What’s in it</div><div class="ui-chips" id="pf-act">' + ACT.map(function (a) { return '<button type="button" class="ui-chip' + ((p.act || []).indexOf(a[0]) >= 0 ? ' on' : '') + '" data-act="' + a[0] + '">' + a[1] + '</button>'; }).join('') + '</div>' + (isRet(p) ? '<p class="sk-qhint">' + RETSAY + '</p>' : '') +
       '<div class="sk-lab">How you use it (if you like)</div><input enterkeyhint="done" class="ui-input" id="pf-how" type="text" maxlength="140" placeholder="Like: two pumps, on damp skin" value="' + esc(p.how || '') + '">' +
       '<div data-f="shelf"><div class="sk-lab">Opened</div><div class="ui-chips" id="pf-open">' + [['new', 'Not yet'], ['today', 'Today'], ['other', 'Another day']].map(function (x) { var on = x[0] === 'new' ? p.status === 'new' : x[0] === 'today' ? p.status !== 'new' && p.opened === today() : p.status !== 'new' && p.opened && p.opened !== today(); return '<button type="button" class="ui-chip' + (on ? ' on' : '') + '" data-op="' + x[0] + '">' + x[1] + '</button>'; }).join('') + '</div>' +
-      (p.status !== 'new' && p.opened && p.opened !== today() ? '<input class="ui-input" type="date" id="pf-od" value="' + p.opened + '" max="' + today() + '" style="margin-top:10px">' : '') +
+      (p.status !== 'new' && p.opened && p.opened !== today() ? '<input class="ui-input" type="date" id="pf-od" aria-label="The day you opened it" value="' + p.opened + '" max="' + today() + '" style="margin-top:10px">' : '') +
       '<div class="sk-lab">Use within, once open</div><div class="ui-chips" id="pf-pao">' + [3, 6, 12, 24].map(function (m) { return '<button type="button" class="ui-chip' + (p.pao === m ? ' on' : '') + '" data-pao="' + m + '">' + m + ' months</button>'; }).join('') + '<button type="button" class="ui-chip' + (!p.pao ? ' on' : '') + '" data-pao="0">Not sure</button></div>' +
       '<p class="sk-explain" style="margin:8px 0 0">It’s the little open jar on the pack, like 12M.</p>' +
-      '<div class="sk-lab">Price (if you like)</div><input enterkeyhint="done" class="ui-input" id="pf-price" type="text" inputmode="decimal" maxlength="7" placeholder="' + UI.money.local() + '" value="' + (p.price == null ? '' : esc(p.price)) + '"></div>' +
+      '<div class="sk-lab">Price (if you like)</div><input enterkeyhint="done" class="ui-input" id="pf-price" type="text" inputmode="decimal" maxlength="7" placeholder="' + UI.money.local() + '" value="' + (p.typed != null ? esc(p.typed) : p.price == null ? '' : esc(p.price)) + '"></div>' +
       (!p.isNew ? '<button class="ui-btn danger block" type="button" id="pf-del" style="margin-top:22px">Delete this product</button>' : '') + '<div style="height:20px"></div>';
     body.innerHTML = html; sc.scrollTop = y;
     $$('[data-ty]', body).forEach(function (b) { b.onclick = function () { var k = b.getAttribute('data-ty'), T = TYPES[k], was = TYPES[p.type]; if (!p.name || (was && p.name === was[0])) p.name = ''; p.type = k; if (p.isNew) { p.am = T[2] !== 'pm'; p.pm = T[2] !== 'am'; } renderPF(); }; });
@@ -1233,8 +1241,15 @@ MODEL: Skan, SkinSort, Skin Bliss, AcneTrack, FeelinMySkin -->
     $$('[data-op]', body).forEach(function (b) { b.onclick = function () { var v = b.getAttribute('data-op'); if (v === 'new') { p.status = 'new'; p.opened = null; } else { if (p.status === 'new') p.status = 'use'; p.opened = v === 'today' ? today() : addDays(today(), -7); } renderPF(); }; });
     var od = $('#pf-od'); if (od) od.onchange = function () { if (od.value) p.opened = od.value > today() ? today() : od.value; };
     $$('[data-pao]', body).forEach(function (b) { b.onclick = function () { p.pao = +b.getAttribute('data-pao') || null; renderPF(); }; });
-    $('#pf-price').oninput = function () { var v = UI.num(this.value); p.price = v > 0 ? Math.round(v * 100) / 100 : null; };
+    $('#pf-price').oninput = function () { p.typed = this.value; var v = UI.num(this.value); p.price = v > 0 ? Math.round(v * 100) / 100 : null; };
     var d = $('#pf-del'); if (d) d.onclick = function () { var real = S.prods.filter(function (x) { return x.id === p.id; })[0], i = S.prods.indexOf(real); if (i < 0) return; S.prods.splice(i, 1); save(); UI.close('sh-prod'); if (UI.top() === 'pd') UI.pop(); renderAll(); UI.toast(real.name + ' deleted', { undo: function () { S.prods.splice(i, 0, real); save(); renderAll(); } }); };
+  }
+  // A step we put there that is still only a name ("Rich moisturiser"): their own product takes its place, or they had two moisturisers.
+  // A serum, a treatment or an exfoliant only when it holds the same thing.
+  function stepOf(o) {
+    if (o.status !== 'use') return null;
+    var l = S.prods.filter(function (p) { return p.type === o.type && p.status === 'use' && !p.opened && !p.brand && !p.price && !p.ing && !p.how && (['cleanser', 'moisturiser', 'spf', 'eye'].indexOf(p.type) >= 0 || (p.act || []).some(function (a) { return (o.act || []).indexOf(a) >= 0; })); });
+    return l.length === 1 ? l[0] : null;
   }
   $('#pf-save').onclick = function () {
     var p = PF;
@@ -1243,17 +1258,42 @@ MODEL: Skan, SkinSort, Skin Bliss, AcneTrack, FeelinMySkin -->
     if (!(p.name || '').trim()) p.name = TYPES[p.type][0];
     var out = { id: p.id || uid(), name: p.name.trim().slice(0, 40), brand: (p.brand || '').trim().slice(0, 30), type: p.type, act: p.act, am: p.am, pm: p.pm, days: p.days, start: p.start || today(), opened: p.status === 'new' ? null : (p.opened || today()), pao: p.pao || null, price: p.price, status: p.status, fin: p.fin || null, col: p.col || null, ing: p.ing || null, how: (p.how || '').trim().slice(0, 140), ingAi: p.ingAi };
     var old = S.prods.filter(function (x) { return x.id === out.id; })[0];
-    if (old) S.prods[S.prods.indexOf(old)] = out; else S.prods.push(out);
+    var step = old ? null : stepOf(out), nid = out.id;
+    if (step) { out.id = step.id; S.prods[S.prods.indexOf(step)] = out; } // the same id: its ticks, its days and its place stay
+    else if (old) S.prods[S.prods.indexOf(old)] = out; else S.prods.push(out);
     save(); UI.close('sh-prod'); renderAll(); if (UI.top() === 'pd') renderProductPage();
-    { if (!old) UI.toast(out.name + ' added to your ' + (out.status === 'new' ? 'shelf' : out.am && out.pm ? 'morning and evening' : out.am ? 'morning' : 'evening')); }
+    if (step) UI.toast(out.name + ' is now your ' + TYPES[out.type][0].toLowerCase(), { label: 'Keep both', undo: function () { var i = S.prods.indexOf(out); if (i < 0) return; S.prods.splice(i, 1, step); out.id = nid; S.prods.push(out); save(); renderAll(); } });
+    else { if (!old) UI.toast(out.name + ' added to your ' + (out.status === 'new' ? 'shelf' : out.am && out.pm ? 'morning and evening' : out.am ? 'morning' : 'evening')); }
   };
+
+  /* ---------- half done when the phone rings: there again when they come back within the hour (30 December 2026) ---------- */
+  var HALF = 'skincare:draft';
+  function forget() { UI.store.set(HALF, null); }
+  function stash() {
+    var up = function (id) { return $(id).classList.contains('is-open'); }, o = up('#sh-prod') ? { prod: PF } : up('#sh-entry') ? { entry: EN, days: DRAFT } : null;
+    if (o) { o.at = Date.now(); UI.store.set(HALF, o); }
+  }
+  ['input', 'click'].forEach(function (k) { $('#pf-body').addEventListener(k, stash); $('#en-body').addEventListener(k, stash); });
+  function stashPlay(id) { UI.store.set(HALF, { play: { k: SEL, w: PL.w, id: id, end: PL.end }, at: Date.now() }); }
+  async function bringBack() {
+    var o = null; try { o = await UI.store.get(HALF); } catch (e) { o = null; }
+    if (!o || typeof o !== 'object') return;
+    if (!(Math.abs(Date.now() - o.at) < 36e5) || UI.top() !== 'today' || document.querySelector('.ui-sheet.is-open')) { forget(); return; }
+    var p = o.prod, e = o.entry, pl = o.play;
+    if (p && TYPES[p.type] && Array.isArray(p.act) && (!p.id || byId(p.id))) { PF = p; $('#pf-t').textContent = p.id ? 'Edit product' : 'Add a product'; renderPF(); UI.sheet('sh-prod', { onClose: forget }); }
+    else if (e && /^\d{4}-\d{2}-\d{2}$/.test(e.k) && Array.isArray(e.c)) { EN = e; DRAFT = o.days || {}; renderEntry(); UI.sheet('sh-entry', { onClose: forget }); }
+    else if (pl && (pl.k === today() || pl.k === openDay())) {
+      SEL = pl.k; SHOW = pl.w === 'pm' ? 'pm' : 'am'; PICKW = true; var list = steps(SEL, SHOW).map(function (x) { return x.id; }), i = list.indexOf(pl.id); if (i < 0) { forget(); return; }
+      PL = { w: SHOW, ids: list, i: i, end: +pl.end || 0, done: false }; ready(); renderToday(); UI.push('play', { quiet: true }); renderPlay();
+    } else forget();
+  }
 
   /* ---------- the skin diary ---------- */
   var EN = null;
   function openEntry(k, r) {
     var e = S.diary[k];
     EN = { k: k, r: r || (e && e.r) || null, c: e ? (e.c || []).slice() : [], f: e ? (e.f || []).slice() : [], z: e ? (e.z || []).slice() : [], note: e ? e.note || '' : '', ph: e && e.ph ? e.ph : null, had: !!e };
-    DRAFT = {}; renderEntry(); UI.sheet('sh-entry');
+    DRAFT = {}; renderEntry(); UI.sheet('sh-entry', { onClose: forget });
   }
   // Another day picked in the sheet: what that day already has is shown, never written over. New words go along to a day with nothing in it.
   var DRAFT = {};
@@ -1267,7 +1307,7 @@ MODEL: Skan, SkinSort, Skin Bliss, AcneTrack, FeelinMySkin -->
   function renderEntry() {
     var e = EN, t = today(), body = $('#en-body'), sc = body.parentNode, y = sc.scrollTop;
     $('#en-t').textContent = e.k === t ? 'Your skin today' : nice(e.k, { weekday: 'long', day: 'numeric', month: 'short' });
-    var html = '<div class="sk-lab" style="margin-top:6px">When</div><div class="ui-chips"><button type="button" class="ui-chip' + (e.k === t ? ' on' : '') + '" data-ek="' + t + '">Today</button><button type="button" class="ui-chip' + (e.k === addDays(t, -1) ? ' on' : '') + '" data-ek="' + addDays(t, -1) + '">Yesterday</button><button type="button" class="ui-chip' + (e.k < addDays(t, -1) ? ' on' : '') + '" data-ek="other">Another day</button></div>' + (e.k < addDays(t, -1) ? '<input class="ui-input" type="date" id="en-date" value="' + e.k + '" max="' + t + '" style="margin-top:10px">' : '') +
+    var html = '<div class="sk-lab" style="margin-top:6px">When</div><div class="ui-chips"><button type="button" class="ui-chip' + (e.k === t ? ' on' : '') + '" data-ek="' + t + '">Today</button><button type="button" class="ui-chip' + (e.k === addDays(t, -1) ? ' on' : '') + '" data-ek="' + addDays(t, -1) + '">Yesterday</button><button type="button" class="ui-chip' + (e.k < addDays(t, -1) ? ' on' : '') + '" data-ek="other">Another day</button></div>' + (e.k < addDays(t, -1) ? '<input class="ui-input" type="date" id="en-date" aria-label="Which day" value="' + e.k + '" max="' + t + '" style="margin-top:10px">' : '') +
       (e.had && e.moved ? '<p class="sk-qhint">You’ve noted this day already. Here it is, to change.</p>' : '') +
       '<div class="sk-lab">How is it?</div>' + faces(e.r, 'data-er') +
       '<div class="sk-lab">Anything you noticed</div><div class="ui-chips">' + CONC.map(function (c) { return '<button type="button" class="ui-chip' + (e.c.indexOf(c[0]) >= 0 ? ' on' : '') + '" data-ec="' + c[0] + '">' + c[1] + '</button>'; }).join('') + '</div>' +
@@ -1279,20 +1319,25 @@ MODEL: Skan, SkinSort, Skin Bliss, AcneTrack, FeelinMySkin -->
     body.innerHTML = html; sc.scrollTop = y;
     $$('[data-ek]', body).forEach(function (b) { b.onclick = function () { var v = b.getAttribute('data-ek'); if (v !== 'other') entryDay(v); else if (EN.k >= addDays(t, -1)) entryDay(addDays(t, -2)); }; });
     var dt = $('#en-date'); if (dt) dt.onchange = function () { if (dt.value) entryDay(dt.value > t ? t : dt.value); };
-    $$('[data-er]', body).forEach(function (b) { b.onclick = function () { EN.r = +b.getAttribute('data-er'); renderEntry(); }; });
+    $$('[data-er]', body).forEach(function (b) { b.onclick = function () { EN.r = +b.getAttribute('data-er'); $$('[data-er]', body).forEach(function (x) { x.classList.toggle('on', x === b); }); }; });
     $$('[data-ec]', body).forEach(function (b) { b.onclick = function () { var k = b.getAttribute('data-ec'), i = EN.c.indexOf(k); if (i >= 0) EN.c.splice(i, 1); else EN.c.push(k); if (k === 'breakouts') renderEntry(); else b.classList.toggle('on', i < 0); }; });
     $$('[data-zone]', body).forEach(function (b) { b.addEventListener('click', function () { var z = b.getAttribute('data-zone'), i = EN.z.indexOf(z); if (i >= 0) EN.z.splice(i, 1); else EN.z.push(z); $$('[data-zone="' + z + '"]', body).forEach(function (q) { q.classList.toggle('on', i < 0); }); }); });
     $$('[data-ef]', body).forEach(function (b) { b.onclick = function () { var k = b.getAttribute('data-ef'), i = EN.f.indexOf(k); if (i >= 0) EN.f.splice(i, 1); else EN.f.push(k); b.classList.toggle('on', i < 0); }; });
     $('#en-note').oninput = function () { EN.note = this.value; };
-    var ph = $('#en-ph'); if (ph) ph.onclick = async function () { var r = null; try { r = await host.photo(); } catch (x) { r = null; } if (r && r.thumb) { EN.ph = { id: r.id || null, thumb: r.thumb }; renderEntry(); } };
-    var d = $('#en-del'); if (d) d.onclick = function () { var k = EN.k, old = S.diary[k]; delete S.diary[k]; save(); UI.close('sh-entry'); renderAll(); UI.toast('Entry deleted', { undo: function () { S.diary[k] = old; save(); renderAll(); } }); };
+    var ph = $('#en-ph'); if (ph) ph.onclick = async function () { var r = null; try { r = await host.photo(); } catch (x) { r = null; } if (r && r.thumb) { EN.ph = { id: r.id || null, thumb: r.thumb }; renderEntry(); stash(); } };
+    var d = $('#en-del'); if (d) d.onclick = function () { var k = EN.k, old = S.diary[k]; delete S.diary[k]; save(); var o = others()[0]; if (o) { entryDay(o); delete DRAFT[k]; } else UI.close('sh-entry'); renderAll(); UI.toast('Entry deleted', { undo: function () { S.diary[k] = old; save(); renderAll(); } }); };
   }
+  var sameDay = function (e) { var o = S.diary[e.k], s = function (x) { return JSON.stringify([x.r, x.c || [], x.f || [], x.z || [], (x.note || '').trim(), x.ph || null]); }; return !!o && s(o) === s(e); };
+  // the other days filled in on this visit and not saved yet
+  var others = function () { return Object.keys(DRAFT).filter(function (d) { var e = DRAFT[d]; return d !== EN.k && !sameDay(e) && (e.r || e.c.length || e.f.length || e.ph || (e.note || '').trim()); }); };
   $('#en-save').onclick = function () {
     if (!EN.r) { UI.need($('#en-body .sk-faces'), 'Pick how your skin is'); return; }
+    // words for another day with no face picked: that day is shown, or they were lost
+    var bare = others().filter(function (d) { return !DRAFT[d].r; })[0];
+    if (bare) { entryDay(bare); UI.need($('#en-body .sk-faces'), 'Pick how your skin is ' + (bare === today() ? 'today' : 'on ' + nice(bare, { weekday: 'long' })) + ' too'); return; }
     var k = EN.k, old = S.diary[k], was = {}, put = function (e) { was[e.k] = S.diary[e.k]; S.diary[e.k] = { r: e.r, c: e.c, f: e.f, z: e.c.indexOf('breakouts') >= 0 ? e.z : [], note: (e.note || '').trim(), ph: e.ph }; };
     // another day noted or changed on this visit is kept too, not only the one on show
-    var same = function (e) { var o = S.diary[e.k], s = function (x) { return JSON.stringify([x.r, x.c || [], x.f || [], x.z || [], (x.note || '').trim(), x.ph || null]); }; return !!o && s(o) === s(e); };
-    delete DRAFT[k]; Object.keys(DRAFT).forEach(function (d) { if (DRAFT[d].r && !same(DRAFT[d])) put(DRAFT[d]); });
+    delete DRAFT[k]; others().forEach(function (d) { put(DRAFT[d]); });
     put(EN); var n = Object.keys(was).length;
     save(); UI.close('sh-entry'); renderAll();
     if (n > 1) UI.toast(n + ' days saved', { undo: function () { Object.keys(was).forEach(function (d) { if (was[d]) S.diary[d] = was[d]; else delete S.diary[d]; }); save(); renderAll(); } });
@@ -1391,11 +1436,11 @@ MODEL: Skan, SkinSort, Skin Bliss, AcneTrack, FeelinMySkin -->
     $('#tx-text').value = lines.join('\n').trim(); UI.sheet('sh-text');
   };
   $('#tx-copy').onclick = function () { var ta = $('#tx-text'); ta.select(); var ok = false; try { ok = document.execCommand('copy'); } catch (e) { ok = false; } if (navigator.clipboard) navigator.clipboard.writeText(ta.value).then(function () { UI.toast('Copied'); }, function () { UI.toast(ok ? 'Copied' : 'Couldn’t copy. Select the text instead'); }); else UI.toast(ok ? 'Copied' : 'Couldn’t copy. Select the text instead'); };
-  $('#st-wipe').onclick = function () { var keep = JSON.stringify(S); S.prods = []; S.done = {}; S.due = {}; S.ord = {}; S.diary = {}; S.checks = []; S.chat = []; save(); UI.pop(); renderAll(); UI.toast('Everything deleted', { undo: function () { S = JSON.parse(keep); save(); renderAll(); } }); };
+  $('#st-wipe').onclick = function () { var keep = JSON.stringify(S); S.prods = []; S.done = {}; S.due = {}; S.ord = {}; S.diary = {}; S.checks = []; S.chat = []; S.set = SET0(); PLANV = false; save(); UI.pop(); renderAll(); UI.toast('Everything deleted', { undo: function () { S = JSON.parse(keep); save(); renderAll(); if (!$('#set').hidden) renderSet(); } }); };
 
 
   /* ---------- their skin, and what a routine needs for it ---------- */
-  function prof() { return { type: S.set.skin || '', conc: (S.set.conc || []).slice(), preg: !!S.set.preg }; }
+  function prof() { return { type: S.set.skin || '', conc: (S.set.conc || []).filter(function (g) { return !YOUNG || GROWN.indexOf(g) < 0; }), preg: !!S.set.preg }; }
   var hasProf = function () { var P = prof(); return !!(P.type || P.conc.length); };
   function inUseActs(when) { var a = []; S.prods.forEach(function (p) { if (p.status === 'use' && (!when || (when === 'am' ? p.am : p.pm))) (p.act || []).forEach(function (x) { if (a.indexOf(x) < 0) a.push(x); }); }); return a; }
   function covered(g) {
@@ -1600,7 +1645,7 @@ MODEL: Skan, SkinSort, Skin Bliss, AcneTrack, FeelinMySkin -->
   var canPhoto = function () { return UI.on('photos') && UI.on('diary') && !!(host && typeof host.photo === 'function'); };
   async function takePhoto() {
     var r = null; try { r = await host.photo(); } catch (e) { r = null; } if (!r || !r.thumb) return;
-    openEntry(today()); EN.ph = { id: r.id || null, thumb: r.thumb }; renderEntry();
+    openEntry(today()); EN.ph = { id: r.id || null, thumb: r.thumb }; renderEntry(); stash();
   }
   var zoneWords = function (z) { var n = []; z.forEach(function (q) { var w = q === 'lcheek' || q === 'rcheek' ? 'cheeks' : q === 'jaw' ? 'jawline' : q; if (n.indexOf(w) < 0) n.push(w); }); return n.length > 1 ? n.slice(0, -1).join(', ') + ' and ' + n[n.length - 1] : n[0] || ''; };
   var SCID = null;
@@ -1634,12 +1679,16 @@ MODEL: Skan, SkinSort, Skin Bliss, AcneTrack, FeelinMySkin -->
 
   /* ---------- a routine, step by step ---------- */
   var PL = null, PLT = null;
+  // the pictures of the steps are read before they are needed, or each new step stood empty for a moment
+  function ready() { PL.pics = PL.ids.map(function (id) { var i = new Image(); i.src = bottle((byId(id) || {}).type).match(/src="([^"]+)"/)[1]; return i; }); }
   function openPlay(w) {
     var list = steps(SEL, w); if (!list.length) return;
     var tk = ticks(SEL, w), first = 0; for (var i = 0; i < list.length; i++) if (tk.indexOf(list[i].id) < 0) { first = i; break; }
-    PL = { w: w, ids: list.map(function (p) { return p.id; }), i: first, end: 0, dur: 0, done: false };
+    PL = { w: w, ids: list.map(function (p) { return p.id; }), i: first, end: 0, done: false }; ready();
     renderPlay(); UI.push('play');
   }
+  // left by the button or by a swipe: nothing to come back to
+  new MutationObserver(function () { if ($('#play').classList.contains('is-in') && UI.top() !== 'play') { stopTimer(); forget(); } }).observe($('#play'), { attributes: true, attributeFilter: ['class'] });
   function stopTimer() { if (PLT) { clearInterval(PLT); PLT = null; } }
   function setRing(el, frac) { var bar = el.querySelector('.bar'); if (!bar) return; var c = +bar.getAttribute('stroke-dasharray') || 0; bar.style.transition = 'stroke-dashoffset 260ms linear'; bar.style.strokeDashoffset = c * (1 - Math.max(0, Math.min(1, frac))); }
   function chime() { try { var C = window.AudioContext || window.webkitAudioContext; if (!C) return; var c = chime.c || (chime.c = new C()); [659.3, 987.8].forEach(function (f, i) { var o = c.createOscillator(), g = c.createGain(), t = c.currentTime + i * 0.16; o.type = 'sine'; o.frequency.value = f; g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.18, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.9); o.connect(g); g.connect(c.destination); o.start(t); o.stop(t + 1); }); } catch (e) { /* no sound here */ } }
@@ -1652,10 +1701,12 @@ MODEL: Skan, SkinSort, Skin Bliss, AcneTrack, FeelinMySkin -->
     var bar = '<div class="sk-pbar">' + list.map(function (p, i) { return '<i class="' + (tk.indexOf(p.id) >= 0 ? 'on' : '') + (i === PL.i && !PL.done ? ' now' : '') + '"></i>'; }).join('') + '</div>';
     var html;
     if (PL.done || !list.length) {
+      forget();
       var n = list.filter(function (p) { return tk.indexOf(p.id) >= 0; }).length, all = n === list.length && list.length, st = run().n;
       html = bar + '<div class="sk-pdone">' + (n ? '<div class="burst">' + icon('check') : '<div class="burst none">' + si(w === 'am' ? 'sun' : 'moon')) + '</div><h2>' + (!n ? 'Nothing ticked yet' : all ? (w === 'am' ? 'Morning done' : 'Evening done') : n + ' of ' + list.length + ' done') + '</h2><p>' + (all ? (st >= 2 ? st + ' days in a row. ' : '') + (w === 'am' ? 'Have a good day.' : 'Sleep well.') : !n ? 'You skipped every step. Go back if you did any.' : 'The rest can wait. Every step counts.') + '</p>' +
         '<div class="sk-pdl">' + list.map(function (p) { var on = tk.indexOf(p.id) >= 0, T = TYPES[p.type] || TYPES.serum; return '<div class="sk-pdr' + (on ? '' : ' skip') + '">' + bottle(p.type, p.col) + '<span><b>' + esc(T[0]) + '</b><small>' + esc(p.name) + '</small></span><em>' + (on ? icon('check') : 'Skipped') + '</em></div>'; }).join('') + '</div></div><div class="sk-pacts one">' + (n || !list.length ? '' : '<button class="ui-btn gray block" type="button" id="pl-first">Go to the first step</button>') + '<button class="ui-btn block" type="button" id="pl-home">Back to today</button></div>';
     } else {
+      stashPlay(list[PL.i].id);
       var p = list[PL.i], T = TYPES[p.type] || TYPES.serum, H = HOW[p.type] || HOW.serum, on = tk.indexOf(p.id) >= 0;
       var how = p.how ? p.how : H[0] + ((p.act || []).indexOf('ret') >= 0 && p.type !== 'treatment' ? ' Use it on dry skin.' : '');
       var wait = p.how ? 0 : H[1];
@@ -1668,19 +1719,22 @@ MODEL: Skan, SkinSort, Skin Bliss, AcneTrack, FeelinMySkin -->
     var fs = $('#pl-first'); if (fs) fs.onclick = function () { PL.done = false; PL.i = 0; renderPlay(); };
     var rg = $('#pl-ring'); if (rg) UI.ring(rg, 1, 92, 8, rg.getAttribute('data-col'));
     var nextOpen = function (from) { for (var j = from; j < list.length; j++) if (ticks(SEL, w).indexOf(list[j].id) < 0) return j; return -1; };
-    var go = function (j) { if (j < 0 || j >= list.length) { PL.done = true; } else PL.i = j; renderPlay(); };
-    var dn = $('#pl-done'); if (dn) dn.onclick = function () { var p = list[PL.i]; var d = S.done[SEL] = S.done[SEL] || { am: [], pm: [] }; d[w] = d[w] || []; if (d[w].indexOf(p.id) < 0) d[w].push(p.id); save(); if (SEL === today()) mile(); var j = nextOpen(PL.i + 1); if (j < 0) j = nextOpen(0); go(j); };
+    var go = function (j) { PL.end = 0; if (j < 0 || j >= list.length) { PL.done = true; } else PL.i = j; renderPlay(); };
+    var dn = $('#pl-done'); if (dn) dn.onclick = function () { var p = list[PL.i]; var d = S.done[SEL] = S.done[SEL] || { am: [], pm: [] }; d[w] = d[w] || []; if (d[w].indexOf(p.id) < 0) d[w].push(p.id); save(); renderToday(); if (SEL === today()) mile(); var j = nextOpen(PL.i + 1); if (j < 0) j = nextOpen(0); go(j); };
     var sk = $('#pl-skip'); if (sk) sk.onclick = function () { go(PL.i + 1 < list.length ? PL.i + 1 : -1); };
     var bk = $('#pl-back'); if (bk) bk.onclick = function () { if (PL.i > 0) go(PL.i - 1); };
-    var tm = $('#pl-time'); if (tm) tm.onclick = function () {
-      var p = list[PL.i], dur = (HOW[p.type] || HOW.serum)[1]; PL.end = Date.now() + dur * 1000; tm.disabled = true;
-      PLT = setInterval(function () {
+    var tm = $('#pl-time'), count = function (late) {
+      var dur = (HOW[list[PL.i].type] || HOW.serum)[1], beat = function () {
         var left = Math.max(0, PL.end - Date.now()), el = $('#pl-left'), r2 = $('#pl-ring'); if (!el || !r2 || UI.top() !== 'play') { stopTimer(); return; }
         var s = Math.ceil(left / 1000); el.textContent = s >= 60 ? Math.floor(s / 60) + ':' + ('0' + (s % 60)).slice(-2) : s + 's';
         setRing(r2, left / (dur * 1000));
-        if (!left) { stopTimer(); chime(); el.textContent = 'Ready'; tm.innerHTML = icon('check') + 'Time’s up'; }
-      }, 250);
+        if (!left) { stopTimer(); if (!late) chime(); el.textContent = 'Ready'; tm.innerHTML = icon('check') + 'Time’s up'; }
+        late = false;
+      };
+      tm.disabled = true; PLT = setInterval(beat, 250); beat();
     };
+    if (tm) tm.onclick = function () { PL.end = Date.now() + (HOW[list[PL.i].type] || HOW.serum)[1] * 1000; stashPlay(list[PL.i].id); count(false); };
+    if (tm && PL.end) count(true); // back after leaving: it ran on
   }
 
   /*lines>*/
@@ -1786,7 +1840,7 @@ MODEL: Skan, SkinSort, Skin Bliss, AcneTrack, FeelinMySkin -->
   document.addEventListener('visibilitychange', function () { if (document.hidden) return; newDay(); renderToday(); });
   keepDays(); OLDPLAN = false; SEL = openDay();
   try { renderAll(); } catch (e) { console.error(e); }
-  UI.show('today');
+  UI.show('today'); bringBack();
 })();
 </script>
 </body>

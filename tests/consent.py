@@ -44,7 +44,7 @@ UNDER = [
     'Privacy Policy',
 ]
 AGE_LINE = 'By tapping an answer you accept the Terms of Use and the Content rules.'
-OFF_WORDS = 'Nothing is sent to Claude. Apps you have made keep working. Making or changing apps waits until you turn this on.'
+OFF_WORDS = 'Nothing is sent to Claude. Your apps and our ready-made ones still work. Making a new one from scratch, or asking for a change, waits until you turn this on.'
 NEEDS = 'This needs your OK to send it to Claude'
 # Untrue, or from the test phase (rows 5.8 and 8.4), or replaced by decided words: in no file of the iPhone app.
 GONE = [
@@ -357,6 +357,27 @@ def part_app(browser):
             try: f.wait_for_function("() => /Seven minutes/.test(document.getElementById('out').textContent)", timeout=15000)
             except Exception: fault(where, f'after "I agree" the app is told {f.inner_text("#out")!r}')
             p.done(where)
+        # They get on with something else under the note: it goes, and the app has its no (30 December 2026: it stayed over every screen, over Back too).
+        # The same asked for again keeps it, and so does the second tap of a double one.
+        where = f'{name}, carrying on under the note'
+        p = Phone(browser, ios=ios, address=address + '#/t/aa1', ping='on', seed={**APPS, **GROWN, **({} if ios else {'settings': {'help': 'no', 'share': 'no'}})})
+        f = p.app()
+        f.click('#look')
+        p.page.wait_for_selector('.nk')
+        f.click('#own')
+        p.page.wait_for_timeout(700)  # timing: the move this test watches is over by then
+        if not p.page.locator('.nk').count(): fault(where, 'a tap in the same moment takes the note away')
+        f.click('#look')
+        p.page.wait_for_timeout(700)  # timing: the move this test watches is over by then
+        if not p.page.locator('.nk').count(): fault(where, 'asked for again, the note goes')
+        f.click('#own')
+        p.page.wait_for_timeout(900)  # timing: the move this test watches is over by then
+        if p.page.locator('.nk').count(): fault(where, 'the note stays over the app')
+        if f.inner_text('#out') != 'web null': fault(where, f'the app is still waiting: {f.inner_text("#out")!r}')
+        p.page.wait_for_timeout(700)  # timing: the move this test watches is over by then
+        f.click('#look')
+        if not p.has('.nk'): fault(where, 'the next look-up is not asked about')
+        p.done(where)
         # One that looks things up as it opens: one note, and closing it is the end of it until they do something.
         where = f'{name}, looks things up as it opens'
         p = Phone(browser, ios=ios, address=address + '#/t/bb2', ping='on', seed={**APPS, **GROWN, **({} if ios else {'settings': {'help': 'no', 'share': 'no'}})})
@@ -457,6 +478,12 @@ def part_first(browser):
     over = p.page.evaluate("""() => { const b = document.querySelector('.cu-go.is-on'), r = b.getBoundingClientRect(); let n = 0; for (let x = r.left + 12; x < r.right - 12; x += 8) for (const y of [r.top + 6, r.top + r.height / 2, r.bottom - 6]) { const e = document.elementFromPoint(x, y); if (!e || !(e === b || b.contains(e))) n++; } return n; }""")
     if over: fault('first', f'something lies over the button that sends a change, at {over} places')
     p.done('first')
+    # Where a wish is typed, a phone that has not said yes to Claude is not told that its words go there: one of our own apps may be all it takes.
+    for ok, want in ((False, 'If this needs Claude, an AI made by Anthropic, we ask you first.'), (True, 'What you type goes to Claude, an AI made by Anthropic, unless one of our own apps does it.')):
+        p = Phone(browser, ios=True, address='#/make', ping='on', seed={**GROWN, 'ai-ok-3': ok})
+        p.page.wait_for_selector('.mk-ask')
+        if want not in p.text('.mk-ask'): fault('first', f'where a wish is typed, with the yes to Claude {"given" if ok else "not given"}: "{p.text(".mk-ask")[:200]}"')
+        p.done('first')
     return 'first: You can be opened before there is any app, and nothing lies over the button that sends a change'
 
 
@@ -465,7 +492,7 @@ def part_erase(browser):
     mine = {**APPS, **GROWN, 'device': 'phone-abc123', 'ai-ok-3': True, 'settings': {**GROWN['settings'], 'track': False}}
     for keep in ('down', 'old', 'yes'):
         where = f'delete my data, our server {dict(down="cannot be reached", old="does not know the question", yes="answers")[keep]}'
-        p = Phone(browser, ios=True, address='#/you', ping='on', keep=keep, seed=mine)
+        p = Phone(browser, ios=True, address='#/you', ping='on', keep=keep, seed={**mine, 'settings': {**mine['settings'], 'share': 'no' if keep == 'old' else 'yes'}})
         p.page.wait_for_selector('.y2')
         if not p.page.locator('.y-row:has-text("Delete my data")').count():
             fault(where, 'there is no such row')
@@ -496,6 +523,7 @@ def part_erase(browser):
         if [k for k in left if k.startswith(('app', 'd:', 'tools', 'ai-ok'))] and (p.store('tools') or p.store('app:aa1') or p.store('d:aa1') or p.store('ai-ok-3')): fault(where, f'still on the phone: {left}')
         s = p.store('settings') or {}
         if s.get('age') != 'adult' or s.get('track') is not False or (p.store('terms-ok') or {}).get('v') != TERMS['v']: fault(where, f'the age answer, the yes to the terms or the choice not to share is gone: {s}')
+        if s.get('share') != ('no' if keep == 'old' else ''): fault(where, f'a yes to counting outlives what was deleted, or a no does not: {s.get("share")!r}')
         p.done(where)
     # A phone our server has never heard of: nothing to ask it.
     p = Phone(browser, ios=True, address='#/you', ping='on', keep='down', seed={k: v for k, v in {**APPS, **GROWN}.items()})

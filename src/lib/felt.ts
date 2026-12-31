@@ -62,6 +62,9 @@ export function over(cut = false, only?: Move): void {
   if (cut) s.cut++;
   if ([...sums.values()].reduce((a, q) => a + q.n, 0) >= 10) tell();
 }
+/** How far a start had come, in ms: `code` when our script ran, `read` when what is kept had been read. Which half of a slow opening was slow. */
+const marks: { code?: number; read?: number } = {};
+export const mark = (k: 'code' | 'read'): void => void (marks[k] = Math.round(performance.now()));
 /** What was noted, in one count for each kind of move. */
 export function tell(): void {
   const all = [...sums];
@@ -69,7 +72,7 @@ export function tell(): void {
   for (const [kind, s] of all) {
     const w = s.wait.sort((a, b) => a - b);
     const r = Math.round;
-    track('move_felt', { kind, n: s.n, wait: r(w[w.length >> 1]), wait_worst: r(w[w.length - 1]), still_worst: r(s.long), skip_worst: r(s.skip), late: s.late, drawn: s.drawn, cut: s.cut, usual: r(usual * 10) / 10, ...phone });
+    track('move_felt', { kind, n: s.n, wait: r(w[w.length >> 1]), wait_worst: r(w[w.length - 1]), still_worst: r(s.long), skip_worst: r(s.skip), late: s.late, drawn: s.drawn, cut: s.cut, usual: r(usual * 10) / 10, ...(kind === 'start' ? marks : {}), ...phone });
   }
 }
 

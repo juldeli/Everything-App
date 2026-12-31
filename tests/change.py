@@ -112,7 +112,7 @@ class Phone:
                                      ['tools', tools], *[['app-tour:' + t['id'], 'off'] for t in tools], *things])
         self.page.goto('about:blank')
         self.page.goto(self.site + 'index.html' + query)
-        self.page.wait_for_selector('.scr')
+        self.page.wait_for_selector('.scr:visible')
 
     def open(self, id):
         self.page.evaluate("(id) => { location.hash = '#/t/' + id }", id)
@@ -129,7 +129,7 @@ class Phone:
     def inner(self):
         return self.page.query_selector('.ap-frame').content_frame()
 
-    def words(self, sel='.scr'):
+    def words(self, sel='.scr:visible'):
         return ' '.join(self.page.inner_text(sel).split())
 
     def sheet(self):

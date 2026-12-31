@@ -157,3 +157,61 @@ def no_to_the_question_is_an_answer(a):
 def a_long_subject_leaves_room_for_the_paper(a):
     "A long subject name ran out of its countdown tile and hid which paper it was."
     a.open(_with([_sub('Maths and everything else that goes on for')])); a.yes(a.js("(() => { const b = document.querySelector('.rv-ex button').getBoundingClientRect(), s = document.querySelector('.rv-ex small').getBoundingClientRect(); return s.height > 10 && s.bottom <= b.bottom - 8; })()"), 'Paper 1 is outside the tile')
+
+# ---- lived with for a week on an American phone (30 December 2026, the fourth round)
+_BRIT = r'''(() => { const o = [], w = document.createTreeWalker(document.body, 5); let n; while ((n = w.nextNode())) { if (n.nodeType === 1) { for (const k of ['aria-label', 'placeholder', 'data-sub']) if (n.getAttribute(k)) o.push(n.getAttribute(k)); } else if (!/^(SCRIPT|STYLE)$/.test(n.parentElement.tagName) && !n.parentElement.closest('#j-qw[hidden], #j-qw')) o.push(n.data); } return o.filter((t) => /\brevis(e|ed|ion)\b|timetable|past paper|\bpapers?\b|\bamber\b|\bmarks\b|your mark\b|\bmocks?\b|specimen|blurting|GCSE|at weekends/i.test(t)).map((t) => t.trim().slice(0, 80)); })()'''
+
+def an_american_never_reads_revision(a):
+    "Study Plan on an American phone said Revision, Timetable, Past papers, Paper 1, marks and amber inside."
+    a.open(us=True); bad = set(a.js(_BRIT)); a.tap('Biology'); _put(a, '#x-date', '2027-01-05'); bad |= set(a.js(_BRIT)); a.yes(a.js("document.querySelector('#x-paper').value") == 'Exam 1', 'it is called a paper'); a.tap(css='#x-save'); _subject(a); bad |= set(a.js(_BRIT)); a.tap(css='#j-list'); a.tap(css='[data-tid] [data-r="2"]'); a.tap(css='#j-addpp'); bad |= set(a.js(_BRIT)); a.tap(css='#pp-cancel'); a.tap(css='#subj [data-back]')
+    _finish(a); bad |= set(a.js(_BRIT)); a.tap(css='#tm-save')
+    for t in ('Schedule', 'Exams', 'Progress'): a.tap(t); bad |= set(a.js(_BRIT))
+    a.yes(not bad, f'still British: {sorted(bad)}')
+
+def what_an_american_typed_is_left_alone(a):
+    "Only our own words are changed: a subject called Paper making stays as it was typed."
+    a.open(_with([_sub('Paper revision marks')]), us=True); a.yes('Paper revision marks' in a.text() and 'Paper 1' in a.text(), 'their own words were changed'); a.tap('Schedule'); a.yes('Paper revision marks' in a.text(), 'changed in the schedule')
+
+def an_american_gets_a_list_to_start_from(a):
+    "In Britain Biology came with its topics; an American had to type every one."
+    a.open(_with([_sub()]), us=True); _subject(a); a.tap(css='#j-list'); a.yes(len(a.saved[KEY]['subs'][0]['topics']) == 7 and 'GCSE' not in a.text(), 'no list')
+
+def an_exam_half_typed_is_there_after_a_phone_call(a):
+    "Going home in the middle of adding an exam lost all of it."
+    a.open(_with([_sub()])); a.tap('Exams'); a.tap(css='#e-add'); a.type('Statistics', css='#x-subj'); _put(a, '#x-date', '2027-01-08'); a.tap('Set a time'); _put(a, '#x-time', '14:30'); a.tap(css='#x-len [data-v="90"]'); a.reopen()
+    a.yes(a.js("['#x-subj','#x-date','#x-time'].map(c=>document.querySelector(c).value).join()") == 'Statistics,2027-01-08,14:30' and a.count('#sh-exam.is-open') == 1, 'it is gone'); a.tap(css='#x-save'); p = a.saved[KEY]['subs'][1]['papers'][0]; a.yes(p['time'] == '14:30' and p['len'] == 90, f'saved wrong: {p}'); a.reopen(); a.yes(a.count('#sh-exam.is-open') == 0, 'it opens again after Add')
+    a.tap('Exams'); a.tap(css='#e-add'); a.type('Art', css='#x-subj'); a.tap(css='#x-cancel'); a.reopen(); a.yes(a.count('#sh-exam.is-open') == 0, 'it opens again after Cancel'); a.tap('Exams'); a.tap(css='#e-add'); a.type('Art', css='#x-subj'); a.days(1); a.yes(a.count('#sh-exam.is-open') == 0, 'it opens again the next day')
+
+def an_exam_being_changed_is_the_same_exam_after_a_call(a):
+    "Coming back to a half changed exam must change that one, not add another."
+    a.open(_with([_sub()])); a.tap('Exams'); a.tap(css='[data-pap]'); _put(a, '#x-date', '2027-01-20'); a.reopen(); a.yes(a.count('#sh-exam.is-open') == 1, 'it is gone'); a.tap(css='#x-save'); s = a.saved[KEY]['subs']; a.yes(len(s) == 1 and [p['date'] for p in s[0]['papers']] == ['2027-01-20'], f'wrong: {s}')
+
+def homework_and_a_paper_half_typed_are_there_too(a):
+    "Homework and a past paper half typed were lost the same way."
+    a.open(_with([_sub(rates=(3, 2))])); a.tap(css='[data-hwadd]'); a.type('Lab report', css='#hw-t'); a.tap('In a week'); a.reopen(); a.yes(a.js("document.querySelector('#hw-t').value") == 'Lab report', 'homework is gone'); a.tap(css='#hw-save'); h = a.saved[KEY]['hw']; a.yes(len(h) == 1 and h[0]['due'] == '2026-12-22', f'wrong: {h}')
+    _subject(a); a.tap(css='#j-addpp'); a.type('Test A', css='#pp-n'); a.type('40', css='#pp-got'); a.type('80', css='#pp-of'); a.tap(css='#pp-w [data-w="t0"]'); a.reopen(); a.yes(a.count('#sh-pp.is-open') == 1 and '50%' in a.text(), 'the paper is gone'); a.tap(css='#pp-save'); p = a.saved[KEY]['pp']; a.yes(len(p) == 1 and p[0]['got'] == 40 and p[0]['weak'] == ['t0'], f'wrong: {p}')
+
+def after_a_session_it_says_when_the_topic_comes_back(a):
+    "After a session it said Session saved, and nothing of what comes next."
+    a.open(_with([_sub(rates=(1, 1, 1))], {'2026-12-15': [_ses('a', topic='t0')], '2026-12-16': [_ses('b', topic='t0'), _ses('c', topic='t1')], '2026-12-17': [_ses('d', topic='t0'), _ses('e', topic='t1')]}, won={'first': '2026-12-01', 'rated': '2026-12-01'})); _finish(a); a.tap(css='#tm-how [data-h="1"]'); a.tap(css='#tm-save'); t = a.js("document.querySelector('.ui-toast').innerText"); s = a.saved[KEY]['slots']
+    first = next((d for d in sorted(s) if any(x.get('topic') == 't0' and not x['done'] for x in s[d])), None); say = {'2026-12-16': 'tomorrow', '2026-12-17': 'on Thursday'}.get(first, 'nothing'); a.yes(f'Topic 0 comes back {say}' in t, f'{t!r}, and it is on {first}')
+
+def a_session_finished_early_says_its_real_minutes(a):
+    "Ten minutes of a 45 minute session were ticked as 45 min on Today and 10 in Progress."
+    a.open(_with([_sub()])); a.tap(css='#t-body [data-start]'); a.hours(1 / 6); a.tap('Finish early'); a.tap(css='#tm-save'); t = a.js("document.querySelector('#t-body .rv-ses').innerText"); a.yes('10 min' in t and '45' not in t, t)
+
+def a_new_week_is_planned_not_nought(a):
+    "The first thing a new plan said was 0 of 10 sessions done."
+    a.open(_with([_sub()], {'2026-12-15': [_ses('a')], '2026-12-16': [_ses('b')]})); a.yes('2 sessions planned' in a.text() and '0 of' not in a.text(), 'it starts at nought'); a.tap(css='#t-body [data-ses]'); a.tap(css='#ss-tick'); a.yes('1 of 2 sessions done' in a.text(), 'it does not count')
+
+def a_session_without_topics_leads_to_them(a):
+    "A session said Any topic and there was no way from it to the topics."
+    a.open(_with([_sub()])); a.tap(css='#t-body [data-ses]'); a.yes('Swap for another subject' not in a.text(), 'it offers a swap with nothing to swap for'); a.tap(css='#ss-addt'); a.yes(a.js("(r => r.top >= 0 && r.bottom <= innerHeight)(document.querySelector('#j-new').getBoundingClientRect())"), 'the topics are not in view')
+
+def an_exam_on_a_day_gone_by_says_where_it_is(a):
+    "An exam put in with last week's date was added and could not be seen anywhere."
+    a.open(); a.tap('Biology'); _put(a, '#x-date', '2026-12-10'); a.tap(css='#x-save'); a.yes('under Done in Exams' in a.text(), 'it does not say'); a.tap('Exams'); a.tap('Done'); a.yes('Biology' in a.text(), 'it is not there')
+
+def every_box_says_its_name(a):
+    "VoiceOver read the date and text boxes without a name."
+    a.open(); a.yes(not a.js("[...document.querySelectorAll('.ui-sheet input')].filter(e => !e.getAttribute('aria-label')).map(e => e.id)"), 'boxes without a name')

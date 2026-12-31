@@ -14,7 +14,7 @@ import { useSyncExternalStore } from 'react';
 import { STORE } from '../config';
 import { read, useStore, write } from './store';
 import { termsOk } from './terms';
-import { silent, track } from './track';
+import { setTracking, silent, track } from './track';
 
 // 0.14.0 asked again (a new key), because apps can now look things up and ask the AI themselves, and the question says so.
 const KEY = STORE ? 'ai-ok-3' : 'ai-ok-2';
@@ -63,7 +63,10 @@ export function agreeAtOnce(): Promise<boolean> {
 let saidNo = 0;
 let lastTap = 0;
 /** Somebody has just tapped something inside an app (AppFrame.tsx). */
-export const tappedIn = (): void => void (lastTap = Date.now());
+export const tappedIn = (): void => {
+  lastTap = Date.now();
+  carryOn();
+};
 
 /** The same question, for a lookup. A "Not now" holds for ten seconds, so what an app had lined up is turned down with it and
  *  the app opens without; whatever is looked up after that asks again. So does a tap in the app: "Tap to try again" did nothing
@@ -119,6 +122,15 @@ export function setAiPermission(on: boolean): void {
   if (on) void ask();
   else write(KEY, false);
 }
+let shareAsked = false;
+/** "Share how I use it", in the App Store version: on puts the question that names PostHog, and only its "Yes, share" turns it on (30 December 2026:
+ *  the switch did it by itself, and for 13 to 17 it is the only way in). */
+export function setSharePermission(on: boolean): void {
+  if (on) ((shareAsked = true), tell());
+  else setTracking(false);
+}
+export const shareAnswered = (): void => ((shareAsked = false), tell());
+export const useAskingShare = (): boolean => useSyncExternalStore(listen, () => shareAsked);
 /** aiAgreed(), for a screen that shows it. */
 export function useAiPermission(): boolean {
   useStore<boolean>(KEY, false);
@@ -133,8 +145,24 @@ const openApp = (): string => /^#\/t\/([^/?]+)/.exec(location.hash)?.[1] || '';
 
 /** What the open app is waiting for: a look-up, or an answer from Claude. */
 export type Need = { app: string; look: boolean };
-let need: (Need & { tell: ((ok: boolean) => void)[] }) | null = null;
+let need: (Need & { at: number; asked: number; tell: ((ok: boolean) => void)[] }) | null = null;
 let closed = { app: '', at: 0 };
+
+/**
+ * They tapped something else in the app with the note up: they are getting on without, and that is a no (30 December 2026: it stayed over every
+ * screen, over Back too, and what waited for it went on turning). Not when that tap asks for the same again, and not the second tap of a
+ * double one. It may come back a second later, for the next thing they ask of the app.
+ */
+function carryOn(): void {
+  const n = need;
+  if (!n || Date.now() - n.at < 700) return;
+  const had = n.asked;
+  window.setTimeout(() => {
+    if (need !== n || n.asked !== had) return;
+    settle(false);
+    closed.at -= 2000;
+  }, 500);
+}
 
 /**
  * Whether the note stays away for now. Once it is closed, what the app had lined up is turned down with it, and an app that looks
@@ -154,10 +182,13 @@ function askOver(look: boolean): Promise<boolean> {
   if (leftAlone(app)) return Promise.resolve(false);
   if (need && need.app !== app) closeNeed();
   return new Promise((res) => {
-    need = { app, look: look && (!need || need.look), tell: [...(need?.tell || []), res] };
+    need = { app, at: need?.at ?? Date.now(), asked: (need?.asked ?? 0) + 1, look: look && (!need || need.look), tell: [...(need?.tell || []), res] };
     tell();
   });
 }
+
+/** The app asks for the same again while the note is up (AppFrame.tsx, where both wait for the one answer). */
+export const stillAsks = (): void => void (need && (need.asked += 1));
 
 /** What the note over the app is about, or null when there is none (pieces/NeedsOk.tsx). */
 export const useNeed = (): Need | null => useSyncExternalStore(listen, () => need);

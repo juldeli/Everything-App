@@ -151,6 +151,8 @@ svg.ui-i.sm { width: 18px; height: 18px; } svg.ui-i.lg { width: 28px; height: 28
 .ui-screen.is-under { transform: translateX(-28%); filter: brightness(.94); pointer-events: none; }
 .ui-screen.is-in { transform: translateX(100%); }
 :root[data-dark] .ui-screen.is-under { filter: brightness(.7); }
+/* What is on its way out takes no more taps, and lets none through to what is under it: a second tap on Save kept the thing twice (30 December 2026). */
+.ui-screen.is-in > *, .ui-sheet:not(.is-open) > * { pointer-events: none; }
 .ui-scroll { flex: 1; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; padding-bottom: calc(32px + var(--safe-bottom)); scrollbar-width: none; }
 .ui-scroll::-webkit-scrollbar { display: none; }
 .has-tabbar .ui-scroll { padding-bottom: calc(96px + var(--safe-bottom)); }
@@ -248,6 +250,8 @@ button.ui-card:active { transform: scale(.98); transition-duration: 60ms; }
 }
 .ui-btn:active { transform: scale(.97); opacity: .86; transition-duration: 60ms; }
 .ui-btn[disabled] { opacity: .38; pointer-events: none; }
+/* with the phone's larger text a button takes a second line before it leaves its card (30 December 2026: Shopping's first one left the phone). :where, so an app's own size wins */
+.ui-btn:where(:root[data-big] *):where(:not(.sm, .md)) { height: auto; min-height: 48px; max-width: 100%; padding-top: 8px; padding-bottom: 8px; white-space: normal; }
 .ui-btn.block { display: flex; width: 100%; }
 .ui-btn.md { height: 44px; padding: 0 18px; font-size: 16px; }
 .ui-btn.sm { height: 34px; padding: 0 14px; font: 600 15px/20px var(--ui-font); border-radius: min(var(--r-btn), 999px); }
@@ -337,6 +341,7 @@ textarea.ui-input { height: auto; min-height: 120px; padding: 12px 14px; resize:
 .ui-backdrop.is-open { opacity: 1; }
 /* While it fades out it no longer catches taps: a tap straight after closing a sheet reaches what is under it. */
 .ui-backdrop:not(.is-open) { pointer-events: none; }
+.ui-spot { position: fixed; z-index: 59; width: 96px; height: 96px; margin: -48px 0 0 -48px; } /* the second of two quick taps beside a sheet ends here (kit.js, backdrop) */
 .ui-sheet {
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 41; max-height: calc(100% - 44px - var(--safe-top));
   display: flex; flex-direction: column; background: var(--surface2); border-radius: 32px 32px 0 0;
@@ -510,9 +515,9 @@ html.ui-still .ui-dots .new i { animation: none; }
 /* ---------- bars by day (UI.bars) and a line over time (UI.line) ---------- */
 .ui-bars-plot { position: relative; display: flex; align-items: flex-end; gap: var(--bar-gap, 10px); border-bottom: 1px solid var(--line); }
 .ui-bars-col { position: relative; flex: 1 1 0; min-width: 0; height: 100%; display: flex; align-items: flex-end; }
-.ui-bars-col > i { display: flex; flex-direction: column-reverse; width: 100%; height: 0; max-width: 40px; margin: 0 auto; min-height: 0; border-radius: 8px 8px 0 0; background: var(--accent); overflow: hidden; transition: height 560ms var(--ease); }
+.ui-bars-col > i { display: flex; flex-direction: column-reverse; width: 100%; max-width: 40px; margin: 0 auto; min-height: 0; border-radius: 8px 8px 0 0; background: var(--accent); overflow: hidden; transform-origin: 50% 100%; }
 .ui-bars-col > i.nil, .ui-bars-col > i:has(> em) { background: none; } /* the bar's own colour never shows round the edge of its parts */
-.ui-bars.is-in .ui-bars-col > i { height: var(--h); }
+.ui-bars.is-up .ui-bars-col { overflow: hidden; } /* it comes up from under the line (UI.bars) */
 .ui-bars-col > i > em { display: block; width: 100%; min-height: 0; }
 .ui-bars-col > i > em + em { border-bottom: 1.5px solid var(--surface); }
 .ui-bars-col.over > i { background: var(--warn); }
@@ -599,14 +604,18 @@ html.ui-still .ui-dots .new i { animation: none; }
 /* Switching tabs fades the new screen in, and a pane chosen with a segmented control slides in from the side it was
    chosen on (UI.show, UI.panes): nothing snaps (Julian, 16 December: "no animations, just nothing"). */
 @keyframes ui-fade { from { opacity: 0; } }
+@keyframes ui-tab-in { from { opacity: var(--o, 0); } }
+@keyframes ui-tab-out { from { opacity: var(--o, 1); } to { opacity: 0; } }
 @keyframes ui-pane-r { from { opacity: 0; transform: translateX(28px); } }
 @keyframes ui-pane-l { from { opacity: 0; transform: translateX(-28px); } }
-.ui-screen.ui-enter { animation: ui-fade 240ms cubic-bezier(.2, .7, .3, 1) both; z-index: 1; }
-.ui-screen[hidden].ui-leaving { display: flex !important; pointer-events: none; } /* stays underneath while the next tab arrives */
+.ui-screen.ui-enter { animation: ui-tab-in 240ms cubic-bezier(.2, .7, .3, 1) both; z-index: 1; }
+.ui-screen[hidden].ui-leaving { display: flex !important; pointer-events: none; z-index: -1; } /* stays underneath while the next tab arrives */
+.ui-screen.ui-leaving.ui-enter { z-index: 0; } /* and one that was itself still coming in lies between the two */
+.ui-screen.ui-leaving.ui-out { animation: ui-tab-out 240ms cubic-bezier(.2, .7, .3, 1) both; z-index: 2; }
 .ui-pane.from-r { animation: ui-pane-r var(--m-smooth) both; }
 .ui-pane.from-l { animation: ui-pane-l var(--m-smooth) both; }
 html.ui-still .ui-screen.ui-enter, html.ui-still .ui-pane.from-r, html.ui-still .ui-pane.from-l { animation: none; }
-@media (prefers-reduced-motion: reduce) { .ui-screen.ui-enter, .ui-pane.from-r, .ui-pane.from-l { animation: ui-fade 120ms linear both; } }
+@media (prefers-reduced-motion: reduce) { .ui-screen.ui-leaving.ui-out { animation-duration: 120ms; } .ui-screen.ui-enter, .ui-pane.from-r, .ui-pane.from-l { animation: ui-fade 120ms linear both; } }
 @media (hover: hover) { button.ui-row:hover, .ui-choice:hover { background: var(--fill); } .ui-btn:hover { filter: brightness(1.04); } }
 .ui-hide { display: none !important; }
 }
@@ -680,8 +689,8 @@ html[data-setlook=cards] .ui-settings .ui-row-icon.ui-tile.is-bad { background: 
 :root[data-dark] .ui-seg-thumb { background: var(--fill2); }
 .ui-seg.has-thumb button.on { background: transparent; box-shadow: none; }
 .ui-seg button:active { transform: scale(.96); transition: transform 60ms; }
-.ui-chip.on.is-new { animation: ui-pop var(--m-bouncy); }
-html.ui-still .ui-chip.on.is-new { animation: none; } /* checks measure a chosen chip at rest (21 Dec: the walk caught it mid-pop; must sit outside the kit layer, like the pop) */
+.ui-chip.on.is-new, .ui-tick.on.is-new { animation: ui-pop var(--m-bouncy); }
+html.ui-still .ui-chip.on.is-new, html.ui-still .ui-tick.on.is-new { animation: none; } /* checks measure a chosen chip at rest (21 Dec: the walk caught it mid-pop; must sit outside the kit layer, like the pop) */
 @keyframes ui-pop { from { transform: scale(.9); } }
 .ui-rolled-up { animation: ui-roll-up var(--m-snappy); }
 .ui-rolled-down { animation: ui-roll-down var(--m-snappy); }
@@ -690,7 +699,7 @@ html.ui-still .ui-chip.on.is-new { animation: none; } /* checks measure a chosen
 .ui-switch { transition: background-color 220ms ease; }
 .ui-row-value, .ui-figure b { transition: color 200ms ease; }
 button:not(:disabled):active svg.ui-i { transition: transform 80ms; }
-@media (prefers-reduced-motion: reduce) { .ui-seg-thumb { transition: none; } .ui-chip.on.is-new, .ui-rolled-up, .ui-rolled-down { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .ui-seg-thumb, .ui-ring .bar, .ui-wring .b { transition: none; } .ui-chip.on.is-new, .ui-tick.on.is-new, .ui-rolled-up, .ui-rolled-down { animation: none; } }
 
 /* Inside Everything, the home bar floats at the top right (0.43): the nav bar leaves it room and its title sits on the
    left; nothing tall enough to reach under it. kit.js moves anything else out of its way. */
@@ -1103,7 +1112,8 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
   // decimals too. Why, and the same lines for our own pages: src/lib/num.ts.
   function num(v, measured) {
     if (typeof v === 'number') return isFinite(v) ? v : null;
-    var s = String(v == null ? '' : v).replace(/[\u2212\u2013]/g, '-'), m = /(?:\d|[.,](?=\d))(?:[\d.,]|['\u2019\s](?=\d{3}(?!\d)))*/.exec(s); if (!m) return null;
+    var s = String(v == null ? '' : v).replace(/[\u0660-\u0669\u06f0-\u06f9\u0966-\u096f\uff10-\uff19]/g, function (c) { var n = c.charCodeAt(0); return (n >> 4 === 0x96 ? n - 6 : n) & 15; }) // Arabic, Persian, Hindi and Japanese digits
+      .replace(/\u066b/g, '.').replace(/\u066c/g, '').replace(/[\u2212\u2013]/g, '-'), m = /(?:\d|[.,](?=\d))(?:[\d.,]|['\u2019\s](?=\d{3}(?!\d)))*/.exec(s); if (!m) return null;
     var t = m[0].replace(/['\u2019\s]/g, '').replace(/[.,]+$/, ''), c = t.split(',').length - 1, p = t.split('.').length - 1;
     if (c && p) t = t.lastIndexOf(',') > t.lastIndexOf('.') ? t.replace(/\./g, '').replace(',', '.') : t.replace(/,/g, '');
     else if (c > 1 && !/^\d{1,3}(,\d{2,3})*,\d{3}$/.test(t)) return null;
@@ -1159,6 +1169,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
   // An app saves every measure in kilos, grams, centimetres, metres, kilometres, millilitres or °C, and shows it the person's way: the phone's own to begin with
   // (host.units, src/lib/units.ts), then whichever they pick here, kept with the app. 26 December 2026: somebody was asked for his height in centimetres.
   var AMERICA = !!window.host && host.sos === '911'; // for clocks and calendars: somebody in Leeds who weighs in pounds still reads 14:30
+  var FIRST = AMERICA ? 0 : 1; // the day their week starts on: 0 Sunday, 1 Monday
   var WAY = window.host && /^(us|uk)$/.test(host.units) ? host.units : 'metric';
   // kind: [the metric unit, the other one, how many of it in one, its decimals, true where the UK has the other one too]
   var MEASURE = { weight: ['kg', 'lb', 2.20462, 0], food: ['g', 'oz', 1 / 28.3495, 1], height: ['cm', 'ft', 1 / 30.48, 0, true], length: ['cm', 'in', 1 / 2.54, 1], room: ['m', 'ft', 3.28084, 0], distance: ['km', 'mi', 0.621371, 1, true], drink: ['ml', 'fl oz', 1 / 29.5735, 0], heat: ['°C', '°F', 1.8, 0] };
@@ -1170,7 +1181,10 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
   // £, $ or €: the phone's own (host.money), which the person can change wherever an app lets them pick
   var money = { local: function () { return window.host && /^[$€]$/.test(host.money) ? host.money : '£'; } };
   // Who to call, in words written for the UK, for a phone from there (host.sos, src/lib/units.ts; 26 December 2026: a parent there was told to call 111)
+  // 'away' is a phone from anywhere else but the UK: no number of ours is right there, so it says who to call and never a number (30 December 2026: 111 and 999 in Australia).
   function sos(t) {
+    if (window.host && host.sos === 'away') return String(t).replace(/Samaritans(?: (?:free )?on)? 116 123/g, 'a helpline where you live').replace(/ Outside the UK, call your local emergency number\./g, '')
+      .replace(/999 or go to A&E|\b999\b/g, 'your local emergency number').replace(/your GP or NHS 111|\b(?:NHS )?111\b/g, 'your doctor').replace(/\bGP surgery\b/g, 'doctor’s surgery').replace(/\bGPs\b/g, 'doctors').replace(/\bGP\b/g, 'doctor');
     if (!window.host || host.sos !== '911') return t;
     return String(t).replace(/Samaritans(?: (?:free )?on)? 116 123/g, '988, free, any time').replace(/your GP or NHS 111|\b(NHS )?111\b/g, function (m, a, i, all) { return /or $/.test(all.slice(0, i)) || /call $/i.test(all.slice(0, i)) || /GP/.test(m) ? 'your doctor' : m; })
       .replace(/999 or go to A&E/g, '911 or go to the emergency room').replace(/\b999\b/g, '911').replace(/ Outside the UK, call your local emergency number\./g, '').replace(/\bGPs\b/g, 'doctors').replace(/\bGP\b/g, 'doctor');
@@ -1219,8 +1233,9 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
   /* ---------------- screens ---------------- */
   var stack = [];
   function $(id) { return typeof id === 'string' ? doc.getElementById(id) : id; }
+  // Only the last time it left counts: closed, opened and closed again within half a second, the first closing put the page away while it still slid (30 December 2026).
   function after(el, ms, fn) {
-    var done = false, finish = function () { if (done) return; done = true; el.removeEventListener('transitionend', onEnd); fn(); };
+    var n = el._left = (el._left || 0) + 1, done = false, finish = function () { if (done) return; done = true; el.removeEventListener('transitionend', onEnd); if (el._left === n) fn(); };
     var onEnd = function (e) { if (e.target === el) finish(); };
     el.addEventListener('transitionend', onEnd); setTimeout(finish, ms + 60);
   }
@@ -1232,17 +1247,22 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
     var s = doc.querySelector('.ui-app > .ui-screen:not([hidden])') || doc.querySelector('.ui-screen:not([hidden])');
     if (s && s.id) { stack = [s.id]; watchNav(s); }
   }
+  function gone(x) { clearTimeout(x._leave); x.classList.remove('ui-leaving', 'ui-out', 'ui-enter'); }
   function show(id) {
-    var was = stack[stack.length - 1];
+    var was = stack[stack.length - 1], see = function (x) { return x && /ui-(enter|out)/.test(x.className) ? +getComputedStyle(x).opacity : 1; };
+    var half = was && was !== id && stack.length === 1 ? see($(was)) : 1, mine = $(id).classList.contains('ui-out') ? see($(id)) : 0; // read before either is put away
     stack.forEach(function (s) { var e = $(s); if (e) { e.hidden = true; e.inert = false; e.style.zIndex = ''; e.classList.remove('is-under', 'is-in'); } });
     var old = was && was !== id && stack.length === 1 ? $(was) : null;
     stack = [id]; var el = $(id); el.hidden = false; el.inert = false; watchNav(el); told();
     // another tab: the new screen fades in rather than snapping (first open and the same tab again stay still)
     if (was && was !== id && el) {
       // The one they leave stays underneath until the new one is there: with it gone at once the page was empty for a moment (30 December 2026). It counts as hidden all the while.
-      [].forEach.call(doc.querySelectorAll('.ui-leaving'), function (x) { x.classList.remove('ui-leaving'); });
-      if (old && old !== el) { old.classList.add('ui-leaving'); clearTimeout(old._leave); old._leave = setTimeout(function () { old.classList.remove('ui-leaving'); }, 300); }
-      el.classList.remove('ui-enter'); void el.offsetWidth; el.classList.add('ui-enter'); clearTimeout(el._enter); el._enter = setTimeout(function () { el.classList.remove('ui-enter'); }, 400);
+      // Tapped again half way it goes on from there: back to the one underneath, the one on top fades out from where it is; on to a third, both stay under it (30 December 2026: the page blinked).
+      var back = half < 1 && el.classList.contains('ui-leaving') && !mine;
+      if (half === 1) [].forEach.call(doc.querySelectorAll('.ui-leaving'), function (x) { if (x !== old) gone(x); });
+      clearTimeout(el._leave); el.classList.remove('ui-leaving', 'ui-out', 'ui-enter');
+      if (old && old !== el) { old.classList.add('ui-leaving'); if (back) { old.classList.remove('ui-enter'); old.style.setProperty('--o', half); old.classList.add('ui-out'); } clearTimeout(old._leave); old._leave = setTimeout(function () { gone(old); }, back ? 250 : 300); }
+      if (!back) { el.style.setProperty('--o', mine); void el.offsetWidth; el.classList.add('ui-enter'); clearTimeout(el._enter); el._enter = setTimeout(function () { el.classList.remove('ui-enter'); }, 400); }
     }
     if (toastEl && toastEl.classList.contains('is-open')) placeToast();
     return el;
@@ -1319,14 +1339,15 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
     if (quiet) { void el.offsetWidth; el.style.transition = ''; if (prev) prev.style.transition = ''; }
     return el;
   }
-  function pop() {
+  function pop(how) {
     seed();
     if (stack.length < 2) return;
     var id = stack.pop(), el = $(id), prev = $(stack[stack.length - 1]);
-    el.style.transform = ''; prev.style.transform = ''; prev.inert = false; told();
+    if (how && how.ms) { el.style.transition = 'transform ' + how.css; prev.style.transition = 'transform ' + how.css + ', filter ' + how.css; setTimeout(function () { if (!prev._held) prev.style.transition = ''; if (!el._held) el.style.transition = ''; }, how.ms + 60); }
+    el.style.transform = ''; prev.style.transform = ''; prev.style.filter = ''; prev.inert = false; told();
     el.classList.add('is-in'); prev.classList.remove('is-under'); if (toastEl && toastEl.classList.contains('is-open')) placeToast();
     // hide it once it has slid away, unless it was opened again meanwhile
-    after(el, msOf('--t-screen'), function () { if (stack.indexOf(id) < 0) { el.hidden = true; el.style.zIndex = ''; el.classList.remove('is-in'); } });
+    after(el, msOf('--t-screen'), function () { if (stack.indexOf(id) < 0) { el.hidden = true; el.style.zIndex = ''; el.classList.remove('is-in'); } snugSoon(); /* the page beneath, once it stands still and nothing lies on it */ });
   }
   function top() { seed(); return stack[stack.length - 1]; }
   function watchNav(el) {
@@ -1339,29 +1360,44 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
       nav.classList.toggle('is-scrolled', sc.scrollTop > edge);
     }, { passive: true });
   }
+  // How fast the finger was at the end, in points a millisecond, from the last 90 of them: [[place, time], ...]
+  function speed(last, now) { var a = last[0], z = last[last.length - 1]; return a && z[1] > a[1] && now - z[1] < 90 ? (z[0] - a[0]) / (z[1] - a[1]) : 0; }
+  // The rest of the way at the speed of the finger: the start of the curve is as steep as the finger was fast, (speed x time) / way to go.
+  function carry(v, way, out) {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return null;
+    var ms = out ? 300 : 420, k = way ? Math.max(1, Math.min(6, v * ms / way)) : 1, x1 = Math.min(0.3, 0.9 / k);
+    return { ms: ms, css: ms + 'ms cubic-bezier(' + x1.toFixed(3) + ', ' + (x1 * k).toFixed(3) + ', ' + (out ? '.3, 1' : '.1, 1') + ')' };
+  }
   // swipe from the left edge to go back, following the finger
   (function () {
-    var sx = 0, sy = 0, el = null, prev = null, w = 0, on = false, t0 = 0, lastX = 0;
+    var sx = 0, sy = 0, el = null, prev = null, w = 0, on = false, had = 0, dx = 0, dim = 1, last = [];
     doc.addEventListener('touchstart', function (e) {
       if (stack.length < 2 || e.touches.length !== 1 || doc.querySelector('.ui-sheet.is-open')) return;
       var x = e.touches[0].clientX; if (x > 24) return;
       el = $(stack[stack.length - 1]); prev = $(stack[stack.length - 2]); w = el.offsetWidth;
-      sx = x; sy = e.touches[0].clientY; lastX = x; t0 = Date.now(); on = false;
+      sx = x; sy = e.touches[0].clientY; dx = 0; last = []; on = false;
     }, { passive: true });
     doc.addEventListener('touchmove', function (e) {
       if (!el) return;
-      var dx = e.touches[0].clientX - sx, dy = e.touches[0].clientY - sy;
-      if (!on) { if (Math.abs(dy) > Math.abs(dx) || dx < 6) { if (Math.abs(dy) > 10) el = null; return; } on = true; el.style.transition = prev.style.transition = 'none'; }
-      lastX = e.touches[0].clientX; var f = Math.max(0, Math.min(1, dx / w));
-      el.style.transform = 'translateX(' + (f * 100) + '%)'; prev.style.transform = 'translateX(' + (-28 + 28 * f) + '%)';
+      var x = e.touches[0].clientX, dy = e.touches[0].clientY - sy;
+      if (!on) {
+        if (Math.abs(dy) > Math.abs(x - sx) || x - sx < 6) { if (Math.abs(dy) > 10) el = null; return; }
+        // From where the page is, also when it is caught while it still slides in
+        var m = getComputedStyle(el).transform; had = m && m !== 'none' ? Math.max(0, new DOMMatrixReadOnly(m).m41) : 0;
+        on = true; sx = x; el._held = prev._held = true; el.style.transition = prev.style.transition = 'none'; dim = root.hasAttribute('data-dark') ? 0.7 : 0.94;
+      }
+      last = last.filter(function (k) { return e.timeStamp - k[1] < 90; }); last.push([x, e.timeStamp]);
+      dx = Math.max(0, Math.min(w, had + x - sx)); var f = dx / w;
+      el.style.transform = 'translateX(' + (f * 100) + '%)'; prev.style.transform = 'translateX(' + (-28 + 28 * f) + '%)'; prev.style.filter = 'brightness(' + (dim + (1 - dim) * f).toFixed(3) + ')';
     }, { passive: true });
-    var end = function () {
+    var end = function (e) {
       if (!el) return; var cur = el, pr = prev; el = null;
       if (!on) return;
-      cur.style.transition = pr.style.transition = '';
-      var dx = lastX - sx, v = dx / Math.max(1, Date.now() - t0);
-      if (dx > w * 0.35 || v > 0.6) { requestAnimationFrame(function () { pop(); }); }
-      else { cur.style.transform = ''; pr.style.transform = ''; }
+      cur._held = pr._held = false; void cur.offsetWidth; cur.style.transition = pr.style.transition = '';
+      // As a sheet: where the finger's speed would carry it says whether it goes back, and it goes on at that speed.
+      var v = speed(last, e.timeStamp), out = e.type === 'touchend' && dx + v * 499 > w / 2;
+      if (out) { var how = carry(v, w - dx, true); requestAnimationFrame(function () { pop(how); }); }
+      else { cur.style.transform = pr.style.transform = pr.style.filter = ''; }
     };
     doc.addEventListener('touchend', end); doc.addEventListener('touchcancel', end);
     window.addEventListener('blur', end);
@@ -1371,8 +1407,8 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
   var openSheets = [];
   // For VoiceOver and a keyboard: an open sheet is where they are, what is under it cannot be wandered into, and closing it
   // puts them back on the button that opened it (the last one tapped: an iPhone does not focus a button when it is tapped).
-  var tapped = null, veiled = null;
-  doc.addEventListener('click', function (e) { tapped = e.target && e.target.closest ? e.target.closest('button, a, [role="button"]') : null; }, true);
+  var tapped = null, tapAt = 0, veiled = null;
+  doc.addEventListener('click', function (e) { tapped = e.target && e.target.closest ? e.target.closest('button, a, [role="button"]') : null; tapAt = Date.now(); }, true);
   function into(el) {
     el.setAttribute('aria-modal', 'true'); if (!el.hasAttribute('tabindex')) el.tabIndex = -1;
     if (!el._from) el._from = tapped;
@@ -1387,7 +1423,11 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
   }
   function backdrop() {
     var b = doc.querySelector('.ui-backdrop');
-    if (!b) { b = doc.createElement('div'); b.className = 'ui-backdrop'; b.hidden = true; doc.body.appendChild(b); b.addEventListener('click', function () { slipped(openSheets[openSheets.length - 1]); closeSheet(); }); }
+    if (!b) { b = doc.createElement('div'); b.className = 'ui-backdrop'; b.hidden = true; doc.body.appendChild(b); b.addEventListener('click', function (e) {
+      // the second of two quick taps neither closes the sheet under this one nor lands on what is behind: for a moment that spot takes none, and any other does (30 December 2026)
+      if (e.detail) { var spot = doc.createElement('div'); spot.className = 'ui-spot'; spot.style.left = e.clientX + 'px'; spot.style.top = e.clientY + 'px'; spot.onclick = function (x) { x.stopPropagation(); }; doc.body.appendChild(spot); setTimeout(function () { spot.remove(); }, 350); }
+      slipped(openSheets[openSheets.length - 1]); closeSheet();
+    }); }
     return b;
   }
   function openSheet(id, opts) {
@@ -1443,13 +1483,11 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
       if (openSheets.length === 1) { var b = backdrop(); b.style.transition = 'none'; b.style.opacity = String(Math.max(0, 1 - dy / el.offsetHeight)); }
     };
     var end = function (e) {
-      if (!on) return; on = false; el.classList.remove('is-drag'); var b = backdrop(); b.style.transition = b.style.opacity = '';
-      var a = last[0], z = last[last.length - 1], v = z[1] > a[1] && e.timeStamp - z[1] < 90 ? (z[0] - a[0]) / (z[1] - a[1]) : 0, h = el.offsetHeight, out = dy + v * 499 > h / 2;
-      // The start of the curve is as steep as the finger was fast: (speed x time) / way to go.
-      var ms = out ? 300 : 420, way = out ? h * 1.05 - dy : -dy, k = way ? Math.max(1, Math.min(6, v * ms / way)) : 1, x1 = Math.min(0.3, 0.9 / k);
-      if (!matchMedia('(prefers-reduced-motion: reduce)').matches) el.style.transition = 'transform ' + ms + 'ms cubic-bezier(' + x1.toFixed(3) + ', ' + (x1 * k).toFixed(3) + ', ' + (out ? '.3, 1' : '.1, 1') + ')';
+      if (!on) return; on = false; el.classList.remove('is-drag'); var b = backdrop();
+      var v = speed(last, e.timeStamp), h = el.offsetHeight, out = dy + v * 499 > h / 2, how = carry(v, out ? h * 1.05 - dy : -dy, out);
+      void b.offsetWidth; el.style.transition = how ? 'transform ' + how.css : ''; b.style.transition = how ? 'opacity ' + how.css : ''; b.style.opacity = ''; // the dark goes with it, in the same time
       if (out) { slipped(el); closeSheet(el); } else el.style.transform = '';
-      setTimeout(function () { if (!on) el.style.transition = ''; }, ms + 60);
+      if (how) setTimeout(function () { if (!on) el.style.transition = b.style.transition = ''; }, how.ms + 60);
     };
     el.querySelectorAll('.ui-sheet-grab, .ui-sheet-head').forEach(function (h) {
       h.addEventListener('pointerdown', start); h.addEventListener('pointermove', move);
@@ -1496,6 +1534,17 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
   /* ---------------- toast with Undo ---------------- */
   var toastEl = null, toastTimer = 0, toastAt = 0;
   // Where the toast sits: above a tab bar, above a short open sheet (never over its buttons), and a floating button moves up out of its way.
+  // How far up the screen a bar of the app's own reaches that stands at its foot (Countdowns' dock, a rest timer): 0 without one. The tab bar and the round
+  // button are the kit's own and have their places. offsetTop, so a screen or a bar that is still sliding counts as where it is going.
+  function barTop(sc) {
+    var most = 0;
+    [].forEach.call(sc.children, function (e) {
+      if (!e.offsetHeight || e.offsetHeight > 130 || e.offsetWidth < sc.offsetWidth * 0.5 || e.matches('.ui-tabbar, .ui-tabadd, .ui-fab, .ui-toast, .ui-nav')) return;
+      var st = getComputedStyle(e); if (!/absolute|fixed/.test(st.position) || st.visibility === 'hidden' || st.pointerEvents === 'none' || +st.opacity === 0) return;
+      var up = sc.offsetHeight - e.offsetTop; if (up - e.offsetHeight < 110 && up > most) most = up;
+    });
+    return most;
+  }
   function placeToast() {
     if (!toastEl) return;
     seed();
@@ -1505,7 +1554,8 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
     toastEl.classList.toggle('up', !!(onTop && onTop.classList.contains('has-tabbar') && !onTop.classList.contains('no-tabs')) && !sh);
     toastEl.classList.toggle('over-float', !!(onTop && onTop.querySelector('.ui-tabbar.float')));
     var top = sh ? window.innerHeight - sh.offsetHeight : 0;
-    toastEl.style.bottom = sh && top > 110 ? (window.innerHeight - top + 10) + 'px' : '';
+    var bar = sh || !onTop ? 0 : barTop(onTop);
+    toastEl.style.bottom = sh && top > 110 ? (window.innerHeight - top + 10) + 'px' : bar ? (bar + 8) + 'px' : '';
     if (gone) { void toastEl.offsetWidth; toastEl.style.transition = ''; }
     var fab = on && !sh && onTop ? onTop.querySelector('.ui-fab:not(.in-bar)') : null, lift = fab ? toastEl.offsetHeight + 10 : 0;
     doc.querySelectorAll('.ui-fab').forEach(function (f) { f.style.translate = f === fab && lift ? '0 -' + lift + 'px' : ''; });
@@ -1534,13 +1584,14 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
       var gone = Math.abs(dx) > Math.min(90, el.offsetWidth * 0.3) || dy > 28;
       if (!gone) { el.style.transform = ''; el.style.opacity = ''; toastTimer = setTimeout(hideToast, 2200); return; }
       el.style.transform = axis === 'x' ? 'translate(' + (dx > 0 ? 120 : -120) + '%,0)' : 'translateY(140%)'; el.style.opacity = '0';
-      setTimeout(function () { hideToast(); el.style.transition = 'none'; el.style.transform = ''; el.style.opacity = ''; void el.offsetWidth; el.style.transition = ''; }, 260);
+      var mine = toastAt;
+      setTimeout(function () { if (mine === toastAt) hideToast(); /* a newer one is not taken along (30 December 2026) */ el.style.transition = 'none'; el.style.transform = ''; el.style.opacity = ''; void el.offsetWidth; el.style.transition = ''; }, 260);
     };
     el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end); el.addEventListener('lostpointercapture', end);
   }
   // The app has no room left and nothing was kept: whatever it was about to say ("Added") is not true, and the page round it says so instead (28 December 2026).
   var fullAt = 0;
-  addEventListener('host-full', function () { fullAt = Date.now(); if (toastEl && fullAt - toastAt < 1500) hideToast(); });
+  addEventListener('host-full', function () { fullAt = Date.now(); if (toastEl) hideToast(); /* however long the save took: a slow phone answered after 1.5 seconds and "added" stayed (30 December 2026) */ });
   function toast(text, opts) {
     opts = opts || {};
     if (Date.now() - fullAt < 1200) return;
@@ -1548,7 +1599,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
     toastEl.innerHTML = '<span></span>' + (opts.undo ? '<button type="button">' + esc(opts.label || 'Undo') + '</button>' : '');
     toastEl.firstChild.textContent = text;
     var btn = toastEl.querySelector('button');
-    if (btn) btn.addEventListener('click', function () { hideToast(); opts.undo(); });
+    var was = going; if (btn) btn.addEventListener('click', function () { hideToast(); if (was && was.sc.isConnected) make(was, -1, opts.undo); else opts.undo(); });
     clearTimeout(toastTimer); toastAt = Date.now();
     placeToast(); void toastEl.offsetWidth; toastEl.classList.add('is-open'); placeToast();
     toastTimer = setTimeout(hideToast, opts.ms || 3800);
@@ -1562,6 +1613,44 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
   }
 
   /* ---------------- rows that swipe left to delete ---------------- */
+  // What stood under a row that goes moves up into its place, and makes room again on Undo. The app draws its list afresh, so the new page is put where the old
+  // one stood and let go (FLIP, Paul Lewis; as lib/flight.ts). Only place and see-through, so the phone's graphics chip does it.
+  var going = null;
+  function foot(sc) { var a = sc.children, b = 0; for (var i = 0; i < a.length; i++) { var r = a[i].getBoundingClientRect(); if (r.height) b = Math.max(b, r.bottom); } return b + sc.scrollTop; }
+  function make(go, by, fn) {
+    var sc = go.sc, was = foot(sc), top = sc.scrollTop; fn();
+    if (!sc.isConnected || !sc.getClientRects().length || root.classList.contains('ui-still') || matchMedia('(prefers-reduced-motion: reduce)').matches || !sc.animate) return;
+    var d = was - foot(sc), up = top - sc.scrollTop, // up: a page scrolled to its end that got shorter came down by so much
+      how = { duration: 240, easing: 'cubic-bezier(.2, .8, .2, 1)' }, n = 0;
+    if (d * by <= 0 || Math.abs(d) > innerHeight || up < 0 || up > Math.max(0, d) + 1) return; // nothing went, or the page is another one
+    if (sc.getAnimations && sc.getAnimations({ subtree: true }).some(function (x) { return x.transitionProperty === 'transform' && !x.effect.target.matches('.ui-swipe-row, button'); })) return; // the app moves them itself (to-do, shopping)
+    if (by > 0) go.all.forEach(function (g) { if (g.b - g.y <= d + 3) go.at = g; }); // the row alone, or with the box and the heading that stood round it alone
+    var at = go.at.y - sc.scrollTop, tops = go.at.tops, slide = function (c, px) { if (px) { n++; c.animate({ translate: ['0 ' + px + 'px', '0 0'] }, how); } };
+    var back = function (c) { n++; c._back = true; c.animate({ opacity: [0, 1] }, how).onfinish = function () { c._back = false; }; };
+    (function walk(e, k) {
+      for (var i = 0; i < e.children.length && n < 60; i++) {
+        var c = e.children[i], r = c.getBoundingClientRect(); if (!r.height || r.top > innerHeight + Math.abs(d) || r.bottom < -Math.abs(d)) continue;
+        if (r.bottom <= at + 1) slide(c, -up); // above it
+        else if (r.top < at - 1 || k < tops.length && Math.abs(r.top + sc.scrollTop - tops[k]) < 1.5) walk(c, k + 1); // the box it stood in
+        else if (d < 0 && r.bottom <= at - d + 1) back(c); // the row that is back
+        else slide(c, d - up);
+      }
+    })(sc, 0);
+  }
+  function take(wrap, fn) {
+    var sc = wrap.closest('.ui-scroll, .ui-sheet-body'); if (!sc) return fn();
+    var tops = [], all = [], put = function (from, to, inside) { var y = from.getBoundingClientRect().top + sc.scrollTop; all.push({ y: y, b: to.getBoundingClientRect().bottom + sc.scrollTop, tops: tops.slice(0, inside) }); };
+    for (var e = wrap.parentElement; e && e !== sc; e = e.parentElement) tops.unshift(e.getBoundingClientRect().top + sc.scrollTop);
+    var el = wrap, k = tops.length; put(wrap, wrap, k);
+    while (el !== sc) {
+      var p = el.parentElement, n = [].filter.call(p.children, function (c) { return c.offsetHeight; }).length, h = el.previousElementSibling, head = h && h.offsetHeight && h.offsetHeight < 60 && !h.matches('.ui-swipe') && !h.querySelector('.ui-swipe');
+      if (head) put(h, el, k);
+      if (p === sc || n > (head ? 2 : 1)) break;
+      el = p; k--; put(el, el, k);
+    }
+    going = { sc: sc, all: all, at: all[0] };
+    try { make(going, 1, fn); } finally { going = null; }
+  }
   function swipeRow(wrap, onDelete) {
     var row = wrap.querySelector('.ui-swipe-row'), act = wrap.querySelector('.ui-swipe-act');
     var x0 = 0, y0 = 0, dx = 0, base = 0, on = false, axis = '';
@@ -1575,13 +1664,13 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
     var end = function () {
       if (!on) return; on = false; row.style.transition = '';
       if (axis !== 'x') return;
-      if (dx < -wrap.offsetWidth * 0.55) { row.style.transform = 'translateX(-100%)'; setTimeout(function () { onDelete(); }, 180); return; }
+      if (dx < -wrap.offsetWidth * 0.55) { row.style.transform = 'translateX(-100%)'; setTimeout(function () { take(wrap, onDelete); }, 180); return; }
       row._open = dx < -48; row.style.transform = row._open ? 'translateX(-96px)' : '';
       row._swiped = Date.now(); if (!row._open) shut();
     };
     row.addEventListener('pointerup', end); row.addEventListener('pointercancel', end);
     row.addEventListener('click', function (e) { if (row._swiped && Date.now() - row._swiped < 300) { e.stopPropagation(); e.preventDefault(); } else if (row._open) { e.stopPropagation(); e.preventDefault(); row._open = false; row.style.transform = ''; shut(); } }, true);
-    act.addEventListener('click', function () { onDelete(); });
+    act.addEventListener('click', function () { take(wrap, onDelete); });
   }
 
   /* ---------------- a flash card: tap to flip, swipe right for know, left for still learning ---------------- */
@@ -1644,7 +1733,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
     var mo = toDate(o.month), m = new Date(mo.getFullYear(), mo.getMonth(), 1), now = new Date(), today = ymd(now);
     if (o.sel != null) o.sel = dayKey(o.sel);
     var atNow = !o.future && m.getFullYear() === now.getFullYear() && m.getMonth() === now.getMonth();
-    var first = o.first === 0 || o.first === 1 ? o.first : AMERICA ? 0 : 1; // the day a week starts on: 0 Sunday, 1 Monday
+    var first = o.first === 0 || o.first === 1 ? o.first : FIRST; // the day a week starts on: 0 Sunday, 1 Monday
     var lead = (m.getDay() + 7 - first) % 7, n = new Date(m.getFullYear(), m.getMonth() + 1, 0).getDate(), cells = '';
     for (var i = 0; i < lead; i++) cells += '<span></span>';
     for (var d = 1; d <= n; d++) {
@@ -1667,7 +1756,15 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
     var sc = el.closest('.ui-screen, .ui-sheet') || doc.body, same = sc.getElementsByClassName(el.classList[0] || 'ui-ring');
     return kind + ' ' + sc.id + ' ' + el.className + ' ' + [].indexOf.call(same, el) + '/' + same.length;
   }
-  function seenAs(key, el, val) { if (el.isConnected && el.getClientRects().length) DRAWN[key] = val; } // one drawn on a screen nobody sees has not been seen
+  function seenAs(key, el, val, from, ms) { if (el.isConnected && el.getClientRects().length) { DRAWN[key] = val; RUNS[key] = ms ? [from, val, performance.now(), ms] : null; } } // one drawn on a screen nobody sees has not been seen
+  // Where it is now: drawn again while it still fills it goes on from there (30 December 2026: two taps within half a second, and the ring leapt to where the first one was going).
+  var RUNS = {};
+  function lastAt(key) {
+    var r = RUNS[key], k = r ? (performance.now() - r[2]) / r[3] : 1; if (k >= 1) return DRAWN[key];
+    var a = 0, b = 1, m = 0; for (var i = 0; i < 14; i++) { m = (a + b) / 2; if (0.6 * m * (1 - m) * (1 - m) + 0.6 * m * m * (1 - m) + m * m * m < k) a = m; else b = m; } // cubic-bezier(.2, .8, .2, 1), --ease
+    k = 2.4 * m * (1 - m) * (1 - m) + 3 * m * m * (1 - m) + m * m * m;
+    var mix = function (x, y) { return x + (y - x) * k; }; return r[1].map ? r[1].map(function (y, j) { return mix(r[0][j] || 0, y); }) : mix(r[0], r[1]);
+  }
   // fill(name, el, to, put): the same for a bar of an app's own. put(x) puts it at x; it starts from where it was last seen under that name.
   function fill(name, el, to, put) {
     if (!el) return;
@@ -1677,21 +1774,23 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
   function ring(el, frac, size, width, color) {
     size = size || 120; width = width || 10; var r = (size - width) / 2, c = 2 * Math.PI * r;
     frac = Math.max(0, Math.min(1, frac)) || 0;
-    var key = drawnKey('ring', el), from = DRAWN[key] || 0;
+    var key = drawnKey('ring', el), from = lastAt(key) || 0;
     var inner = el.querySelector(':scope > div');
     var label = inner ? inner.outerHTML : '';
     el.style.width = el.style.height = size + 'px';
     el.innerHTML = '<svg width="' + size + '" height="' + size + '" viewBox="0 0 ' + size + ' ' + size + '"><circle class="track" cx="' + size / 2 + '" cy="' + size / 2 + '" r="' + r + '" stroke-width="' + width + '"/><circle class="bar" cx="' + size / 2 + '" cy="' + size / 2 + '" r="' + r + '" stroke-width="' + width + '" stroke-dasharray="' + c + '" stroke-dashoffset="' + c * (1 - from) + '"' + (color ? ' style="stroke:' + color + '"' : '') + '/></svg>' + label;
     var bar = el.querySelector('.bar');
     if (from) bar.style.transitionDuration = '420ms'; // on from where it was is a short way
-    requestAnimationFrame(function () { requestAnimationFrame(function () { if (from !== frac) bar.style.strokeDashoffset = c * (1 - frac); seenAs(key, el, frac); }); });
+    requestAnimationFrame(function () { requestAnimationFrame(function () { if (from !== frac) bar.style.strokeDashoffset = c * (1 - frac); seenAs(key, el, frac, from, from ? 420 : 560); }); });
   }
   function count(el, to, ms, fmt) {
     var show = fmt || function (v) { return Math.round(v); };
-    var from = parseFloat(el.getAttribute('data-n')); if (isNaN(from)) from = parseFloat(el.textContent) || 0; to = Number(to) || 0; el.setAttribute('data-n', to);
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches || from === to) { el.textContent = show(to); return; }
-    var t0 = performance.now(), d = ms || 620;
-    var step = function (now) { var k = Math.max(0, Math.min(1, (now - t0) / d)) /* a frame may be stamped before t0: 0 to 40 showed -303 (24 December 2026) */, e = 1 - Math.pow(1 - k, 3); el.textContent = show(from + (to - from) * e); if (k < 1) requestAnimationFrame(step); };
+    // Counted on from what it says now, not from where the last tap was taking it; the kit's own watching leaves the figures in between alone (30 December 2026)
+    var run = el._count, from = run ? run.at : parseFloat(el.getAttribute('data-n')); if (isNaN(from)) from = parseFloat(el.textContent) || 0; to = Number(to) || 0; el.setAttribute('data-n', to);
+    if (run && run.to === to) { run.show = show; el.textContent = show(run.at); return; }
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches || from === to) { el._count = null; el.textContent = show(to); return; }
+    var t0 = performance.now(), d = ms || 620, me = el._count = { at: from, to: to, show: show };
+    var step = function (now) { if (el._count !== me) return; var k = Math.max(0, Math.min(1, (now - t0) / d)) /* a frame may be stamped before t0: 0 to 40 showed -303 (24 December 2026) */, e = 1 - Math.pow(1 - k, 3); me.at = from + (to - from) * e; var t = String(me.show(me.at)); if (el.textContent !== t) el.textContent = t; if (k < 1) requestAnimationFrame(step); else { setTimeout(function () { if (el._count === me) el._count = null; }, 0); snugSoon(); } };
     requestAnimationFrame(step);
   }
 
@@ -1701,7 +1800,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
   //     day its freeze covered shows a snowflake}. Days still to come cannot be tapped.
   function week(el, o) {
     var sel = dayKey(o.sel) || ymd(), p = (dayKey(o.end) || sel).split('-'), d = new Date(+p[0], +p[1] - 1, +p[2]), today = ymd();
-    var mon = new Date(d); if (o.end) mon.setDate(d.getDate() - 6); else mon.setDate(d.getDate() - (d.getDay() + 6) % 7);
+    var mon = new Date(d); if (o.end) mon.setDate(d.getDate() - 6); else mon.setDate(d.getDate() - (d.getDay() + 7 - FIRST) % 7);
     var W = ['S', 'M', 'T', 'W', 'T', 'F', 'S'], html = '', r = 17, c = 2 * Math.PI * r;
     for (var i = 0; i < 7; i++) {
       var day = new Date(mon); day.setDate(mon.getDate() + i);
@@ -1731,12 +1830,13 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
      Whole days are counted by number (day 0 is Thursday 1 January 1970), so the clocks changing never moves one. */
   function dayNo(k) { var p = String(k).split('-'); return Math.round(Date.UTC(+p[0], +p[1] - 1, +p[2]) / 864e5); }
   function noDay(n) { return new Date(n * 864e5).toISOString().slice(0, 10); }
-  function weekNo(n) { return Math.floor((n + 3) / 7); } // Monday to Sunday
+  function weekNo(n, first) { return Math.floor((n + 4 - first) / 7); } // Monday to Sunday, or Sunday to Saturday in America: as every week on the page is drawn
   function dayName(n) { return new Date(n * 864e5).toLocaleDateString('en-GB', { weekday: 'long', timeZone: 'UTC' }); }
   // UI.streak(days, o) works out the run from the days something was logged. days: a list ('YYYY-MM-DD', a Date or a time;
   // any order, repeats are fine) or an object keyed by day. Any entry counts. Each week, Monday to Sunday, one freeze covers
   // one missed day; a second missed day in the same week ends the run. Today is not missed until it is over. o.off(key) ->
-  // true for a day it is not meant for (a habit for weekdays): it neither counts nor breaks. Nothing is saved: it is read
+  // true for a day it is not meant for (a habit for weekdays): it neither counts nor breaks. o.first: the day their week starts on, 0 Sunday or
+  // 1 Monday, where the app lets them pick it; UI.dots and UI.milestone go by the same. Nothing is saved: it is read
   // afresh from the app's own entries, so the history, the best run and the total are never lost.
   // -> { n: days in the run now, best: the longest run, total: days with an entry, first: the first of them or '', today: is
   //      there one today, spare: is this week's freeze still there, frozen: the day it kept in this run this week or '',
@@ -1744,7 +1844,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
   //      'off' | '' (before the first) }
   function streak(days, o) {
     o = o || {};
-    var t = dayNo(ymd()), wk = weekNo(t), on = {}, mark = {}, used = {}, first = null, from = 0, total = 0, n = 0, best = 0;
+    var first1 = o.first === 0 || o.first === 1 ? o.first : FIRST, t = dayNo(ymd()), wk = weekNo(t, first1), on = {}, mark = {}, used = {}, first = null, from = 0, total = 0, n = 0, best = 0;
     (Array.isArray(days) ? days : Object.keys(days || {}).filter(function (k) { return days[k]; })).forEach(function (d) {
       var x = dayNo(typeof d === 'string' ? d.slice(0, 10) : d == null ? '' : ymd(toDate(d))); if (!(x <= t) || on[x]) return; // a day to come never counts
       on[x] = true; total++; if (first == null || x < first) first = x;
@@ -1753,13 +1853,13 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
       if (on[d]) { mark[d] = 'done'; if (!n) from = d; n++; if (n > best) best = n; continue; }
       if (d === t) break;
       if (o.off && o.off(noDay(d))) { mark[d] = 'off'; continue; }
-      if (n && used[weekNo(d)] == null) { used[weekNo(d)] = d; mark[d] = 'freeze'; continue; }
+      if (n && used[weekNo(d, first1)] == null) { used[weekNo(d, first1)] = d; mark[d] = 'freeze'; continue; }
       mark[d] = 'missed'; n = 0;
     }
-    var ice = used[wk], r = { n: n, best: best, total: total, first: first == null ? '' : noDay(first), today: !!on[t], spare: ice == null, frozen: n && ice > from ? noDay(ice) : '',
+    var ice = used[wk], r = { week: first1, n: n, best: best, total: total, first: first == null ? '' : noDay(first), today: !!on[t], spare: ice == null, frozen: n && ice > from ? noDay(ice) : '',
       state: function (k) { var x = dayNo(dayKey(k)); return x > t ? 'next' : mark[x] || (x !== t ? '' : o.off && o.off(noDay(t)) ? 'off' : 'today'); } };
     r.note = !n ? (best > 1 ? 'Your best run is ' + best + ' days' : '') : r.frozen ? 'Your freeze covered ' + (ice === t - 1 ? 'yesterday' : dayName(ice)) :
-      !r.spare ? 'This week\u2019s freeze is used, and a new one comes on Monday' : 'Miss a day ' + (weekNo(t + 1) === wk ? 'this' : 'next') + ' week and your freeze keeps the run going';
+      !r.spare ? 'This week\u2019s freeze is used, and a new one comes on ' + (first1 ? 'Monday' : 'Sunday') : 'Miss a day ' + (weekNo(t + 1, first1) === wk ? 'this' : 'next') + ' week and your freeze keeps the run going';
     return r;
   }
   // UI.dots(el, run, o) draws this week, Monday to Sunday, as seven dots: done, a freeze, missed, today (a ring until there
@@ -1769,10 +1869,10 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
   var DOTSAY = { done: 'done', freeze: 'a freeze', missed: 'missed', today: 'nothing yet', next: 'to come', off: 'a day off', '': 'before you started' };
   function dots(el, run, o) {
     el = $(el); if (!el) return; o = o || {};
-    var t = dayNo(ymd()), mon = t - (t + 3) % 7, html = '', say = [], was = el._now;
+    var f1 = run.week === 0 || run.week === 1 ? run.week : FIRST, t = dayNo(ymd()), mon = t - (t + 4 - f1) % 7, html = '', say = [], was = el._now;
     for (var i = 0; i < 7; i++) {
       var st = run.state(noDay(mon + i)), now = mon + i === t;
-      html += '<span class="' + (st || 'before') + (now ? ' now' : '') + (now && was === 'today' && st === 'done' ? ' new' : '') + '"><i>' + (st === 'done' ? icon(o.icon || 'check') : st === 'freeze' ? icon('snow') : '') + '</i>' + (o.bare ? '' : '<b>' + 'MTWTFSS'.charAt(i) + '</b>') + '</span>';
+      html += '<span class="' + (st || 'before') + (now ? ' now' : '') + (now && was === 'today' && st === 'done' ? ' new' : '') + '"><i>' + (st === 'done' ? icon(o.icon || 'check') : st === 'freeze' ? icon('snow') : '') + '</i>' + (o.bare ? '' : '<b>' + 'SMTWTFS'.charAt((i + f1) % 7) + '</b>') + '</span>';
       say.push(dayName(mon + i) + ' ' + DOTSAY[st]); if (now) el._now = st;
     }
     if (!el.classList.contains('ui-dots')) el.classList.add('ui-dots');
@@ -1801,7 +1901,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
         }
         mileEl.querySelector('.ui-mile-ic').innerHTML = icon((o && o.icon) || 'check');
         mileEl.querySelector('.ui-mile-n').textContent = hit[0] + ' days'; mileEl.querySelector('.ui-mile-t').textContent = hit[1];
-        mileEl.querySelector('.ui-mile-p').textContent = run.spare ? run.note + '.' : 'This week\u2019s freeze is used. You get a new one on Monday.';
+        mileEl.querySelector('.ui-mile-p').textContent = run.spare ? run.note + '.' : 'This week\u2019s freeze is used. You get a new one on ' + ((run.week == null ? FIRST : run.week) ? 'Monday' : 'Sunday') + '.';
         openSheet(mileEl);
       };
       setTimeout(open, 700);
@@ -1825,15 +1925,21 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
     items.forEach(function (x) {
       var h = (x.v || 0) / top * 100, inner = '';
       if (x.parts && x.parts.length && x.v) inner = x.parts.map(function (pt) { return '<em style="flex:' + Math.max(0, pt.v) * 1000 + ';background:' + (pt.color || pt.c || 'var(--accent)') + '"></em>'; }).join('');
-      html += '<span class="ui-bars-col' + (x.cls ? ' ' + x.cls : '') + '" title="' + esc(x.label + ': ' + fmt(x.v || 0)) + '"><i style="--h:' + h.toFixed(2) + '%"' + (x.v ? '' : ' class="nil"') + '>' + inner + '</i></span>';
+      html += '<span class="ui-bars-col' + (x.cls ? ' ' + x.cls : '') + '" title="' + esc(x.label + ': ' + fmt(x.v || 0)) + '"><i style="height:' + h.toFixed(2) + '%"' + (x.v ? '' : ' class="nil"') + '>' + inner + '</i></span>';
     });
     html += '</div><div class="ui-bars-x" style="--bar-gap:' + gap + '">' + items.map(function (x, i) { return '<span>' + (shown(i) ? esc(x.label) : '') + '</span>'; }).join('') + '</div>';
     el.classList.add('ui-bars');
-    var key = drawnKey('bars', el), was = DRAWN[key], now = items.map(function (x) { return ((x.v || 0) / top * 100).toFixed(2) + '%'; }), same = was && was.length === now.length;
-    el.classList.toggle('is-in', !!same); el.innerHTML = html;
-    var is = [].slice.call(el.querySelectorAll('.ui-bars-col > i'));
-    if (same) is.forEach(function (x, i) { x.style.setProperty('--h', was[i]); x.style.transitionDuration = '420ms'; });
-    requestAnimationFrame(function () { requestAnimationFrame(function () { if (same) is.forEach(function (x, i) { x.style.setProperty('--h', now[i]); }); el.classList.add('is-in'); seenAs(key, el, now); }); });
+    var key = drawnKey('bars', el), was = lastAt(key), now = items.map(function (x) { return +((x.v || 0) / top * 100).toFixed(2); }), same = was && was.length === now.length;
+    if (!same) was = now.map(function () { return 0; });
+    el.innerHTML = html;
+    // Each stands at its height from the start and comes up from under the line by its place alone, which the phone's graphics chip does; its height was worked out by the page 60 times a second (30 December 2026).
+    var is = [].slice.call(el.querySelectorAll('.ui-bars-col > i')), ms = same ? 420 : 560, moves = !matchMedia('(prefers-reduced-motion: reduce)').matches && now.some(function (h, i) { return h !== was[i]; });
+    clearTimeout(el._up); el.classList.toggle('is-up', moves);
+    if (moves) is.forEach(function (x, i) { var h = now[i], w = was[i]; if (h !== w) x.style.transform = h > w ? 'translateY(' + ((h - w) / h * 100).toFixed(2) + '%)' : h ? 'scaleY(' + (w / h).toFixed(4) + ')' : ''; });
+    requestAnimationFrame(function () { requestAnimationFrame(function () {
+      if (moves) { is.forEach(function (x) { if (x.style.transform) { x.style.transition = 'transform ' + ms + 'ms var(--ease)'; x.style.transform = 'none'; } }); el._up = setTimeout(function () { el.classList.remove('is-up'); is.forEach(function (x) { x.style.transition = x.style.transform = ''; }); }, ms + 80); }
+      seenAs(key, el, now, was, moves ? ms : 0);
+    }); });
   }
 
   // its numbers are shadcn's and Framework7's (both MIT): a line of 2, light lines across only, the figures on the far side, no dots on a long one
@@ -2125,17 +2231,38 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
     }
     return null;
   }
+  // What only moves the page about: no word on it is another, so nothing is fitted afresh for it (30 December 2026: a tab was fitted two or three times while it
+  // faded in, 0.2 s each on a slow phone).
+  var MOVES = /(^|\s)(ui-enter|ui-leaving|ui-out|is-new|is-in|is-under|is-up|is-sw|is-drag|from-[rl]|ui-rolled-up|ui-rolled-down)(?=\s|$)/g;
+  function plainly(m) {
+    var t = m.target, c = t.nodeType === 1 ? t : t.parentElement; if (!c) return true;
+    if (c._count) return true;
+    if (m.type !== 'attributes') return false;
+    if (m.attributeName === 'hidden') return t.hidden && /(^|\s)ui-(screen|sheet|backdrop)(\s|$)/.test(t.className);
+    var clean = function (s) { return String(s || '').replace(MOVES, '').replace(/\s+/g, ' ').trim(); }, a = clean(m.oldValue), b = clean(t.getAttribute('class'));
+    return a === b || t.classList.contains('ui-backdrop') || t.classList.contains('ui-toast') && !t.classList.contains('is-open');
+  }
+  // still fading in by a move of ours: read as it will be, not half seen (words on a tab half way in were made darker, and pale again after)
+  function fading(e) { return e._back || e.classList.contains('ui-nav-title') || /ui-enter|ui-rise|from-[rl]|ui-rolled/.test(e.getAttribute('class') || '') && !!e.getAnimations && e.getAnimations().length > 0; }
+  function inSight(e) { return e.nodeType === 1 && (e.hidden || e.classList.contains('ui-leaving')) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT; }
   function readable() {
     // our own changes never animate (a colour fading in would be measured half way and undone), so each element we touch
     // has its transitions held off until its style has settled
-    var held = [];
+    var held = [], again = false, runs = new Map(), sliding = function (e) { var h = e.closest('.ui-screen, .ui-sheet'); if (!h || !h.getAnimations) return false; if (!runs.has(h)) runs.set(h, h.getAnimations().length > 0); return runs.get(h); };
     function hold(e) { if (e._rdHeld) return; e._rdHeld = e.style.transition || ' '; e.style.transition = 'none'; held.push(e); }
-    var done = doc.querySelectorAll('[data-kit-rd]');
+    var done = doc.querySelectorAll('[data-kit-rd]'), had = new Set(done);
     for (var i = 0; i < done.length; i++) { hold(done[i]); if (done[i]._rdOwn && done[i].style.color === done[i]._rdSet) done[i].style.color = done[i]._rdOwn; else if (done[i].style.color === done[i]._rdSet) done[i].style.removeProperty('color'); if (done[i].getAttribute('data-kit-rd') === 'o') done[i].style.removeProperty('opacity'); if (done[i].getAttribute('data-kit-rd') === 'w') done[i].style.removeProperty('background-color'); done[i].removeAttribute('data-kit-rd'); }
     var deep = doc.querySelectorAll('[data-kit-rf]'), ai = doc.documentElement.hasAttribute('data-ai');
     for (i = 0; i < deep.length; i++) { hold(deep[i]); deep[i].style.removeProperty('background-color'); deep[i].removeAttribute('data-kit-rf'); }
-    var w = doc.createTreeWalker(doc.body, NodeFilter.SHOW_TEXT), seen = new Set(), n;
+    // The boxes the words stand in are the same few for all of them: each is read once.
+    var box = new Map(), read = function (b) {
+      var x = box.get(b); if (x) return x; var s = getComputedStyle(b), o = parseFloat(s.opacity), p = false;
+      for (var q = 0; q < 2 && !p; q++) { var ps = getComputedStyle(b, q ? '::after' : '::before'); if (ps && ps.content !== 'none' && ps.content !== 'normal' && ps.display !== 'none') { var pc = rdRgba(ps.backgroundColor); p = !!pc && pc.a >= 0.5; } }
+      x = { pic: !!s.backgroundImage && s.backgroundImage !== 'none', o: o >= 0 && o < 1 && !fading(b) ? o : 1, c: rdRgba(s.backgroundColor), p: p }; box.set(b, x); return x;
+    };
+    var w = doc.createTreeWalker(doc.body, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT, { acceptNode: inSight }), seen = new Set(), n;
     while ((n = w.nextNode())) {
+      if (n.nodeType !== 3) continue;
       if (!/[\p{L}\p{N}]/u.test(n.nodeValue)) continue;
       var el = n.parentElement; if (!el || seen.has(el)) continue; seen.add(el);
       if (el.closest('svg, script, style, [disabled], [aria-disabled="true"], [data-rd-off]') || !el.getClientRects().length) continue;
@@ -2145,21 +2272,23 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
       if (el.classList.contains('ui-nav-title') && !el.closest('.is-scrolled, .show-title')) continue;
       var lay = [], pic = false, up = 1, fill = null;
       for (var b = el; b && b.nodeType === 1; b = b.parentElement) {
-        var s2 = getComputedStyle(b); if (s2.backgroundImage && s2.backgroundImage !== 'none') { pic = true; break; }
-        if (b !== el) { var ob = parseFloat(s2.opacity); if (ob >= 0 && ob < 1) up *= ob; }
+        var s2 = read(b); if (s2.pic) { pic = true; break; }
+        if (b !== el) up *= s2.o;
         // a fill drawn by a ::before or ::after behind the words counts too (the chosen day's disc in the week rings was
         // missed, so white on green was "fixed" to dark grey: fresh-eyes review, 21 Dec)
-        var pf = rdPseudoFill(b, el); if (pf) { lay.push(pf); if (pf.a >= 0.95) break; }
-        var c = rdRgba(s2.backgroundColor); if (c && c.a > 0) { lay.push(c); if (c.a >= 0.95) { fill = b; break; } }
+        var pf = s2.p && rdPseudoFill(b, el); if (pf) { lay.push(pf); if (pf.a >= 0.95) break; }
+        var c = s2.c; if (c && c.a > 0) { lay.push(c); if (c.a >= 0.95) { fill = b; break; } }
       }
       if (pic) continue;
       var bg = { r: 255, g: 255, b: 255, a: 1 }; for (var k = lay.length - 1; k >= 0; k--) bg = rdOnto(lay[k], bg);
-      var fc = rdRgba(st.color); if (!fc) continue; var op = parseFloat(st.opacity); if (!(op >= 0)) op = 1; if (up < 0.3) continue; var fa = fc.a; fc.a = fa * op * up; var fg = rdOnto(fc, bg);
+      var fc = rdRgba(st.color); if (!fc) continue; var op = parseFloat(st.opacity); if (!(op >= 0) || op < 1 && fading(el)) op = 1; if (up < 0.3) continue; var fa = fc.a; fc.a = fa * op * up; var fg = rdOnto(fc, bg);
       var fs = parseFloat(st.fontSize), wt = parseInt(st.fontWeight, 10) || 400, need = (fs >= 24 || (fs >= 18.66 && wt >= 700)) ? 3 : 4.5;
       if (rdCr(fg, bg) >= need) continue;
       // something drawn behind the words (not their own box) is a picture: leave it to the eye
       var r = el.getClientRects()[0], x = (r.left + r.right) / 2, y = (r.top + r.bottom) / 2, drawn = false;
-      if (x >= 0 && y >= 0 && x < innerWidth && y < innerHeight) {
+      // Not on the screen yet, on a page that is on its way: what is drawn behind the words cannot be asked for. Once it stands (words on a picture were made dark on their way in, 30 December 2026).
+      if (!(x >= 0 && y >= 0 && x < innerWidth && y < innerHeight)) { if (!had.has(el) && sliding(el)) { again = true; continue; } }
+      else {
         var under = doc.elementsFromPoint(x, y);
         var mine = false; for (var u = 0; u < under.length && !drawn; u++) { var q = under[u]; if (q === el) mine = true; if (q === fill) break;
           if (mine && !q.contains(el) && !el.contains(q)) { var qf = rdRgba(getComputedStyle(q).backgroundColor); if (qf && qf.a > 0.5) { drawn = true; break; } } // a level of water, a coloured bar: not one of the boxes they stand in (30 December 2026)
@@ -2172,13 +2301,13 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
       if (wash && wash.a > 0 && wash.a < 0.5 && lay.length > 1 && lay[0].a === wash.a && !el.style.backgroundColor && op === 1) {
         var bare = { r: 255, g: 255, b: 255, a: 1 }, thin = null; for (var k2 = lay.length - 1; k2 >= 1; k2--) bare = rdOnto(lay[k2], bare);
         for (var wa = wash.a - 0.02; wa >= 0.06 && !thin; wa -= 0.02) { var wb = rdOnto({ r: wash.r, g: wash.g, b: wash.b, a: wa }, bare); if (rdCr(rdOnto(fc, wb), wb) >= need + 0.05) thin = wa; }
-        if (thin) { hold(el); el.style.setProperty('background-color', 'rgba(' + Math.round(wash.r) + ',' + Math.round(wash.g) + ',' + Math.round(wash.b) + ',' + thin.toFixed(2) + ')'); el.setAttribute('data-kit-rd', 'w'); continue; }
+        if (thin) { hold(el); el.style.setProperty('background-color', 'rgba(' + Math.round(wash.r) + ',' + Math.round(wash.g) + ',' + Math.round(wash.b) + ',' + thin.toFixed(2) + ')'); el.setAttribute('data-kit-rd', 'w'); box.delete(el); continue; }
       }
       // white words that nearly read on a strong colour turned black ("Red's go" on red). In an app the AI wrote the colour goes a
       // little deeper instead, as real apps do, and every white word on it reads (26 December 2026)
       if (ai && fill && fill !== doc.body && lay.length === 1 && op === 1 && up === 1 && fc.a > 0.9 && rdLum(fc) > 0.85 && rdCr(fg, bg) >= 3 && !fill.style.backgroundColor) {
         var dp = null; for (var d1 = 0.02; d1 <= 0.2 && !dp; d1 += 0.02) { var db = { r: bg.r * (1 - d1), g: bg.g * (1 - d1), b: bg.b * (1 - d1), a: 1 }; if (rdCr(fg, db) >= need + 0.05) dp = db; }
-        if (dp) { hold(fill); fill.style.setProperty('background-color', 'rgb(' + Math.floor(dp.r) + ',' + Math.floor(dp.g) + ',' + Math.floor(dp.b) + ')'); fill.setAttribute('data-kit-rf', ''); continue; }
+        if (dp) { hold(fill); fill.style.setProperty('background-color', 'rgb(' + Math.floor(dp.r) + ',' + Math.floor(dp.g) + ',' + Math.floor(dp.b) + ')'); fill.setAttribute('data-kit-rf', ''); box.delete(fill); continue; }
       }
       var dark = { r: 0, g: 0, b: 0, a: 1 }, light = { r: 255, g: 255, b: 255, a: 1 };
       var to = rdCr(dark, bg) >= rdCr(light, bg) ? dark : light;
@@ -2198,10 +2327,15 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
     }
     held.forEach(function (e) { void getComputedStyle(e).color; });
     held.forEach(function (e) { e.style.transition = e._rdHeld === ' ' ? '' : e._rdHeld; e._rdHeld = null; });
+    if (again) setTimeout(snugSoon, 420);
   }
   // a colour or fill the app animates is measured again once it has arrived
-  doc.addEventListener('transitionend', function (e) { if (/color|opacity|background/.test(e.propertyName || '')) snugSoon(); }, true);
-  doc.addEventListener('animationend', function () { snugSoon(); }, true);
+  doc.addEventListener('transitionend', function (e) {
+    var t = e.target; if (!/color|opacity|background/.test(e.propertyName || '') || t.matches('.ui-backdrop:not(.is-open), .ui-toast, .ui-nav, .ui-nav-title')) return;
+    if (e.propertyName === 'opacity' && tapped && tapped.contains(t) && Date.now() - tapAt < 700) return; // a button that lights up again after a press
+    snugSoon();
+  }, true);
+  doc.addEventListener('animationend', function (e) { if (!/^ui-/.test(e.animationName || '')) snugSoon(); }, true);
   // Words show in full (the law: nothing ends in "…"). Words set to cut short that would be cut are first set a little
   // smaller (down to 86%), then allowed onto a second line; a clamp of lines that would hide words is lifted. Worked out
   // afresh on every pass, so a shorter name later goes back to its own size.
@@ -2214,12 +2348,15 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
     var g = doc.createRange(); g.selectNodeContents(e);
     return g.getBoundingClientRect().width > e.getBoundingClientRect().width - parseFloat(st.paddingLeft) - parseFloat(st.paddingRight) - parseFloat(st.borderLeftWidth) - parseFloat(st.borderRightWidth) + 0.05;
   }
+  // The size of an element's letters as it would be written. With the phone's larger text an iPhone gives the size after it has grown: written back like
+  // that it grew once more, and long words left their buttons (30 December 2026). doc.__says: bigText in src/lib/native.ts.
+  function grown(st) { return doc.__says ? (parseFloat(st.getPropertyValue('-webkit-text-size-adjust')) || 100) / 100 : 1; }
   function fitWords() {
     var done = doc.querySelectorAll('[data-kit-fit]');
     for (var i = 0; i < done.length; i++) { var d = done[i]; ['font-size', 'white-space', 'text-overflow', 'overflow', '-webkit-line-clamp', 'display', 'height', 'max-height', 'line-height'].forEach(function (p) { d.style.removeProperty(p); }); d.removeAttribute('data-kit-fit'); }
-    var all = doc.body.getElementsByTagName('*'), list = [];
-    for (var j = 0; j < all.length; j++) {
-      var e = all[j]; if (!e.firstChild || e.closest('svg, [data-fit-off], [data-rd-off]')) continue;
+    var walk = doc.createTreeWalker(doc.body, NodeFilter.SHOW_ELEMENT, { acceptNode: inSight }), list = [], e; // what is put away is not looked at
+    while ((e = walk.nextNode())) {
+      if (!e.firstChild || e.closest('svg, [data-fit-off], [data-rd-off]')) continue;
       var st = getComputedStyle(e), clamp = st.webkitLineClamp && st.webkitLineClamp !== 'none';
       if (st.textOverflow !== 'ellipsis' && !clamp) continue;
       if (!e.getClientRects().length) continue;
@@ -2233,15 +2370,17 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
         e.setAttribute('data-kit-fit', ''); return;
       }
       if (!wide(e, st)) return;
-      var fs = parseFloat(st.fontSize), lh = st.lineHeight;
-      for (var k = 0.96; k >= 0.855 && fs * k >= 10.5; k -= 0.02) {
+      var big = grown(st), fs = parseFloat(st.fontSize) / big, lh = parseFloat(st.lineHeight) / big, k;
+      for (k = 0.96; k >= 0.855 && fs * k >= 10.5; k -= 0.02) {
         e.style.setProperty('font-size', (fs * k).toFixed(2) + 'px'); e.setAttribute('data-kit-fit', '');
         if (!wide(e, st)) return;
       }
       e.style.setProperty('font-size', Math.max(Math.min(fs, 10.5), fs * 0.92).toFixed(2) + 'px');
       e.style.setProperty('white-space', 'normal'); e.style.setProperty('text-overflow', 'clip'); e.style.setProperty('overflow', 'visible');
-      if (lh !== 'normal' && parseFloat(lh) > fs * 1.5) e.style.setProperty('line-height', '1.25');
+      if (lh > fs * 1.5) e.style.setProperty('line-height', '1.25');
       if (parseFloat(st.height) && st.display !== 'inline') e.style.setProperty('height', 'auto');
+      // one long word has no second line to go to: larger letters give back what they grew by, and no more
+      if (doc.__big > 100) for (k = 0.9; k >= 0.855 * 100 / doc.__big && e.scrollWidth > e.clientWidth; k -= 0.03) e.style.setProperty('font-size', (fs * k).toFixed(2) + 'px');
     });
   }
   // Every control gives a finger room (the law of tap targets: 44 points, Apple's minimum). A small control with nothing
@@ -2253,7 +2392,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
     // a text box with no box drawn round it (a big title field in a sheet) counts as a control too (21 Dec)
     var ts = doc.querySelectorAll('button, a[href], [role="button"], input:not([type]), input[type=text], input[type=search], input[type=email], input[type=number], input[type=tel], input[type=url]'), todo = [];
     for (var j = 0; j < ts.length; j++) {
-      var e = ts[j]; if (e.closest('svg, [data-tapfit-off], [data-rd-off], .ui-swipe-act') || (e.parentElement && e.parentElement.closest('button, a[href], [role="button"]'))) continue;
+      var e = ts[j]; if (e.closest('[hidden], .ui-leaving, svg, [data-tapfit-off], [data-rd-off], .ui-swipe-act') || (e.parentElement && e.parentElement.closest('button, a[href], [role="button"]'))) continue;
       var st = getComputedStyle(e); if (st.display === 'none' || st.position === 'absolute' || st.position === 'fixed') continue;
       var r = e.getBoundingClientRect(); if (!r.width || !r.height || (r.width >= 44 && r.height >= 44)) continue;
       var pbg = e.parentElement ? rdRgba(getComputedStyle(e.parentElement).backgroundColor) : null; if (pbg && pbg.a > 0.05 && e.parentElement.getBoundingClientRect().height < 50 && e.parentElement.children.length > 1 && [].every.call(e.parentElement.children, function (k) { return k.tagName === 'BUTTON'; })) continue; // a segment of a filled control
@@ -2263,7 +2402,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
       todo.push([e, st, r]);
     }
     var all = [];
-    for (var a = 0; a < ts.length; a++) { var ra = ts[a].getBoundingClientRect(); if (ra.width && ra.height) all.push([ts[a], ra]); }
+    for (var a = 0; a < ts.length; a++) { var ra = ts[a].getBoundingClientRect(); if (ra.width && ra.height && !ts[a].closest('.ui-leaving')) all.push([ts[a], ra]); }
     todo.forEach(function (x) {
       var e = x[0], st = x[1], r = x[2], dy = Math.max(0, (44 - r.height) / 2), dx = Math.max(0, (44 - r.width) / 2);
       // never grow into another control: stop half way to the nearest one
@@ -2305,7 +2444,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
     was = t.value; setTimeout(function () { if (doc.activeElement === t && t.value === was) t.blur(); }, 0);
   });
   function snugWatch() {
-    try { new MutationObserver(snugSoon).observe(doc.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['hidden', 'class'] }); } catch (e) { /* old browser: the padding stays */ }
+    try { new MutationObserver(function (m) { if (!m.every(plainly)) snugSoon(); }).observe(doc.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeOldValue: true, attributeFilter: ['hidden', 'class'] }); } catch (e) { /* old browser: the padding stays */ }
     window.addEventListener('resize', snugSoon); snugSoon();
   }
 
@@ -2378,7 +2517,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
         if (/^(settings|options)$/i.test(label) && el.matches('button,a,[role=button]')) { el.classList.add('ui-host-hide'); if (!el.dataset.hostid) el.dataset.hostid = 'h' + (++hostN); el.dataset.hostlabel = 'Settings'; return; }
         var need = h.r.right - (x0 - 6); if (need <= 0) return;
         // A big title that runs under it gets a little smaller, never below 24 points.
-        var fs = parseFloat(getComputedStyle(el).fontSize) || 0;
+        var cs = getComputedStyle(el), fs = parseFloat(cs.fontSize) / grown(cs) || 0;
         if (fs >= 22 && !el.matches('input,select') && h.r.width > 90) {
           var ext = function () { var rr = hostRect(el); return rr.right; }, f = fs; while (f > 22 && hostHits(x0, top, W).some(function (q) { return q.el === el; })) { f -= 1; el.style.fontSize = f + 'px'; }
           if (!hostHits(x0, top, W).some(function (q) { return q.el === el; })) return;
@@ -2390,7 +2529,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
           // Still under the bar: the title gets a little smaller (never below 24 points); then a button that is not the
           // app's main action (add, new, log) moves into the bar's menu, by its own name.
           var w = el.closest('.ui-hosttitle'), t = w && w.querySelector('h1, .ui-largetitle'), still = function () { return hostHits(x0, top, W).some(function (q) { return q.el === el; }); };
-          var shrink = function (min) { if (!t) return; var f2 = parseFloat(getComputedStyle(t).fontSize) || 0; while (f2 > min && still()) { f2 -= 1; t.style.fontSize = f2 + 'px'; } };
+          var shrink = function (min) { if (!t) return; var cs = getComputedStyle(t), f2 = parseFloat(cs.fontSize) / grown(cs) || 0; while (f2 > min && still()) { f2 -= 1; t.style.fontSize = f2 + 'px'; } };
           shrink(28); if (!still()) return;
           if (!/\b(add|new|log|start)\b|\d/i.test(label) && label.length <= 24) { el.classList.add('ui-host-hide'); if (!el.dataset.hostid) el.dataset.hostid = 'h' + (++hostN); el.dataset.hostlabel = label.charAt(0).toUpperCase() + label.slice(1); if (t) { var keep = t.style.fontSize; t.style.fontSize = ''; if (hostHits(x0, top, W).some(function (q) { return q.el === t || (q.el.closest && q.el.closest('.ui-hosttitle') === w); })) t.style.fontSize = keep; } return; }
           shrink(22);
@@ -2541,9 +2680,9 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
   // (anything with class ui-roll or ui-bignum, or data-roll).
   // A chosen chip pops when it is tapped, not each time its screen is shown.
   doc.addEventListener('click', function (e) {
-    var b = e.target && e.target.closest ? e.target.closest('.ui-chip') : null; if (!b) return;
-    var r = b.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
-    setTimeout(function () { var at = b.isConnected ? b : doc.elementFromPoint(x, y), c = at && at.closest ? at.closest('.ui-chip.on') : null; if (!c) return; c.classList.add('is-new'); setTimeout(function () { c.classList.remove('is-new'); }, 700); }, 0);
+    var b = e.target && e.target.closest ? e.target.closest('.ui-chip, .ui-tick, .ui-rows [data-tap], .ui-rows [data-lead]') : null; if (b && !b.matches('.ui-chip, .ui-tick')) b = b.querySelector('.ui-tick'); if (!b) return;
+    var r = b.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2, tick = b.classList.contains('ui-tick'); if (tick && b.classList.contains('on')) return;
+    setTimeout(function () { var at = b.isConnected ? b : doc.elementFromPoint(x, y), c = at && at.closest ? at.closest(tick ? '.ui-tick.on' : '.ui-chip.on') : null; if (!c) return; c.classList.add('is-new'); setTimeout(function () { c.classList.remove('is-new'); }, 700); }, 0);
   }, true);
   function segThumbs() {
     var segs = doc.querySelectorAll('.ui-seg');
@@ -2551,8 +2690,10 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
       var sg = segs[i], on = sg.querySelector('button.on'); if (!sg.offsetParent) continue;
       var th = sg.querySelector(':scope > .ui-seg-thumb');
       if (!on) { if (th) th.style.opacity = '0'; continue; }
-      if (!th) { th = doc.createElement('span'); th.className = 'ui-seg-thumb'; th.setAttribute('aria-hidden', 'true'); sg.appendChild(th); sg.classList.add('has-thumb'); /* last, so that the first child stays the first choice for an app that counts them */ th.style.transition = 'none'; }
-      var x = on.offsetLeft, w = on.offsetWidth;
+      if (!th) { th = doc.createElement('span'); th.className = 'ui-seg-thumb'; th.setAttribute('aria-hidden', 'true'); th._k = drawnKey('seg', sg); sg.appendChild(th); sg.classList.add('has-thumb'); /* last, so that the first child stays the first choice for an app that counts them */ th.style.transition = 'none'; }
+      var x = on.offsetLeft, w = on.offsetWidth, p = th._x === undefined && Date.now() - tapAt < 400 ? DRAWN[th._k] : null;
+      if (p && p[0] !== x) { th.style.transform = 'translateX(' + p[0] + 'px)'; th.style.width = p[1] + 'px'; void th.offsetWidth; th.style.transition = ''; } // the app drew its picker afresh at the tap: it slides all the same
+      DRAWN[th._k] = [x, w];
       if (th._x !== x || th._w !== w) { th.style.transform = 'translateX(' + x + 'px)'; th.style.width = w + 'px'; th.style.opacity = '1'; th._x = x; th._w = w; if (th.style.transition === 'none') { void th.offsetWidth; th.style.transition = ''; } }
     }
   }
@@ -2574,6 +2715,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
       var n = muts[i].target, el = n.nodeType === 1 ? n : n.parentElement;
       el = el && el.closest ? el.closest('.ui-roll, .ui-bignum, [data-roll]') : null;
       if (!el || seen.indexOf(el) >= 0) continue; seen.push(el);
+      if (el._count || el.querySelector && [].some.call(el.querySelectorAll('[data-n]'), function (x) { return x._count; })) { rollWas.set(el, el.textContent); continue; } // it counts: one movement, not two
       var txt = el.textContent, was = rollWas.get(el), now = Date.now(), last = el._rollAt || 0; rollWas.set(el, txt);
       if (was === undefined || was === txt) continue;
       el._rollAt = now; if (now - last < 1500) continue; // a clock ticking: no roll every second
@@ -2584,7 +2726,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
   }
   function motionWatch() {
     try {
-      new MutationObserver(function (m) { rolls(m); listsIn(); requestAnimationFrame(function () { sides(); segThumbs(); }); }).observe(doc.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['class', 'hidden'] });
+      new MutationObserver(function (m) { if (m.every(function (x) { var c = x.target.nodeType === 1 ? x.target : x.target.parentElement; if (!c || !c._count) return false; if (rollWas) rollWas.set(c, c.textContent); return true; })) return; rolls(m); listsIn(); requestAnimationFrame(function () { sides(); segThumbs(); }); }).observe(doc.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['class', 'hidden'] });
     } catch (e) { /* old browser: no motion */ }
     window.addEventListener('resize', segThumbs); setTimeout(function () { sides(); segThumbs(); }, 50);
     $$all('.ui-roll, .ui-bignum, [data-roll]').forEach(function (el) { if (rollWas) rollWas.set(el, el.textContent); });
@@ -2724,7 +2866,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
 
   // The address of one of our pictures: a photo (ph-sea, ph-snow: Poly Haven, CC0) or an object (as in obj3), for an <img> or a background.
   function asset(name) { return (doc.documentElement.getAttribute('data-kit3d') || 'kit3d/').replace(/\/?$/, '/') + name + '.webp'; }
-  window.UI = { clock: clock, look: function () { try { window.dispatchEvent(new Event('ui-look')); } catch (e) { /* fine */ } }, fill: fill, num: num, onDay: onDay, bell: bell, wall: wall, units: units, sos: sos, money: money, obj3: obj3, asset: asset, face: face, rows: rows, chips: chips, form: form, drop: drop, on: featOn, features: function () { return FEATS.map(function (f) { return { id: f.id, label: f.label, on: !OFF[f.id] }; }); }, confirm: confirmSheet, need: need, ymd: ymd, calendar: calendar, week: week, streak: streak, dots: dots, milestone: milestone, bars: bars, line: line, theme: theme, palette: palette, contrast: contrast, icon: icon, store: store, show: show, panes: panes, push: push, pop: pop, top: top, sheet: openSheet, close: closeSheet, awake: awake, copy: copy, toast: toast, saved: saved, reached: reached, swipeRow: swipeRow, deck: deck, ring: ring, count: count, esc: esc, say: say, canSay: canSay, sw: sw, stack: function () { return stack.slice(); } };
+  window.UI = { clock: clock, first: FIRST, look: function () { try { window.dispatchEvent(new Event('ui-look')); } catch (e) { /* fine */ } }, fill: fill, num: num, onDay: onDay, bell: bell, wall: wall, units: units, sos: sos, money: money, obj3: obj3, asset: asset, face: face, rows: rows, chips: chips, form: form, drop: drop, on: featOn, features: function () { return FEATS.map(function (f) { return { id: f.id, label: f.label, on: !OFF[f.id] }; }); }, confirm: confirmSheet, need: need, ymd: ymd, calendar: calendar, week: week, streak: streak, dots: dots, milestone: milestone, bars: bars, line: line, theme: theme, palette: palette, contrast: contrast, icon: icon, store: store, show: show, panes: panes, push: push, pop: function () { pop(); }, top: top, sheet: openSheet, close: closeSheet, awake: awake, copy: copy, toast: toast, saved: saved, reached: reached, swipeRow: swipeRow, deck: deck, ring: ring, count: count, esc: esc, say: say, canSay: canSay, sw: sw, stack: function () { return stack.slice(); } };
   theme();
   if (doc.body) sprite(); else doc.addEventListener('DOMContentLoaded', sprite);
   doc.addEventListener('DOMContentLoaded', function () { setTimeout(seed, 0); });
@@ -2988,6 +3130,7 @@ svg.hb-r .b { stroke: var(--accent); stroke-linecap: round; transition: stroke-d
 .hb-wk button.c.p { background: color-mix(in srgb, var(--hc) 45%, var(--surface)); }
 .hb-wk button.c.z { background: var(--dots-ice); color: var(--dots-cold); }
 .hb-wk button.c.s { background: transparent; box-shadow: inset 0 0 0 1.5px var(--fill2); color: var(--ink3); }
+.hb-wk button.c.x { background: transparent; box-shadow: inset 0 0 0 1.5px var(--fill); }
 .hb-wk span.c { width: 100%; height: 40px; border-radius: 11px; box-shadow: inset 0 0 0 1.5px var(--fill); }
 /* progress */
 .hb-pseg { margin: 18px var(--side) 0; }
@@ -3061,6 +3204,12 @@ svg.hb-r .b { stroke: var(--accent); stroke-linecap: round; transition: stroke-d
 .hb-unit label span { display: block; font: 600 13px/18px var(--ui-font); color: var(--ink2); margin: 0 0 6px 4px; }
 .hb-unit .ui-input { width: 100%; }
 
+/* a number that can be typed as well as stepped */
+.hb-num { display: block; width: 100%; min-width: 0; margin: 0; padding: 0; border: 0; border-radius: 0; outline: 0; background: none; -webkit-appearance: none; appearance: none; color: var(--ink); caret-color: var(--accent); font-variant-numeric: tabular-nums; }
+.hb-goal .hb-num { height: 44px; margin: -8px 0; font: 800 28px/44px var(--ui-display); letter-spacing: -0.02em; }
+.hb-amt .hb-num { width: 164px; height: 60px; margin: -2px 0; text-align: center; font: 800 56px/60px var(--ui-display); letter-spacing: -0.04em; }
+.hb-amt .hb-num.long { font-size: 40px; }
+.hb-goal > div:first-child { flex: 1; min-width: 0; }
 /* ---------- its calm look (his yes to all 34, 25 December 2026): dark, a card for each habit with its last seven days, one big square to tick ---------- */
 :root[data-dark] [style*="--hb:"] { --hc: var(--hb) !important; --hd: var(--hb) !important; --hk: #0f1012 !important; --hc-soft: color-mix(in srgb, var(--hb) 18%, var(--surface)) !important; --hc-faint: color-mix(in srgb, var(--hb) 13%, var(--surface)) !important; }
 .hb-top .ui-largetitle { font: 750 34px/40px var(--ui-display); letter-spacing: -.026em; }
@@ -3077,6 +3226,11 @@ svg.hb-r .b { stroke: var(--accent); stroke-linecap: round; transition: stroke-d
 .hb-it.done .hb-tr { background: var(--surface); color: var(--ink); } .hb-it.done .hb-tr small, .hb-it.done .hb-tr small b, .hb-it.done .hb-tr small svg.ui-i { color: var(--ink2); }
 .hb-it.done .hb-act { background: var(--hd, var(--hc)); color: var(--hk, #fff); box-shadow: none; }
 .hb-it.skip .hb-act { background: var(--fill); box-shadow: none; }
+.hb-act { isolation: isolate; overflow: hidden; transition: transform var(--t-tick) var(--ease), background-color var(--m-snappy), box-shadow var(--m-snappy); } .hb-w i { transition: background-color var(--m-snappy); }
+/* what is logged so far rises in the square that adds to it */
+.hb-act .lv { position: absolute; inset: 0; z-index: -1; background: color-mix(in srgb, var(--hc) 30%, transparent); transform-origin: bottom; transition: transform var(--m-snappy); }
+.hb-w .z { background: var(--dots-ice); color: var(--dots-cold); display: grid; place-items: center; } .hb-w .z svg.ui-i { width: 62%; height: 62%; }
+@media (prefers-reduced-motion: reduce) { .hb-act .lv { transition: none; } }
 .hb-it.pop .hb-w i:last-child { animation: hb-pop var(--m-bouncy); }
 .hb-none .o3, .hb-first .o3 { display: block; margin: 0 auto 8px; }
 .hb-card, .hb-quit, .hb-popr, .hb-wk, .hb-none, .hb-score { box-shadow: none; }
@@ -3097,6 +3251,7 @@ svg.hb-r .b { stroke: var(--accent); stroke-linecap: round; transition: stroke-d
           <div class="ui-chips scroll" id="filter"></div>
           <div id="list"></div>
           <div class="hb-sec" id="quit-sec"><div class="hb-sechead"><h2>Quitting</h2><span id="quit-n"></span></div><div class="hb-list" id="quits"></div></div>
+          <div class="hb-sec" id="more-sec" hidden><div class="hb-sechead"><h2>Popular habits</h2><span>One tap to add</span></div><div class="hb-pop" id="more"></div></div>
         </div>
         <div id="first" hidden>
           <div class="hb-first"><span id="first-art"></span><h2>Start your first habit</h2><p>Build something up a little at a time, or count the days since you stopped something.</p>
@@ -3217,7 +3372,7 @@ svg.hb-r .b { stroke: var(--accent); stroke-linecap: round; transition: stroke-d
     <div class="hb-sugg" id="e-sugg" style="margin-top:12px"></div>
     <div id="e-build">
       <div class="ui-section" style="margin-top:24px"><div class="ui-section-head"><h3 class="ui-headline">How you'll track it</h3></div><div class="hb-seg3"><div class="ui-seg" id="e-type"><button type="button" data-v="check" class="on">Tick it off</button><button type="button" data-v="count">Count</button><button type="button" data-v="time">Time it</button></div></div></div>
-      <div class="ui-section" style="margin-top:18px" id="e-goal-sec"><div class="hb-goal"><div><b id="e-goal">8</b><small id="e-goal-s">glasses a day</small></div><div class="ui-stepper"><button type="button" id="e-goal-m" aria-label="Less"></button><button type="button" id="e-goal-p" aria-label="More"></button></div></div>
+      <div class="ui-section" style="margin-top:18px" id="e-goal-sec"><div class="hb-goal"><div><input class="hb-num" id="e-goal" type="text" inputmode="decimal" enterkeyhint="done" maxlength="9" autocomplete="off" aria-label="Goal" value="8"><small id="e-goal-s">glasses a day</small></div><div class="ui-stepper"><button type="button" id="e-goal-m" aria-label="Less"></button><button type="button" id="e-goal-p" aria-label="More"></button></div></div>
         <div class="hb-unit" id="e-unit-row"><label><span>Counted in</span><input enterkeyhint="done" class="ui-input" id="e-unit" type="text" maxlength="14" autocomplete="off" placeholder="glasses"></label><label><span>Each tap adds</span><input enterkeyhint="done" class="ui-input" id="e-step" type="text" inputmode="decimal" min="0.1" step="any" placeholder="1"></label></div>
       </div>
       <div class="ui-section" style="margin-top:24px"><div class="ui-section-head"><h3 class="ui-headline">How often</h3></div><div class="hb-seg3"><div class="ui-seg" id="e-freq"><button type="button" data-v="daily" class="on">Every day</button><button type="button" data-v="days">Some days</button><button type="button" data-v="weekly">A week</button></div></div>
@@ -3243,7 +3398,7 @@ svg.hb-r .b { stroke: var(--accent); stroke-linecap: round; transition: stroke-d
   <div class="ui-sheet-head"><span style="width:60px"></span><h2 id="l-day"></h2><button class="ui-navbtn strong" type="button" id="l-ok">Done</button></div>
   <div class="ui-sheet-body">
     <div class="hb-logh"><span class="hb-ic" id="l-ic"></span><div style="min-width:0"><b id="l-name"></b><span id="l-goal"></span></div></div>
-    <div class="hb-amt"><button type="button" id="l-m" aria-label="Less"></button><div class="v"><b id="l-v">0</b><span id="l-u"></span></div><button type="button" id="l-p" aria-label="More"></button></div>
+    <div class="hb-amt"><button type="button" id="l-m" aria-label="Less"></button><div class="v"><input class="hb-num" id="l-v" type="text" inputmode="decimal" enterkeyhint="done" maxlength="9" autocomplete="off" aria-label="How much" value="0"><span id="l-u"></span></div><button type="button" id="l-p" aria-label="More"></button></div>
     <div class="hb-amtbar"><i id="l-bar"></i></div>
     <div class="hb-quick" id="l-quick"></div>
     <div class="ui-pad" id="l-check" style="margin-top:22px" hidden><button class="ui-btn block" type="button" id="l-tick">Mark as done</button></div>
@@ -3289,7 +3444,7 @@ svg.hb-r .b { stroke: var(--accent); stroke-linecap: round; transition: stroke-d
   var add = function (k, n) { var d = parse(k); d.setDate(d.getDate() + n); return ymd(d); };
   var wd = function (k) { return (parse(k).getDay() + 6) % 7 + 1; }; // Monday 1 to Sunday 7
   var nice = function (k, o) { return parse(k).toLocaleDateString('en-GB', o || { weekday: 'short', day: 'numeric', month: 'short' }); };
-  var clock = function (t) { return new Date(t).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }); };
+  var clock = function (t) { return UI.clock(t); };
   var today = function () { return ymd(new Date()); };
   $('#e-cur').textContent = UI.money.local();
   var money = function (n) { return UI.money.local() + (n >= 100 ? Math.round(n).toLocaleString('en-GB') : n.toFixed(2)); };
@@ -3334,7 +3489,7 @@ svg.hb-r .b { stroke: var(--accent); stroke-linecap: round; transition: stroke-d
   if (fresh) S = { habits: [], done: {}, slips: {}, urges: {}, ach: {} };
   ['done', 'slips', 'urges', 'ach', 'notes'].forEach(function (k) { S[k] = S[k] || {}; });
   if (S.showDone == null) S.showDone = true;
-  if (S.weekStart == null) S.weekStart = 1;
+  if (S.weekStart == null) S.weekStart = host && host.sos === '911' ? 0 : 1;
   var save = function () { UI.store.set(KEY, S); };
   // Older habits were all ticked off, with no time of day.
   S.habits.forEach(function (h, i) { if (!h.type) h.type = 'check'; if (!h.part) h.part = 'any'; if (h.order == null) h.order = i; });
@@ -3378,8 +3533,8 @@ svg.hb-r .b { stroke: var(--accent); stroke-linecap: round; transition: stroke-d
     S.done[bed.id][add(t, -4)] = 's';
     S.notes[read.id] = {}; S.notes[read.id][add(t, -1)] = 'Finished the second part. Couldn\'t put it down.'; S.notes[read.id][add(t, -5)] = 'Only managed a chapter on the train.';
     S.notes[water.id] = {}; S.notes[water.id][add(t, -2)] = 'Hot day, easy.';
-    var vape = mk({ kind: 'quit', name: 'Vaping', icon: 'nosmoke', color: '#e5484d', since: now - 12 * DAY - 5 * 36e5, cost: 4.5, start: add(t, -40) });
-    S.slips[vape.id] = [now - 26 * DAY]; S.urges[vape.id] = [now - 2 * DAY, now - 5 * DAY, now - 9 * DAY];
+    var vape = mk({ kind: 'quit', name: 'Vaping', icon: 'nosmoke', color: '#e5484d', since: now - 40 * DAY, cost: 4.5, start: add(t, -40) });
+    S.slips[vape.id] = [now - 12 * DAY - 5 * 36e5]; S.urges[vape.id] = [now - 2 * DAY, now - 5 * DAY, now - 9 * DAY];
   }
 
   /* ---------- working things out ---------- */
@@ -3390,58 +3545,89 @@ svg.hb-r .b { stroke: var(--accent); stroke-linecap: round; transition: stroke-d
   var goalOf = function (h) { return h.type === 'count' || h.type === 'time' ? Math.max(.1, +h.goal || 1) : 1; };
   var stepOf = function (h) { return h.type === 'time' ? 1 : Math.max(.1, +h.step || 1); };
   var unitOf = function (h) { return h.type === 'time' ? 'min' : String(h.unit || '').trim() || 'times'; };
+  // What a habit asked for on a day. A new goal starts on the day it is set (h.hist keeps the ones before, each with the day it stopped), so a
+  // day already lived is never judged again.
+  var at = function (h, k) { var l = h.hist || []; for (var i = 0; i < l.length; i++) if (k < l[i].till) return l[i]; return h; };
   var raw = function (h, k) { return (S.done[h.id] || {})[k]; };
-  var amt = function (h, k) { var v = raw(h, k); return v === true ? goalOf(h) : typeof v === 'number' ? v : 0; };
-  var done = function (h, k) { return amt(h, k) >= goalOf(h) - 1e-9; };
+  // 3 glasses of 8 logged before the habit became a tick today is not a tick: it goes by the goal it was logged for
+  var amt = function (h, k) { var v = raw(h, k), l = h.hist || [], o; if (typeof v === 'number' && at(h, k).type === 'check') { o = l.filter(function (r) { return r.till <= k; }).pop(); if (o && o.type !== 'check') return v >= goalOf(o) - 1e-9 ? 1 : 0; } return v === true ? goalOf(at(h, k)) : typeof v === 'number' ? v : 0; };
+  var done = function (h, k) { return amt(h, k) >= goalOf(at(h, k)) - 1e-9; };
   var skipped = function (h, k) { return raw(h, k) === 's'; };
-  var frac = function (h, k) { return Math.min(1, amt(h, k) / goalOf(h)); };
-  var setAmt = function (h, k, v) { var d = S.done[h.id] = S.done[h.id] || {}; if (v === 's') d[k] = 's'; else if (!(v > 0)) delete d[k]; else d[k] = h.type === 'check' ? true : Math.round(v * 100) / 100; };
+  var frac = function (h, k) { return Math.min(1, amt(h, k) / goalOf(at(h, k))); };
+  // a skipped day keeps what was logged before the skip, and has it back with Unskip
+  var had = function (h, k) { return skipped(h, k) ? ((S.kept || {})[h.id] || {})[k] || 0 : amt(h, k); };
+  var setAmt = function (h, k, v) { var d = S.done[h.id] = S.done[h.id] || {}, a = had(h, k), kp = (S.kept = S.kept || {})[h.id] = S.kept[h.id] || {}; if (v === 's' && a > 0) kp[k] = a; else delete kp[k]; if (v === 's') d[k] = 's'; else if (!(v > 0)) delete d[k]; else d[k] = at(h, k).type === 'check' ? true : Math.round(v * 100) / 100; };
   var wkStart = function (k) { var back = (parse(k).getDay() - S.weekStart + 7) % 7; return add(k, -back); };
   var weekCount = function (h, ws) { var n = 0; for (var i = 0; i < 7; i++) if (done(h, add(ws, i))) n++; return n; };
-  // due: is this a day the habit is meant for? A skipped day is not, so it never breaks a run.
-  var due = function (h, k) { if (k < h.start || skipped(h, k)) return false; if (h.freq === 'days') return (h.days || []).indexOf(wd(k)) >= 0; return true; };
+  var meant = function (h, k) { var r = at(h, k); return !skipped(h, k) && (r.freq !== 'days' || (r.days || []).indexOf(wd(k)) >= 0); };
+  // due: is this a day the habit is meant for? A skipped day is not, so it never breaks a run. A day before it was added counts once it
+  // has been filled in, and an empty one is held against nobody.
+  var due = function (h, k) { return meant(h, k) && (k >= h.start || done(h, k)); };
+  var begun = function (h) { return Object.keys(S.done[h.id] || {}).reduce(function (m, k) { return k < m && done(h, k) ? k : m; }, h.start); };
+  // a week goes by the goal it ended with; one from when the habit was for set days is met as those runs are, with one day missed at most
+  var weekRule = function (h, ws) { return at(h, add(ws, 6)); };
+  function weekMet(h, ws) {
+    var r = weekRule(h, ws), want = 0, n = 0; if (r.freq === 'weekly') return weekCount(h, ws) >= r.n;
+    for (var i = 0; i < 7; i++) { var k = add(ws, i); if (due(h, k)) { want++; if (done(h, k)) n++; } }
+    return n > 0 && n >= want - 1;
+  }
   // How many in a row. Days come from the kit, where a freeze covers one missed day a week (22 December 2026); a skipped
   // day, or one the habit is not for, neither counts nor breaks. A habit for so many times a week counts whole weeks.
   function run(h) {
     if (h.freq === 'weekly') {
       var t = today(), w = wkStart(t), n = 0, top = 0;
-      for (var k = wkStart(h.start); k <= t; k = add(k, 7)) { if (weekCount(h, k) >= h.n) { n++; top = Math.max(top, n); } else if (k !== w) n = 0; }
+      for (var k = wkStart(begun(h)); k <= t; k = add(k, 7)) { if (weekMet(h, k)) { n++; top = Math.max(top, n); } else if (k !== w) n = 0; }
       return { n: n, best: top };
     }
-    return UI.streak(Object.keys(S.done[h.id] || {}).filter(function (k) { return due(h, k) && done(h, k); }), { off: function (k) { return !due(h, k); } });
+    return UI.streak(Object.keys(S.done[h.id] || {}).filter(function (k) { return meant(h, k) && done(h, k); }), { off: function (k) {
+      var r = at(h, k), ws = wkStart(k); return r.freq === 'weekly' ? weekRule(h, ws) !== r || weekCount(h, ws) >= r.n : !meant(h, k);
+    }, first: S.weekStart });
   }
   function streak(h) { return run(h).n; }
   function best(h) { return run(h).best; }
-  // the share of the due days done between two days; today only counts once it is done
+  // the share of the due days done between two days; today only counts once it is done. So many times a week goes by whole weeks, each up to
+  // its goal: this week, and the one it was added in, only once they are met
   function rate(h, from, to) {
-    var t = today(), dueN = 0, n = 0, k = from < h.start ? h.start : from;
-    if (h.freq === 'weekly') { for (; k <= to; k = add(k, 1)) if (done(h, k)) n++; var weeks = Math.max(1, Math.round((parse(to) - parse(from < h.start ? h.start : from)) / DAY / 7 + 0.5)); return Math.min(1, n / (h.n * weeks)); }
-    for (; k <= to; k = add(k, 1)) { if (!due(h, k) || (k === t && !done(h, k))) continue; dueN++; if (done(h, k)) n++; }
-    return dueN ? n / dueN : 0;
+    var t = today(), b = begun(h), want = 0, n = 0, k = from < b ? b : from, w = wkStart(k), now = wkStart(t);
+    for (; k <= to; k = add(k, 1)) { if (at(h, k).freq === 'weekly' || !due(h, k) || (k === t && !done(h, k))) continue; want++; if (done(h, k)) n++; }
+    for (; w <= to; w = add(w, 7)) { var r = weekRule(h, w), c = r.freq === 'weekly' ? Math.min(r.n, weekCount(h, w)) : 0; if (r.freq !== 'weekly' || (c < r.n && (w === now || w < h.start))) continue; want += r.n; n += c; }
+    if (!want && h.freq === 'weekly') { for (var i = 0; i < 7; i++) if (done(h, add(t, -i))) n++; want = h.n; }
+    return want ? Math.min(1, n / want) : 0;
   }
   var total = function (h) { var d = S.done[h.id] || {}; return Object.keys(d).filter(function (k) { return done(h, k); }).length; };
-  var sumAmt = function (h) { var d = S.done[h.id] || {}, s = 0; Object.keys(d).forEach(function (k) { s += amt(h, k); }); return s; };
+  var sumAmt = function (h) { var d = S.done[h.id] || {}, s = 0; Object.keys(d).forEach(function (k) { var r = at(h, k); if (r.type === h.type && unitOf(r) === unitOf(h)) s += amt(h, k); }); return s; };
   var WDN = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+  var byDay = function (v) { return [0, 1, 2, 3, 4, 5, 6].map(function (i) { var j = S.weekStart ? i : (i + 6) % 7; return { label: WDN[j], v: v[j] }; }); }; // the days of the week, from the one their week starts on
   var freqText = function (h) { return h.freq === 'weekly' ? plural(h.n, 'time') + ' a week' : h.freq === 'days' ? (h.days || []).length === 5 && (h.days || []).every(function (d) { return d <= 5; }) ? 'Weekdays' : (h.days || []).length === 2 && h.days.indexOf(6) >= 0 && h.days.indexOf(7) >= 0 ? 'Weekends' : (h.days || []).map(function (d) { return WDN[d - 1]; }).join(', ') : 'Every day'; };
   var goalText = function (h) { return h.type === 'count' ? num(goalOf(h)) + ' ' + unitOf(h) : h.type === 'time' ? num(goalOf(h)) + ' min' : ''; };
   // a day: what share of the habits due that day was done (counts and times count in part)
-  var dueOn = function (k) { return builds().filter(function (h) { return h.freq !== 'weekly' && due(h, k); }); };
+  var dueOn = function (k) { return builds().filter(function (h) { return at(h, k).freq !== 'weekly' && due(h, k); }); };
   var dayScore = function (k) { var hs = dueOn(k); if (!hs.length) return null; return hs.reduce(function (s, h) { return s + frac(h, k); }, 0) / hs.length; };
   var dayFrac = function (k) { var hs = dueOn(k); return hs.length ? hs.filter(function (h) { return done(h, k); }).length / hs.length : 0; };
   // quitting
   var lastStart = function (h) { var s = S.slips[h.id] || []; return s.length ? Math.max(h.since, s[s.length - 1]) : h.since; };
-  var daysFree = function (h) { return Math.max(0, Math.round((parse(today()) - parse(ymd(new Date(lastStart(h))))) / DAY)); };
+  // How long from a to b: whole days and what is over, both from the one moment. A start known only by its day has days and no hours.
+  function span(a, b, known) {
+    var d = new Date(a), n = Math.max(0, Math.round((parse(ymd(new Date(b))) - parse(ymd(d))) / DAY)), on = function (i) { var x = new Date(a); x.setDate(d.getDate() + i); return x.getTime(); };
+    if (!known) return { days: n, over: 0 };
+    while (n > 0 && on(n) > b) n--;
+    return { days: n, over: Math.max(0, b - on(n)) };
+  }
+  var known = function (h) { return h.exact !== false || lastStart(h) !== h.since; };
+  var free = function (h) { return span(lastStart(h), Date.now(), known(h)); };
+  var daysFree = function (h) { return free(h).days; };
+  var since = function (h) { return (S.slips[h.id] || []).filter(function (s) { return s > h.since; }); }; // slips from before a start that was moved belong to no run
   function bestRun(h) {
-    var pts = [h.since].concat(S.slips[h.id] || []).concat([Date.now()]), top = 0;
-    for (var i = 1; i < pts.length; i++) top = Math.max(top, Math.round((parse(ymd(new Date(pts[i]))) - parse(ymd(new Date(pts[i - 1])))) / DAY));
+    var pts = [h.since].concat(since(h)).concat([Date.now()]), top = 0;
+    for (var i = 1; i < pts.length; i++) top = Math.max(top, span(pts[i - 1], pts[i], i > 1 || h.exact !== false).days);
     return top;
   }
   var MS = [1, 3, 7, 14, 30, 60, 90, 180, 365, 730];
   var msName = function (n) { return n === 1 ? '1 day' : n < 7 ? n + ' days' : n === 7 ? '1 week' : n === 14 ? '2 weeks' : n === 30 ? '1 month' : n === 60 ? '2 months' : n === 90 ? '3 months' : n === 180 ? '6 months' : n === 365 ? '1 year' : (n / 365) + ' years'; };
   var msShort = function (n) { return n < 7 ? n + 'd' : n < 30 ? (n / 7) + 'w' : n < 365 ? (n / 30) + 'm' : (n / 365) + 'y'; };
   function milestone(days) { var next = MS.find(function (m) { return m > days; }) || days + 365, prev = MS.filter(function (m) { return m <= days; }).pop() || 0; return { next: next, frac: (days - prev) / (next - prev), left: next - days }; }
-  var nextText = function (m) { return msName(m.next) + ' free ' + (m.left === 1 ? 'tomorrow' : 'on ' + nice(add(today(), m.left))); };
-  var saved = function (h) { if (!h.cost) return 0; return h.cost * Math.max(0, (Date.now() - h.since) / DAY - (S.slips[h.id] || []).length); };
+  var nextText = function (h, m) { var k = add(ymd(new Date(lastStart(h))), m.next), t = today(); return msName(m.next) + ' free ' + (k <= t ? 'today' : k === add(t, 1) ? 'tomorrow' : 'on ' + nice(k)); };
+  var saved = function (h) { if (!h.cost) return 0; return h.cost * Math.max(0, (Date.now() - h.since) / DAY - since(h).length); };
 
   /* ---------- drawings, all our own ---------- */
   var ring = function (cls, size, w, f) { var r = (size - w) / 2, c = 2 * Math.PI * r; return '<svg class="hb-r ' + cls + '" viewBox="0 0 ' + size + ' ' + size + '"><circle class="t" cx="' + size / 2 + '" cy="' + size / 2 + '" r="' + r + '" stroke-width="' + w + '"/><circle class="b" cx="' + size / 2 + '" cy="' + size / 2 + '" r="' + r + '" stroke-width="' + w + '" stroke-dasharray="' + c.toFixed(2) + '" stroke-dashoffset="' + (c * (1 - Math.max(0, Math.min(1, f)))).toFixed(2) + '"/></svg>'; };
@@ -3461,7 +3647,7 @@ svg.hb-r .b { stroke: var(--accent); stroke-linecap: round; transition: stroke-d
     ['perfect', 'Perfect day', 'Do every habit due', '#3b7bf0', function () { for (var i = 0; i < 400; i++) { var k = add(today(), -i); if (dueOn(k).length && dayFrac(k) === 1) return true; } return false; }, 'M32 26l3.5 7.5 8 1-6 5.5 1.6 8-7.1-4-7.1 4 1.6-8-6-5.5 8-1z'],
     ['run7', '7-day run', '7 in a row', '#f27a2b', function () { return builds().some(function (h) { return best(h) >= 7 && h.freq !== 'weekly'; }); }, '7'],
     ['run30', '30-day run', '30 in a row', '#e5508a', function () { return builds().some(function (h) { return best(h) >= 30 && h.freq !== 'weekly'; }); }, '30'],
-    ['week', 'Perfect week', 'Every habit, 7 days', '#8a63f2', function () { for (var i = 0; i < 60; i++) { var ok = true, any = false; for (var j = 0; j < 7; j++) { var k = add(today(), -(i + j)); if (dueOn(k).length) { any = true; if (dayFrac(k) < 1) { ok = false; break; } } } if (ok && any) return true; } return false; }, 'M22 31h20v14H22zM22 31l10-8 10 8'],
+    ['week', 'Perfect week', 'Every habit, 7 days', '#8a63f2', function () { var first = builds().reduce(function (m, h) { return h.start < m ? h.start : m; }, today()); for (var i = 0; i < 60; i++) { var ok = true, any = false; for (var j = 0; j < 7; j++) { var k = add(today(), -(i + j)); if (dueOn(k).length) { any = true; if (dayFrac(k) < 1) { ok = false; break; } } else if (k < first) { ok = false; break; } } if (ok && any) return true; } return false; }, 'M22 31h20v14H22zM22 31l10-8 10 8'],
     ['hundred', '100 check-ins', 'Across all habits', '#d99a00', function () { return builds().reduce(function (n, h) { return n + total(h); }, 0) >= 100; }, '100'],
     ['free30', 'A month free', 'Quit for 30 days', '#0fa3b5', function () { return quits().some(function (h) { return bestRun(h) >= 30; }); }, '1m'],
     ['urges', 'Urge surfer', 'Ride out 10 urges', '#e5484d', function () { return quits().some(function (h) { return (S.urges[h.id] || []).length >= 10; }); }, 'M20 42c4-6 8-6 12 0s8 6 12 0']
@@ -3482,51 +3668,60 @@ svg.hb-r .b { stroke: var(--accent); stroke-linecap: round; transition: stroke-d
 
   /* ---------- today ---------- */
   var sel = today(), partOn = 'all', doneOpen = false;
-  var shownOn = function (k) { return builds().filter(function (h) { return k >= h.start && (h.freq === 'weekly' || due(h, k) || skipped(h, k)); }); };
-  var isDoneOn = function (h, k) { return done(h, k) || (h.freq === 'weekly' && weekCount(h, wkStart(k)) >= h.n); };
+  var shownOn = function (k) { return builds().filter(function (h) { return (k >= h.start || done(h, k)) && (at(h, k).freq === 'weekly' || due(h, k) || skipped(h, k)); }); };
+  var isDoneOn = function (h, k) { return done(h, k) || (at(h, k).freq === 'weekly' && weekCount(h, wkStart(k)) >= at(h, k).n); };
+  // so many times a week, not done this day and with days enough left for it: it can wait, so it keeps no day from being all done
+  var waits = function (h, k) { var r = at(h, k), ws = wkStart(k), left = 0; if (r.freq !== 'weekly' || isDoneOn(h, k)) return false; for (var d = add(k, 1); d < add(ws, 7); d = add(d, 1)) left++; return left >= r.n - weekCount(h, ws); };
   function heat(h, weeks) {
     var t = today(), start = add(wkStart(t), -7 * (weeks - 1)), out = '';
     for (var w = 0; w < weeks; w++) for (var d = 0; d < 7; d++) {
-      var k = add(start, w * 7 + d), c = k > t || k < h.start ? 'x' : done(h, k) ? 'd' : skipped(h, k) ? 's' : amt(h, k) > 0 ? 'p' : '';
+      var k = add(start, w * 7 + d), c = k > t ? 'x' : done(h, k) ? 'd' : skipped(h, k) ? 's' : amt(h, k) > 0 ? 'p' : k < h.start ? 'x' : '';
       out += '<i class="' + c + (k === t ? ' now' : '') + '"></i>';
     }
     return '<div class="hb-heat" style="grid-template-columns:repeat(' + weeks + ',minmax(0,1fr))">' + out + '</div>';
   }
   function actHTML(h, k) {
-    var dn = isDoneOn(h, k) && (h.freq !== 'weekly' || done(h, k)), sk = skipped(h, k);
+    var r = at(h, k), dn = isDoneOn(h, k) && (r.freq !== 'weekly' || done(h, k)), sk = skipped(h, k);
     if (sk) return icon('repeat');
     if (dn) return icon('done');
-    if (h.type === 'count') { var s = stepOf(h); return '+' + (s >= 1000 ? num(s / 1000) + 'k' : num(s)); }
-    if (h.type === 'time') return icon('play');
+    if (r.type === 'count') { var s = stepOf(r); return '<i class="lv" style="transform:scaleY(' + frac(h, k).toFixed(3) + ')"></i>+' + (s >= 1000 ? num(s / 1000) + 'k' : num(s)); }
+    if (r.type === 'time') return icon('play');
     return '';
   }
   function rowHTML(h, k) {
-    var a = amt(h, k), g = goalOf(h), dn = isDoneOn(h, k), sk = skipped(h, k), st = streak(h), sub;
+    var r = at(h, k), a = amt(h, k), g = goalOf(r), dn = isDoneOn(h, k), sk = skipped(h, k), rr = run(h), st = rr.n, sub;
     if (sk) sub = 'Skipped, your run is safe';
-    else if (h.type === 'count') sub = num(a) + ' of ' + num(g) + ' ' + esc(unitOf(h));
-    else if (h.type === 'time') sub = num(a) + ' of ' + num(g) + ' min';
-    else if (h.freq === 'weekly') sub = weekCount(h, wkStart(k)) + ' of ' + h.n + ' this week';
-    else sub = freqText(h);
-    var wk = ''; for (var d = 6; d >= 0; d--) { var q = add(k, -d), y = h.freq === 'weekly' ? done(h, q) : isDoneOn(h, q), pr = !y && h.type !== 'check' ? frac(h, q) : 0; wk += '<i class="' + (q < h.start && !y ? 'o' : skipped(h, q) ? 'o' : y ? 'y' : pr > 0 ? 'p' : '') + '"' + (pr > 0 ? ' style="--f:' + Math.round(pr * 100) + '%"' : '') + '></i>'; }
-    var lab = sk ? 'Unskip ' + h.name : dn && done(h, k) ? (h.type === 'check' ? 'Untick ' + h.name : 'Change ' + h.name) : h.type === 'count' ? 'Add ' + num(stepOf(h)) + ' ' + (stepOf(h) === 1 ? unitOf(h).replace(/(ch|sh|x|ss)es$/, '$1').replace(/([^aeiou])ies$/, '$1y').replace(/([^s])s$/, '$1') : unitOf(h)) : h.type === 'time' ? 'Start the timer for ' + h.name : 'Tick off ' + h.name;
+    else if (r.type === 'count') sub = num(a) + ' of ' + num(g) + ' ' + esc(unitOf(r));
+    else if (r.type === 'time') sub = num(a) + ' of ' + num(g) + ' min';
+    else if (r.freq === 'weekly') sub = weekCount(h, wkStart(k)) + ' of ' + r.n + ' this week';
+    else sub = freqText(r);
+    var wk = ''; for (var d = 6; d >= 0; d--) { var q = add(k, -d), y = done(h, q), pr = !y && at(h, q).type !== 'check' ? frac(h, q) : 0, ice = !y && !pr && rr.state && rr.state(q) === 'freeze'; wk += '<i class="' + (q < h.start && !y ? 'o' : skipped(h, q) ? 'o' : y ? 'y' : pr > 0 ? 'p' : ice ? 'z' : '') + '"' + (pr > 0 ? ' style="--f:' + Math.round(pr * 100) + '%"' : '') + '>' + (ice ? icon('snow') : '') + '</i>'; }
+    var lab = sk ? 'Unskip ' + h.name : dn && done(h, k) ? (r.type === 'check' ? 'Untick ' + h.name : 'Change ' + h.name) : r.type === 'count' ? 'Add ' + num(stepOf(r)) + ' ' + (stepOf(r) === 1 ? unitOf(r).replace(/(ch|sh|x|ss)es$/, '$1').replace(/([^aeiou])ies$/, '$1y').replace(/([^s])s$/, '$1') : unitOf(r)) : r.type === 'time' ? 'Start the timer for ' + h.name : 'Tick off ' + h.name;
     return '<div class="hb-it' + (dn ? ' done' : '') + (sk ? ' skip' : '') + '" data-h="' + h.id + '" style="' + tone(h) + '"><button class="hb-tr" type="button" data-log="' + h.id + '"><span class="tx"><span class="nm">' + esc(h.name) + '</span><small><span>' + sub + (st > 1 && !sk ? ', ' + st + (h.freq === 'weekly' ? ' weeks' : ' days') + ' in a row' : '') + '</span></small><span class="hb-w" aria-hidden="true">' + wk + '</span></span></button><button class="hb-act" type="button" data-act="' + h.id + '" aria-label="' + esc(lab) + '">' + actHTML(h, k) + '</button></div>';
   }
   function renderHome() {
     checkAwards();
     var has = live().length > 0, t = today();
     if (sel > t) sel = t;
+    if (has && !$('#first').hidden) $('#home-scroll').scrollTop = 0; // the first one is in view as it is added
     $('#home-body').hidden = !has; $('#first').hidden = has;
     $('#day-t').textContent = !has || sel === t ? 'Today' : sel === add(t, -1) ? 'Yesterday' : nice(sel, { weekday: 'long' });
-    $('#day-s').textContent = sel === t || sel === add(t, -1) || !has ? nice(sel, { weekday: 'long', day: 'numeric', month: 'long' }) : nice(sel, { day: 'numeric', month: 'long', year: 'numeric' });
+    $('#day-s').textContent = sel === t || sel === add(t, -1) || !has ? (has && sel !== t ? 'Yesterday, ' + nice(sel) : nice(sel, { weekday: 'long', day: 'numeric', month: 'long' })) : nice(sel, { day: 'numeric', month: 'long', year: 'numeric' });
     if (!has) { $('#first-art').innerHTML = potArt(); renderPopular(); return; }
-    var first = live().reduce(function (m, h) { return h.start < m ? h.start : m; }, t);
-    UI.week($('#week'), { sel: sel, end: t, frac: function (k) { if (k < first) return null; var s = dayScore(k); return s == null ? null : s; }, onTap: function (k) { sel = k; renderHome(); } });
+    // somebody who is only quitting has nothing to tick, so their count comes first
+    var only = !builds().length && UI.on('quit'); if (only) sel = t; $('#week').hidden = $('#sum').hidden = $('#list').hidden = only;
+    UI.week($('#week'), { sel: sel, end: t, frac: function (k) { var s = dayScore(k); return s == null && builds().some(function (h) { return done(h, k); }) ? 1 : s; }, onTap: function (k) { sel = k; renderHome(); } });
     renderSum(); renderFilter(); renderList(); renderQuits();
   }
+  // the ready-made ones stay in reach under the first two, for the first week
+  function renderMore() {
+    var l = live(), on = l.length < 3 && sel === today() && partOn === 'all' && l.every(function (h) { return Date.now() - (h.made || 0) < 7 * DAY; });
+    $('#more-sec').hidden = !on; if (on) renderPopular('#more');
+  }
   function renderSum() {
-    var hs = shownOn(sel).filter(function (h) { return !skipped(h, sel); }), n = hs.length, d = hs.filter(function (h) { return isDoneOn(h, sel); }).length, f = n ? d / n : 0;
-    var el = $('#sum'), all = n && d === n; el.className = 'hb-sum' + (n ? '' : ' rest');
-    el.innerHTML = n ? '' : '<p>Nothing due ' + (sel === today() ? 'today' : 'this day') + '. Your runs are safe.</p>';
+    var l = shownOn(sel).filter(function (h) { return !skipped(h, sel); }), hs = l.filter(function (h) { return !waits(h, sel); }), n = hs.length, d = hs.filter(function (h) { return isDoneOn(h, sel); }).length, f = n ? d / n : 0;
+    var el = $('#sum'), all = n && d === n; el.className = 'hb-sum' + (l.length ? '' : ' rest');
+    el.innerHTML = l.length ? '' : '<p>Nothing due ' + (sel === today() ? 'today' : 'this day') + '. Your runs are safe.</p>';
     $('#day-t').textContent = !n ? (sel === today() ? 'Today' : $('#day-t').textContent) : all ? 'All done' + (sel === today() ? ' today' : '') : sel === today() ? n - d + ' to go today' : d + ' of ' + n + ' done';
   }
   function renderFilter() {
@@ -3537,23 +3732,45 @@ svg.hb-r .b { stroke: var(--accent); stroke-linecap: round; transition: stroke-d
     el.innerHTML = '<button class="ui-chip' + (partOn === 'all' ? ' on' : '') + '" type="button" data-p="all">All</button>' + parts.map(function (p) { return '<button class="ui-chip' + (partOn === p[0] ? ' on' : '') + '" type="button" data-p="' + p[0] + '">' + p[1] + '</button>'; }).join('');
     el.querySelectorAll('[data-p]').forEach(function (b) { b.onclick = function () { partOn = b.getAttribute('data-p'); renderFilter(); renderList(); renderQuits(); }; });
   }
+  // Only what changed is put on the page, so a tick fills and a level rises where it stands. Anything else is drawn afresh.
+  function draw(el, html) {
+    var was = el._was, tpl = document.createElement('div'); tpl.innerHTML = html;
+    var same = function (a, b, live) { // a: drawn before, b: wanted now, live: on the page
+      if (a.nodeType !== b.nodeType || a.nodeName !== b.nodeName || !live || live.nodeName !== b.nodeName) return false;
+      if (a.nodeType === 3) { if (a.data !== b.data) live.data = b.data; return true; }
+      if (a.getAttribute('data-h') !== b.getAttribute('data-h')) return false;
+      [].forEach.call(b.attributes, function (x) { if (a.getAttribute(x.name) !== x.value) live.setAttribute(x.name, x.value); });
+      [].slice.call(a.attributes).forEach(function (x) { if (!b.hasAttribute(x.name)) live.removeAttribute(x.name); });
+      if (a.innerHTML === b.innerHTML) return true;
+      var n = b.childNodes.length, ok = a.childNodes.length === n && live.childNodes.length === n;
+      for (var i = 0; ok && i < n; i++) ok = same(a.childNodes[i], b.childNodes[i], live.childNodes[i]);
+      if (!ok) live.innerHTML = b.innerHTML;
+      return true;
+    };
+    if (!was || !same(was, tpl, el)) el.innerHTML = html;
+    el._was = tpl;
+  }
   function renderList() {
-    var hs = shownOn(sel), el = $('#list');
+    var hs = shownOn(sel), el = $('#list'); renderMore();
     if (partOn !== 'all') hs = hs.filter(function (h) { return (h.part || 'any') === partOn; });
     var open = hs.filter(function (h) { return S.showDone || !isDoneOn(h, sel); }), tucked = hs.filter(function (h) { return !S.showDone && isDoneOn(h, sel); });
     var html = '';
     if (!hs.length) html = '<div class="hb-none">' + restArt() + '<b>Nothing here ' + (sel === today() ? 'today' : 'this day') + '</b><p>' + (partOn === 'all' ? 'No habits are due. Add one with the plus.' : 'No habits at this time of day.') + '</p></div>';
     else if (UI.on('parts') && partOn === 'all' && PARTS.filter(function (p) { return open.some(function (h) { return (h.part || 'any') === p[0]; }); }).length > 1) {
       PARTS.forEach(function (p) {
-        var g = open.filter(function (h) { return (h.part || 'any') === p[0]; }); if (!g.length) return;
-        html += '<div class="hb-group"><div class="hb-gh"><h2>' + icon(p[2]) + p[1] + '</h2><span>' + g.filter(function (h) { return isDoneOn(h, sel); }).length + ' of ' + g.length + '</span></div><div class="hb-items">' + g.map(function (h) { return rowHTML(h, sel); }).join('') + '</div></div>';
+        var g = open.filter(function (h) { return (h.part || 'any') === p[0]; }); if (!g.length) return; var now = g.filter(function (h) { return !waits(h, sel); });
+        html += '<div class="hb-group"><div class="hb-gh"><h2>' + icon(p[2]) + p[1] + '</h2><span>' + (now.length ? now.filter(function (h) { return isDoneOn(h, sel); }).length + ' of ' + now.length : '') + '</span></div><div class="hb-items">' + g.map(function (h) { return rowHTML(h, sel); }).join('') + '</div></div>';
       });
     } else if (open.length) html = '<div class="hb-group"><div class="hb-items">' + open.map(function (h) { return rowHTML(h, sel); }).join('') + '</div></div>';
     if (tucked.length) html += '<button class="hb-donefold' + (doneOpen ? ' open' : '') + '" type="button" id="fold">' + (doneOpen ? 'Hide' : 'Show') + ' ' + plural(tucked.length, 'finished habit') + icon('down') + '</button>' + (doneOpen ? '<div class="hb-group"><div class="hb-items">' + tucked.map(function (h) { return rowHTML(h, sel); }).join('') + '</div></div>' : '');
     // a part of the day with little in it says how much the rest of the day holds, one tap away
     var rest = partOn === 'all' ? 0 : shownOn(sel).length - hs.length;
     if (rest && hs.length) html += '<button class="hb-donefold" type="button" id="whole">' + rest + ' more in the rest of the day' + icon('forward') + '</button>';
-    el.innerHTML = html;
+    // yesterday's, for whoever went to bed without ticking it; and the way back
+    var y = add(today(), -1), late = partOn === 'all' && sel === today() ? shownOn(y).filter(function (h) { return at(h, y).freq !== 'weekly' && !skipped(h, y) && !done(h, y); }).length : 0;
+    if (late || sel !== today()) html += '<button class="hb-donefold" type="button" id="late">' + (late ? late + ' left from yesterday' : 'Back to today') + icon('forward') + '</button>';
+    draw(el, html);
+    if ($('#late')) $('#late').onclick = function () { sel = late ? add(today(), -1) : today(); renderHome(); $('#home-scroll').scrollTop = 0; };
     if ($('#whole')) $('#whole').onclick = function () { partOn = 'all'; renderFilter(); renderList(); renderQuits(); };
     if ($('#fold')) $('#fold').onclick = function () { doneOpen = !doneOpen; renderList(); };
     el.querySelectorAll('[data-log]').forEach(function (b) { b.onclick = function () { openLog(hById(b.getAttribute('data-log')), sel); }; });
@@ -3561,23 +3778,25 @@ svg.hb-r .b { stroke: var(--accent); stroke-linecap: round; transition: stroke-d
   }
   function act(h, k, row) {
     if (!h) return;
-    if (skipped(h, k)) { setAmt(h, k, 0); save(); renderHome(); UI.toast('Skip removed'); return; }
-    if (done(h, k) && h.type !== 'check') { openLog(h, k); return; }
-    if (h.type === 'time' && !done(h, k)) { openTimer(h, k); return; }
+    var r = at(h, k);
+    if (skipped(h, k)) { setAmt(h, k, had(h, k)); save(); renderHome(); UI.toast('Skip removed'); return; }
+    if (done(h, k) && r.type !== 'check') { openLog(h, k); return; }
+    if (r.type === 'time' && !done(h, k)) { openTimer(h, k); return; }
     var was = raw(h, k), before = streak(h);
-    if (h.type === 'check') setAmt(h, k, done(h, k) ? 0 : 1); else setAmt(h, k, amt(h, k) + stepOf(h));
+    if (r.type === 'check') setAmt(h, k, done(h, k) ? 0 : 1); else setAmt(h, k, amt(h, k) + stepOf(r));
     save(); renderHome(); if (UI.top() === 'habit') renderHabit();
-    if (k === today() && done(h, k)) { var due = shownOn(k).filter(function (x) { return !skipped(x, k); }); if (due.length > 1 && due.every(function (x) { return isDoneOn(x, k); })) UI.reached('#day-t'); }
-    var r = document.querySelector('.hb-it[data-h="' + h.id + '"]'); if (r && done(h, k)) { r.classList.add('pop'); try { if (host && host.haptic) host.haptic('light'); } catch (e) { /* fine */ } }
-    var undo = function () { var d = S.done[h.id] = S.done[h.id] || {}; if (was === undefined) delete d[k]; else d[k] = was; save(); renderHome(); };
-    if (h.type === 'count') UI.toast(done(h, k) ? 'You reached your goal: ' + num(amt(h, k)) + ' ' + unitOf(h) : num(amt(h, k)) + ' of ' + num(goalOf(h)) + ' ' + unitOf(h), { undo: undo });
-    else if (done(h, k)) { var st = streak(h); if (st > before && st > 1) UI.toast(st + ' ' + (h.freq === 'weekly' ? 'weeks' : 'days') + ' in a row', { undo: undo }); }
+    if (k === today() && done(h, k)) { var due = shownOn(k).filter(function (x) { return !skipped(x, k) && !waits(x, k); }); if (due.length > 1 && due.every(function (x) { return isDoneOn(x, k); })) UI.reached('#day-t'); }
+    var it = document.querySelector('.hb-it[data-h="' + h.id + '"]'); if (it) it.classList.remove('pop'); if (it && done(h, k)) { void it.offsetWidth; it.classList.add('pop'); try { if (host && host.haptic) host.haptic('light'); } catch (e) { /* fine */ } }
+    var undo = function () { var d = S.done[h.id] = S.done[h.id] || {}; if (was === undefined) delete d[k]; else d[k] = was; save(); renderHome(); if (UI.top() === 'habit') renderHabit(); };
+    if (r.type === 'count') UI.toast(done(h, k) ? 'You reached your goal: ' + num(amt(h, k)) + ' ' + unitOf(r) : num(amt(h, k)) + ' of ' + num(goalOf(r)) + ' ' + unitOf(r), { undo: undo });
+    else { var st = streak(h); UI.toast(!done(h, k) ? h.name + ': not done' : st > before && st > 1 ? st + ' ' + (h.freq === 'weekly' ? 'weeks' : 'days') + ' in a row' : h.name + ': done', { undo: undo }); } // always one: the last one's Undo stayed up and took back another habit
   }
-  function renderPopular() {
-    $('#popular').innerHTML = POPULAR.filter(function (p) { return p.kind === 'build' || UI.on('quit'); }).map(function (p, i) {
+  function renderPopular(into) {
+    into = into || '#popular';
+    $(into).innerHTML = POPULAR.filter(function (p) { return !live().some(function (h) { return h.name === p.name; }); }).filter(function (p) { return p.kind === 'build' || UI.on('quit'); }).map(function (p, i) {
       return '<button class="hb-popr" type="button" data-pop="' + POPULAR.indexOf(p) + '" style="' + tone(p) + '">' + hbIc(p) + '<span style="min-width:0;flex:1"><span class="hb-name">' + esc(p.kind === 'quit' ? 'Quit ' + p.name.toLowerCase() : p.name) + '</span><span class="hb-sub">' + (p.kind === 'quit' ? 'Count the days since' : p.type === 'count' ? num(p.goal) + ' ' + p.unit + ' a day' : p.type === 'time' ? p.goal + ' minutes a day' : p.freq === 'weekly' ? p.n + ' times a week' : 'Every day') + '</span></span><span class="add">' + icon('add') + '</span></button>';
     }).join('');
-    $$('#popular [data-pop]').forEach(function (b) { b.onclick = function () { var p = POPULAR[+b.getAttribute('data-pop')]; if (p.kind === 'quit') { openEdit(null, 'quit', p); return; } addHabit(p); }; });
+    $$(into + ' [data-pop]').forEach(function (b) { b.onclick = function () { var p = POPULAR[+b.getAttribute('data-pop')]; if (p.kind === 'quit') { openEdit(null, 'quit', p); return; } addHabit(p); }; });
   }
   function addHabit(p) {
     var h = { id: uid(), kind: 'build', name: p.name, icon: p.icon, color: p.color, type: p.type || 'check', goal: p.goal || 1, unit: p.unit || '', step: p.step || 1, freq: p.freq || 'daily', days: [1, 2, 3, 4, 5], n: p.n || 3, part: p.part || 'any', start: today(), made: Date.now(), order: S.habits.length };
@@ -3589,8 +3808,8 @@ svg.hb-r .b { stroke: var(--accent); stroke-linecap: round; transition: stroke-d
     $('#quit-n').textContent = qs.length > 1 ? plural(qs.length, 'thing') : '';
     $('#quits').innerHTML = qs.map(function (h) {
       var n = daysFree(h), m = milestone(n), sv = saved(h);
-      return '<button class="hb-quit" type="button" data-q="' + h.id + '" style="' + tone(h) + '"><span style="display:flex;align-items:center;gap:12px">' + hbIc(h) + '<span style="min-width:0;flex:1"><span class="hb-name">' + esc(h.name) + '</span><span class="hb-sub">Next: ' + esc(nextText(m)) + '</span></span></span><span class="hb-qn"><b>' + n + '</b><span>' + (n === 1 ? 'day' : 'days') + ' free</span>' + (sv ? '<em>' + money(sv) + ' saved</em>' : '') + '</span>' +
-        '<span class="hb-medals">' + MS.slice(0, 7).map(function (x) { var got = Math.max(n, bestRun(h)) >= x; return '<span class="hb-medal' + (got ? ' got' : '') + (!got && x === m.next ? ' next' : '') + '">' + medal(h.color || COLORS[0], medalText(msShort(x), got), got) + '</span>'; }).join('') + '</span></button>';
+      return '<button class="hb-quit" type="button" data-q="' + h.id + '" style="' + tone(h) + '"><span style="display:flex;align-items:center;gap:12px">' + hbIc(h) + '<span style="min-width:0;flex:1"><span class="hb-name">' + esc(h.name) + '</span><span class="hb-sub">Next: ' + esc(nextText(h, m)) + '</span></span></span><span class="hb-qn"><b>' + n + '</b><span>' + (n === 1 ? 'day' : 'days') + ' free</span>' + (sv ? '<em>' + money(sv) + ' saved</em>' : '') + '</span>' +
+        '<span class="hb-medals">' + MS.slice(0, 7).map(function (x) { var got = Math.max(n, bestRun(h)) >= x; return '<span class="hb-medal' + (got ? ' got' : '') + (!got && x === m.next ? ' next' : '') + '">' + medal(h.color || COLORS[0], medalText(msShort(x), got), got) + '<span>' + msShort(x) + '</span></span>'; }).join('') + '</span></button>';
     }).join('');
     $$('#quits [data-q]').forEach(function (b) { b.onclick = function () { openQuit(b.getAttribute('data-q')); }; });
   }
@@ -3612,12 +3831,11 @@ svg.hb-r .b { stroke: var(--accent); stroke-linecap: round; transition: stroke-d
       bs.map(function (h) {
         var rr = run(h);
         return '<div class="row" style="' + tone(h) + '"><span class="nm"><i>' + icon(h.icon) + '</i><span>' + esc(h.name) + '</span></span>' + days.map(function (k) {
-          if (k < h.start) return '<span class="c"></span>';
-          var c = done(h, k) ? 'd' : skipped(h, k) ? 's' : amt(h, k) > 0 ? 'p' : rr.state && rr.state(k) === 'freeze' ? 'z' : '';
+          var c = done(h, k) ? 'd' : skipped(h, k) ? 's' : amt(h, k) > 0 ? 'p' : rr.state && rr.state(k) === 'freeze' ? 'z' : k < h.start ? 'x' : '';
           return '<button class="c ' + c + '" type="button" data-wk="' + h.id + '|' + k + '" aria-label="' + esc(h.name) + ', ' + nice(k, { weekday: 'long', day: 'numeric', month: 'long' }) + '">' + (c === 'd' ? icon('done') : c === 'z' ? icon('snow') : '') + '</button>';
         }).join('') + '</div>';
       }).join('') : '';
-    $$('#o-wk [data-wk]').forEach(function (b) { b.onclick = function () { var p = b.getAttribute('data-wk').split('|'), h = hById(p[0]); if (h.type !== 'check' || skipped(h, p[1])) { openLog(h, p[1]); return; } setAmt(h, p[1], done(h, p[1]) ? 0 : 1); save(); renderOver(); }; });
+    $$('#o-wk [data-wk]').forEach(function (b) { b.onclick = function () { var p = b.getAttribute('data-wk').split('|'), h = hById(p[0]); if (at(h, p[1]).type !== 'check' || skipped(h, p[1])) { openLog(h, p[1]); return; } setAmt(h, p[1], done(h, p[1]) ? 0 : 1); save(); renderOver(); }; });
     $('#o-arch-sec').hidden = !arch.length; $('#o-arch-n').textContent = arch.length ? plural(arch.length, 'habit') : '';
     $('#o-arch').innerHTML = arch.map(function (h) { return '<div class="ui-row" style="' + tone(h) + '"><span class="hb-ic" style="width:32px;height:32px;border-radius:10px">' + icon(h.icon) + '</span><span class="ui-row-main"><span class="ui-row-title">' + esc(h.name) + '</span><span class="ui-row-sub">' + plural(total(h), 'day') + ' done</span></span><button class="ui-btn sm tinted" type="button" data-unarch="' + h.id + '">Bring back</button></div>'; }).join('');
     $$('#o-arch [data-unarch]').forEach(function (b) { b.onclick = function () { var h = hById(b.getAttribute('data-unarch')); h.archived = false; save(); renderOver(); UI.toast(h.name + ' moved to Today'); }; });
@@ -3626,11 +3844,41 @@ svg.hb-r .b { stroke: var(--accent); stroke-linecap: round; transition: stroke-d
   /* ---------- progress ---------- */
   var range = 7;
   $$('#p-range button').forEach(function (b) { b.onclick = function () { range = +b.getAttribute('data-v'); renderStats(); }; });
+  function awardsHTML() { return '<div class="hb-sec"><div class="hb-sechead"><h2>Awards</h2><span>' + AWARDS.filter(function (a) { return S.ach[a[0]]; }).length + ' of ' + AWARDS.length + '</span></div><div class="hb-panel"><div class="hb-awards">' + AWARDS.map(function (a) { var got = !!S.ach[a[0]]; return '<div class="hb-award' + (got ? '' : ' locked') + '">' + awardSvg(a, got) + '<b>' + a[1] + '</b><span>' + (got ? nice(ymd(new Date(S.ach[a[0]])), { day: 'numeric', month: 'short' }) : a[2]) + '</span></div>'; }).join('') + '</div></div></div>'; }
+  function rankHTML(bs, from, t) {
+    var ranked = bs.map(function (h) { return [h, rate(h, from, t)]; }).sort(function (a, b) { return b[1] - a[1]; });
+    return '<div class="hb-sec"><div class="hb-sechead"><h2>Your habits</h2><span>Done when due</span></div><div class="hb-panel"><div class="hb-rank">' + ranked.map(function (x) { var p = Math.round(x[1] * 100); return '<div style="' + tone(x[0]) + '"><i class="ic">' + icon(x[0].icon) + '</i><span class="nm"><span>' + esc(x[0].name) + '</span><em><u style="width:' + p + '%"></u></em></span><b>' + p + '%</b></div>'; }).join('') + '</div></div></div>';
+  }
+  function quitFigs(h) {
+    var sv = saved(h), n = (S.slips[h.id] || []).length, u = (S.urges[h.id] || []).length, d = daysFree(h);
+    return '<div class="hb-sec"><div class="hb-sechead"><h2>' + esc(h.name) + '</h2></div><div class="hb-figs" style="margin-top:0">' + [[d, d === 1 ? 'Day free' : 'Days free'], sv ? [money(sv), 'Saved'] : [bestRun(h), 'Best run'], [n, n === 1 ? 'Slip' : 'Slips'], [u, 'Urges beaten']].map(function (f) { return '<div class="hb-fig"><b>' + f[0].toLocaleString('en-GB') + '</b><span>' + f[1] + '</span></div>'; }).join('') + '</div></div>';
+  }
+  // When every habit is for so many times a week, no single day is ever due: the week is what is looked at.
+  function renderWeeks(bs, from, t) {
+    var ws = wkStart(t), want = 0, got = 0, met = 0, items = [], wdc = [0, 0, 0, 0, 0, 0, 0], checks = 0, k, i;
+    var times = function (a, b) { var n = 0; for (var d = a < from ? from : a; d <= b && d <= t; d = add(d, 1)) bs.forEach(function (h) { if (done(h, d)) n++; }); return n; };
+    bs.forEach(function (h) { want += h.n; got += Math.min(h.n, weekCount(h, ws)); });
+    for (k = from; k <= t; k = add(k, 1)) { i = times(k, k); checks += i; wdc[wd(k) - 1] += i; if (range === 7) items.push({ label: nice(k, { weekday: 'short' }), v: i }); }
+    for (k = wkStart(from); k <= t; k = add(k, 7)) { if (bs.every(function (h) { return weekMet(h, k); })) met++; if (range === 30) items.push({ label: nice(k, { day: 'numeric', month: 'short' }), v: bs.reduce(function (n, h) { return n + weekCount(h, k); }, 0) }); }
+    if (range === 365) for (i = 11; i >= 0; i--) { var a = new Date(parse(t).getFullYear(), parse(t).getMonth() - i, 1), z = new Date(a.getFullYear(), a.getMonth() + 1, 0); items.push({ label: a.toLocaleDateString('en-GB', { month: 'narrow' }), v: times(ymd(a), ymd(z)) }); }
+    var f = range === 7 ? got / want : bs.reduce(function (s, h) { return s + rate(h, from, t); }, 0) / bs.length, top = Math.max.apply(null, bs.map(best));
+    $('#p-body').innerHTML = '<div class="hb-score"><div class="rg">' + ring('', 92, 9, f) + '<b>' + Math.round(f * 100) + '<small>%</small></b></div><div style="min-width:0"><h2>' + (range === 7 ? 'This week' : 'Your average week') + '</h2><p>' + (range === 7 ? got + ' of ' + want + ' done.' : 'How much of each week\'s goal you did.') + '</p></div></div>' +
+      '<div class="hb-figs">' + [[met, met === 1 ? 'Week met' : 'Weeks met'], [checks, 'Done'], [top, 'Best run'], [bs.length, bs.length === 1 ? 'Habit' : 'Habits']].map(function (x) { return '<div class="hb-fig"><b>' + x[0].toLocaleString('en-GB') + '</b><span>' + x[1] + '</span></div>'; }).join('') + '</div>' +
+      '<div class="hb-sec"><div class="hb-sechead"><h2>' + (range === 7 ? 'Each day' : range === 30 ? 'Each week' : 'Each month') + '</h2><span>Times done</span></div><div class="hb-panel"><div id="p-bars"></div></div></div>' +
+      '<div class="hb-sec"><div class="hb-sechead"><h2>By day of the week</h2><span>Times done</span></div><div class="hb-panel"><div id="p-wd"></div></div></div>' + rankHTML(bs, from, t) + awardsHTML();
+    UI.bars($('#p-bars'), { items: items, height: 140 });
+    UI.bars($('#p-wd'), { items: byDay(wdc), height: 120 });
+  }
   function renderStats() {
     $$('#p-range button').forEach(function (b) { b.classList.toggle('on', +b.getAttribute('data-v') === range); });
     var t = today(), from = add(t, -(range - 1)), bs = builds(), body = $('#p-body'), html = '';
     $('#p-sub').textContent = range === 7 ? 'The last seven days' : range === 30 ? 'The last 30 days' : 'The last year';
-    if (!bs.some(total)) { body.innerHTML = '<div class="hb-none">' + restArt() + '<b>Nothing to show yet</b><p>' + (bs.length ? 'Tick one off' : 'Add a habit') + ', and your weeks and months show up here.</p></div>'; return; }
+    var qs = UI.on('quit') ? quits() : [], none = !bs.some(total); $('.hb-pseg').hidden = none && qs.length > 0;
+    if (none) {
+      if (qs.length) $('#p-sub').textContent = 'Since you stopped';
+      body.innerHTML = (bs.length || !qs.length ? '<div class="hb-none">' + restArt() + '<b>Nothing to show yet</b><p>' + (bs.length ? 'Tick one off' : 'Add a habit') + ', and your weeks and months show up here.</p></div>' : '') + (qs.length ? qs.map(quitFigs).join('') + awardsHTML() : ''); return;
+    }
+    if (bs.every(function (h) { return h.freq === 'weekly'; })) { renderWeeks(bs, from, t); return; }
     var scores = [], perfect = 0, partial = 0, missed = 0, checks = 0;
     for (var k = from; k <= t; k = add(k, 1)) { var s = dayScore(k); scores.push([k, s]); if (s == null) continue; if (k === t && s < 1) continue; if (s >= 1) perfect++; else if (s > 0) partial++; else missed++; }
     bs.forEach(function (h) { for (var d = from; d <= t; d = add(d, 1)) if (done(h, d)) checks++; });
@@ -3644,16 +3892,15 @@ svg.hb-r .b { stroke: var(--accent); stroke-linecap: round; transition: stroke-d
     var all = perfect + partial + missed || 1;
     html += '<div class="hb-sec"><div class="hb-sechead"><h2>Your days</h2><span>' + plural(perfect + partial + missed, 'day') + '</span></div><div class="hb-panel"><div class="hb-perf"><i style="width:' + (perfect / all * 100).toFixed(1) + '%;background:var(--accent)"></i><i style="width:' + (partial / all * 100).toFixed(1) + '%;background:color-mix(in srgb, var(--accent) 40%, var(--surface))"></i><i style="width:' + (missed / all * 100).toFixed(1) + '%;background:var(--fill2)"></i></div><div class="hb-legend"><span><i style="background:var(--accent)"></i>' + perfect + ' perfect</span><span><i style="background:color-mix(in srgb, var(--accent) 40%, var(--surface))"></i>' + partial + ' in part</span><span><i style="background:var(--fill2)"></i>' + missed + ' missed</span></div></div></div>';
     html += '<div class="hb-sec"><div class="hb-sechead"><h2>By day of the week</h2></div><div class="hb-panel"><div id="p-wd"></div></div></div>';
-    var ranked = bs.map(function (h) { return [h, rate(h, from, t)]; }).sort(function (a, b) { return b[1] - a[1]; });
-    html += '<div class="hb-sec"><div class="hb-sechead"><h2>Your habits</h2><span>Done when due</span></div><div class="hb-panel"><div class="hb-rank">' + ranked.map(function (x) { var p = Math.round(x[1] * 100); return '<div style="' + tone(x[0]) + '"><i class="ic">' + icon(x[0].icon) + '</i><span class="nm"><span>' + esc(x[0].name) + '</span><em><u style="width:' + p + '%"></u></em></span><b>' + p + '%</b></div>'; }).join('') + '</div></div></div>';
-    html += '<div class="hb-sec"><div class="hb-sechead"><h2>Awards</h2><span>' + AWARDS.filter(function (a) { return S.ach[a[0]]; }).length + ' of ' + AWARDS.length + '</span></div><div class="hb-panel"><div class="hb-awards">' + AWARDS.map(function (a) { var got = !!S.ach[a[0]]; return '<div class="hb-award' + (got ? '' : ' locked') + '">' + awardSvg(a, got) + '<b>' + a[1] + '</b><span>' + (got ? nice(ymd(new Date(S.ach[a[0]])), { day: 'numeric', month: 'short' }) : a[2]) + '</span></div>'; }).join('') + '</div></div></div>';
+    html += rankHTML(bs, from, t);
+    html += awardsHTML();
     body.innerHTML = html;
     var items;
     if (range === 365) { items = []; for (var mth = 11; mth >= 0; mth--) { var d0 = new Date(); d0.setDate(1); d0.setMonth(d0.getMonth() - mth); var y = d0.getFullYear(), mo = d0.getMonth(), acc = [], kk; for (var dd = 1; dd <= 31; dd++) { var dt = new Date(y, mo, dd); if (dt.getMonth() !== mo) break; kk = ymd(dt); if (kk > t) break; var sc = dayScore(kk); if (sc != null && !(kk === t && sc < 1)) acc.push(sc); } items.push({ label: d0.toLocaleDateString('en-GB', { month: 'narrow' }), v: acc.length ? Math.round(acc.reduce(function (a, b) { return a + b; }, 0) / acc.length * 100) : 0 }); } }
     else items = scores.map(function (x) { return { label: range === 7 ? nice(x[0], { weekday: 'short' }) : String(parse(x[0]).getDate()), v: x[1] == null ? 0 : Math.round(x[1] * 100) }; });
     UI.bars($('#p-bars'), { items: items, height: 140, every: range === 30 ? 5 : 1, fmt: function (v) { return Math.round(v) + '%'; } });
     var wdS = [[], [], [], [], [], [], []]; scores.forEach(function (x) { if (x[1] != null && !(x[0] === t && x[1] < 1)) wdS[wd(x[0]) - 1].push(x[1]); });
-    UI.bars($('#p-wd'), { items: WDN.map(function (n, i) { var a = wdS[i]; return { label: n, v: a.length ? Math.round(a.reduce(function (p, c) { return p + c; }, 0) / a.length * 100) : 0 }; }), height: 120, fmt: function (v) { return Math.round(v) + '%'; } });
+    UI.bars($('#p-wd'), { items: byDay(wdS.map(function (a) { return a.length ? Math.round(a.reduce(function (p, c) { return p + c; }, 0) / a.length * 100) : 0; })), height: 120, fmt: function (v) { return Math.round(v) + '%'; } });
   }
 
   /* ---------- a habit's page ---------- */
@@ -3677,12 +3924,12 @@ svg.hb-r .b { stroke: var(--accent); stroke-linecap: round; transition: stroke-d
       '<div class="hb-sec hb-notes"><div class="hb-sechead"><h2>Notes</h2><span>' + (nk.length ? plural(nk.length, 'note') : '') + '</span></div><div class="ui-list" style="margin:0 var(--side);border-radius:22px;box-shadow:var(--lift);overflow:hidden">' + nk.slice(0, 20).map(function (k) { return '<button class="ui-row" type="button" data-note="' + k + '"><span class="ui-row-main"><span class="ui-row-title">' + nice(k, { weekday: 'long', day: 'numeric', month: 'long' }) + '</span><span class="ui-row-sub">' + esc(notes[k]) + '</span></span></button>'; }).join('') + '<button class="ui-row" type="button" id="d-note"><span class="ui-row-main"><span class="ui-row-title" style="color:var(--accent)">' + (notes[t] ? 'Change today\'s note' : 'Add a note for today') + '</span></span></button></div></div>';
     body.innerHTML = html;
     if (!wk) UI.dots($('#d-dots'), r);
-    UI.calendar($('#d-cal'), { month: dMonth || new Date(), mark: function (k) { if (k < h.start || k > t) return ''; return done(h, k) ? 'done' : skipped(h, k) ? 'skip' : amt(h, k) > 0 ? 'part' : r.state && r.state(k) === 'freeze' ? 'frz' : ''; }, onTap: function (k) { if (k < h.start) { UI.toast('Select a day after you started this habit'); return; } openLog(h, k); } });
+    UI.calendar($('#d-cal'), { month: dMonth || new Date(), first: S.weekStart, mark: function (k) { if (k > t) return ''; return done(h, k) ? 'done' : skipped(h, k) ? 'skip' : amt(h, k) > 0 ? 'part' : r.state && r.state(k) === 'freeze' ? 'frz' : ''; }, onTap: function (k) { openLog(h, k); } });
     if ($('#d-amt')) { var it = []; for (var i = 13; i >= 0; i--) { var k = add(t, -i); it.push({ label: nice(k, { weekday: 'narrow' }), v: amt(h, k), cls: done(h, k) ? '' : 'low' }); } UI.bars($('#d-amt'), { items: it, goal: goalOf(h), goalLabel: 'Goal', height: 130, fmt: function (v) { return num(v); } }); }
     var wdc = [0, 0, 0, 0, 0, 0, 0]; Object.keys(S.done[h.id] || {}).forEach(function (k) { if (done(h, k)) wdc[wd(k) - 1]++; });
-    UI.bars($('#d-wd'), { items: WDN.map(function (n, i) { return { label: n, v: wdc[i] }; }), height: 110 });
+    UI.bars($('#d-wd'), { items: byDay(wdc), height: 110 });
     $('#d-log').onclick = function () { if (h.type === 'check') { act(h, t); } else if (h.type === 'time' && !tdn) openTimer(h, t); else openLog(h, t); };
-    $('#d-skip').onclick = function () { var was = raw(h, t); setAmt(h, t, tsk ? 0 : 's'); save(); renderHabit(); renderHome(); UI.toast(tsk ? 'Skip removed' : 'Skipped. This won’t break your streak', { undo: function () { var d = S.done[h.id] = S.done[h.id] || {}; if (was === undefined) delete d[t]; else d[t] = was; save(); renderHabit(); renderHome(); } }); };
+    $('#d-skip').onclick = function () { var was = raw(h, t); setAmt(h, t, tsk ? had(h, t) : 's'); save(); renderHabit(); renderHome(); UI.toast(tsk ? 'Skip removed' : 'Skipped. This won’t break your streak', { undo: function () { var d = S.done[h.id] = S.done[h.id] || {}; if (was === undefined) delete d[t]; else if (was === 's') setAmt(h, t, 's'); else d[t] = was; save(); renderHabit(); renderHome(); } }); };
     $$('#d-body [data-note]').forEach(function (b) { b.onclick = function () { openNote(h, b.getAttribute('data-note')); }; });
     $('#d-note').onclick = function () { openNote(h, t); };
   }
@@ -3697,24 +3944,28 @@ svg.hb-r .b { stroke: var(--accent); stroke-linecap: round; transition: stroke-d
     paint($('#quit'), h);
     $('#q-ic').innerHTML = icon(h.icon); $('#q-name').textContent = h.name; $('#q-nav').textContent = h.name;
     var lsk = ymd(new Date(ls));
-    $('#q-since').textContent = 'Free since ' + nice(lsk, { weekday: 'short', day: 'numeric', month: 'short' }) + (h.exact !== false || slips.length ? ', ' + clock(ls) : '');
+    $('#q-since').textContent = 'Free since ' + nice(lsk, { weekday: 'short', day: 'numeric', month: 'short' }) + (known(h) ? ', ' + clock(ls) : '');
     UI.count($('#q-days'), n);
     $('#q-days-l').textContent = (n === 1 ? 'day' : 'days') + ' free';
-    var ms = Date.now() - ls, hrs = Math.floor(ms / 36e5) % 24, mins = Math.floor(ms / 6e4) % 60;
-    $('#q-clock').textContent = 'and ' + plural(hrs, 'hour') + ', ' + plural(mins, 'minute');
+    renderHours(h);
     requestAnimationFrame(function () { $('#q-bar').style.width = Math.round(m.frac * 100) + '%'; });
-    $('#q-ms').textContent = 'Next: ' + nextText(m);
+    $('#q-ms').textContent = 'Next: ' + nextText(h, m);
     var sv = saved(h), best = Math.max(n, bestRun(h));
     $('#q-figs').innerHTML = [[sv ? money(sv) : bestRun(h), sv ? 'Saved' : 'Best run'], [urges.length, 'Urges beaten'], [slips.length, slips.length === 1 ? 'Slip' : 'Slips']].map(function (f) { return '<div class="hb-fig"><b>' + f[0] + '</b><span>' + f[1] + '</span></div>'; }).join('');
     $('#q-ms-n').textContent = MS.filter(function (x) { return x <= best; }).length + ' of ' + MS.length; // a slip starts the count again and takes no medal back (22 December 2026)
     $('#q-medals').innerHTML = MS.map(function (x) { var got = best >= x, next = !got && x === m.next; return '<span class="hb-medal' + (got ? ' got' : '') + (next ? ' next' : '') + '">' + medal(h.color || COLORS[0], medalText(msShort(x), got), got) + '<span>' + msName(x) + '</span></span>'; }).join('');
     var slipDays = {}; slips.forEach(function (s) { slipDays[ymd(new Date(s))] = 1; });
     var startK = ymd(new Date(h.since)), t = today();
-    UI.calendar($('#q-cal'), { month: h._month || new Date(), mark: function (k) { return slipDays[k] ? 'slip' : k >= startK && k <= t ? 'free' : ''; } });
-    $('#q-slips').innerHTML = slips.length ? slips.slice().reverse().map(function (s) { return '<div class="ui-row"><span class="ui-row-main"><span class="ui-row-title">' + esc(nice(ymd(new Date(s)), { weekday: 'long', day: 'numeric', month: 'long' })) + '</span></span><span class="ui-row-value">' + clock(s) + '</span></div>'; }).join('') : '<div class="ui-row"><span class="ui-row-main"><span class="ui-row-sub">No slips. Any you log are kept here, so you can see when they happen.</span></span></div>';
+    UI.calendar($('#q-cal'), { month: h._month || new Date(), first: S.weekStart, mark: function (k) { return slipDays[k] ? 'slip' : k >= startK && k <= t ? 'free' : ''; } });
+    $('#q-slips').innerHTML = slips.length ? slips.slice().reverse().map(function (s) { return '<div class="ui-row"><span class="ui-row-main"><span class="ui-row-title">' + esc(nice(ymd(new Date(s)), { weekday: 'long', day: 'numeric', month: 'long' })) + '</span><span class="ui-row-sub">' + clock(s) + '</span></span><button class="ui-btn sm gray" type="button" data-slip="' + s + '" aria-label="Remove this slip">Remove</button></div>'; }).join('') : '<div class="ui-row"><span class="ui-row-main"><span class="ui-row-sub">No slips. Any you log are kept here, so you can see when they happen.</span></span></div>';
+    $$('#q-slips [data-slip]').forEach(function (b) { b.onclick = function () {
+      var a = S.slips[h.id], i = a.indexOf(+b.getAttribute('data-slip')), was = a[i]; if (i < 0) return; a.splice(i, 1); save(); renderQuit(); renderHome();
+      UI.toast('Slip removed', { undo: function () { a.push(was); a.sort(function (x, y) { return x - y; }); save(); renderQuit(); renderHome(); } });
+    }; });
     clearInterval(qTimer); qTimer = setInterval(function () { if (UI.top() === 'quit') renderQuitClock(); else clearInterval(qTimer); }, 20000);
   }
-  function renderQuitClock() { var ls = lastStart(curQ), ms = Date.now() - ls; $('#q-clock').textContent = 'and ' + plural(Math.floor(ms / 36e5) % 24, 'hour') + ', ' + plural(Math.floor(ms / 6e4) % 60, 'minute'); if (String(daysFree(curQ)) !== $('#q-days').getAttribute('data-n')) renderQuit(); }
+  function renderHours(h) { var o = free(h).over, on = known(h); $('#q-clock').hidden = !on; $('#q-clock').textContent = on ? 'and ' + plural(Math.floor(o / 36e5), 'hour') + ', ' + plural(Math.floor(o / 6e4) % 60, 'minute') : ''; }
+  function renderQuitClock() { renderHours(curQ); if (String(daysFree(curQ)) !== $('#q-days').getAttribute('data-n')) renderQuit(); }
   $('#q-urge').onclick = function () {
     var a = S.urges[curQ.id] || (S.urges[curQ.id] = []); a.push(Date.now()); save(); renderQuit(); renderHome();
     UI.toast(plural(a.length, 'urge') + ' resisted', { undo: function () { a.pop(); save(); renderQuit(); renderHome(); } });
@@ -3754,9 +4005,21 @@ svg.hb-r .b { stroke: var(--accent); stroke-linecap: round; transition: stroke-d
   /* ---------- make or change a habit ---------- */
   var E = null;
   var goalStep = function (g, type) { return type === 'time' ? (g < 5 ? 1 : 5) : g < 10 ? 1 : g < 50 ? 5 : g < 200 ? 10 : g < 1000 ? 50 : 500; };
+  // A new habit half written is kept as it is typed, and is there again after a phone call or a look at another app.
+  function keepDraft() {
+    if (!E || E.h || !$('#edit').classList.contains('is-open')) return; var name = $('#e-name').value;
+    S.draft = name.trim() ? { at: Date.now(), e: E, name: name, unit: $('#e-unit').value, step: $('#e-step').value, date: $('#e-date').value, cost: $('#e-cost').value } : null; save();
+  }
+  function dropDraft() { if (S.draft) { S.draft = null; save(); } }
+  function backToDraft() {
+    var d = S.draft; if (!d || UI.top() !== 'home' || S.timer) return; if (!(Date.now() - d.at < DAY)) { dropDraft(); return; }
+    openEdit(null, d.e.kind); E = Object.assign(E, d.e, { h: null });
+    ['name', 'unit', 'step', 'date', 'cost'].forEach(function (k) { $('#e-' + k).value = d[k] || ''; }); paintEdit();
+  }
+  $('#edit').addEventListener('input', keepDraft); $('#edit').addEventListener('click', function () { setTimeout(keepDraft, 0); });
   function openEdit(h, kind, preset) {
     var isNew = !h, p = preset || null;
-    E = { h: h, kind: h ? h.kind : kind || 'build', icon: h ? h.icon : p ? p.icon : 'target', color: h ? h.color : p ? p.color : newColor(), type: h ? h.type || 'check' : 'check', goal: h && h.goal || 8, step: h && h.step || 1, freq: h ? h.freq || 'daily' : 'daily', days: h ? (h.days || [1, 2, 3, 4, 5]).slice() : [1, 2, 3, 4, 5], n: h && h.n || 3, part: h ? h.part || 'any' : 'any', when: isNew ? 'now' : '', iconSet: !!(h || p) };
+    E = { h: h, kind: h ? h.kind : kind || 'build', icon: h ? h.icon : p ? p.icon : 'target', color: h ? h.color : p ? p.color : newColor(), type: h ? h.type || 'check' : 'check', goal: h && h.goal || 8, step: h && h.step || 1, freq: h ? h.freq || 'daily' : 'daily', days: h ? (h.days || [1, 2, 3, 4, 5]).slice() : [1, 2, 3, 4, 5], n: h && h.n || 3, part: h ? h.part || 'any' : 'any', when: isNew ? 'now' : '', iconSet: !!(h || p), bad: false };
     $('#e-title').textContent = isNew ? (E.kind === 'quit' ? 'Quit something' : 'New habit') : 'Edit habit';
     $('#e-save').textContent = isNew ? 'Add' : 'Save';
     $('#e-name').value = h ? h.name : p ? p.name : '';
@@ -3764,7 +4027,7 @@ svg.hb-r .b { stroke: var(--accent); stroke-linecap: round; transition: stroke-d
     $('#e-date').value = h && h.kind === 'quit' ? ymd(new Date(h.since)) : today(); $('#e-date').max = today();
     $('#e-cost').value = h && h.cost ? h.cost : '';
     $('#e-del-sec').hidden = isNew;
-    paintEdit(); UI.sheet('edit');
+    paintEdit(); UI.sheet('edit', { onClose: dropDraft });
   }
   function paintEdit() {
     var q = E.kind === 'quit';
@@ -3775,17 +4038,17 @@ svg.hb-r .b { stroke: var(--accent); stroke-linecap: round; transition: stroke-d
     paint($('#edit'), E); $('#e-ic').innerHTML = icon(E.icon);
     $('#e-sugg').innerHTML = q ? '' : SUGG.map(function (s, i) { return '<button class="ui-chip" type="button" data-sg="' + i + '">' + esc(s[0]) + '</button>'; }).join('');
     $('#e-sugg').hidden = q || !!E.h;
-    $$('#e-sugg [data-sg]').forEach(function (b) { b.onclick = function () { var s = SUGG[+b.getAttribute('data-sg')]; $('#e-name').value = s[0]; E.icon = s[1]; E.iconSet = true; E.type = s[2]; if (s[3]) E.goal = s[3]; $('#e-unit').value = s[4]; if (s[2] === 'count' && s[3] >= 1000) $('#e-step').value = 1000; paintEdit(); }; });
+    $$('#e-sugg [data-sg]').forEach(function (b) { b.onclick = function () { var s = SUGG[+b.getAttribute('data-sg')], p = POPULAR.filter(function (x) { return x.name === s[0]; })[0] || {}; E.freq = p.freq || 'daily'; E.n = p.n || 3; E.part = p.part || 'any'; E.bad = false; $('#e-step').value = p.step || ''; $('#e-name').value = s[0]; E.icon = s[1]; E.iconSet = true; E.type = s[2]; if (s[3]) E.goal = s[3]; $('#e-unit').value = s[4]; paintEdit(); }; });
     $$('#e-type button').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-v') === E.type); });
     $('#e-goal-sec').hidden = E.type === 'check';
-    $('#e-goal').textContent = num(E.goal);
+    if (!E.bad) $('#e-goal').value = num(E.goal);
     var u = $('#e-unit').value.trim() || 'times';
     $('#e-goal-s').textContent = E.type === 'time' ? (E.goal === 1 ? 'minute' : 'minutes') + (E.freq === 'weekly' ? ' each time' : ' a day') : u + (E.freq === 'weekly' ? ' each time' : ' a day');
     $('#e-unit-row').hidden = E.type !== 'count';
     $('#e-goal-m').disabled = E.goal <= 1;
     $$('#e-freq button').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-v') === E.freq); });
     $('#e-days').hidden = E.freq !== 'days'; $('#e-n-row').hidden = E.freq !== 'weekly';
-    $('#e-days').innerHTML = ['M', 'T', 'W', 'T', 'F', 'S', 'S'].map(function (d, i) { return '<button class="ui-chip' + (E.days.indexOf(i + 1) >= 0 ? ' on' : '') + '" type="button" data-d="' + (i + 1) + '" aria-label="' + WDN[i] + '">' + d + '</button>'; }).join('');
+    $('#e-days').innerHTML = (S.weekStart === 0 ? [6, 0, 1, 2, 3, 4, 5] : [0, 1, 2, 3, 4, 5, 6]).map(function (i) { var d = WDN[i].charAt(0); return '<button class="ui-chip' + (E.days.indexOf(i + 1) >= 0 ? ' on' : '') + '" type="button" data-d="' + (i + 1) + '" aria-label="' + WDN[i] + '">' + d + '</button>'; }).join('');
     $$('#e-days [data-d]').forEach(function (b) { b.onclick = function () { var d = +b.getAttribute('data-d'), i = E.days.indexOf(d); if (i >= 0) E.days.splice(i, 1); else E.days.push(d); E.days.sort(); paintEdit(); }; });
     $('#e-n').textContent = E.n; $('#e-n-m').disabled = E.n <= 1; $('#e-n-p').disabled = E.n >= 7;
     $$('#e-part button').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-v') === E.part); });
@@ -3797,8 +4060,11 @@ svg.hb-r .b { stroke: var(--accent); stroke-linecap: round; transition: stroke-d
     $$('#e-colors [data-c]').forEach(function (b) { b.onclick = function () { E.color = b.getAttribute('data-c'); paintEdit(); }; });
   }
   $('#e-goal-m').innerHTML = icon('minus'); $('#e-goal-p').innerHTML = icon('add'); $('#e-n-m').innerHTML = icon('minus'); $('#e-n-p').innerHTML = icon('add');
-  $('#e-goal-m').onclick = function () { var s = goalStep(E.goal - 1, E.type); E.goal = Math.max(1, Math.round((E.goal - s) / s) * s || 1); paintEdit(); };
-  $('#e-goal-p').onclick = function () { var s = goalStep(E.goal, E.type); E.goal = Math.min(100000, Math.round((E.goal + s) / s) * s); paintEdit(); };
+  $('#e-goal').oninput = function () { var v = UI.num($('#e-goal').value); E.bad = !(v > 0); if (!E.bad) E.goal = Math.min(100000, Math.max(.1, Math.round(v * 10) / 10)); };
+  $('#e-goal').onchange = function () { paintEdit(); };
+  $('#e-goal').onkeydown = $('#l-v').onkeydown = function (e) { if (e.key === 'Enter') e.target.blur(); };
+  $('#e-goal-m').onclick = function () { E.bad = false; var s = goalStep(E.goal - 1, E.type); E.goal = Math.max(1, Math.round((E.goal - s) / s) * s || 1); paintEdit(); };
+  $('#e-goal-p').onclick = function () { E.bad = false; var s = goalStep(E.goal, E.type); E.goal = Math.min(100000, Math.round((E.goal + s) / s) * s); paintEdit(); };
   $('#e-n-m').onclick = function () { E.n = Math.max(1, E.n - 1); paintEdit(); };
   $('#e-n-p').onclick = function () { E.n = Math.min(7, E.n + 1); paintEdit(); };
   $$('#e-kind button').forEach(function (b) { b.onclick = function () { E.kind = b.getAttribute('data-v'); $('#e-title').textContent = E.kind === 'quit' ? 'Quit something' : 'New habit'; paintEdit(); }; });
@@ -3813,21 +4079,31 @@ svg.hb-r .b { stroke: var(--accent); stroke-linecap: round; transition: stroke-d
     var name = $('#e-name').value.trim(); if (!name) { UI.need('#e-name', E.kind === 'quit' ? 'Say what you\'re quitting first.' : 'Give your habit a name first.'); return; }
     var isNew = !E.h, h = E.h || { id: uid(), start: today(), made: Date.now(), order: S.habits.length };
     if (E.kind === 'build' && E.freq === 'days' && !E.days.length) { UI.need('#e-days', 'Pick at least one day.'); return; }
+    if (E.kind === 'build' && E.type !== 'check' && E.bad) { UI.need('#e-goal', 'Type a number for your goal, like 20.'); return; }
     var since = null;
     if (E.kind === 'quit') {
       if (E.when === 'now') since = Date.now(); else if (E.when === 'y') since = Date.now() - DAY;
-      else if (E.when === 'pick' || (!E.when && E.h)) { var v = $('#e-date').value; if (!v) { UI.need('#e-date', 'Pick the day it last happened.'); return; } if (v > today()) { UI.need('#e-date', 'That\'s still to come. Pick a day that has passed.'); return; } since = v === today() ? Date.now() : parse(v).getTime() + 12 * 36e5; }
+      else if (E.when === 'pick' || (!E.when && E.h)) { var v = $('#e-date').value; if (!v) { UI.need('#e-date', 'Pick the day it last happened.'); return; } if (v > today()) { UI.need('#e-date', 'That\'s still to come. Pick a day that has passed.'); return; } if (isNew || v !== ymd(new Date(h.since))) since = v === today() ? Date.now() : parse(v).getTime() + 12 * 36e5; }
     }
+    var old = JSON.parse(JSON.stringify(h)), t = today(), moved = false;
     h.kind = E.kind; h.name = name.slice(0, 40); h.icon = E.icon; h.color = E.color;
     if (E.kind === 'build') {
       h.type = E.type; h.goal = E.type === 'check' ? 1 : E.goal; h.unit = E.type === 'count' ? $('#e-unit').value.trim().slice(0, 14) : '';
       var st = UI.num($('#e-step').value, true); h.step = E.type === 'count' && st > 0 ? Math.min(st, h.goal) : 1;
       h.freq = E.freq; h.days = E.days.slice(); h.n = E.n; h.part = E.part;
+      var rule = function (r) { return JSON.stringify([r.type || 'check', goalOf(r), unitOf(r), r.freq || 'daily', r.freq === 'days' ? r.days : 0, r.freq === 'weekly' ? r.n : 0]); }, l = h.hist || [], last = l[l.length - 1], was = Object.assign({}, old);
+      // only the word changed, glasses to cups: old days take the new word and stay in the total. With a new goal too it is another measure
+      if (!isNew && old.type === 'count' && h.type === 'count' && goalOf(old) === goalOf(h) && unitOf(old) !== unitOf(h)) { l.forEach(function (r) { if (r.type === 'count' && unitOf(r) === unitOf(old)) r.unit = h.unit; }); was.unit = h.unit; }
+      if (!isNew && rule(was) !== rule(h) && (old.start < t || begun(old) < t)) {
+        moved = true;
+        if (!last || last.till !== t) (h.hist = l).push({ till: t, type: old.type, goal: old.goal, unit: was.unit, step: old.step, freq: old.freq, days: old.days, n: old.n });
+        else if (rule(last) === rule(h)) l.pop(); // set back the same day
+      }
     } else { if (since != null && (isNew || since !== h.since)) { h.since = since; h.exact = E.when === 'now'; } h.cost = Math.max(0, UI.num($('#e-cost').value) || 0); h.type = 'check'; h.part = 'any'; }
     if (isNew) { S.habits.push(h); S.done[h.id] = S.done[h.id] || {}; }
     save(); UI.close('edit'); renderAll();
     if (isNew) UI.toast(h.name + ' added', { undo: function () { S.habits.splice(S.habits.indexOf(h), 1); delete S.done[h.id]; save(); renderAll(); } });
-    else {}
+    else if (moved) UI.toast('Saved. Past days stay as they were', { undo: function () { Object.keys(h).forEach(function (x) { delete h[x]; }); Object.assign(h, old); save(); renderAll(); } });
   };
   $('#e-arch').onclick = function () {
     var h = E.h; if (!h) return; h.archived = true; save(); UI.close('edit'); if (UI.top() === 'habit' || UI.top() === 'quit') UI.pop(); renderAll();
@@ -3843,7 +4119,7 @@ svg.hb-r .b { stroke: var(--accent); stroke-linecap: round; transition: stroke-d
   /* ---------- a day: an amount, a tick, a note ---------- */
   var L = null;
   function openLog(h, k) {
-    if (!h) return; L = { h: h, k: k };
+    if (!h) return; L = { h: h, k: k, bad: false };
     paint($('#log'), h);
     $('#l-day').textContent = k === today() ? 'Today' : k === add(today(), -1) ? 'Yesterday' : nice(k);
     $('#l-ic').innerHTML = icon(h.icon); $('#l-name').textContent = h.name;
@@ -3851,19 +4127,19 @@ svg.hb-r .b { stroke: var(--accent); stroke-linecap: round; transition: stroke-d
     paintLog(); UI.sheet('log', { onClose: keepNote });
   }
   function paintLog() {
-    var h = L.h, k = L.k, a = amt(h, k), g = goalOf(h), chk = h.type === 'check', st = streak(h), sk = skipped(h, k);
-    $('#l-goal').textContent = (chk ? freqText(h) : 'Goal ' + goalText(h) + (h.freq === 'weekly' ? ' each time' : ' a day')) + (st ? ', ' + plural(st, h.freq === 'weekly' ? 'week' : 'day') + ' in a row' : '');
+    var h = L.h, k = L.k, r = at(h, k), a = had(h, k), g = goalOf(r), chk = r.type === 'check', st = streak(h), sk = skipped(h, k);
+    $('#l-goal').textContent = (chk ? freqText(r) : 'Goal ' + goalText(r) + (r.freq === 'weekly' ? ' each time' : ' a day')) + (st ? ', ' + plural(st, h.freq === 'weekly' ? 'week' : 'day') + ' in a row' : '');
     $('.hb-amt').hidden = chk; $('.hb-amtbar').hidden = chk; $('#l-quick').hidden = chk; $('#l-check').hidden = !chk;
     if (chk) { $('#l-tick').textContent = done(h, k) ? 'Done. Tap to undo' : 'Mark as done'; $('#l-tick').className = 'ui-btn block' + (done(h, k) ? ' tinted' : ''); }
     else {
-      $('#l-v').textContent = num(a); $('#l-u').textContent = 'of ' + num(g) + ' ' + (h.type === 'time' ? 'minutes' : unitOf(h));
+      L.bad = false; $('#l-v').value = num(a); $('#l-v').classList.toggle('long', num(a).length > 5); $('#l-u').textContent = 'of ' + num(g) + ' ' + (r.type === 'time' ? 'minutes' : unitOf(r));
       $('#l-bar').style.width = Math.min(100, a / g * 100).toFixed(1) + '%';
       $('#l-m').disabled = a <= 0;
-      var s = stepOf(h), q = h.type === 'time' ? [[5, '+5 min'], [15, '+15 min']] : [[s, '+' + num(s)], [s * 5, '+' + num(s * 5)]];
+      var s = stepOf(r), q = r.type === 'time' ? [[5, '+5 min'], [15, '+15 min']] : [[s, '+' + num(s)], [s * 5, '+' + num(s * 5)]];
       if (a < g) q.push([g - a, a > 0 ? 'Fill the rest' : 'All of it']);
-      if (h.type === 'time' && a < g) q.push(['timer', 'Start the timer']);
+      if (r.type === 'time' && a < g) q.push(['timer', 'Start the timer']);
       $('#l-quick').innerHTML = q.map(function (x, i) { return '<button class="ui-chip" type="button" data-q="' + i + '">' + esc(x[1]) + '</button>'; }).join('');
-      $$('#l-quick [data-q]').forEach(function (b) { b.onclick = function () { var x = q[+b.getAttribute('data-q')]; if (x[0] === 'timer') { UI.close('log'); setTimeout(function () { openTimer(h, k); }, 260); return; } logTo(Math.max(0, amt(h, k) + x[0])); }; });
+      $$('#l-quick [data-q]').forEach(function (b) { b.onclick = function () { var x = q[+b.getAttribute('data-q')]; if (x[0] === 'timer') { UI.close('log'); setTimeout(function () { openTimer(h, k); }, 260); return; } logTo(Math.max(0, had(h, k) + x[0])); }; });
     }
     $('#l-skip').textContent = sk ? 'Unskip this day' : 'Skip this day';
   }
@@ -3872,66 +4148,82 @@ svg.hb-r .b { stroke: var(--accent); stroke-linecap: round; transition: stroke-d
     if (!wasDone && done(h, k)) { var st = streak(h); UI.toast(h.name + ' completed' + (st > 1 ? '. ' + st + ' in a row' : '')); }
   }
   $('#l-m').innerHTML = icon('minus'); $('#l-p').innerHTML = icon('add');
-  $('#l-m').onclick = function () { logTo(Math.max(0, amt(L.h, L.k) - stepOf(L.h))); };
-  $('#l-p').onclick = function () { logTo(amt(L.h, L.k) + stepOf(L.h)); };
+  $('#l-m').onclick = function () { logTo(Math.max(0, had(L.h, L.k) - stepOf(at(L.h, L.k)))); };
+  $('#l-p').onclick = function () { logTo(had(L.h, L.k) + stepOf(at(L.h, L.k))); };
+  $('#l-v').onchange = function () { var b = $('#l-v'), v = UI.num(b.value); if (!b.value.trim()) { paintLog(); return; } L.bad = !(v >= 0); if (L.bad) UI.toast('Type a number, like 20'); else logTo(Math.min(1e6, v)); };
   $('#l-tick').onclick = function () { logTo(done(L.h, L.k) ? 0 : 1); };
-  $('#l-skip').onclick = function () { var h = L.h, k = L.k, sk = skipped(h, k); setAmt(h, k, sk ? 0 : 's'); save(); paintLog(); renderAll(true); UI.toast(sk ? 'Skip removed' : 'Skipped. This won’t break your streak'); };
+  $('#l-skip').onclick = function () { var h = L.h, k = L.k, sk = skipped(h, k); setAmt(h, k, sk ? had(h, k) : 's'); save(); paintLog(); renderAll(true); UI.toast(sk ? 'Skip removed' : 'Skipped. This won’t break your streak'); };
   $('#l-more').onclick = function () { var h = L.h; UI.close('log'); setTimeout(function () { if (UI.top() === 'habit' && cur === h) return; openHabit(h.id); }, 240); };
-  $('#l-ok').onclick = function () { UI.close('log'); };
-  function keepNote() {
-    if (!L) return; var h = L.h, k = L.k, v = $('#l-note').value.trim().slice(0, 300), nt = S.notes[h.id] = S.notes[h.id] || {};
-    if ((nt[k] || '') === v) return; if (v) nt[k] = v; else delete nt[k]; save(); if (UI.top() === 'habit') renderHabit();
+  $('#l-ok').onclick = function () { if (L.bad) { UI.need('#l-v', 'Type a number, like 20'); return; } UI.close('log'); };
+  $('#l-note').oninput = function () { keepNote(true); }; // as it is typed: leaving with "E." in the middle lost it
+  function keepNote(typing) {
+    if (!L) return; if (typing !== true && L.noted && UI.top() === 'habit') setTimeout(renderHabit, 0); var h = L.h, k = L.k, v = $('#l-note').value.trim().slice(0, 300), nt = S.notes[h.id] = S.notes[h.id] || {};
+    if ((nt[k] || '') === v) return; if (v) nt[k] = v; else delete nt[k]; save(); if (typing === true) L.noted = true; else if (UI.top() === 'habit') renderHabit();
   }
 
   /* ---------- a timer ---------- */
-  var T = { h: null, k: null, run: false, end: 0, left: 0, base: 0, tick: 0 };
-  function openTimer(h, k) {
-    T.h = h; T.k = k; T.base = amt(h, k); T.left = Math.max(0, (goalOf(h) - T.base) * 6e4); T.run = false;
+  var T = { h: null, k: null, goal: 0, run: false, end: 0, left: 0, base: 0, tick: 0 };
+  function openTimer(h, k, end) {
+    T.h = h; T.k = k; T.goal = goalOf(at(h, k)); T.base = amt(h, k); T.left = Math.max(0, (T.goal - T.base) * 6e4); T.run = false;
     paint($('#timer'), h); $('#t-name').textContent = h.name;
     $('#t-ring').querySelector('svg') && $('#t-ring').querySelector('svg').remove();
-    $('#t-ring').insertAdjacentHTML('afterbegin', ring('', 236, 14, T.base / goalOf(h)));
-    $('#t-say').textContent = T.base > 0 ? num(T.base) + ' of ' + num(goalOf(h)) + ' minutes done today.' : 'The minutes count towards today, even if you stop early.';
+    $('#t-ring').insertAdjacentHTML('afterbegin', ring('', 236, 14, T.base / T.goal));
+    $('#t-say').textContent = T.base > 0 ? num(T.base) + ' of ' + num(T.goal) + ' minutes done' + (k === today() ? ' today.' : '.') : 'The minutes count' + (k === today() ? ' towards today' : '') + ', even if you stop early.';
+    if (end) { T.left = Math.min(T.left, end - Date.now()); goTimer(); }
     paintTimer(); UI.sheet('timer', { onClose: pauseTimer });
   }
+  // A running timer is kept from the moment it starts, with the time it ends, so leaving with "E." loses nothing.
+  function goTimer() { T.end = Date.now() + T.left; T.run = true; S.timer = { id: T.h.id, k: T.k, end: T.end }; save(); clearInterval(T.tick); T.tick = setInterval(paintTimer, 250); }
+  function stopTimer() { clearInterval(T.tick); T.run = false; if (S.timer) { S.timer = null; save(); } }
   function paintTimer() {
-    var g = goalOf(T.h) * 6e4, left = T.run ? Math.max(0, T.end - Date.now()) : T.left, m = Math.floor(left / 6e4), s = Math.floor(left % 6e4 / 1e3);
-    $('#t-left').textContent = m + ':' + (s < 10 ? '0' : '') + s; $('#t-sub').textContent = T.run ? 'to go' : left < g ? 'paused' : 'of ' + num(goalOf(T.h)) + ' minutes';
+    var g = T.goal * 6e4, left = T.run ? Math.max(0, T.end - Date.now()) : T.left, m = Math.floor(left / 6e4), s = Math.floor(left % 6e4 / 1e3);
+    $('#t-left').textContent = m + ':' + (s < 10 ? '0' : '') + s; $('#t-sub').textContent = T.run ? 'to go' : left < g ? 'paused' : 'of ' + num(T.goal) + ' minutes';
     setRing($('#t-ring svg'), 1 - left / g);
     $('#t-go').textContent = T.run ? 'Pause' : left < g - 500 && left > 0 ? 'Carry on' : 'Start';
     if (T.run && left <= 0) finishTimer();
   }
   function chime() { try { var A = window.AudioContext || window.webkitAudioContext, c = new A(); [660, 880].forEach(function (f, i) { var o = c.createOscillator(), gn = c.createGain(); o.frequency.value = f; gn.gain.setValueAtTime(.0001, c.currentTime + i * .22); gn.gain.exponentialRampToValueAtTime(.25, c.currentTime + i * .22 + .02); gn.gain.exponentialRampToValueAtTime(.0001, c.currentTime + i * .22 + .5); o.connect(gn); gn.connect(c.destination); o.start(c.currentTime + i * .22); o.stop(c.currentTime + i * .22 + .55); }); } catch (e) { /* no sound here */ } }
   function finishTimer() {
-    clearInterval(T.tick); T.run = false; T.left = 0; setAmt(T.h, T.k, goalOf(T.h)); save(); renderAll(true); chime();
+    stopTimer(); T.left = 0; setAmt(T.h, T.k, T.goal); save(); renderAll(true); chime();
     UI.close('timer'); var st = streak(T.h); UI.toast(T.h.name + ' completed' + (st > 1 ? '. ' + st + ' in a row' : ''));
   }
   function pauseTimer() {
-    if (!T.h) return; clearInterval(T.tick);
-    if (T.run) { T.left = Math.max(0, T.end - Date.now()); T.run = false; }
-    var got = Math.round((goalOf(T.h) - T.left / 6e4) * 10) / 10; // the minutes done today, counting what was there before
+    if (!T.h) return;
+    if (T.run) T.left = Math.max(0, T.end - Date.now()); stopTimer();
+    var got = Math.round((T.goal - T.left / 6e4) * 10) / 10; // the minutes done today, counting what was there before
     if (got > amt(T.h, T.k) + .05) { setAmt(T.h, T.k, got); save(); renderAll(true); }
   }
   $('#t-go').onclick = function () {
     if (T.run) { pauseTimer(); paintTimer(); return; }
-    if (T.left <= 0) T.left = Math.max(0, (goalOf(T.h) - amt(T.h, T.k)) * 6e4) || goalOf(T.h) * 6e4;
-    T.end = Date.now() + T.left; T.run = true; clearInterval(T.tick); T.tick = setInterval(paintTimer, 250); paintTimer();
+    if (T.left <= 0) T.left = Math.max(0, (T.goal - amt(T.h, T.k)) * 6e4) || T.goal * 6e4;
+    goTimer(); paintTimer();
   };
-  $('#t-reset').onclick = function () { clearInterval(T.tick); T.run = false; T.base = amt(T.h, T.k); T.left = Math.max(0, (goalOf(T.h) - T.base) * 6e4); if (!T.left) T.left = goalOf(T.h) * 6e4; paintTimer(); UI.toast('Timer reset'); };
-  $('#t-done').onclick = function () { clearInterval(T.tick); T.run = false; setAmt(T.h, T.k, goalOf(T.h)); save(); UI.close('timer'); renderAll(true); UI.toast(T.h.name + ' completed'); };
+  $('#t-reset').onclick = function () { stopTimer(); T.base = amt(T.h, T.k); T.left = Math.max(0, (T.goal - T.base) * 6e4); if (!T.left) T.left = T.goal * 6e4; paintTimer(); UI.toast('Timer reset'); };
+  $('#t-done').onclick = function () { stopTimer(); setAmt(T.h, T.k, T.goal); save(); UI.close('timer'); renderAll(true); UI.toast(T.h.name + ' completed'); };
   $('#t-close').onclick = function () { UI.close('timer'); };
+  // Opened again: a timer still going carries on, and one that ended meanwhile has its minutes.
+  function backToTimer() {
+    var r = S.timer, h = r && hById(r.id); if (!r) return;
+    if (h && !h.archived && r.end > Date.now()) { openTimer(h, r.k, r.end); return; }
+    S.timer = null; if (!h) { save(); return; }
+    var was = amt(h, r.k), g = goalOf(at(h, r.k)); if (was < g) setAmt(h, r.k, g); save(); renderHome();
+    UI.toast(h.name + ': your ' + num(g) + ' minutes are done', { ms: 6000, undo: function () { setAmt(h, r.k, was); save(); renderAll(); } });
+  }
 
   /* ---------- a note ---------- */
   var N = null;
   function openNote(h, k) {
-    N = { h: h, k: k }; var v = (S.notes[h.id] || {})[k] || '';
-    $('#n-day').textContent = k === today() ? 'Today' : nice(k); $('#n-text').value = v; $('#n-del-wrap').hidden = !v; UI.sheet('note');
+    var v = (S.notes[h.id] || {})[k] || ''; N = { h: h, k: k, was: v };
+    $('#n-day').textContent = k === today() ? 'Today' : nice(k); $('#n-text').value = v; $('#n-del-wrap').hidden = !v; UI.sheet('note', { onClose: function () { setTimeout(renderHabit, 0); } });
   }
-  $('#n-cancel').onclick = function () { UI.close('note'); };
+  var putNote = function (v) { var nt = S.notes[N.h.id] = S.notes[N.h.id] || {}; if (v) nt[N.k] = v; else delete nt[N.k]; save(); };
+  $('#n-text').oninput = function () { putNote($('#n-text').value.trim().slice(0, 300) || N.was); }; // as it is typed; Cancel puts back what was there
+  $('#n-cancel').onclick = function () { putNote(N.was); UI.close('note'); renderHabit(); };
   $('#n-save').onclick = function () {
     var v = $('#n-text').value.trim().slice(0, 300); if (!v) { UI.need('#n-text', 'Write your note first.'); return; }
     (S.notes[N.h.id] = S.notes[N.h.id] || {})[N.k] = v; save(); UI.close('note'); renderHabit();
   };
-  $('#n-del').onclick = function () { var nt = S.notes[N.h.id] || {}, was = nt[N.k]; delete nt[N.k]; save(); UI.close('note'); renderHabit(); UI.toast('Note deleted', { undo: function () { nt[N.k] = was; save(); renderHabit(); } }); };
+  $('#n-del').onclick = function () { var nt = S.notes[N.h.id] || {}, was = N.was; delete nt[N.k]; save(); UI.close('note'); renderHabit(); UI.toast('Note deleted', { undo: function () { nt[N.k] = was; save(); renderHabit(); } }); };
 
   /* ---------- moving around ---------- */
   function renderAll(quiet) {
@@ -3955,10 +4247,10 @@ svg.hb-r .b { stroke: var(--accent); stroke-linecap: round; transition: stroke-d
       UI.show(to);
     };
   });
-  UI.bell(function () { return T.run ? { at: T.end, say: T.h.name + ': your ' + num(goalOf(T.h)) + ' minutes are done.', here: true } : null; });
+  UI.bell(function () { return T.run ? { at: T.end, say: T.h.name + ': your ' + num(T.goal) + ' minutes are done.' } : null; });
   UI.onDay(function (t, was) { if (sel === was) sel = t; renderAll(); }); // left open overnight: today is today, and a tick is today's
   document.addEventListener('visibilitychange', function () { if (!document.hidden) { if (sel > today()) sel = today(); renderAll(); } });
-  UI.show('home'); renderHome();
+  UI.show('home'); renderHome(); backToTimer(); backToDraft();
 })();
 </script>
 </body>

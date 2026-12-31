@@ -1,0 +1,49 @@
+<!doctype html>
+<!-- NAME: Used
+IDEA: Good parts that our own checks once sent back, and parts of the kit that failed in a month of use (30 December 2026).
+SHAPE: list -->
+<html lang="en-US" data-kit="1" data-ai="1" data-seed="#2f6fde" data-mood="light" data-corners="soft" data-density="regular">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Used</title>
+<!--KIT-->
+<style>.us-hid{color:transparent;margin:16px 0 0}.us-day{font:400 17px/24px var(--ui-font)}.us-seg{display:flex;gap:3px;height:6px;margin-top:16px}.us-seg i{flex:1;border-radius:3px;background:var(--accent)}.us-tile{background:var(--surface);border-radius:14px;padding:14px}</style>
+</head>
+<body>
+<div class="ui-app">
+<section class="ui-screen has-tabbar" id="home"><div class="ui-scroll"><div class="ui-pad"><h1 class="ui-largetitle">Three jobs left</h1>
+<p class="us-day" id="day"></p>
+<div class="us-seg" aria-hidden="true"><i></i><i></i><i></i></div>
+<p class="us-hid" id="hid">These words are hidden on purpose</p></div>
+<div class="ui-section"><div class="ui-section-head"><h2 class="ui-title3" id="head">Jobs</h2></div><div class="ui-list ui-plain" id="jobs"></div></div>
+<div class="ui-section"><div class="ui-pad"><div class="ui-seg" data-panes="gp"><button class="on">Days</button><button>Notes</button></div>
+<div id="gp"><div class="ui-pane"><p class="ui-body">Every day at six</p></div><div class="ui-pane" hidden><p class="ui-body">Nothing to note</p></div></div>
+<div id="unit" style="margin-top:16px"></div><p class="ui-body" id="kg"></p>
+<button class="ui-btn block" id="add" style="margin-top:16px">Add a job</button></div></div>
+<div class="ui-section"><div class="ui-pad" id="cal"></div></div></div>
+<nav class="ui-tabbar"><button class="ui-tab on" data-tab="home">Jobs</button><button class="ui-tab" data-tab="other">Done</button></nav></section>
+<section class="ui-screen has-tabbar" id="other" hidden><div class="ui-scroll"><div class="ui-pad"><h1 class="ui-largetitle">Done</h1><p class="ui-body">Jobs you finish are kept here.</p></div></div>
+<nav class="ui-tabbar"><button class="ui-tab" data-tab="home">Jobs</button><button class="ui-tab on" data-tab="other">Done</button></nav></section>
+</div>
+<div class="ui-sheet" id="sheet" hidden><div class="ui-sheet-grab"></div><div class="ui-sheet-head"><button class="ui-navbtn" id="no">Cancel</button><h2>Add a job</h2><button class="ui-navbtn strong" id="yes">Save</button></div><div class="ui-sheet-body"><div class="ui-pad"><input class="ui-input" id="name" placeholder="Sweep the yard"><div class="us-tile" style="margin-top:16px">Every week</div></div></div></div>
+<script>
+const AC = window.AudioContext, q = (s) => document.querySelector(s);
+let jobs = ['Rake the leaves', 'Fix the gate', 'Paint the shed'], month = '2026-12-01', last = '';
+function draw() {
+  q('#jobs').innerHTML = jobs.map((j) => '<div class="ui-swipe"><div class="ui-swipe-act">Delete</div><div class="ui-swipe-row"><div class="ui-row"><button class="ui-row-main"><span class="ui-row-title">' + UI.esc(j) + '</span></button><span class="ui-grip"></span></div></div></div>').join('');
+  document.querySelectorAll('#jobs .ui-swipe').forEach((w, i) => { UI.swipeRow(w, () => { jobs.splice(i, 1); draw(); }); w.querySelector('.ui-row-main').onclick = () => { q('#name').value = jobs[i]; UI.sheet('sheet'); }; });
+  q('#kg').textContent = 'The bag is ' + UI.units.show('weight', 20);
+}
+q('#day').textContent = UI.date('2026-07-04', 'long');
+UI.units.pick('#unit', 'weight', draw);
+UI.sort('#jobs', (a, b) => { jobs.splice(b, 0, jobs.splice(a, 1)[0]); draw(); });
+UI.calendar(q('#cal'), { month, future: true, mark: (d) => d === '2026-12-12' ? { cls: 'on', text: 'Ava' } : '', onTap: (d) => { q('#name').value = d; UI.sheet('sheet'); }, onMonth: (d) => { last = d; } });
+q('#add').onclick = () => { q('#name').value = ''; UI.sheet('sheet'); };
+q('#no').onclick = () => UI.close('sheet');
+q('#yes').onclick = () => { if (!q('#name').value) return UI.need(q('#name'), 'Enter a job'); jobs.push(q('#name').value); draw(); UI.close('sheet'); };
+document.querySelectorAll('.ui-tab').forEach((b) => { b.onclick = () => UI.show(b.dataset.tab); });
+draw();
+</script>
+</body>
+</html>

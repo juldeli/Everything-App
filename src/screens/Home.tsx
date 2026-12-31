@@ -1,6 +1,7 @@
 // Home: everything the person has made, as blobs to tap. First time, an invitation to make one.
+import { dayWay } from '../lib/units';
 import { PROMISE, STEPS, promiseOn } from '../lib/promise';
-import { Fragment, Suspense, lazy, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, Suspense, createContext, lazy, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { APP_NAME, LIB, LIST32, MAKER, NATIVE, PLAN_WAY, PREVIEW, STORE } from '../config';
 import { cutsFor } from '../lib/cuts';
 import { modelIdOf } from '../lib/tour';
@@ -45,7 +46,7 @@ import { go, isMoving, moves, useSettled } from '../lib/router';
 import { PEEK_TOP, askStill, keepStills, markOf, sigOf, stillHead, useStill } from '../lib/still';
 import { StillFrame } from '../pieces/Still';
 import { sfx } from '../lib/sound';
-import { haptic } from '../lib/native';
+import { haptic, keyboardAway } from '../lib/native';
 import { useStore, write } from '../lib/store';
 import { getTools, removeTool, saveTool, useTools } from '../lib/tools';
 import { SETTINGS0, type Settings, buzzOn, patchSettings, setTracking, track, setHelp, tooYoung } from '../lib/track';
@@ -294,12 +295,14 @@ export function LibFoot({ ai }: { ai: boolean }) {
 
 /** Once, when they come back from their first app on the free plan: the first paywall (off until plans are real). */
 export function useFirstPlans(all: Tool[]): void {
+  // Nor from behind You or the first screen, where the library stays put up: it took them away from what they were doing there (30 December 2026).
+  const off = ['off', 'hold'].includes(useContext(Runs));
   useEffect(() => {
-    if (!PAYS) return;
+    if (!PAYS || off) return;
     if (!payOn() || firstSeen() || getPlan().tier !== 'free' || counted(all).length !== 1) return;
     const id = window.setTimeout(() => go('pay', { w: 'first' }), 450);
     return () => window.clearTimeout(id);
-  }, [all.length]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [all.length, off]); // eslint-disable-line react-hooks/exhaustive-deps
 }
 
 
@@ -507,7 +510,7 @@ export function useHold(tool: Tool, kind: Held['kind']) {
 }
 
 /** "22 December", with its year when it is not this one. */
-export const dayOf = (t: number): string => new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', ...(new Date(t).getFullYear() === new Date().getFullYear() ? {} : { year: 'numeric' }) });
+export const dayOf = (t: number): string => new Date(t).toLocaleDateString(dayWay(), { day: 'numeric', month: 'long', ...(new Date(t).getFullYear() === new Date().getFullYear() ? {} : { year: 'numeric' }) });
 /** "a, b and c". */
 export const listOf = (all: string[]): string => (all.length < 2 ? all.join('') : `${all.slice(0, -1).join(', ')} and ${all[all.length - 1]}`);
 
@@ -843,7 +846,7 @@ function NameSheet({ tool, onDone }: { tool: Tool | null; onDone: () => void }) 
   useEffect(() => {
     if (tool) setKeep(tool);
   }, [tool]);
-  const t = keep;
+  const t = tool || keep;
   return (
     <TextSheet
       open={!!tool}
@@ -972,6 +975,21 @@ function AppBanner({ tool, still, n }: { tool: Tool; still?: boolean; n?: number
 }
 
 
+/** What the apps on the cards may do (Stage in Lib2.tsx, 30 December 2026). The library stays put up under an open app, or it was made anew, with the pictures of
+ *  all its apps, in the middle of the way back to it. But a card runs a whole app, and the open one has the phone to itself:
+ *    off    an app is open over them: every card is its picture, and nothing of the library runs
+ *    hold   something moves, or another screen is over them: what runs goes on, and none starts
+ *    calm   the library is what is seen: an app whose picture is of today starts only when nobody has touched the screen for a moment
+ *  Anywhere else (the plans) there is nobody to say so, and one starts as soon as it can. */
+export const Runs = createContext<'off' | 'hold' | 'calm' | 'free'>('free');
+let touchedAt = 0; // when a finger last did anything: one that is down, or a list that still runs on, is doing something
+let down = false;
+if (typeof window !== 'undefined' && typeof window.addEventListener === 'function')
+  for (const k of ['pointerdown', 'pointerup', 'pointercancel', 'scroll'] as const)
+    window.addEventListener(k, () => ((touchedAt = performance.now()), k === 'scroll' || (down = k === 'pointerdown')), { capture: true, passive: true });
+const QUIET = 1600; // the two seconds after a move belong to whoever goes on: starting four apps in them held up each of their taps
+const inUse = (): boolean => down || performance.now() - touchedAt < 700;
+
 /** The top half of a phone with the app inside it, drawn live from what it has saved (peekDoc in lib/make.ts). */
 export const PEEK_W = 340;
 let cardCorner = 0; // the round corner of the drawn phones in the library, in the app's own points
@@ -989,7 +1007,11 @@ export function AppPeek({ tool, n, unseen }: { tool: Tool; n: number; unseen?: b
   // above it, so the animation never stutters (0.49).
   const [near, setNear] = useState(false);
   const settled = useSettled();
+  const said = useContext(Runs);
+  const runs = unseen ? 'free' : said;
   const [go2, setGo2] = useState(false);
+  const [shown, setShown] = useState(false);
+  const [over, setOver] = useState(false); // it has faded in over its picture, which can go
   // An app that stopped everything the last time it started is not started again by its picture (lib/guard.ts).
   // Nor is one that is switched off for everyone (lib/off.ts).
   const offList = useStore<AppsOff>(OFF_KEY, null);
@@ -1005,24 +1027,52 @@ export function AppPeek({ tool, n, unseen }: { tool: Tool; n: number; unseen?: b
   const mark = useMemo(() => markOf(html, fontId, accent), [html, fontId, accent]);
   const last = useStill(id, mark);
   const lastPage = last ? last.card : '';
+  const today = !!last && last.sig === sigOf(data); // the picture is of what is saved now: nobody waits for the app itself
   useEffect(() => {
-    if (!near || !settled || go2 || stuck) return;
+    if (!near || !settled || go2 || stuck || runs === 'off' || runs === 'hold') return;
     let gone = false;
     // One at a time, top first, each noted while it starts. With a picture of it there already nobody is waiting for it, so the screen has a
     // moment to itself after it has landed: a finger that scrolls at once has the whole phone (23 December 2026).
-    const begin = () =>
+    const wait = runs === 'calm' && !!lastPage && today;
+    const again = () => void (t = window.setTimeout(begin, 300));
+    const begin = () => {
+      if (wait && inUse()) return again();
       void myTurn().then((done) => {
         if (gone) return done();
+        if (wait && inUse()) return done(), again(); // (its turn came later, and somebody has gone on meanwhile)
         free.current = done;
         if (!unseen) starting(id);
         setGo2(true);
       });
-    const t = window.setTimeout(begin, lastPage ? 350 : 0);
+    };
+    let t = window.setTimeout(begin, wait ? QUIET : lastPage ? 350 : 0);
     return () => {
       gone = true;
       window.clearTimeout(t);
     };
-  }, [near, settled, go2, stuck, id]);
+  }, [near, settled, go2, stuck, id, runs, today]);
+  // An app is open over the library: the ones on the cards are let go, and their pictures are put in their places one after another once the open one has had
+  // its first moment, or at once when somebody comes back sooner.
+  const [sits, setSits] = useState(true);
+  useLayoutEffect(() => {
+    if (runs !== 'off') return setSits(true);
+    if (go2) {
+      ended(id);
+      free.current();
+      setGo2(false);
+      setShown(false);
+      setOver(false);
+      setSits(false);
+    }
+  }, [runs]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (sits) return;
+    const t = window.setTimeout(() => setSits(true), 700 + Math.min(n, 9) * 120);
+    return () => window.clearTimeout(t);
+  }, [sits, n]);
+  // A newer picture, taken while nobody sees the card, is the one that stands there when it is seen again.
+  const drawnOf = useRef({ page: lastPage, k: 0 });
+  if (runs === 'off' && lastPage && drawnOf.current.page !== lastPage) drawnOf.current = { page: lastPage, k: drawnOf.current.k + 1 };
   useEffect(
     () => () => {
       if (!unseen) ended(id);
@@ -1032,8 +1082,6 @@ export function AppPeek({ tool, n, unseen }: { tool: Tool; n: number; unseen?: b
   );
   const [top, setTop] = useState(() => Math.max(PEEK_TOP, last?.top || 0));
   const [tint, setTint] = useState(''); // the app's own colour at its top, for the few points over it, where it needs them
-  const [shown, setShown] = useState(false);
-  const [over, setOver] = useState(false); // it has faded in over that picture, which can go
   const corner = useRef(0);
   const up = (e: React.SyntheticEvent<HTMLIFrameElement>) => {
     const el = e.currentTarget;
@@ -1068,7 +1116,7 @@ export function AppPeek({ tool, n, unseen }: { tool: Tool; n: number; unseen?: b
     if (!NATIVE || !near || !el || !list || typeof IntersectionObserver !== 'function') return;
     const io = new IntersectionObserver(
       (es) => {
-        if (es[es.length - 1].isIntersecting) return;
+        if (es[es.length - 1].isIntersecting || el.closest('.lb-stage[hidden]')) return; // (the library is put up and not shown)
         ended(id);
         free.current();
         setGo2(false);
@@ -1086,6 +1134,7 @@ export function AppPeek({ tool, n, unseen }: { tool: Tool; n: number; unseen?: b
     const el = screen.current;
     if (!el) return;
     const fit = () => {
+      if (!el.clientWidth) return; // the library is put up and not shown (App.tsx): the apps on the cards stay as they are, or each would start again
       const kk = el.clientWidth / PEEK_W;
       setK(kk);
       const r = parseFloat(getComputedStyle(el).borderTopLeftRadius) || 0;
@@ -1099,7 +1148,7 @@ export function AppPeek({ tool, n, unseen }: { tool: Tool; n: number; unseen?: b
     return () => ro?.disconnect();
   }, []);
   const doc = useMemo(() => {
-    if (!html) return '';
+    if (!html || !go2) return '';
     const kv = data && typeof data === 'object' ? data : {};
     const font = fontById(fontId);
     // A very large store (saved photos, say) is not copied whole into the picture: its biggest values are left out,
@@ -1118,7 +1167,7 @@ export function AppPeek({ tool, n, unseen }: { tool: Tool; n: number; unseen?: b
     let room = 400_000;
     for (const [k, v, n] of sized) if (n <= room) (kept[k] = v), (room -= n);
     return peekDoc(forWhom(html), kept, appSetup(tool.id), Object.keys(kv).length ? [] : appBrought(tool.id), font, accent, { head: stillHead(html) });
-  }, [html, data, fontId, fontReady, accent, tool.id]);
+  }, [html, data, fontId, fontReady, accent, tool.id, go2]);
   // Changed while it is on show (its name, say): the frame starts again, and the picture stands in for it once more.
   useLayoutEffect(() => setShown(false), [doc]);
   return (
@@ -1132,7 +1181,7 @@ export function AppPeek({ tool, n, unseen }: { tool: Tool; n: number; unseen?: b
         {doc && !stuck && k > 0 && near && go2 && fontReady && (
           <iframe className={cx('h-peek-frame', shown && 'is-shown')} title="" tabIndex={-1} sandbox="allow-scripts" srcDoc={doc} onLoad={up} style={{ transform: `scale(${k}) translateY(${top}px)` }} />
         )}
-        {lastPage && !stuck && !over && k > 0 && (near || n < 5) && <StillFrame className="h-peek-last" page={lastPage} wait={n < 5} style={{ transform: `scale(${k}) translateY(${Math.max(PEEK_TOP, last?.top || 0)}px)` }} />}
+        {lastPage && !stuck && !over && sits && k > 0 && (near || n < 5) && <StillFrame key={drawnOf.current.k} className="h-peek-last" page={lastPage} wait={n < 5} style={{ transform: `scale(${k}) translateY(${Math.max(PEEK_TOP, last?.top || 0)}px)` }} />}
       </span>
     </span>
   );
@@ -1219,6 +1268,7 @@ export function useCards(tools: Tool[], ai: boolean): Card[] {
 let opening = false;
 function useStillTools(): Tool[] {
   const now = useTools();
+  if (useContext(Runs) === 'off') opening = false; // it is open
   const was = useRef(now);
   if (!opening) was.current = now;
   useEffect(() => () => void (opening = false), []);
@@ -1382,7 +1432,7 @@ function Library({ tools, ai }: { tools: Tool[]; ai: boolean }) {
   const newest = tools.slice().reverse();
   const last = newest.find((t) => t.id === lastId);
   const all = last ? [last, ...newest.filter((t) => t !== last)] : newest;
-  useCalmFrame();
+  useCalmFrame(useContext(Runs) !== 'off');
   const bans = useRef<HTMLDivElement>(null);
   const cards = useCards(tools, ai);
   const fit = useBanFit(bans, all.length, cards.length, STORE && cards.length ? ALL : 0);
@@ -1435,9 +1485,11 @@ function Library({ tools, ai }: { tools: Tool[]; ai: boolean }) {
 export function MakeBar() {
   const ref = useRef<HTMLButtonElement>(null);
   const cv = useRef<HTMLCanvasElement>(null);
+  const runs = useContext(Runs);
   useBeam(
     () => ref.current?.querySelector('.k-dict-box') as HTMLElement | null,
     () => cv.current,
+    runs !== 'off',
   );
   return (
     <button
@@ -1482,6 +1534,7 @@ export function Start({ preview = false }: { preview?: boolean }) {
   const root = useRef<HTMLDivElement>(null);
   const show = useRise(root, wish, typing);
   useCalmFrame(); // also loads the brand font
+  useLayoutEffect(() => () => letGo(), []);
   const begin = (text: string) => {
     if (!text.trim()) return;
     if (needsCare(text)) return start(text); // to the numbers to call (Make.tsx), whether or not an app can be made just now
@@ -1637,8 +1690,9 @@ export function LibIcon() {
  * brighter than the one behind it, moving at an even speed all the way round. (0.15 drew it as twelve overlapping
  * dashes, and on a phone the steps between them showed as blocks.) With less motion asked for, a faint still ring.
  */
-export function useBeam(box: () => HTMLElement | null, canvas: () => HTMLCanvasElement | null) {
+export function useBeam(box: () => HTMLElement | null, canvas: () => HTMLCanvasElement | null, on = true) {
   useEffect(() => {
+    if (!on) return; // nobody sees it
     const el = box();
     const cv = canvas();
     const ctx = cv?.getContext('2d');
@@ -1699,6 +1753,8 @@ export function useBeam(box: () => HTMLElement | null, canvas: () => HTMLCanvasE
       return segs[0].at(0);
     };
     const paint = (now: number) => {
+      // It stands still while two screens change places: every new picture of it would have the whole page taken again in the middle of the slide.
+      if (isMoving() && painted) return void (raf = requestAnimationFrame(paint));
       if (!t0) t0 = now;
       if (now - painted > 1000) {
         colour = getComputedStyle(cv).color || colour; // follows a switch to dark mode
@@ -1747,7 +1803,7 @@ export function useBeam(box: () => HTMLElement | null, canvas: () => HTMLCanvasE
       cancelAnimationFrame(raf);
       ro?.disconnect();
     };
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [on]); // eslint-disable-line react-hooks/exhaustive-deps
 }
 
 /** The box, with the light going round it, the microphone and the arrow. */
@@ -1799,6 +1855,8 @@ function SendArrow({ size }: { size: number }) {
   );
 }
 
+/** The keyboard has its room back (lib/native.ts): called when the first screen has gone. */
+let letGo = (): void => undefined;
 /** The start of the journey (Julian, 15 December: "the arrow flying away"): the button dips, the arrow launches with a
  *  trail and a ring of light, a fresh arrow rises into its place, then the next screen. From the videos: anticipation,
  *  a motion trail, follow through and overshoot. Where motion is reduced, it goes at once. */
@@ -1808,7 +1866,12 @@ export function launch(btn: Element | null | undefined, then: () => void) {
   if (btn.classList.contains('is-launch')) return;
   btn.classList.add('is-launch');
   if (NATIVE) void haptic('light');
-  window.setTimeout(then, 480); // the arrow has left the button by then, which goes along to the next screen as our full stop (lib/stop.ts)
+  if (NATIVE) letGo = keyboardAway();
+  window.setTimeout(() => {
+    const at = location.hash;
+    then();
+    if (location.hash === at) letGo(); // they stay here: it could not be made just now
+  }, 480); // the arrow has left the button by then, which goes along to the next screen as our full stop (lib/stop.ts)
   window.setTimeout(() => btn.classList.remove('is-launch'), 1300);
 }
 

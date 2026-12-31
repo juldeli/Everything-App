@@ -90,7 +90,7 @@ def t_comma(b, e):
         f.evaluate("(() => { const t = document.querySelector('#a-when [data-v=t]'); if (t) t.click(); })()")  # when the next payment is, asked since 30 December 2026
         f.evaluate("(() => { const s = document.querySelector('#a-price').closest('.ui-screen,.ui-sheet'); [...s.querySelectorAll('button')].reverse().find((x) => /^(save|add|done)/i.test(x.innerText.trim())).click(); })()")
         for _ in range(40):
-            got = json.dumps(w.read('d:' + id) or '')
+            got = json.dumps((w.read('d:' + id) or {}).get('subs:v1') or '')  # not the draft, which has the name before the price
             if '"Test"' in got:
                 break
             w.page.wait_for_timeout(200)  # timing: a save is written down up to 2.5 seconds after the tap

@@ -12,6 +12,9 @@ const THERE = {
   '911': 'Call or text 988 to talk to someone, free, any time, day or night. If someone is in danger right now, call 911.',
   away: 'If someone is in danger right now, call your local emergency number.',
 };
+/** One quiet line after a wish that nothing here fits, whatever it was: our lists of worrying words will never be complete (lib/ai.ts, 30 December 2026). */
+export const quietHelp = (way: HelpWay = helpWay()): string =>
+  way === '911' ? 'Having a hard time? Call or text 988, free, any time.' : way === 'away' ? 'Having a hard time? Talk to someone you trust. In danger, call your local emergency number.' : 'Having a hard time? Call Samaritans free on 116 123, any time.';
 const BRITISH = /116 123|0800 1111|\b999\b|Under 19\?|Outside the UK/;
 
 /** One of our own sentences about getting help, with the numbers of where this phone is. Anything else comes back as it was. */

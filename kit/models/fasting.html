@@ -309,7 +309,7 @@ html[data-kit] .fs-top h1.ui-largetitle { font: 600 28px/36px var(--ui-display);
   <div class="ui-sheet-body"><div class="ui-pad">
     <span id="en-art"></span>
     <div class="fs-big" id="en-big"></div>
-    <p class="fs-cap" id="en-cap"></p>
+    <p class="fs-cap" id="en-cap"></p><p class="fs-note" id="en-long" style="margin:0 0 14px" hidden></p>
     <span class="fs-lab" style="margin-top:0">Started</span><input class="ui-input" id="en-st" type="datetime-local"><span class="fs-lab" id="en-lab2">Ended</span><input class="ui-input" id="en-en" type="datetime-local"><div class="ui-chips" id="en-at" style="margin-top:10px" hidden></div>
     <span class="fs-lab">How did it feel?</span>
     <div class="fs-feel" id="en-feel"></div>
@@ -330,6 +330,7 @@ html[data-kit] .fs-top h1.ui-largetitle { font: 600 28px/36px var(--ui-display);
 [
 {"id":"hd-fasting","by":"healthdirect, Australia’s public health service","title":"Intermittent fasting","for":"Who it isn’t for, water, eating normally, and when to stop"},
 {"id":"mgb-fasting","by":"Mass General Brigham","title":"Intermittent Fasting Benefits, Risks, and How it Works","for":"What you can drink"},
+{"id":"nccih-fasting","by":"NCCIH, part of the US National Institutes of Health","title":"“Detoxes” and “Cleanses”: What You Need To Know","for":"What fasting can cause"},
 {"id":"nhs-drinks","by":"NHS","title":"Water, drinks and hydration","for":"6 to 8 cups or glasses a day"},
 {"id":"beat-helpline","by":"Beat, the eating disorder charity","title":"I need support now","for":"The helplines and when they are open"}
 ]
@@ -393,15 +394,21 @@ html[data-kit] .fs-top h1.ui-largetitle { font: 600 28px/36px var(--ui-display);
   // another fast that holds some of the same hours. Under a minute is none: the boxes hold whole minutes
   function clash(s, e, but) { return S.fasts.filter(function (f) { return f !== but && Math.min(e, f.e) - Math.max(s, f.s) >= MIN; })[0]; }
   function clashSay(f) { return 'You already have a fast then: ' + dayName(f.e) + ', ' + hm(f.s) + ' to ' + hm(f.e); }
-  var dialWas = '';
+  // Over 24 hours (30 December 2026): kept and shown under Every fast, and counted nowhere, so nothing here rewards going without food that long.
+  // Under a minute over is still 24 hours, as the boxes hold whole minutes
+  function tooLong(ms) { return ms >= DAY + MIN; }
+  function counted() { return S.fasts.filter(function (f) { return !tooLong(f.e - f.s); }); }
+  var LONG = UI.sos('Fasting can cause headaches, fainting, weakness and dehydration. Talk to your GP before you fast this long.'); // NCCIH, in Sources
+  var dialWas = '', dayWas = '';
   function renderHome() {
+    dayWas = ymd();
     var r = S.run, now = Date.now();
     $('#plan-btn').innerHTML = icon('timer') + '<span>Plan</span><b>' + esc(planName(r ? r.goal : S.plan)) + '</b>' + icon('down');
     $('#plan-btn').disabled = false;
     var goalMs = (r ? r.goal : S.plan) * HR, el = r ? now - r.s : 0, done = r && el >= goalMs;
     var last = S.fasts.slice().sort(function (a, b) { return b.e - a.e; })[0], win = windowOf(last), f = r ? Math.min(1, el / goalMs) : win ? Math.min(1, (now - last.e) / (win - last.e)) : 0;
-    var over = r && el > DAY, open = !r && win > now; // over: most likely one they forgot to end, so nothing here praises it
-    $('#home-sub').textContent = r ? (over ? 'Over a day. When did you eat?' : done ? 'Goal reached. End it when you eat.' : 'Fasting since ' + when(r.s)) : last ? 'Last fast ' + hrs(last.e - last.s) + ', ' + (open ? 'ended ' + hm(last.e) : dayName(last.e).replace('Yesterday', 'yesterday').replace('Today', 'today')) : 'Start when you finish eating';
+    var over = r && el > DAY, open = !r && win > now, rest = !r && last && tooLong(last.e - last.s) && now - last.e < DAY; // rest: just after one of over a day, so it doesn't ask for the next.  over: most likely one they forgot to end, so nothing here praises it
+    $('#home-sub').textContent = r ? (over ? UI.sos('Over a day. When did you eat? If you haven\'t, stop fasting now. If you feel unwell, talk to your GP.') : done ? 'Goal reached. End it when you eat.' : 'Fasting since ' + when(r.s)) : last ? 'Last fast ' + hrs(last.e - last.s) + ', ' + (open ? 'ended ' + hm(last.e) : dayName(last.e).replace('Yesterday', 'yesterday').replace('Today', 'today')) + (rest ? UI.sos('. If you feel unwell, talk to your GP.') : '') : 'Start when you finish eating';
     var mode = r ? (over ? 'over' : done ? 'done' : 'on') : open ? 'eat' : 'none';
     $('#dial').className = 'fs-dial' + (r ? ' on' : ' eat') + (done && !over ? ' done' : '');
     ring(f);
@@ -415,7 +422,7 @@ html[data-kit] .fs-top h1.ui-largetitle { font: 600 28px/36px var(--ui-display);
     $('#st-lab').innerHTML = (r ? 'Started' : 'Last ate') + icon('edit');
     $('#st-val').textContent = r ? when(r.s) : 'Set a time';
     $('#en-lab').textContent = r ? 'Goal' : 'Next fast';
-    $('#en-val').textContent = r ? when(r.s + goalMs) : open ? when(win) : 'Now';
+    $('#en-val').textContent = r ? when(r.s + goalMs) : open ? when(win) : rest ? 'When you\'re ready' : 'Now';
     var go = $('#go'); go.textContent = r ? (done ? 'End fast' : 'End fast early') : 'Start ' + planAs(S.plan) + ' fast'; go.className = 'ui-btn block' + (r && !done ? ' end' : '');
     renderWeek(); renderFigs();
   }
@@ -428,14 +435,15 @@ html[data-kit] .fs-top h1.ui-largetitle { font: 600 28px/36px var(--ui-display);
   }
   function paintTick() {
     var r = S.run, now = Date.now(), b = $('#t-big'), s = $('#t-sub'); if (!b) return;
+    if (dayWas !== ymd()) { renderHome(); return; } // past midnight with the app open: a new day of water, and today is another bar
     if (!r) { var last = S.fasts.slice().sort(function (a, c) { return c.e - a.e; })[0], win = windowOf(last); if (win > now) b.textContent = clock(win - now); else if (win && /:/.test(b.textContent)) renderHome(); return; }
     var goalMs = r.goal * HR, el = now - r.s;
     if (el > DAY) { if (dialWas !== 'over') { renderHome(); return; } } // most likely forgotten: no sound and no praise
     else if (el >= goalMs && !$('#dial').classList.contains('done')) { renderHome(); if (!chimed) { chimed = true; chime(); UI.toast('You reached ' + planName(r.goal)); } return; }
     b.textContent = clock(el); s.innerHTML = subOf(el, goalMs, r.goal);
-    if (now % 30000 < 1000) renderHome(); // the ring moves on every half minute
+    if (now % 30000 < 1000) { ring(Math.min(1, el / goalMs)); renderWeek(); } // the ring moves on every half minute; the buttons stay, or a finger on one would lose its tap
   }
-  clearInterval(tick); tick = setInterval(function () { if (!document.hidden && UI.top() === 'home') paintTick(); }, 1000);
+  clearInterval(tick); tick = setInterval(function () { if (DR && $('#sh-end').hidden) dropDraft(); /* swiped away */ if (!document.hidden && UI.top() === 'home') paintTick(); }, 1000);
   var actx = null;
   function chime() { if (!S.sound) return; try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); [[659, 0], [988, .16]].forEach(function (n) { var o = actx.createOscillator(), g = actx.createGain(), t = actx.currentTime + n[1]; o.frequency.value = n[0]; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.2, t + .02); g.gain.exponentialRampToValueAtTime(.001, t + 1); o.connect(g); g.connect(actx.destination); o.start(t); o.stop(t + 1.1); }); } catch (e) { /* no sound here */ } }
   var went = 0; // when this button last started or dropped a fast: the second tap of a double tap must not undo the first
@@ -451,7 +459,7 @@ html[data-kit] .fs-top h1.ui-largetitle { font: 600 28px/36px var(--ui-display);
 
 
   // the eating window after a fast: the day's hours left over from the plan (16:8 leaves 8), counted from when it ended
-  function windowOf(last) { if (!last || S.run) return null; var w = last.e + Math.max(1, 24 - S.plan) * HR; return Date.now() - w > 12 * HR ? null : w; }
+  function windowOf(last) { if (!last || S.run || tooLong(last.e - last.s)) return null; var w = last.e + Math.max(1, 24 - S.plan) * HR; return Date.now() - w > 12 * HR ? null : w; }
   // water while you fast: glasses of 250 ml (8 fl oz in America), one tap each. The NHS says 6 to 8 cups or glasses of fluid a day
   function renderWater() {
     var el = $('#water'); if (!el) return;
@@ -482,13 +490,13 @@ html[data-kit] .fs-top h1.ui-largetitle { font: 600 28px/36px var(--ui-display);
   }
 
   /* ---------- this week and the figures ---------- */
-  function fastOn(k) { var list = S.fasts.filter(function (f) { return ymd(new Date(f.e)) === k; }); return list.sort(function (a, b) { return (b.e - b.s) - (a.e - a.s); })[0] || null; }
+  function fastOn(k) { var list = counted().filter(function (f) { return ymd(new Date(f.e)) === k; }); return list.sort(function (a, b) { return (b.e - b.s) - (a.e - a.s); })[0] || null; }
   function renderWeek() {
     var today = new Date(), mon = new Date(today); mon.setHours(12, 0, 0, 0); mon.setDate(mon.getDate() - (mon.getDay() + 7 - UI.first) % 7);
     var html = '', n = 0, top = 20;
     for (var i = 0; i < 7; i++) {
       var d = new Date(mon); d.setDate(mon.getDate() + i); var k = ymd(d), f = fastOn(k), len = f ? (f.e - f.s) / HR : 0, isToday = k === ymd(); if (f && len >= f.goal) n++;
-      var runNow = isToday && S.run ? (Date.now() - S.run.s) / HR : 0, show = Math.max(len, runNow), met = (f && len >= f.goal) || (S.run && runNow >= S.run.goal && runNow <= 24);
+      var runNow = isToday && S.run ? (Date.now() - S.run.s) / HR : 0; if (runNow > 24) runNow = 0; var show = Math.max(len, runNow), met = (f && len >= f.goal) || (S.run && runNow >= S.run.goal);
       html += '<div class="fs-day"><b>' + (show >= 1 ? Math.floor(show) + 'h' : '') + '</b><div class="bar"><span class="goal" style="bottom:' + (S.plan / top * 100) + '%"></span>' + (show ? '<i class="' + (met ? 'met' : 'miss') + '" style="height:' + Math.min(100, show / top * 100) + '%"></i>' : '') + '</div><small class="' + (isToday ? 'today' : '') + '">' + d.toLocaleDateString('en-GB', { weekday: 'narrow' }) + '</small></div>';
     }
     $('#week').innerHTML = html; $('#wk-s').textContent = n ? n + ' of ' + S.weekly + ' this week' : 'Goal ' + S.weekly + ' this week';
@@ -497,12 +505,12 @@ html[data-kit] .fs-top h1.ui-largetitle { font: 600 28px/36px var(--ui-display);
   // many times a week, and an app must never push anyone to eat less every single day. A week goes by its first day, and is
   // judged by the weekly goal it had: S.weeklies holds each goal and the week it began, from the first change on (30 December 2026).
   function weekOf(t) { var d = new Date(t); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() - (d.getDay() + 7 - UI.first) % 7); return ymd(d); }
-  function goalWeeks() { var by = {}, seen = {}; S.fasts.forEach(function (f) { var k = ymd(new Date(f.e)), w = weekOf(f.e); if (f.e - f.s >= f.goal * HR && !seen[k]) { seen[k] = 1; by[w] = (by[w] || 0) + 1; } }); return by; }
+  function goalWeeks() { var by = {}, seen = {}; counted().forEach(function (f) { var k = ymd(new Date(f.e)), w = weekOf(f.e); if (f.e - f.s >= f.goal * HR && !seen[k]) { seen[k] = 1; by[w] = (by[w] || 0) + 1; } }); return by; }
   function weekGoal() { var by = goalWeeks(); return Object.keys(by).filter(function (w) { return by[w] >= weeklyIn(w); }).length; }
   function weeklyIn(w) { var n = 0; (S.weeklies || []).forEach(function (x) { if (x.from <= w) n = x.n; }); return n || S.weekly; }
   function setWeekly(n) { var w = weekOf(Date.now()), l = S.weeklies || [{ from: '', n: S.weekly }]; S.weeklies = l.filter(function (x) { return x.from < w; }).concat({ from: w, n: n }); S.weekly = n; save(); renderSet(); }
   function renderFigs() {
-    var list = S.fasts, total = list.length, avg = total ? list.reduce(function (s, f) { return s + f.e - f.s; }, 0) / total : 0, best = list.reduce(function (m, f) { return Math.max(m, f.e - f.s); }, 0);
+    var list = counted(), total = list.length, avg = total ? list.reduce(function (s, f) { return s + f.e - f.s; }, 0) / total : 0, best = list.reduce(function (m, f) { return Math.max(m, f.e - f.s); }, 0);
     var wg = weekGoal(); $('#figs').parentElement.hidden = !total; // nothing to count before the first fast
     $('#figs').innerHTML = '<div class="fs-fig"><b>' + wg + '</b><span>' + (wg === 1 ? 'week' : 'weeks') + ' at goal</span></div><div class="fs-fig"><b>' + (total ? hrs(avg) : '–') + '</b><span>average fast</span></div><div class="fs-fig"><b>' + (total ? hrs(best) : '–') + '</b><span>longest</span></div>';
   }
@@ -546,32 +554,42 @@ html[data-kit] .fs-top h1.ui-largetitle { font: 600 28px/36px var(--ui-display);
 
   /* ---------- ending, and editing a past fast ---------- */
   var EN = { f: null, feel: '' };
+  // what is half filled in, kept as it is typed: the phone rings, they go home, and it is there again for half an hour. DR.key: a fast's id, 'new', or 'run'
+  var DR = null; try { DR = await UI.store.get('fasting:draft'); } catch (e) { DR = null; }
+  if (!DR || !(Date.now() - DR.at < 30 * MIN)) DR = null;
+  function keepDraft() {
+    var st = $('#en-st').value, en = $('#en-en').value;
+    DR = { key: EN.f ? EN.f.id : 'run', st: st === EN.st0 ? '' : st, en: en === EN.en0 ? '' : en, feel: EN.feel, note: $('#en-note').value, at: Date.now() }; UI.store.set('fasting:draft', DR);
+  }
+  function dropDraft() { if (DR) { DR = null; UI.store.set('fasting:draft', null); } }
   function openEnd(f) {
     EN = { f: f, feel: f ? f.feel || '' : '' };
     var s = f ? f.s : S.run.s, e = f ? f.e : Date.now(), goal = f ? f.goal : S.run.goal, g = s + goal * HR;
     EN.over = !f && e - s > DAY; // left running: when it ended is theirs to say, so the box is empty
     $('#en-at').hidden = !EN.over; $('#en-at').innerHTML = EN.over ? '<button class="ui-chip" type="button">At my goal, ' + esc(when(g).replace('Yesterday,', 'yesterday').replace('Today,', 'today')) + '</button>' : '';
-    if (EN.over) $('#en-at').firstChild.onclick = function () { $('#en-en').value = local(g); paintEnd(); };
+    if (EN.over) $('#en-at').firstChild.onclick = function () { $('#en-en').value = local(g); paintEnd(); keepDraft(); };
     $('#en-lab2').textContent = EN.over ? 'When did you eat?' : 'Ended';
     $('#en-t').textContent = f ? (f.id === 'new' ? 'Add a fast' : 'Edit fast') : 'End fast';
     $('#en-cancel').textContent = f ? 'Cancel' : 'Keep going';
     $('#en-st').value = local(s); $('#en-en').value = EN.over ? '' : local(e); $('#en-note').value = f ? f.note || '' : '';
-    $('#en-del-w').hidden = !f || f.id === 'new';
+    $('#en-del-w').hidden = !f || f.id === 'new'; EN.st0 = $('#en-st').value; EN.en0 = $('#en-en').value;
+    if (DR && DR.key === (f ? f.id : 'run')) { EN.feel = DR.feel; $('#en-note').value = DR.note; if (DR.st) $('#en-st').value = DR.st; if (DR.en) $('#en-en').value = DR.en; }
     paintEnd(goal); paintFeel(); UI.sheet('sh-end');
   }
   function paintEnd(goal) {
-    var s = fromLocal($('#en-st').value), e = fromLocal($('#en-en').value), len = e - s, g = goal || (EN.f ? EN.f.goal : S.run ? S.run.goal : S.plan), long = len > DAY, hit = len >= g * HR && !long, none = !isFinite(len);
+    var s = fromLocal($('#en-st').value), e = fromLocal($('#en-en').value), len = e - s, g = goal || (EN.f ? EN.f.goal : S.run ? S.run.goal : S.plan), long = tooLong(len), hit = len >= g * HR && !long, none = !isFinite(len);
+    $('#en-long').hidden = !long; $('#en-long').textContent = LONG;
     if (EN.over) $('#en-at').firstChild.classList.toggle('on', $('#en-en').value === local(s + g * HR));
-    $('#en-art').innerHTML = hit ? trophyArt() : '';
+    $('#en-art').innerHTML = hit && !(EN.f && EN.f.id === 'new') ? trophyArt() : '';
     $('#en-big').textContent = isFinite(len) && len > 0 ? hrs(len) : '–';
-    $('#en-cap').textContent = none ? (EN.over ? 'This ran for over a day. When did you eat?' : 'Pick both times') : !(len > 0) ? 'Ended must be after started' : long ? 'That is over a day. Check the times.' : hit ? 'You hit your ' + planAs(g) + ' goal.' : 'Your goal was ' + planName(g) + '. Every fast counts.';
+    $('#en-cap').textContent = none ? (EN.over ? 'This ran for over a day. When did you eat?' : 'Pick both times') : !(len > 0) ? 'Ended must be after started' : long ? 'That is over 24 hours. Check the times.' : hit ? 'You hit your ' + planAs(g) + ' goal.' : 'Your goal was ' + planName(g) + '. Every fast counts.';
   }
   function paintFeel() {
     $('#en-feel').innerHTML = FEEL.map(function (x) { return '<button type="button" data-f="' + x[0] + '" class="' + (EN.feel === x[0] ? 'on' : '') + '">' + faces(x[0]) + x[1] + '</button>'; }).join('');
-    $$('#en-feel [data-f]').forEach(function (b) { b.onclick = function () { EN.feel = EN.feel === b.getAttribute('data-f') ? '' : b.getAttribute('data-f'); paintFeel(); }; });
+    $$('#en-feel [data-f]').forEach(function (b) { b.onclick = function () { EN.feel = EN.feel === b.getAttribute('data-f') ? '' : b.getAttribute('data-f'); paintFeel(); keepDraft(); }; });
   }
-  $('#en-st').addEventListener('input', function () { paintEnd(); }); $('#en-en').addEventListener('input', function () { paintEnd(); });
-  $('#en-cancel').onclick = function () { UI.close('sh-end'); };
+  ['#en-st', '#en-en'].forEach(function (q) { $(q).addEventListener('input', function () { paintEnd(); keepDraft(); }); }); $('#en-note').addEventListener('input', keepDraft);
+  $('#en-cancel').onclick = function () { dropDraft(); UI.close('sh-end'); };
   $('#en-save').onclick = function () {
     var s = fromLocal($('#en-st').value), e = fromLocal($('#en-en').value);
     var f = EN.f && EN.f.id !== 'new' ? EN.f : null, wasRun = !EN.f, run = S.run;
@@ -590,13 +608,13 @@ html[data-kit] .fs-top h1.ui-largetitle { font: 600 28px/36px var(--ui-display);
     if (!same) { f.s = s; f.e = e; } f.feel = EN.feel; f.note = $('#en-note').value.trim();
     if (wasRun) S.run = null;
     var draw = function () { save(); renderHome(); if (UI.top() === 'hist') renderHist(); };
-    UI.close('sh-end'); draw();
-    UI.toast((wasRun ? 'Fast saved: ' : fresh ? 'Fast added: ' : 'Fast changed: ') + hrs(f.e - f.s), { undo: function () {
+    dropDraft(); UI.close('sh-end'); draw();
+    UI.toast(tooLong(f.e - f.s) ? 'Saved. It doesn\'t count towards your goals.' : (wasRun ? 'Fast saved: ' : fresh ? 'Fast added: ' : 'Fast changed: ') + hrs(f.e - f.s), { undo: function () {
       if (fresh) S.fasts = S.fasts.filter(function (x) { return x !== f; }); else { f.s = old.s; f.e = old.e; f.feel = old.feel; f.note = old.note; }
       if (wasRun) S.run = run; draw();
     } });
   };
-  $('#en-del').onclick = function () { var f = EN.f; UI.close('sh-end'); removeFast(f.id); };
+  $('#en-del').onclick = function () { var f = EN.f; dropDraft(); UI.close('sh-end'); removeFast(f.id); };
   function removeFast(id) {
     var i = S.fasts.findIndex(function (x) { return x.id === id; }); if (i < 0) return; var f = S.fasts[i];
     S.fasts.splice(i, 1); save(); renderHome(); if (UI.top() === 'hist') renderHist();
@@ -611,7 +629,7 @@ html[data-kit] .fs-top h1.ui-largetitle { font: 600 28px/36px var(--ui-display);
     return best;
   }
   function renderHistFigs() {
-    var list = S.fasts, n = list.length, tot = list.reduce(function (s, f) { return s + f.e - f.s; }, 0), longest = list.reduce(function (m, f) { return Math.max(m, f.e - f.s); }, 0);
+    var list = counted(), n = list.length, tot = list.reduce(function (s, f) { return s + f.e - f.s; }, 0), longest = list.reduce(function (m, f) { return Math.max(m, f.e - f.s); }, 0);
     var wg = weekGoal(); $('#h-figs').hidden = !n;
     $('#h-figs').innerHTML = [[n, n === 1 ? 'fast' : 'fasts'], [Math.round(tot / HR) + 'h', 'fasted in all'], [n ? hrs(tot / n) : '–', 'average'], [n ? hrs(longest) : '–', 'longest'], [(goalWeeks()[weekOf(Date.now())] || 0) + ' of ' + S.weekly, 'this week'], [wg, (wg === 1 ? 'week' : 'weeks') + ' at goal']].map(function (x) { return '<div class="fs-fig"><b>' + x[0] + '</b><span>' + x[1] + '</span></div>'; }).join('');
     var now = new Date(), m0 = new Date(now.getFullYear(), now.getMonth(), 1).getTime(), m1 = new Date(now.getFullYear(), now.getMonth() - 1, 1).getTime();
@@ -636,19 +654,18 @@ html[data-kit] .fs-top h1.ui-largetitle { font: 600 28px/36px var(--ui-display);
     $('#h-when').innerHTML = svg + '</svg><div class="fs-lg"><span><i style="background:var(--ember)"></i>Fasting</span><span><i style="background:color-mix(in srgb, var(--eat) 40%, transparent)"></i>Eating</span></div>';
   }
   // milestones, each with our own badge
-  var BADGES = [['n1', 'First fast', 1, 'n'], ['n5', '5 fasts', 5, 'n'], ['n10', '10 fasts', 10, 'n'], ['n25', '25 fasts', 25, 'n'], ['n50', '50 fasts', 50, 'n'], ['n100', '100 fasts', 100, 'n'], ['w1', 'A week at your goal', 1, 'w'], ['w4', '4 weeks at your goal', 4, 'w'], ['h18', 'An 18-hour fast', 18, 'l'], ['h24', 'A 24-hour fast', 24, 'l'], ['t100', '100 hours in all', 100, 't'], ['t500', '500 hours in all', 500, 't']];
+  var BADGES = [['n1', 'First fast', 1, 'n'], ['n5', '5 fasts', 5, 'n'], ['n10', '10 fasts', 10, 'n'], ['n25', '25 fasts', 25, 'n'], ['n50', '50 fasts', 50, 'n'], ['n100', '100 fasts', 100, 'n'], ['w1', 'A week at your goal', 1, 'w'], ['w4', '4 weeks at your goal', 4, 'w'], ['h18', 'An 18-hour fast', 18, 'l'], ['t100', '100 hours in all', 100, 't'], ['t500', '500 hours in all', 500, 't']];
   function badgeArt(id, on) {
     var col = { n: '#ff6b3d', w: '#ffb347', l: '#e2492a', t: '#4cc38a' }[id[0] === 'h' ? 'l' : id[0]] || '#ff6b3d', num = id.replace(/\D/g, '');
     return '<svg viewBox="0 0 48 48" aria-hidden="true">' + UI.obj3('medal', 48, 48, 1, !on) + '</svg>';
   }
   function renderBadges() {
-    var n = S.fasts.length, best = Math.max(weekGoal(), Math.floor(longestRun() / 7)), longest = S.fasts.reduce(function (m, f) { return Math.max(m, f.e - f.s); }, 0) / HR, tot = S.fasts.reduce(function (s, f) { return s + f.e - f.s; }, 0) / HR, got = 0;
-    var shown = BADGES.filter(function (b) { return b[0] !== 'h24' || longest >= 24; }); // not something to aim for: only for whoever has it
-    $('#h-bd').innerHTML = shown.map(function (b) {
+    var list = counted(), n = list.length, best = Math.max(weekGoal(), Math.floor(longestRun() / 7)), longest = list.reduce(function (m, f) { return Math.max(m, f.e - f.s); }, 0) / HR, tot = list.reduce(function (s, f) { return s + f.e - f.s; }, 0) / HR, got = 0;
+    $('#h-bd').innerHTML = BADGES.map(function (b) {
       var v = b[3] === 'n' ? n : b[3] === 'w' ? best : b[3] === 'l' ? longest : tot, on = v >= b[2]; if (on) got++;
       return '<div class="fs-bd' + (on ? '' : ' no') + '">' + badgeArt(b[0], on) + '<b>' + esc(b[1]) + '</b><small>' + (on ? 'Done' : (b[3] === 'l' ? 'Longest ' + Math.floor(v) + 'h' : Math.floor(v) + ' of ' + b[2])) + '</small></div>';
     }).join('');
-    $('#h-bd-s').textContent = got + ' of ' + shown.length;
+    $('#h-bd-s').textContent = got + ' of ' + BADGES.length;
   }
   // weight alongside the fasts
   var halfLb = function (kg) { return Math.round(kg * 2.20462 * 2) / 2; }; // stones and pounds, to the half pound
@@ -695,8 +712,8 @@ html[data-kit] .fs-top h1.ui-largetitle { font: 600 28px/36px var(--ui-display);
     $('#h30-s').textContent = days ? hit + ' of ' + days + ' reached the goal' : '';
     if (!list.length) { $('#h-list').innerHTML = '<div class="fs-none">Nothing yet. Start a fast from the timer, or add one you did with +.</div>'; return; }
     $('#h-list').innerHTML = list.map(function (f) {
-      var len = f.e - f.s, fr = Math.min(1, len / (f.goal * HR)), C = 2 * Math.PI * 15;
-      return '<div class="ui-swipe fs-sw" data-id="' + f.id + '"><button class="ui-swipe-act" type="button">Delete</button><button class="ui-swipe-row fs-row" type="button" data-f="' + f.id + '"><svg class="mini" viewBox="0 0 38 38" aria-hidden="true"><circle cx="19" cy="19" r="15" fill="none" stroke="var(--fill)" stroke-width="4"/><circle cx="19" cy="19" r="15" fill="none" stroke="' + (fr >= 1 ? 'var(--ember)' : 'var(--ink3)') + '" stroke-width="4" stroke-linecap="round" stroke-dasharray="' + (C * fr).toFixed(1) + ' ' + C.toFixed(1) + '" transform="rotate(-90 19 19)"/></svg><span class="m"><b>' + dayName(f.e) + '</b><small>' + hm(f.s) + ' to ' + hm(f.e) + ', goal ' + esc(planName(f.goal)) + (f.feel ? ', felt ' + f.feel : '') + '</small>' + (f.note ? '<small class="nt">' + esc(f.note) + '</small>' : '') + '</span><span class="d">' + hrs(len) + '</span></button></div>';
+      var len = f.e - f.s, long = tooLong(len), fr = long ? 0 : Math.min(1, len / (f.goal * HR)), C = 2 * Math.PI * 15;
+      return '<div class="ui-swipe fs-sw" data-id="' + f.id + '"><button class="ui-swipe-act" type="button">Delete</button><button class="ui-swipe-row fs-row" type="button" data-f="' + f.id + '"><svg class="mini" viewBox="0 0 38 38" aria-hidden="true"><circle cx="19" cy="19" r="15" fill="none" stroke="var(--fill)" stroke-width="4"/><circle cx="19" cy="19" r="15" fill="none"' + (long ? ' visibility="hidden"' : '') + ' stroke="' + (fr >= 1 ? 'var(--ember)' : 'var(--ink3)') + '" stroke-width="4" stroke-linecap="round" stroke-dasharray="' + (C * fr).toFixed(1) + ' ' + C.toFixed(1) + '" transform="rotate(-90 19 19)"/></svg><span class="m"><b>' + dayName(f.e) + '</b><small>' + (long ? 'Since ' + when(f.s) + '. Over 24 hours, not counted' : hm(f.s) + ' to ' + hm(f.e) + ', goal ' + esc(planName(f.goal))) + (f.feel ? ', felt ' + f.feel : '') + '</small>' + (f.note ? '<small class="nt">' + esc(f.note) + '</small>' : '') + '</span><span class="d">' + hrs(len) + '</span></button></div>';
     }).join('');
     $$('#h-list [data-f]').forEach(function (b) { b.onclick = function () { openEnd(S.fasts.filter(function (x) { return x.id === b.getAttribute('data-f'); })[0]); }; });
     $$('#h-list .fs-sw').forEach(function (w) { UI.swipeRow(w, function () { removeFast(w.getAttribute('data-id')); }); });
@@ -751,6 +768,7 @@ html[data-kit] .fs-top h1.ui-largetitle { font: 600 28px/36px var(--ui-display);
     var win = windowOf(S.fasts.slice().sort(function (x, y) { return y.e - x.e; })[0]); return win ? { at: win, say: 'Your eating window has closed.' } : null; // the kit leaves out a time that has gone by
   });
   renderTips(); renderHome(); UI.show('home');
+  if (DR) { var half = DR.key === 'run' || DR.key === 'new' ? null : S.fasts.filter(function (f) { return f.id === DR.key; })[0]; if (DR.key === 'new') $('#h-add').onclick(); else if (half || (DR.key === 'run' && S.run)) openEnd(half || null); }
 })();
 </script>
 </body>

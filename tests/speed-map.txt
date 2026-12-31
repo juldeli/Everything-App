@@ -66,6 +66,8 @@ scripts/**                     quick
 
 # The server. The parts that run the real one against a stand-in for the AI.
 supabase/migrations/**         quick
+supabase/functions/make/worry.ts   quick survive change first health links planflow privacy privacy2 ready reviewer reviewer2 sheets another uncover fixwalks
+tests/care-words.json          quick privacy
 supabase/functions/make/**     quick survive change first health links planflow privacy2 ready reviewer reviewer2 sheets another uncover
 supabase/functions/_shared/**  quick survive change first health links planflow privacy2 ready reviewer reviewer2 sheets another uncover
 supabase/functions/lab/**      none
@@ -92,8 +94,8 @@ kit/samples/**                 quick links
 kit/builds/**                  quick askpics change feel fixwalks links reviewer reviewer2 sheet_cover sheets
 kit/wishes/**                  quick ready
 kit/models/*-draw.html         quick apps laws lint
-kit/models/**                  quick @kit ready tips library another plans2 change first native pay privacy2 reviewer reviewer2 sheets menus moves links feelb askpics testers main ai
-src/lib/ours-list.ts           quick @kit ready tips library another plans2 change first native pay privacy2 reviewer reviewer2 sheets menus moves links feelb askpics testers main ai @host
+kit/models/**                  quick american @kit ready tips library another plans2 change first native pay privacy2 reviewer reviewer2 sheets menus moves links feelb askpics testers main ai
+src/lib/ours-list.ts           quick american @kit ready tips library another plans2 change first native pay privacy2 reviewer reviewer2 sheets menus moves links feelb askpics testers main ai @host
 kit/**                         all
 
 # The screens.
@@ -105,7 +107,9 @@ src/pieces/Bored.tsx            quick uncover keepy less
 src/bored.css                  quick uncover less
 src/pieces/AskPics.tsx         quick @build
 src/pieces/ShowPhone.tsx       quick stage askpics
-src/lib/units.ts               quick ease @build
+src/lib/american-pages.ts      quick american reviewer another
+scripts/american-pages.mjs     quick
+src/lib/units.ts               quick ease american @build
 src/lib/help.ts                quick ready @build
 src/lib/{space,pics}.ts        quick heavy native main sealed survive @made
 src/lib/many.ts                quick heavy @build
@@ -113,6 +117,8 @@ tests/heavy.py                 heavy
 scripts/big-text.mjs             laws
 tests/halfway.py                  halfway
 tests/worn.py                  worn
+tests/american.py              american
+tests/british/**               all
 src/lib/worldly.ts             quick worn sealed @build
 src/lib/num.ts                 quick worn plan planflow main
 src/lib/show-run.js            quick stage askpics
@@ -151,6 +157,7 @@ src/{lib2,land,first}.css      quick @home
 src/lib/flight.ts              quick @home moves
 src/lib/felt.ts                quick felt moves native privacy
 tests/felt.py                  felt
+src/lib/edge.ts                quick native moves
 src/lib/stop.ts                quick @home @build moves
 src/signature.css              quick @home @build moves
 src/ui/Swap.tsx                quick @build

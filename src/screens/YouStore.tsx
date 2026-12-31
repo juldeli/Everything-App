@@ -4,14 +4,14 @@
 import '../you.css';
 import { useState } from 'react';
 import { PRIVACY_URL, SUPPORT_URL } from '../config';
-import { setAiPermission, setLookPermission, useAiPermission, useLookPermission } from '../lib/consent';
+import { setAiPermission, setLookPermission, setSharePermission, useAiPermission, useLookPermission } from '../lib/consent';
 import { EMAIL } from '../lib/contact';
 import { deleteMyData } from '../lib/forget';
 import { PAYS, payOn, usePlan } from '../lib/plan';
 import { go } from '../lib/router';
 import { sfx } from '../lib/sound';
 import { useStore } from '../lib/store';
-import { SETTINGS0, type Settings, buzzOn, getSettings, patchSettings, setTracking, sharing, tooYoung } from '../lib/track';
+import { SETTINGS0, type Settings, buzzOn, canBuzz, getSettings, patchSettings, sharing, tooYoung } from '../lib/track';
 import { LineIcon } from '../ui/icons';
 import { I, Sheet, Slab, Switch, toast } from '../ui/kit';
 import { Swap } from '../ui/Swap';
@@ -82,15 +82,15 @@ export function StoreRows() {
             icon="chat"
             tile="#af52de"
             title="AI permission"
-            sub={ai ? 'What you ask for is sent to Claude.' : 'Nothing is sent to Claude. Apps you have made keep working. Making or changing apps waits until you turn this on.'}
+            sub={ai ? 'What you ask for is sent to Claude.' : 'Nothing is sent to Claude. Your apps and our ready-made ones still work. Making a new one from scratch, or asking for a change, waits until you turn this on.'}
             on={ai}
             onChange={setAiPermission}
           />
         )}
         {/* A yes to Claude covers look-ups, so this one is there only while that is off (lib/consent.ts). */}
         {!young && (noAi || !ai) && <SwitchRow icon="search" tile="#30b0c7" title="Look-ups" sub="What an app searches for goes to our own server." on={looks} onChange={setLookPermission} />}
-        {!young && <SwitchRow icon="chart" tile="#007aff" title="Share how I use it" sub="Screens and buttons, never your words." on={sharing(s)} onChange={setTracking} />}
-        <SwitchRow icon="phone" tile="#ff2d55" title="Buzzes" on={buzzOn(s)} onChange={(on) => patchSettings({ buzz: on })} />
+        {!young && <SwitchRow icon="chart" tile="#007aff" title="Share how I use it" sub="Screens and buttons, never your words." on={sharing(s)} onChange={setSharePermission} />}
+        {canBuzz() && <SwitchRow icon="phone" tile="#ff2d55" title="Buzzes" on={buzzOn(s)} onChange={(on) => patchSettings({ buzz: on })} />}
       </div>
       <div className="y-group">
         <Row icon="shield" tile="#34c759" title="How your apps are kept safe" onClick={() => go('safe')} />

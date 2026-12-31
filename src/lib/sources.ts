@@ -39,6 +39,7 @@ export const SOURCES: Readonly<Record<string, Source>> = {
   'nhs-gain': { by: 'NHS', title: 'Healthy ways to gain weight', url: 'https://www.nhs.uk/live-well/healthy-weight/managing-your-weight/healthy-ways-to-gain-weight/' },
   'compendium': { by: 'Compendium of Physical Activities', title: '2024 Adult Compendium', url: 'https://pacompendium.com/' },
   // fasting
+  'nccih-fasting': { by: 'NCCIH, part of the US National Institutes of Health', title: '“Detoxes” and “Cleanses”: What You Need To Know', url: 'https://www.nccih.nih.gov/health/detoxes-and-cleanses-what-you-need-to-know' },
   'hd-fasting': { by: 'healthdirect, Australia’s public health service', title: 'Intermittent fasting', url: 'https://www.healthdirect.gov.au/healthy-living/food-and-nutrition/intermittent-fasting' },
   'mgb-fasting': { by: 'Mass General Brigham', title: 'Intermittent Fasting Benefits, Risks, and How it Works', url: 'https://www.massgeneralbrigham.org/en/health-wellness/pros-and-cons-of-intermittent-fasting' },
   'nhs-drinks': { by: 'NHS', title: 'Water, drinks and hydration', url: 'https://www.nhs.uk/live-well/eat-well/food-guidelines-and-food-labels/water-drinks-nutrition/' },
@@ -115,6 +116,9 @@ export const SOURCES: Readonly<Record<string, Source>> = {
   'nhs-induction': { by: 'NHS', title: 'Inducing labour', url: 'https://www.nhs.uk/pregnancy/labour-and-birth/inducing-labour/' },
   'nhs-after-birth': { by: 'NHS', title: 'What happens straight after the birth?', url: 'https://www.nhs.uk/pregnancy/labour-and-birth/what-happens-straight-after/' },
   'gov-maternity': { by: 'GOV.UK', title: 'Pregnant employees’ rights', url: 'https://www.gov.uk/working-when-pregnant-your-rights' },
+  // Baby, on a phone from the United States or Canada (read on 30 December 2026)
+  'aap-fever': { by: 'American Academy of Pediatrics (AAP)', title: 'Fever: When to Call the Pediatrician', url: 'https://www.healthychildren.org/English/health-issues/conditions/fever/Pages/When-to-Call-the-Pediatrician.aspx' },
+  'aap-solids': { by: 'American Academy of Pediatrics (AAP)', title: 'When Can Babies Start Solid Foods? Readiness & Feeding Tips', url: 'https://www.healthychildren.org/English/ages-stages/baby/feeding-nutrition/Pages/Starting-Solid-Foods.aspx' },
   // pregnancy, on a phone from the United States or Canada (read on 30 December 2026)
   'acog-blood-pressure': { by: 'American College of Obstetricians and Gynecologists (ACOG)', title: 'Preeclampsia and High Blood Pressure During Pregnancy', url: 'https://www.acog.org/womens-health/faqs/preeclampsia-and-high-blood-pressure-during-pregnancy' },
   'acog-labor': { by: 'American College of Obstetricians and Gynecologists (ACOG)', title: 'How to Tell When Labor Begins', url: 'https://www.acog.org/womens-health/faqs/how-to-tell-when-labor-begins' },

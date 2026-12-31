@@ -35,6 +35,7 @@ import { forWhom } from '../lib/host';
 import { kitOf } from '../lib/kit';
 import { STRIP, appBrought, appSetup, contrast, peekDoc } from '../lib/make';
 import { sfx } from '../lib/sound';
+import { spring as written } from '../lib/rise';
 import { carry, stripStop } from '../lib/stop';
 import { read } from '../lib/store';
 import { cx } from '../lib/util';
@@ -50,6 +51,8 @@ export type Step = { say: string; done: boolean };
 export type Said = { word: string; name: string; done: boolean };
 export type Wait = {
   way: '1' | '2';
+  /** The last question still lies over it, and is what fades (Gives in Journey.tsx). */
+  under?: boolean;
   /** The app being made, by its name on this phone: how far it had come belongs to it. */
   id: string;
   name: string;
@@ -519,7 +522,7 @@ export function Uncover(o: Wait) {
   );
   return (
     <MotionConfig reducedMotion="user">
-      <motion.div ref={root} className={cx('un', way === '2' && 'un2', dark && 'is-dark')} style={seenAs} initial={{ opacity: 0.4 }} animate={{ opacity: 1 }} transition={{ duration: 0.3 }} /* from where every other step begins (mv-step), or nothing can be read for a moment */>
+      <motion.div ref={root} className={cx('un', way === '2' && 'un2', dark && 'is-dark')} style={seenAs} initial={o.under ? false : { opacity: 0.4 }} animate={{ opacity: 1 }} transition={{ duration: 0.3 }} /* from where every other step begins (mv-step), or nothing can be read for a moment */>
         <h2 className="sr-only" data-laws-skip>Making {name}</h2>
         {/* VoiceOver hears each tenth, not each letter. */}
         <span className="sr-only" data-laws-skip role="status">
@@ -604,6 +607,9 @@ const wordsOf = (say: string): string[] => [...new Set((say.toLowerCase().match(
 const nap = (ms: number): Promise<void> => new Promise((r) => window.setTimeout(r, ms));
 // Read off Paint.ly's own film, where a finished picture does the same: 0.47 s. The movement is Motion's spring, with no bounce.
 const GROW = 0.47;
+// Out of the box it goes on the phone's own curve for a page that opens (moves.css): plain, so the graphics chip runs it by itself while the app under it
+// starts (30 December 2026: a spring written as linear() is drawn by the page).
+const OUT = { duration: 0.54, ease: [0.32, 0.72, 0, 1] as [number, number, number, number] };
 
 /* ---------- a box opens, and their app is in it (25 December 2026) ----------
    The big one of the family the paper plane belongs to (pieces/Moment.tsx; Julian: "i want shit like that all over the place"). The box is Clx's,
@@ -756,11 +762,13 @@ export function openIt(id: string, html: string, open: () => void): void {
     over.addEventListener('click', next, { once: true });
     const b = inApp(halves[0]);
     /** Its picture this wide, its foot this far down the square of the drawing. */
-    const card = (w: number, foot: number) => ({ transform: `translate(${b.x + b.w / 2 - w / 2 - g.x}px, ${b.y + (foot * b.h) / 300 - (g.h * w) / g.w - g.y}px) scale(${w / g.w})`, clipPath: `inset(0px 0px 0px 0px round ${(0.14 * g.w).toFixed(1)}px)` });
-    const [low, high] = [card((72 * g.w) / g.h, 214), card((205 * g.w) / g.h, 200)];
+    const card = (w: number, foot: number) => `translate(${b.x + b.w / 2 - w / 2 - g.x}px, ${b.y + (foot * b.h) / 300 - (g.h * w) / g.w - g.y}px) scale(${w / g.w})`;
+    const clipPath = `inset(0px 0px 0px 0px round ${(0.14 * g.w).toFixed(1)}px)`;
+    const [low, high] = [[(72 * g.w) / g.h, 214], [(205 * g.w) / g.h, 200]];
+    const rise = written(0.6, 0.25);
     await Promise.all([animate(grow, { opacity: 0 }, { duration: 0.18 }), animate([behind, before], { opacity: [0, 1] }, { duration: 0.24 })]);
     if (gone) return null;
-    Object.assign(grow.style, low);
+    Object.assign(grow.style, { transform: card(low[0], low[1]), clipPath });
     grow.classList.add('is-card');
     grow.style.setProperty('--edge', ((4 * g.h) / 205).toFixed(1) + 'px'); // as thick as the box's own lines
     let up = false;
@@ -775,7 +783,7 @@ export function openIt(id: string, html: string, open: () => void): void {
         sfx('win');
         void haptic('light');
         grow.style.opacity = '1';
-        void animate(grow, { transform: [low.transform, high.transform] }, { type: 'spring', bounce: 0.25, visualDuration: 0.6 });
+        void animate(grow, { transform: rise.map((p) => card(low[0] + (high[0] - low[0]) * p, low[1] + (high[1] - low[1]) * p)) }, { duration: (rise.length - 1) / 60, ease: 'linear' });
         void animate(said, { translate: ['0px 10px', '0px 0px'] }, { ...spring(0.3), delay: (BOX.word - BOX.rise) / 1000 });
         void animate(said.lastElementChild!, { scale: [0, 1] }, { type: 'spring', bounce: 0.4, visualDuration: 0.3, delay: (BOX.dot - BOX.rise) / 1000 });
       },
@@ -793,7 +801,7 @@ export function openIt(id: string, html: string, open: () => void): void {
     ground.style.opacity = '1';
     void animate([behind, before], { opacity: 0 }, { duration: 0.22, delay: 0.08 });
     grow.classList.add('is-off');
-    return high;
+    return { transform: getComputedStyle(grow).transform, clipPath }; // tapped on its way up, it goes on from there
   };
   void (async () => {
     // Meanwhile the wait itself goes to 97: the checks have passed.
@@ -823,9 +831,10 @@ export function openIt(id: string, html: string, open: () => void): void {
     await Promise.race([animate(97, 100, { ...spring(0.3), onUpdate: c.stand }), nap(700)]);
     if (gone) return;
     const fade = two ? [c.back] : [c.back, c.front];
-    void animate(fade, { opacity: 0 }, { duration: 0.2 });
+    // The box's paper comes over all of it; gone at the same time, the open app was seen through both (30 December 2026).
+    if (!films.length) void animate(fade, { opacity: 0 }, { duration: 0.2 });
     if (!calm) {
-      const how = spring(GROW);
+      const how = films.length ? OUT : spring(GROW);
       const at = films.length ? await unbox([c.back, c.front]) : small();
       if (gone || !at) return;
       const page = animate(grow, { transform: [at.transform, 'translate(0px, 0px) scale(1)'], clipPath: [at.clipPath, 'inset(0px 0px 0px 0px round 0px)'] }, how);

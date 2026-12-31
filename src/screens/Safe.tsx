@@ -3,6 +3,7 @@
 // every app, where it lies over the app and nothing in the app stops (screens/ToolHost.tsx). Only in the App Store version.
 import '../sheets.css';
 import { NATIVE } from '../config';
+import { local } from '../lib/american';
 import { AI_PHOTOS, ASKED, HOST, type HostRow } from '../lib/host';
 import { back } from '../lib/router';
 import { MENUS } from '../lib/menus';
@@ -10,6 +11,11 @@ import { tooYoung } from '../lib/track';
 import { LineIcon } from '../ui/icons';
 import { I, IconBtn } from '../ui/kit';
 import { useCalmFrame } from './Journey';
+
+// Two things no app asks our page for, so they are no row of lib/host.ts: the phone's own way of writing numbers, handed to every page as it opens
+// (lib/make.ts), and the alerts our own page leaves with the phone (lib/alerts.ts). The page said nothing of either (30 December 2026).
+const UNITS: HostRow = { op: 'units', part: 'use', icon: 'ruler', who: 'any', ask: '', name: 'Your units and currency', say: 'As your phone is set, so that a price or a weight looks right.' };
+const ALERTS: HostRow = { op: 'alerts', part: 'use', icon: 'bell', who: 'ours', ask: '', name: 'An alert at a time you set', say: 'When a timer ends, a task is due or a free trial is ending. Your phone asks you first, and each app’s menu turns it off.' };
 
 const Row = ({ r }: { r: HostRow }) => (
   <li className="sf-row" data-op={r.op}>
@@ -19,8 +25,8 @@ const Row = ({ r }: { r: HostRow }) => (
       </span>
     )}
     <span className="sf-text">
-      <b>{r.name}</b>
-      <span>{[r.say, ASKED[r.ask]].filter(Boolean).join(' ')}</span>
+      <b>{local(r.name)}</b>
+      <span>{local([r.say, ASKED[r.ask]].filter(Boolean).join(' '))}</span>
     </span>
   </li>
 );
@@ -38,7 +44,7 @@ export function SafeWords() {
       )}
       {/* The words are decided (claude/Apple screens and words checklist), but for "Nothing else on your phone", which the list under them did not bear out (22 December 2026). */}
       <p className="sf-lead">
-        A mini app can use what you save in it, a photo or a list you hand it each time, and look-ups through our server. It can’t read anything else on your phone.
+        A mini app can use what you save in it, a photo or a list you hand it each time, look-ups through our server{tooYoung() ? '' : ', and Claude when you ask it something'}. It can’t read anything else on your phone.
       </p>
       <p>Running and Golf Scorecard also use where you are, after you say yes.</p>
       <h2 className="sf-h">What any app can use</h2>
@@ -46,6 +52,7 @@ export function SafeWords() {
         {any.map((r) => (
           <Row key={r.op} r={r} />
         ))}
+        <Row r={UNITS} />
       </ul>
       <h2 className="sf-h">Only the apps we made ourselves</h2>
       <p className="sf-under">Never one that AI wrote or changed.{!AI_PHOTOS && ' Photos are only for ours too.'}</p>
@@ -53,6 +60,7 @@ export function SafeWords() {
         {own.map((r) => (
           <Row key={r.op} r={r} />
         ))}
+        {NATIVE && <Row r={ALERTS} />}
       </ul>
       <h2 className="sf-h">What an app tells the bar above it</h2>
       <p className="sf-under">Small things that make the two work together.</p>

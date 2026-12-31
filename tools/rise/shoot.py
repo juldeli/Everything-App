@@ -15,19 +15,39 @@ from playwright.sync_api import sync_playwright
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
 sys.path.insert(0, HERE)
-from apps import AMERICA, APPS  # noqa: E402
+from apps import AMERICA, APPS, NEVER_OLD  # noqa: E402
 
 OUT, CUTS = os.path.join(ROOT, 'public', 'rise'), os.path.join(ROOT, 'src', 'lib', 'rise-cuts.ts')
 W, H, D = 360, 773, 2
 DAY = datetime.datetime(2026, 12, 15, 17, 40)  # a Tuesday
 DATA = json.load(open(os.path.join(ROOT, 'design', 'examples', 'data.json')))
 HOST = "(()=>{const D=%s;window.host=new Proxy({get:k=>Promise.resolve(D[k]??null)},{get:(t,k)=>k in t?t[k]:(k==='then'?undefined:Object.assign(()=>Promise.resolve(null),{}))})})()"
+# No date on the first screen may look old: it said "Tuesday, December 15" and "Christmas, 10 days to go" to whoever came in January (30 December 2026).
+# So a day has only its name, a date without one has no year, and what an example says by the season is something else (NEVER_OLD in apps.py).
+DATELESS = "(() => { const real = Date.prototype.toLocaleDateString; Date.prototype.toLocaleDateString = function (l, o) { if (!o || !o.month) return real.call(this, l, o); const { weekday, year, ...rest } = o; return real.call(this, l, weekday ? { weekday } : rest); }; })()"
 CSS = ':root{--safe-top:26px!important;--safe-bottom:8px!important}.ui-toast,.vp-toast,::-webkit-scrollbar{display:none!important}*{caret-color:transparent!important}'
 WITH_KIT = """import { readFileSync, writeFileSync } from 'node:fs'; import { createServer } from 'vite';
 const s = await createServer({ configFile: false, logLevel: 'error', appType: 'custom', server: { middlewareMode: true, hmr: false, ws: false }, optimizeDeps: { noDiscovery: true, include: [] } });
 const { withKit } = await s.ssrLoadModule('/src/lib/kit.ts');
 for (const k of process.argv.slice(2)) writeFileSync(`${process.argv[1]}/${k}.html`, withKit(readFileSync(`design/examples/${k}.html`, 'utf8')));
 await s.close();"""
+
+
+def never_old(name, html):
+    for was, now in NEVER_OLD.get(name, []):
+        if was not in html:
+            raise SystemExit(f'{name}: "{was}" is not in the page')
+        html = html.replace(was, now)
+    return html
+
+
+ON_SCREEN = "() => { const w = document.createTreeWalker(document.body, 4), r = document.createRange(), all = []; for (let n; (n = w.nextNode()); ) { r.selectNodeContents(n); const b = r.getBoundingClientRect(); if (b.width && b.top < innerHeight && b.bottom > 0 && b.left < innerWidth && b.right > 0 && n.parentElement.checkVisibility({ visibilityProperty: true })) all.push(n.data); } return all.join(' ') }"
+
+
+def looks_old(name, words):
+    m = re.search(r'\b20\d\d\b|christmas|\b(?:mon|tue|wed|thu|fri|sat|sun)[a-z]*,? (?:\d+ )?(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\b', words, re.I)
+    if m:
+        raise SystemExit(f'{name}: "{m.group(0)}" will look old')
 
 
 def shoot(b, tmp, name, a):
@@ -37,6 +57,7 @@ def shoot(b, tmp, name, a):
     g = c.new_page()
     g.on('pageerror', lambda e: print(name, 'ERROR', str(e)[:200]))
     g.clock.install(time=DAY)
+    g.add_init_script(DATELESS)
     path = os.path.join(tmp, name + '.html')
     if us:
         g.add_init_script("window.host={units:'us',money:'$',sos:'911',get:()=>Promise.resolve(null),set:()=>Promise.resolve(true)}")
@@ -45,6 +66,7 @@ def shoot(b, tmp, name, a):
             if was not in html:
                 raise SystemExit(f'{name}: "{was}" is not in the page')
             html = html.replace(was, now)
+        html = never_old(name[:-3], html)
         if a.get('off'):
             html = re.sub(r'<html([^>]*)>', lambda m: f'<html{m.group(1)} data-off="{a["off"]}">', html, count=1)
         open(path, 'w', encoding='utf-8').write(html)
@@ -52,6 +74,7 @@ def shoot(b, tmp, name, a):
         g.add_init_script(HOST % json.dumps(DATA[name]))
     else:
         html = open(os.path.join(ROOT, 'kit', 'out', name + '-demo.html'), encoding='utf-8').read()
+        html = never_old(name, html)
         if a.get('off'):
             html = re.sub(r'<html([^>]*)>', lambda m: f'<html{m.group(1)} data-off="{a["off"]}">', html, count=1)
         open(path, 'w', encoding='utf-8').write(html)
@@ -110,6 +133,7 @@ def shoot(b, tmp, name, a):
             for n, e in zip(ns, seen):
                 e.evaluate('(e, n) => e.setAttribute("data-part", n)', str(n))
 
+    looks_old(name, g.evaluate(ON_SCREEN))
     full = snap().convert('RGB')
     mark()
     s = g.add_style_tag(content='[data-part], [data-part] *:not(svg, svg *) { visibility: hidden !important }')
@@ -161,6 +185,7 @@ def shoot(b, tmp, name, a):
             press(t)
         else:
             tick(1000)
+        looks_old(name, g.evaluate(ON_SCREEN))
         new = snap().convert('RGB')
         o['swap'] = []
         for x, r0 in zip(sw, was):

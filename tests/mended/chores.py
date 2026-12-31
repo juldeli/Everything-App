@@ -247,3 +247,123 @@ def each_pet_has_its_own_picture(a):
     a.open(_family())
     for words, pic in (('Feed the fish', 'fish'), ('Clean out the rabbit', 'rabbit'), ('Feed the hamster', 'paw'), ('Feed the cat', 'cat')):
         a.tap(css='#home [data-addjob]'); a.type(words, css='#j-name'); got = a.js("document.querySelector('#j-icons .on img').src.split('/').pop()"); a.yes(got == pic + '.webp', f'{words}: {got}'); a.tap(css='#j-cancel')
+
+
+# ---------- third round: a week lived with it ----------
+def _sub(a): return a.js("document.querySelector('#t-body').innerText")
+
+
+def a_week_begins_on_sunday_in_america(a):
+    "An American phone's week chart began on Monday, beside a Today whose week began on Sunday."
+    a.open(_family(done=_done('2026-12-13')), us=True); _tab(a, 'week')
+    a.yes(a.js("document.querySelector('#w-chart .h').textContent") == 'Sun', 'the chart does not begin on Sunday')
+    a.yes(a.js("document.querySelector('#w-sub').textContent") == '1 of 3 done so far', a.js("document.querySelector('#w-sub').textContent"))
+
+
+def saved_turns_and_two_weeks_stay_put_in_america(a):
+    "With weeks from Sunday, bins and turns that were set before must fall on the same days as they did."
+    turn = {'kids': ['maya', 'leo'], 'every': 'week', 'from': '2026-12-08'}
+    a.open(_family(jobs=[{'id': 'bins', 't': 'Bins', 'ic': 'bin', 'when': 'am', 'who': 'maya', 'stars': 1, 'm': 0, 'days': ALL, 'made': '2026-12-01', 'two': '2026-12-14'},
+                         {'id': 'cat', 't': 'Feed the cat', 'ic': 'paw', 'when': 'am', 'who': 'turns', 'stars': 1, 'm': 0, 'days': ALL, 'made': '2026-12-08', 'turn': turn}]), us=True, at='2026-12-19T09:41')
+    seen = []
+    for _ in range(4): _kid(a, 'maya'); seen.append(('Bins' in _sub(a), 'Feed the cat' in _sub(a))); a.days(1)
+    a.yes(seen == [(True, False), (True, False), (False, True), (False, True)], f'Saturday to Tuesday: {seen}')
+    a.yes(a.js("document.querySelector('#t-wk .ui-wday b').textContent") == 'S', 'the week on Today does not begin on Sunday')
+
+
+def new_turns_in_america_move_on_sunday(a):
+    "Turns each week, set on an American phone, moved on a Monday."
+    a.open(_family(), us=True, at='2026-12-18T09:41'); a.tap(css='#home [data-addjob]'); a.type('Set the table', css='#j-name'); a.tap(css='#j-who [data-w=turns]'); a.tap(css='#j-every [data-e=week]'); a.tap(css='#j-save'); seen = []
+    for _ in range(4): _kid(a, 'maya'); seen.append('Set the table' in _sub(a)); a.days(1)
+    a.yes(seen == [True, True, False, False], f'Friday to Monday: {seen}')
+
+
+def a_deleted_chore_stays_in_the_weeks_gone_by(a):
+    "Deleting a chore took it out of last week, and its ticks that waited for a check vanished."
+    d = _family(done={**_done('2026-12-07', '2026-12-08'), **_done('2026-12-14', st='wait')}); a.open(d); was = _weeks_back(a); _tab(a, 'home')
+    _settings(a); a.js("document.querySelector('#st-chores [data-j=bed]').click()"); a.wait(700); a.tap(css='#j-del'); _back(a); a.reopen()
+    now = _weeks_back(a); a.yes(now == was == '2 of 7 done', f'last week went from {was} to {now}'); _tab(a, 'home'); a.yes('To check · 1' in a.text(), 'the job that waits is gone')
+    _kid(a, 'maya'); a.yes('Make your bed' not in _sub(a), 'it is still due today'); _settings(a); a.yes(a.count('#st-chores [data-j]') == 0, 'it is still on the list')
+
+
+def a_deleted_chore_comes_back_whole_by_undo(a):
+    "Undo of a deleted chore puts it back once, and one never done goes for good."
+    a.open(_family(done=_done('2026-12-07'))); _settings(a); a.js("document.querySelector('#st-chores [data-j=bed]').click()"); a.wait(700); a.tap(css='#j-del'); a.yes(len(a.saved[KEY].get('old', [])) == 1, 'it was not kept for the past'); a.tap('Undo')
+    s = a.saved[KEY]; a.yes(len(s['jobs']) == 1 and not s['old'] and 'end' not in s['jobs'][0], str((s['jobs'], s.get('old'))))
+    a.open(_family()); _settings(a); a.js("document.querySelector('#st-chores [data-j=bed]').click()"); a.wait(700); a.tap(css='#j-del'); a.yes(a.saved[KEY].get('old') == [] and a.saved[KEY]['jobs'] == [], 'a chore never done was kept')
+
+
+def turns_go_on_after_three_years(a):
+    "Taking turns each time stood still on one child 800 days after it began."
+    a.open(_family(jobs=[{'id': 'cat', 't': 'Feed the cat', 'ic': 'paw', 'when': 'am', 'who': 'turns', 'stars': 1, 'm': 0, 'days': ALL, 'made': '2023-12-15', 'turn': {'kids': ['maya', 'leo'], 'every': 'day', 'from': '2023-12-15'}}])); seen = []
+    for _ in range(4): _kid(a, 'maya'); seen.append('Feed the cat' in _sub(a)); a.days(1)
+    a.yes(seen in ([True, False, True, False], [False, True, False, True]), str(seen))
+
+
+def _garage(**more): return _family(jobs=[{'id': 'gar', 't': 'Clear the garage', 'ic': 'home', 'when': 'any', 'who': 'maya', 'stars': 3, 'm': 0, 'days': [6], 'made': '2026-12-08', 'once': '2026-12-12', **more}])
+
+
+def a_missed_just_once_job_waits_on_today(a):
+    "A job for Saturday only that was not done on Saturday was never seen again."
+    a.open(_garage()); _kid(a, 'maya'); a.yes('From Saturday' in _sub(a), _sub(a)[:200]); a.tap('Clear the garage')
+    a.yes(list(a.saved[KEY]['done'].get('2026-12-12', {})) == ['gar_maya'], 'it does not count for its own day'); a.yes('Clear the garage' in _sub(a), 'it went the moment it was ticked')
+    a.days(1); a.yes('Clear the garage' not in _sub(a), 'it is still there the day after'); a.open(_garage(once='2026-11-28', made='2026-11-20')); _kid(a, 'maya'); a.yes('garage' not in _sub(a), 'it nags for ever')
+
+
+def a_missed_job_up_for_grabs_waits_too(a):
+    "The same for a just once job that anybody may take, on the child's own board as well."
+    a.open(_garage(who='any')); _kid(a, 'leo'); a.yes('From Saturday' in _sub(a), 'not on Today'); a.tap(css='#t-board'); a.tap(css='#km-list [data-kg=gar]')
+    a.yes(a.saved[KEY]['done'].get('2026-12-12', {}).get('gar_leo', {}).get('st') == 'wait', 'the tick on the board is not kept')
+
+
+def a_second_child_gets_the_same_chores_in_one_tap(a):
+    "Every chore of the first child had to be added again, one by one, for the next."
+    j = {'ic': 'bed', 'when': 'am', 'who': 'maya', 'stars': 1, 'm': .2, 'days': [1, 2], 'made': '2026-11-01', 'was': [{'to': '2026-12-01', 'who': 'leo', 'days': ALL}]}
+    a.open(_family(jobs=[{'id': 'a', 't': 'Make your bed', **j}, {'id': 'b', 't': 'Tidy your room', **j}])); _kid(a, 'leo'); a.tap('Same chores as Maya'); nw = a.saved[KEY]['jobs'][2:]
+    a.yes([(x['t'], x['who'], x['made'], x['days'], 'was' in x) for x in nw] == [('Make your bed', 'leo', '2026-12-15', [1, 2], False), ('Tidy your room', 'leo', '2026-12-15', [1, 2], False)], str(nw))
+    a.yes(len({x['id'] for x in a.saved[KEY]['jobs']}) == 4, 'two chores have one id'); a.tap('Undo'); a.yes(len(a.saved[KEY]['jobs']) == 2, 'undo left some')
+
+
+def a_reward_that_is_reached_is_swapped_on_today(a):
+    "Today said Enough stars, with nothing to tap."
+    a.open(_family(rews=[{'id': 'r', 't': 'Pick the film', 'ic': 'film', 'cost': 2, 'who': 'all'}], kids=[{'id': 'maya', 'name': 'Maya', 'face': 'fox', 'col': 0, 'goal': 'r'}], done=_done('2026-12-13', '2026-12-14')))
+    a.yes('Enough stars' in _sub(a), 'it does not say so'); a.tap(css='#t-body [data-swap]'); s = a.saved[KEY]; a.yes([x['stars'] for x in s['spent']] == [2] and s['kids'][0]['goal'] is None, str(s['spent']))
+    a.tap('Undo'); s = a.saved[KEY]; a.yes(s['spent'] == [] and s['kids'][0]['goal'] == 'r', 'undo did not put the goal back')
+
+
+def a_long_name_stays_on_one_line(a):
+    "A long name was cut in the row of children, and pushed the picture out of its board button."
+    a.open(_family(kids=[{'id': 'maya', 'name': 'Zara-Oluwaseun Marie', 'face': 'fox', 'col': 0}, {'id': 'leo', 'name': 'Leo', 'face': 'bear', 'col': 1}])); _kid(a, 'maya')
+    h = a.js("document.querySelector('#t-kids [data-k=maya] b').offsetHeight"); a.yes(h < 30, f'the name is {h} points high'); a.yes(a.js("document.querySelector('#t-board').scrollWidth <= document.querySelector('#t-board').clientWidth"), 'the board button spills')
+
+
+def the_child_picked_is_in_view(a):
+    "With four children the one just added stood outside the row."
+    a.open(_family(kids=[{'id': f'k{i}', 'name': n, 'face': 'fox', 'col': i} for i, n in enumerate(('Florence', 'Benjamin', 'Charlotte', 'Theodore'))]), w=375, h=667)
+    a.js("document.querySelector('#t-kids [data-k=k3]').click()"); a.wait(500); r = a.js("(b => [b.left, b.right])(document.querySelector('#t-kids .on').getBoundingClientRect())"); a.yes(r[0] >= 0 and r[1] <= 375, str(r))
+
+
+def midnight_moves_today_and_the_board_on(a):
+    "A board left open past midnight went on ticking yesterday."
+    a.open(_family(), at='2026-12-15T23:30'); _kid(a, 'maya'); a.tap(css='#t-board'); a.hours(1); a.wait(21000); a.tap(css='#km-list [data-kj]'); a.yes(list(a.saved[KEY]['done']) == ['2026-12-16'], str(list(a.saved[KEY]['done'])))
+
+
+def this_weekend_on_a_sunday_is_today(a):
+    "This weekend, tapped on a Sunday, set next Saturday and Sunday."
+    a.open(_family(), at='2026-12-20T09:41'); _off(a, -1); o = a.saved[KEY]['offs'][-1]; a.yes((o['from'], o['to']) == ('2026-12-20', '2026-12-20'), str(o))
+
+
+def pictures_stay_through_a_tick(a):
+    "Every picture on Today was drawn anew at each tick, so all of them blinked."
+    a.open(_family()); a.js("document.querySelectorAll('#t-body img, #t-body svg.ch-av, #t-kids svg.ch-av').forEach(x => { x.__was = 1 })"); a.tap('Make your bed')
+    got = a.js("[...document.querySelectorAll('#t-body .ch-job img, #t-body svg.ch-av, #t-kids svg.ch-av')].map(x => !!x.__was)"); a.yes(len(got) > 4 and all(got), f'{got.count(False)} of {len(got)} pictures were made anew')
+
+
+def the_last_job_on_the_board_shows_all_done(a):
+    "All done stood above the screen when the last job was at the bottom of the board, and a job left from before was not counted."
+    j = lambda i, w: {'id': f'j{i}', 't': f'Chore {i}', 'ic': 'bed', 'when': w, 'who': 'maya', 'stars': 1, 'm': 0, 'days': ALL, 'made': '2026-12-14'}
+    a.open(_family(jobs=[j(1, 'am'), j(2, 'pm'), j(3, 'eve'), {**j(4, 'any'), 'once': '2026-12-14'}])); _kid(a, 'maya'); a.tap(css='#t-board')
+    for i in (1, 2, 3, 4): a.tap(css=f'#km-list [data-kj=j{i}]')
+    top = a.js("document.querySelector('#km-list .ch-kmdone').getBoundingClientRect().top - document.querySelector('#km-list').getBoundingClientRect().top"); a.yes(top >= 0, f'{top} points above the top')
+    a.yes('4 jobs are waiting' in a.js("document.querySelector('#km-list').innerText"), 'not all four are counted')
+    a.js("document.querySelector('#km-x').click()"); a.wait(900); a.yes('for Monday' in a.js("document.querySelector('#t-checkw').innerText"), 'it says it was ticked on Monday')

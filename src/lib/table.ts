@@ -3,6 +3,8 @@
 // for, and cleaning the values: numbers as numbers, dates as dates. Everything here runs on the phone; nothing is sent.
 // Used by pieces/ImportSheet.tsx for host.importRows, the one way a written app can be given data from outside.
 
+import { statesHere } from './units';
+
 export type FieldType = 'text' | 'number' | 'date';
 export type Field = { id: string; label: string; type: FieldType; need: boolean; hints: string[] };
 export type Table = { head: string[] | null; rows: string[][] };
@@ -187,20 +189,24 @@ function dateParts(raw: string, dayFirst: boolean): Parts {
 }
 /**
  * Whether a column writes the day before the month ("12/03/2024" is 12 March). Decided from the whole column: a first
- * number over 12 means day first, a second over 12 means month first; if nothing settles it, day first (UK).
+ * number over 12 means day first, a second over 12 means month first. If nothing settles it, it is read the way this phone writes a day: month
+ * first in the United States (30 December 2026: a card's file from the first days of a month went into May and August), unless it has points in
+ * it (12.05.2026), which nobody writes that way round.
  */
 export function dayFirstColumn(cells: string[]): boolean {
   let day = 0;
   let month = 0;
+  let points = false;
   for (const c of cells) {
     const m = String(c)
       .trim()
       .match(/^(\d{1,2})[-./](\d{1,2})[-./]\d{2,4}/);
     if (!m) continue;
+    points ||= /^\d+\./.test(m[0]);
     if (Number(m[1]) > 12) day += 1;
     if (Number(m[2]) > 12) month += 1;
   }
-  return month > day ? false : true;
+  return month === day ? points || !statesHere() : day > month;
 }
 /** A date as 'YYYY-MM-DD', or 'YYYY-MM-DDTHH:MM' when it has a time and `withTime` is on. Null if it is not a date. */
 export function readDate(raw: string, dayFirst: boolean, withTime: boolean): string | null {

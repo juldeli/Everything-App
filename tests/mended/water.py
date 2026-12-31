@@ -94,3 +94,45 @@ def a_win_stays_won_when_the_goal_goes_up_after_it(a):
         a.tap(css='[data-cup="1"]'); a.yes(won() == ['habit21'], f'{how}: one more drink took the win back')
         a.tap(css='#last #undo'); a.yes(won() == ['habit21'], f'{how}: undoing that drink took the win back')
         a.tap(css='#last #undo'); a.yes(won() == [], f'{how}: still won without the drink that won it'); a.tap(css='.ui-toast button'); a.yes(won() == ['habit21'], f'{how}: putting that drink back did not bring the win back')
+
+def the_new_day_comes_by_itself(a):
+    "Left open past midnight, the screen stayed on yesterday with yesterday's total."
+    a.open(_data(_full(15, 2)), at='2026-12-15T23:59'); a.yes('1,000' in _words(a, '#num'), 'did not begin with 1,000'); a.wait(80000)
+    a.yes('16 December' in _words(a, '#home-date') and 'goal' in _words(a, '#num'), _words(a, '#home-date') + ' / ' + _words(a, '#num'))
+
+def other_drink_opens_on_your_own_drink_and_mug(a):
+    "Other drink opened on water, which has four cups of its own, and every tea began at 250 again."
+    a.open(_data([_d('2026-12-14T08:00', 300, 'coffee'), _d('2026-12-14T09:00', 200, 'tea'), _d('2026-12-14T10:00', 500)])); a.tap(css='#other'); a.yes(_words(a, '#dk-types .on') == 'Tea' and _words(a, '#dk-amt').startswith('200'), _words(a, '#dk-types .on') + _words(a, '#dk-amt'))
+    a.tap(css='[data-k=coffee]'); a.yes(_words(a, '#dk-amt').startswith('300'), 'coffee: ' + _words(a, '#dk-amt')); a.tap(css='[data-k=water]'); a.yes(_words(a, '#dk-amt').startswith('250'), 'water: ' + _words(a, '#dk-amt')); a.tap(css='[data-k=tea]'); a.tap(css='#dk-save')
+    a.yes([(d['k'], d['ml']) for d in a.saved['water:v1']['drinks']][-1] == ('tea', 200), 'the tea did not go in')
+
+def a_usual_drink_stands_right_under_the_cups(a):
+    "Your usual tea was below Hot day and out of the first screen."
+    a.open(_data([_d('2026-12-14T08:00', 250, 'tea'), _d('2026-12-14T12:00', 250, 'tea')])); a.yes(a.js("document.querySelector('.wa-us').getBoundingClientRect().top < document.querySelector('.wa-boost').getBoundingClientRect().top"), 'it stands under Hot day'); a.tap(css='.wa-us'); a.yes('250' in _words(a, '#num'), 'one tap did not add it')
+
+def today_waits_until_it_is_over(a):
+    "Every morning the first glass pulled the average down, and History said the goal was reached on 0 of 1 days."
+    a.open(_data(_full(14) + _full(15, 1))); _tab(a, 'hist'); a.yes(_words(a, '#h-figs').count('2,000') == 1 and '2,000' in _words(a, '#h7-s'), _words(a, '#h-figs') + ' / ' + _words(a, '#h7-s')); a.yes('on 1 of 1 day logged' in _words(a, '#h-sub'), _words(a, '#h-sub'))
+    a.open(_data(_full(15, 1))); _tab(a, 'hist'); a.yes(_words(a, '#h-sub') == '1 day logged' and '500 ml so far today' in _words(a, '#h7-s'), _words(a, '#h-sub') + ' / ' + _words(a, '#h7-s'))
+    a.open(_data(_full(15))); _tab(a, 'hist'); a.yes('on 1 of 1 day logged' in _words(a, '#h-sub'), _words(a, '#h-sub'))
+
+def the_goal_is_set_from_the_first_screen(a):
+    "The goal could only be changed three taps away in Settings."
+    a.open(_data()); a.tap(css='#num [data-goal]'); a.tap(css='#gl-adv [data-adv="1600"]'); a.tap(css='#gl-save'); a.yes('1,600' in _words(a, '#num') and a.saved['water:v1']['goal'] == 1600, _words(a, '#num'))
+
+def what_dietitians_say_is_in_whole_ounces(a):
+    "In America: Women, 54.1 fl oz, and the first drink then left 45.1 to go."
+    a.open(us=True); _tab(a, 'set'); a.tap(css='#s-goal'); a.yes('.' not in _words(a, '#gl-adv'), _words(a, '#gl-adv')); a.tap(css='#gl-adv button'); a.tap(css='#gl-save'); _tab(a, 'home'); a.yes('54' in _words(a, '#num') and '54.' not in _words(a, '#num'), _words(a, '#num')); a.tap(css='[data-cup="1"]'); a.yes('46 to go' in _words(a, '#num'), _words(a, '#num'))
+
+def a_flight_moves_no_drink_to_another_day(a):
+    "On a phone taken abroad, last week's evening drinks slid into the next day and days that met the goal were missed."
+    late = [{**_d('2026-12-14T03:00'), 'z': 300}, {**_d('2026-12-14T04:00'), 'id': 'b', 'z': 300}]; a.open(_data(late + [_d('2026-12-14T12:00', 250)])); _tab(a, 'hist')
+    label = lambda n: a.js(f"document.querySelector('#cal [data-day=\"2026-12-{n}\"]').getAttribute('aria-label')"); a.yes('1,000 ml' in label(13) and '250 ml' in label(14), label(13) + ' / ' + label(14))
+    a.tap(css='#cal [data-day="2026-12-13"]'); a.yes('22:00' in _words(a, '#day-list') and '23:00' in _words(a, '#day-list'), _words(a, '#day-list')); a.tap(css='#day-list [data-d]'); a.tap(css='#dk-p'); a.tap(css='#dk-save'); a.yes('1,025 ml' in _words(a, '#day-figs') and a.saved['water:v1']['drinks'][1]['z'] == 300, 'a changed size moved it: ' + _words(a, '#day-figs'))
+
+def four_glasses_of_eight_are_thirty_two(a):
+    "Four glasses of 8 fl oz said 32.1, in step 2 of our notes to Apple."
+    a.open(us=True)
+    for n in range(4): a.tap(css='[data-cup="1"]'); a.wait(300)
+    a.yes(_words(a, '#num').startswith('32 '), _words(a, '#num'))
+    a.open(_data([_d(f'2026-12-15T0{n}:00', 500) for n in (6, 7, 8)], unit='oz')); a.yes('50.7' in _words(a, '#num'), 'three bottles of 16.9: ' + _words(a, '#num'))

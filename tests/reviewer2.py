@@ -79,7 +79,7 @@ LOOK = r"""(words) => { const out = { words: '', controls: [], small: [], unname
     // Large enough as it is drawn, and part of it scrolled away under a bar: that is how every list moves.
     let s = e.parentElement; while (s && !(/auto|scroll/.test(getComputedStyle(s).overflowY + getComputedStyle(s).overflowX))) s = s.parentElement;
     const under = !!s && r.width > 43.5 && r.height > 43.5;
-    if (!e.disabled && whole && !under && !inline && e.getAttribute('role') !== 'switch' && (w < 43.5 || h < 43.5) && !(e.tagName === 'INPUT' && w > 100 && h >= 36)) out.small.push(`${n.slice(0, 40) || e.className} ${w}x${h}`);
+    if (!e.disabled && whole && !under && !inline && !e.matches('.ri-live .h-send, .is-launch') /* it gives under a press, also when the show presses it by itself */ && e.getAttribute('role') !== 'switch' && (w < 43.5 || h < 43.5) && !(e.tagName === 'INPUT' && w > 100 && h >= 36)) out.small.push(`${n.slice(0, 40) || e.className} ${w}x${h}`);
     if (e.tagName === 'A' && /^(https?:|mailto:|tel:|sms:)/.test(e.getAttribute('href'))) out.away.push(`${n.slice(0, 40)} -> ${e.getAttribute('href').slice(0, 80)}`);
   }
   const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); const all = [];
@@ -215,7 +215,7 @@ class Phone(N.Phone):
         """Swiped away and opened again from its icon."""
         self.page.goto('about:blank')
         self.page.goto(self.site)
-        self.page.wait_for_selector('.scr')
+        self.page.wait_for_selector('.scr:visible')
 
     where, drive = S.Phone.where, S.Phone.drive
 
@@ -329,6 +329,10 @@ class Kit:
         SHOTS.mkdir(parents=True, exist_ok=True)
         w.page.screenshot(path=str(SHOTS / file))
         seen = w.page.evaluate(LOOK, NEVER)
+        if seen['small']:  # a button that is still growing or giving under a press is looked at again when it stands
+            w.page.wait_for_timeout(700)  # timing: longer than any press or bounce of ours
+            again = w.page.evaluate(LOOK, NEVER)['small']
+            seen['small'] = [x for x in seen['small'] if x.rsplit(' ', 1)[0] in [y.rsplit(' ', 1)[0] for y in again]]
         row = {'file': file, 'hash': w.page.evaluate('location.hash'), **seen}
         if frame and w.page.locator('.ap-frame.is-loaded').count():
             try: row['app'] = w.inner().evaluate(LOOK, NEVER)
@@ -405,7 +409,7 @@ def w5_nosignal(k):
     f = w.app()
     w.tips(f)
     k.stop('water')
-    w.press(f, '8 fl oz', exact=False)
+    w.press(f, '250 ml', exact=False)
     k.stop('water-used')
     w.tap('Home')
     k.stop('library')
@@ -768,7 +772,7 @@ def w6_place(k):
 
 
 def w6_placeclosed(k):
-    """The same, but our own sheet is closed instead: nothing is asked of the phone."""
+    """The same, and our own sheet can't be closed before the phone has asked (30 December 2026)."""
     fresh()
     w = k.phone()
     w.grow()
@@ -776,11 +780,13 @@ def w6_placeclosed(k):
     w.press(f, 'Just log my runs')
     w.press(f, 'Start a run', wait=1200)
     k.stop('our-sheet')
-    w.tap('Close', wait=1200)
-    k.stop('closed')
-    k.must(not w.calls('EverythingShell.placeStart'), 'our own sheet was closed, and the phone was asked all the same')
-    print('    ' + flat(f.evaluate('document.body.innerText'))[-260:], flush=True)
-    k.must('Location is off' not in w.text('body'), 'our sheet was closed, and it says that location is off for this app, which is not so')
+    k.must(not w.has('.k-sheet-head button'), 'our own sheet can be closed, and the phone never asks')
+    w.page.mouse.click(200, 40)
+    w.wait(600)
+    k.stop('still-there')
+    k.must(w.has('Continue') and not w.calls('EverythingShell.placeStart'), 'a tap beside our own sheet closed it, or went on by itself')
+    w.tap('Continue', wait=600)
+    k.must(w.calls('EverythingShell.placeStart'), 'Continue does not lead to the phone\'s own question')
 
 
 def w6_notes(k):
@@ -1043,7 +1049,9 @@ def w8_switches(k):
     w.tap('You and settings')
     on = lambda n: w.page.get_by_role('switch', name=n).get_attribute('aria-checked')
     for name in ('Share how I use it', 'Buzzes'):
-        if on(name) == 'false': w.tap(name)  # sharing starts off since 0.92: on first, so that turning it off is what is tested
+        if on(name) == 'false':  # sharing starts off since 0.92: on first, so that turning it off is what is tested
+            w.tap(name)
+            if w.has('Yes, share'): w.tap('Yes, share')
         w.tap(name)
     w.reopen()
     w.wait(600)
@@ -1073,7 +1081,7 @@ def w8_delete(k):
     w.grow()
     w.allow()
     f = w.ready('water')
-    w.press(f, '8 fl oz', exact=False)
+    w.press(f, '250 ml', exact=False)
     w.ready('journal')
     w.tap('Home', wait=2500)
     k.stop('library')
@@ -1179,7 +1187,7 @@ def around(k, w):
     w.press(f, 'Just log my runs')
     w.press(f, 'Start a run', wait=1200)
     yield 'place'
-    w.tap('Close')
+    w.tap('Continue')  # Apple: nothing but this before its own question
     f = w.ready('water')
     w.tap('Settings')
     yield 'menu'

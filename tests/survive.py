@@ -79,8 +79,10 @@ def until(so, ms=12000, every=0.12):
 
 WHERE = """() => { const q = (s) => document.querySelector(s);
   if ([...document.querySelectorAll('.cu-make .k-empty')].some((e) => getComputedStyle(e).visibility === 'visible')) return 'lost'; if (q('.cu.is-making')) return 'writing';  // a change is made over the app
-  if (q('.ap-frame')) return 'app'; if (q('.jn .k-empty') || q('.mk .k-empty')) return 'lost'; if (q('.q-font')) return 'keep';
-  if (q('.q-look:not(.jn-ghost)')) return 'look'; if (q('.q-opts')) return 'opt'; if (q('.jn-waiting')) return 'wait'; if (q('.q-reading')) return 'reading';
+  if (q('.ap-frame')) return 'app'; if (q('.jn .k-empty') || q('.mk .k-empty')) return 'lost';
+  if (q('.jn-waiting')) return 'wait';  // the last question lies over it until their app is there
+  if (q('.q-font')) return 'keep';
+  if (q('.q-look:not(.jn-ghost)')) return 'look'; if (q('.q-opts')) return 'opt'; if (q('.q-reading')) return 'reading';
   if (q('.mk-status')) return 'writing'; if (q('.mk-text')) return 'box'; if (q('.h-start')) return 'start'; return q('.scr') ? 'other' : ''; }"""
 
 
@@ -110,7 +112,7 @@ class Phone:
         """Opened afresh, as after it was switched off: from its icon, or (with a hash) where a link leads."""
         self.page.goto('about:blank')
         self.page.goto(self.site + ('#/' + hash if hash else ''))
-        self.page.wait_for_selector('.scr')
+        self.page.wait_for_selector('.scr:visible')
 
     def wait(self, ms=300):
         self.page.wait_for_timeout(ms)
@@ -118,7 +120,7 @@ class Phone:
     def where(self):
         return self.page.evaluate(WHERE)
 
-    def text(self, sel='.scr'):
+    def text(self, sel='.scr:visible'):
         return ' '.join(self.page.inner_text(sel).split())
 
     def read(self, key):
@@ -470,6 +472,52 @@ def t_answered(b, e):
     return w
 
 
+def t_line(b, e):
+    """With no signal the wait does not say that they can leave (30 December 2026): nothing would have rung."""
+    fresh(takes=1200)
+    w = Phone(b, e, ios=True)
+    w.start()
+    w.drive('opt')
+    w.wait(1500)  # timing: why: the drawing ends before the code is made slow
+    server({'takes': 9000})
+    w.drive('wait')
+    ok(w.text('.jn-tell') == 'You can leave Everything. We’ll tell you when it’s ready.', 'while it is written: ' + w.text('.jn-tell'))
+    server({'off': True, 'hangup': True})
+    w.page.evaluate('__online = false')
+    ok(until(lambda: 'Waiting for your connection' in w.text(), 9000), 'the signal went, and nothing says so')
+    ok(w.text('.jn-tell') == 'It goes on when your signal is back.', 'with no signal: ' + w.text('.jn-tell'))
+    w.shot('line-offline')
+    server({'off': False, 'takes': 1200})
+    w.page.evaluate("__online = true; window.dispatchEvent(new Event('online'))")
+    checks = []
+    w.ctx.route(re.compile('/functions/v1/make'), lambda r: checks.append(r) if re.search('"kind":"(check|edit)"', r.request.post_data or '') else r.fallback())
+    # Said only while it is so (30 December 2026): in the last check nothing is handed over and nothing rings.
+    line = lambda: w.text('.jn-tell') if w.page.locator('.jn-tell').count() else ''
+    ok(until(lambda: (w.wait(50), checks)[1], 40000), f'the last check never began: {[x[1] for x in server()["sent"]]} {w.where()} {w.text()[:200]}')
+    w.wait(900)
+    ok(line() == 'Keep Everything open until it is ready.', f'in the last check: "{line()}"')
+    w.shot('tell-3')
+    calls = lambda k: w.page.evaluate("(k) => __calls.filter((c) => c[0] === 'EverythingBell.' + k).map((c) => c[1])", k)
+    n = len(calls('ring'))
+    w.page.evaluate('__put(true)')
+    w.wait(600)
+    ok(len(calls('ring')) == n, 'it can ring in the last check after all: then the line is wrong')
+    w.page.evaluate('__put(false)')
+    w.ctx.unroute(re.compile('/functions/v1/make'))
+    for r in checks: r.continue_()
+    w.drive()
+    return w
+
+
+def t_family(b, e):
+    """One connection has had its share of the day: it says so, and not that everybody has (30 December 2026)."""
+    w = look_tapped(b, e, answer={'design': {'status': 429, 'body': {'ok': False, 'why': 'budget', 'of': 'address'}}})
+    ok(until(lambda: w.where() == 'lost', 12000), f'no word of it: {w.where()}')
+    t = w.text('.k-empty')
+    ok(t.startswith('This connection has made all it can today. What you asked for is kept, and it starts again at midnight.'), 'it says: ' + t)
+    return w
+
+
 def t_glance(b, e):
     """Another app for a moment, on the first question: nothing is decided for them, and their own answers count."""
     fresh(takes=1500)
@@ -523,7 +571,7 @@ def t_tell(b, e):
     w.shot('tell-1')
     ok(not w.page.evaluate("__calls.some((c) => c[0] === 'LocalNotifications.requestPermissions')"), 'the phone was asked without a tap')
     w.page.click('text=Tell me when it’s ready')
-    w.page.wait_for_selector('text=We’ll tell you when it’s ready')
+    w.page.wait_for_selector('text=You can leave Everything. We’ll tell you when it’s ready.')
     w.shot('tell-2')
     w.page.evaluate('__put(true)')
     calls = lambda k: w.page.evaluate("(k) => __calls.filter((c) => c[0] === 'EverythingBell.' + k).map((c) => c[1])", k)
@@ -553,7 +601,16 @@ def t_stop(b, e):
     asking.take(w.page, '.q-look')
     ok(until(lambda: [k for k, *_ in server()['ai']] == ['ask', 'design']), 'the drawing never began')
     w.wait(900)
+    # One tap on the cross threw their answers away (30 December 2026): it asks, and Keep making it changes nothing.
     w.page.click('button[aria-label="Stop"]')
+    w.page.wait_for_selector('.k-sheet:has-text("Stop making it?")')
+    ok(w.where() == 'opt' and not server()['ai'][-1][1], f'the cross stops it before anybody has said so: {w.where()}')
+    w.wait(400)  # timing: why: the sheet has risen, for the picture
+    w.shot('stop-asked')
+    w.page.click('button:has-text("Keep making it")')
+    w.wait(500)
+    ok(w.where() == 'opt' and not w.page.locator('.k-sheet').count() and not server()['ai'][-1][1], f'kept, and it stopped all the same: {w.where()}')
+    asking.stop(w.page)
     ok(until(lambda: server()['ai'][-1][1], 5000), 'the AI goes on writing after Stop')
     ok(w.where() == 'box' and w.page.input_value('.mk-text') == WISH, f'after Stop: {w.where()}')
     w.clean('after Stop')
@@ -572,7 +629,7 @@ def t_stop(b, e):
     w.wait(900)
     w.open()
     ok(until(lambda: w.where() == 'opt', 8000), f'it did not open on the build: {w.where()}')
-    w.page.click('button[aria-label="Stop"]')
+    asking.stop(w.page)
     ok(until(lambda: server()['ai'][-1][1], 6000), 'the AI goes on writing after Stop')
     w.clean('after Stop, picked up')
     return w
@@ -645,7 +702,7 @@ def t_tabs(b, e):
     ok(until(lambda: len(server()['ai']) == 1), 'it never began')
     two = w.ctx.new_page()
     two.goto(w.site)
-    two.wait_for_selector('.scr')
+    two.wait_for_selector('.scr:visible')
     two.wait_for_timeout(1200)
     ok(two.evaluate(WHERE) in ('other', 'start'), f'the other tab took the build up: {two.evaluate(WHERE)}')
     two.close()
@@ -657,7 +714,7 @@ def t_tabs(b, e):
 
 def t_limits(b, e):
     """The day's money is spent, or everything is paused: the wish is kept, it says why and what still works, and goes on by itself once it can."""
-    for set_, first, then in (({'daily_usd': 0}, 'The AI has done all it can for today.', 'it starts again tomorrow'), ({'on': False}, 'Making new apps is paused for now.', 'it tries again by itself')):
+    for set_, first, then in (({'daily_usd': 0}, 'The AI has done all it can for today.', 'it starts again at midnight'), ({'on': False}, 'Making new apps is paused for now.', 'it tries again by itself')):
         fresh(settings=set_)
         w = Phone(b, e)
         w.start()
@@ -690,7 +747,7 @@ def t_box(b, e):
     w.start()
     ok(until(lambda: w.where() == 'lost', 12000), f'no word of it: {w.where()}')
     t = w.text('.k-empty')
-    ok(t == 'The AI has done all it can for today. What you asked for is kept, and it starts again tomorrow. Some apps still open.', 'it says: ' + t)
+    ok(t == 'The AI has done all it can for today. What you asked for is kept, and it starts again at midnight. Some apps still open.', 'it says: ' + t)
     ok(w.page.locator('text=See apps that still open').count() == 1, 'no way to them')
     w.shot('limit-ios')
     w.page.click('button[aria-label="Back"]')
@@ -766,8 +823,11 @@ def t_half(b, e):
     server({'settings': {'daily_usd': 0}})
     w.drive('lost')
     t = w.text('.k-empty')
-    ok(t == 'The AI has done all it can for today. Your answers are kept, and it starts again tomorrow. The apps you have still work.', 'it says: ' + t)
+    ok(t == 'The AI has done all it can for today. Your answers are kept, and it starts again at midnight. The apps you have still work.', 'it says: ' + t)
     w.shot('half')
+    w.page.click('button:has-text("Leave it")')
+    w.page.wait_for_selector('.k-sheet:has-text("Your answers go too")')  # it had just said that they are kept
+    w.page.click('button:has-text("Keep making it")')
     w.open()  # switched off for the night
     ok(until(lambda: w.where() in ('lost', 'keep', 'wait'), 12000), f'the build is gone: {w.where()}')
     server({'settings': {'daily_usd': 50}})
@@ -834,7 +894,7 @@ def t_address(b, e):
     w.wait(900)
     two = w.ctx.new_page()
     two.goto(w.page.evaluate('location.href'))
-    two.wait_for_selector('.scr')
+    two.wait_for_selector('.scr:visible')
     two.wait_for_timeout(2200)
     ok('make' not in two.evaluate('location.hash'), f"the second tab took it up as well: {two.evaluate(WHERE)}")
     server({'takes': 1500})
@@ -850,7 +910,7 @@ def t_address(b, e):
     ok(until(lambda: len(server()['ai']) == 1), 'the change never began')
     two.goto('about:blank')
     two.goto(w.site)
-    two.wait_for_selector('.scr')
+    two.wait_for_selector('.scr:visible')
     two.wait_for_timeout(1500)
     ok('make' not in two.evaluate('location.hash'), 'the link opened again took the change up as well')
     return w
@@ -919,7 +979,7 @@ def shots(b, to):
             w.page.evaluate('__online = true')
             def begin():
                 fresh(takes=700)
-                w.page.click('button[aria-label="Stop"], button[aria-label="Back"]')
+                asking.stop(w.page) if w.page.locator('[aria-label="Stop"]').count() else w.page.click('button[aria-label="Back"]')
                 w.open('start')
                 w.wait(700)
             begin()

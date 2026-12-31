@@ -34,8 +34,8 @@ export const getSettings = (): Settings => ({ ...SETTINGS0, ...read<Partial<Sett
 
 /** Whether a tap may buzz. Before the switch was touched: always in the iPhone app, and on the web link as Sounds was. */
 export const buzzOn = (s: Settings = getSettings()): boolean => s.buzz ?? (NATIVE || s.sound);
-/** Whether there is anything to switch: a web page on an iPhone can't buzz. */
-export const canBuzz = (): boolean => NATIVE || STORE || 'vibrate' in navigator;
+/** Whether there is anything to switch: a web page on an iPhone can't buzz, and nor can an iPad (the shell says so, Bridge.swift). */
+export const canBuzz = (): boolean => (globalThis as { phoneBuzz?: unknown }).phoneBuzz !== false && (NATIVE || STORE || 'vibrate' in navigator);
 
 export function patchSettings(p: Partial<Settings>): void {
   write('settings', { ...getSettings(), ...p });

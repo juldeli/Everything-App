@@ -5,6 +5,7 @@
 // What it does is what it did. A part is switched as before (lib/features.ts), Undo is the same Undo, and a change is made by Make.tsx: it
 // runs here, unseen, over the app it is for, so its checks, its counting, its reasons to turn something down and its going on after a phone
 // was switched off are all its own. Whatever it has to say (the numbers to call, a no, "It did not finish") it says on its own page.
+import { customise } from '../lib/units';
 import { Hourglass } from './Moment';
 import { animate, AnimatePresence, motion, MotionConfig, usePresence, useMotionValue, useTransform } from 'motion/react';
 import { type CSSProperties, type ReactElement, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
@@ -115,7 +116,7 @@ function Panel({ tool, onClose, parts, canAsk, ideas, text, setText, fixing, onS
   useLayoutEffect(() => comeUp(root.current), []);
   useEffect(() => {
     if (here) return;
-    const t = window.setTimeout(() => gone(), calm() ? 0 : 600);
+    const t = window.setTimeout(() => gone(), calm() ? 0 : 300);
     return () => window.clearTimeout(t);
   }, [here, gone]);
   const sheet = useSheetFocus(here); // it takes the focus as it opens, and gives it back to its button as it goes, like every other sheet
@@ -125,11 +126,14 @@ function Panel({ tool, onClose, parts, canAsk, ideas, text, setText, fixing, onS
     window.addEventListener('keydown', key);
     return () => window.removeEventListener('keydown', key);
   }, [here, sent, onClose]);
+  const tall = useRef(0);
+  const hands = useRef(false);
+  hands.current = typing;
   useLayoutEffect(() => {
     const host = root.current?.closest('.ap-hosted') as HTMLElement | null;
     const el = sheet.current;
     if (!host || !el) return;
-    const fit = () => host.style.setProperty('--cu-h', el.offsetHeight - 14 + 'px'); // not the keyboard's height: the app stays as it is and the sheet goes up over its foot, or its tab bar lies over its own numbers
+    const fit = () => ((tall.current = el.offsetHeight), hands.current || host.style.setProperty('--cu-h', el.offsetHeight - 14 + 'px')); // nor what is said under the box while they write: not the keyboard's height: the app stays as it is and the sheet goes up over its foot, or its tab bar lies over its own numbers
     fit();
     const ro = new ResizeObserver(fit);
     ro.observe(el);
@@ -137,19 +141,46 @@ function Panel({ tool, onClose, parts, canAsk, ideas, text, setText, fixing, onS
   }, []);
   useLayoutEffect(() => {
     const host = root.current?.closest('.ap-hosted') as HTMLElement | null;
-    if (!host) return;
+    if (!host || !here) return; // As it goes the app is whole again and its buttons are back: after it had gone there was half an app and nothing under it (30 December 2026).
     // Once it has risen: the app is laid out again one time, not at every step of the way.
-    const t = window.setTimeout(() => host.classList.add('has-cu'), calm() ? 0 : 380);
+    const t = window.setTimeout(() => host.classList.add('has-cu'), calm() ? 0 : 440);
+    host.classList.remove('cu-goes');
     host.classList.add('is-cu');
     const html = document.documentElement;
     html.dataset.under = '1'; // an app whose page starts now gets its tips once this is closed (AppFrame.tsx)
     return () => {
       window.clearTimeout(t);
-      host.classList.remove('has-cu', 'is-cu');
-      host.style.removeProperty('--cu-h');
-      delete html.dataset.under;
+      host.classList.add('cu-goes');
+      const whole = () => host.classList.remove('has-cu');
+      calm() ? whole() : requestAnimationFrame(() => requestAnimationFrame(whole)); // the sheet sets out first: laying the app out again must not hold up its first picture
+    };
+  }, [here]);
+  useLayoutEffect(() => {
+    const host = root.current?.closest('.ap-hosted') as HTMLElement | null;
+    return () => {
+      host?.classList.remove('is-cu', 'cu-goes');
+      host?.style.removeProperty('--cu-h');
+      delete document.documentElement.dataset.under;
     };
   }, []);
+  // The line under the box comes and goes with the typing, and makes the sheet taller or lower: all of it sets out from where it was, or its head leapt by
+  // that line before the keyboard took it up (30 December 2026).
+  useLayoutEffect(() => {
+    const el = sheet.current;
+    const by = el && tall.current ? el.offsetHeight - tall.current : 0;
+    if (!el || !by || calm()) return;
+    tall.current += by;
+    const from = (e: HTMLElement | null, y: number) => {
+      if (!e) return;
+      const at = new DOMMatrixReadOnly(getComputedStyle(e).transform).m42;
+      e.style.transition = 'none';
+      e.style.transform = `translateY(${at + y}px)`;
+      void e.offsetWidth;
+      e.style.transition = e.style.transform = '';
+    };
+    from(el, by);
+    from(el.querySelector('.aq-tiles'), -by);
+  }, [typing]); // eslint-disable-line react-hooks/exhaustive-deps
   // The keyboard: the sheet goes up by just as much as brings the box over it, and the pictures under the box stay behind the keyboard. An
   // iPhone says how tall it is only once it is there, so the first moment is a guess, or the page would be pushed up to show the box.
   const board = useRef(0);
@@ -292,7 +323,7 @@ function Panel({ tool, onClose, parts, canAsk, ideas, text, setText, fixing, onS
 
   const things = thingsFor(some.map((f) => partWord(kind, f.id, f.icon)));
   return (
-    <div ref={root} className={cx('cu', sent && 'is-making', typing && 'is-typing', lift > 0 && 'is-lift', !here && 'is-out')} role="dialog" aria-label="Customise" style={{ ['--turn' as string]: TURN + 'ms', ['--lift' as string]: -lift + 'px', ['--ease' as string]: EASE, ['--aa' as string]: acc, ['--aaink' as string]: inkOn(acc), ['--abg' as string]: bg } as CSSProperties}>
+    <div ref={root} className={cx('cu', sent && 'is-making', typing && 'is-typing', lift > 0 && 'is-lift', !here && 'is-out')} role="dialog" aria-label={customise()} style={{ ['--turn' as string]: TURN + 'ms', ['--lift' as string]: -lift + 'px', ['--ease' as string]: EASE, ['--aa' as string]: acc, ['--aaink' as string]: inkOn(acc), ['--abg' as string]: bg } as CSSProperties}>
       <AnimatePresence>
         {cover && (
           <motion.div key="cover" className="cu-cover" initial={{ opacity: 0 }} animate={{ opacity: up ? 1 : 0 }} transition={FADE}>
@@ -320,7 +351,7 @@ function Panel({ tool, onClose, parts, canAsk, ideas, text, setText, fixing, onS
           ) : (
             <span className="cu-round is-none" />
           )}
-          <h2>{sent ? <Making /> : fixing ? 'What is wrong?' : 'Customise'}</h2>
+          <h2>{sent ? <Making /> : fixing ? 'What is wrong?' : customise()}</h2>
           <button type="button" className="cu-round" aria-label={sent ? 'Stop' : 'Close'} onClick={() => (sfx('back'), sent ? stop() : onClose())}>
             <I.close />
           </button>

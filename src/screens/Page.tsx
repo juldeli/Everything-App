@@ -1,6 +1,7 @@
 // A plain reader for our own pages inside the app (22 December 2026, rows 3.4 and 5.9 of tests/launch.md): the Terms of Use and the
 // Content rules, #/page/terms and #/page/rules. The App Store version only. It sends nothing and asks for nothing, so it opens
 // before the age question too (App.tsx), from the line there that says what an answer accepts.
+import { dayWay } from '../lib/units';
 import '../you.css';
 import type { ReactNode } from 'react';
 import { EMAIL } from '../lib/contact';
@@ -32,7 +33,7 @@ const rich = (text: string): ReactNode[] =>
 
 /** The words alone, for a screen or a sheet. */
 export function PageText({ id }: { id: PageId }) {
-  const day = new Date(TERMS_VERSION + 'T12:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
+  const day = new Date(TERMS_VERSION + 'T12:00:00').toLocaleDateString(dayWay(), { day: 'numeric', month: 'long', year: 'numeric' });
   return (
     <div className="pg-text" tabIndex={0} role="group" aria-label={PAGES[id].title}>
       <p className="pg-day">Last changed on {day}</p>

@@ -907,7 +907,7 @@ const brief: Def = {
         { id: 'news', emoji: '🌍', label: 'Top headlines', eg: 'The big stories right now' },
         { id: 'tech', emoji: '💻', label: 'Tech', eg: 'What people in tech are reading' },
         { id: 'football', emoji: '⚽', label: 'Football', eg: 'Results and fixtures' },
-        { id: 'markets', emoji: '📈', label: 'Markets', eg: 'Bitcoin, the pound' },
+        { id: 'markets', emoji: '📈', label: 'Markets', eg: 'Dollar, euro' },
         { id: 'onthisday', emoji: '📜', label: 'On this day', eg: 'What happened on this date' },
       ],
     },
@@ -938,9 +938,6 @@ const brief: Def = {
       type: 'many',
       line: 'Prices',
       opts: [
-        { id: 'bitcoin', emoji: '₿', label: 'Bitcoin' },
-        { id: 'ethereum', emoji: '♦️', label: 'Ethereum' },
-        { id: 'solana', emoji: '🟣', label: 'Solana' },
         { id: 'usd', emoji: '💵', label: 'Pound to dollar' },
         { id: 'eur', emoji: '💶', label: 'Pound to euro' },
       ],

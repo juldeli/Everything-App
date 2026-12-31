@@ -3,7 +3,7 @@
 // their things looks like, so 2,000 are made up and brought in the way real ones are. An app that nothing can be brought into is not opened:
 // nobody but its writer knows what it keeps.
 import type { AppFont } from './fonts';
-import type { Fault } from './lint';
+import { type Fault, TORN_JS, tornSay } from './lint';
 import { type Brought, peekDoc } from './make';
 import type { Field } from './table';
 
@@ -18,21 +18,24 @@ export function manyRows(fields: Field[], n = 2000): Record<string, string | num
 
 /** Longer than this without an answer to a finger, on this phone, is a fault. */
 const STILL = 1500;
-const HEAD = `<script>(function(){var last=performance.now(),worst=0,errs=[],quiet=0,t;addEventListener('error',function(e){errs.push(String(e.message||'').slice(0,140))});addEventListener('unhandledrejection',function(e){errs.push(String(e.reason&&e.reason.message||e.reason||'').slice(0,140))});
-function tick(){var n=performance.now(),g=n-last;last=n;worst=Math.max(worst,g);quiet=document.readyState==='complete'&&g<120?quiet+1:0;if(quiet>=16||n>9000){parent.postMessage({__many:1,worst:Math.round(worst),err:errs[0]||'',tags:document.getElementsByTagName('*').length},'*');return}t=setTimeout(tick,50)}t=setTimeout(tick,50)})();</` + 'script>';
+const HEAD = `<script>(function(){${TORN_JS}
+var last=performance.now(),worst=0,errs=[],quiet=0,t;addEventListener('error',function(e){errs.push(String(e.message||'').slice(0,140))});addEventListener('unhandledrejection',function(e){errs.push(String(e.reason&&e.reason.message||e.reason||'').slice(0,140))});
+function tick(){var n=performance.now(),g=n-last;last=n;worst=Math.max(worst,g);quiet=document.readyState==='complete'&&g<120?quiet+1:0;if(quiet>=16||n>9000){parent.postMessage({__many:1,worst:Math.round(worst),err:errs[0]||'',torn:tornWords(),tags:document.getElementsByTagName('*').length},'*');return}t=setTimeout(tick,50)}t=setTimeout(tick,50)})();</` + 'script>';
 
 export function manyDoc(html: string, fields: Field[], setup?: Record<string, unknown>, font?: AppFont | null, accent?: string | null): string {
   const brought = [{ rows: manyRows(fields), name: 'Pasted' }] as Brought[];
   return peekDoc(html, {}, setup, brought, font, accent, { head: HEAD });
 }
 
-export function manyFault(d: { worst?: unknown; err?: unknown }): Fault[] {
+export function manyFault(d: { worst?: unknown; err?: unknown; torn?: unknown }): Fault[] {
   // The app could send this line itself, so it is cut here and not only there.
   const err = typeof d.err === 'string' ? d.err.replace(/["\s]+/g, ' ').trim().slice(0, 140) : '';
   if (err) return [{ id: 'many_error', say: `With 2,000 entries brought in at once the app stops with "${err}". Make it open and work with that many.` }];
   if (typeof d.worst === 'number' && d.worst > STILL)
     return [{ id: 'many_slow', say: `With 2,000 entries in it the app stands still for ${(d.worst / 1000).toFixed(1)} seconds when it opens. Draw only the first 50 rows of a long list, with a button at its end that shows 50 more, and work out each total or count once for the whole list instead of again for every row.` }];
-  return [];
+  // Only our own made-up words are quoted, and only when they are plain words: the app could send this too.
+  const torn = Array.isArray(d.torn) ? d.torn.filter((t): t is string => typeof t === 'string' && /^\p{L}{3,20}$/u.test(t)).slice(0, 3) : [];
+  return torn.length ? [{ id: 'torn_word', say: tornSay(torn) }] : [];
 }
 
 /** Resolves to the faults, and to none when it cannot be told in time: like the look check, it never holds an app back. */

@@ -295,7 +295,7 @@ MODEL: I Am Sober, QUITTR, Smoke Free, Sober Time, Nomo -->
 .qt-help a, .qt-note a { color: var(--accent); font-weight: 600; }
 /* after an urge: how strong it was and what helped */
 .qt-after { text-align: center; padding: 4px var(--side) 0; }
-.qt-after svg.badge { width: 120px; height: 112px; }
+.qt-after svg.badge { width: 120px; height: 112px; } #s-badge svg { animation: ui-pop var(--m-bouncy) both; } @media (prefers-reduced-motion: reduce) { #s-badge svg { animation: none; } }
 .qt-after h1 { margin: 6px 0 4px; font: 800 28px/34px var(--ui-display); letter-spacing: -0.02em; }
 .qt-after > p { margin: 0 auto; max-width: 320px; font: 500 17px/23px var(--ui-font); color: var(--ink2); }
 .qt-after .ui-section-head { text-align: left; }
@@ -558,7 +558,7 @@ MODEL: I Am Sober, QUITTR, Smoke Free, Sober Time, Nomo -->
           <button class="ui-row" type="button" id="set-copy"><span class="ui-row-main"><span class="ui-row-title">Copy my history</span></span></button>
           <button class="ui-row" type="button" id="set-wipe" data-confirm="Your counters, slips, urges, pledges, steps and reasons. You can undo it straight after."><span class="ui-row-main"><span class="ui-row-title" style="color:var(--bad)">Delete everything</span></span></button>
         </div></div>
-        <p class="qt-note" style="margin-top:22px">What you save stays on this phone.<!--lines>--> When you talk it through, only what you type there is sent.<!--<lines--> Struggling? <span data-at="uk">Samaritans are free, day or night, on <span style="white-space:nowrap"><a href="tel:116123">116 123</a>.</span> Under 19? Childline is on <a href="tel:08001111">0800 1111</a>.</span><span data-at="us" hidden>Call or text the 988 Lifeline, free, day or night, on <span style="white-space:nowrap"><a href="tel:988">988</a>.</span></span></p>
+        <p class="qt-note" style="margin-top:22px">What you save stays on this phone.<!--lines>--> When you talk it through, only what you type there is sent.<!--<lines--> Struggling? <span data-at="uk">Samaritans are free, day or night, on <span style="white-space:nowrap"><a href="tel:116123">116 123</a>.</span> Under 19? Childline is on <a href="tel:08001111">0800 1111</a>.</span><span data-at="us" hidden>Call or text <a href="tel:988">988</a>, free, day or night.</span><span data-at="away" hidden>Talk to someone you trust, or to your doctor. In danger right now? Call your local emergency number.</span></p>
         <div style="height:28px"></div>
       </div>
     </div>
@@ -621,7 +621,7 @@ MODEL: I Am Sober, QUITTR, Smoke Free, Sober Time, Nomo -->
         <!--lines>--><button class="ui-btn gray block" type="button" id="s-talk">Talk it through</button><!--<lines-->
         <button class="ui-btn plain block" type="button" id="s-slip">I gave in</button>
       </div>
-      <p class="qt-help"><span data-at="uk">Feeling unsafe or overwhelmed? Samaritans are free, day or night: <a href="tel:116123">116 123</a>.</span><span data-at="us" hidden>Feeling unsafe or overwhelmed? Call or text the 988 Lifeline, free, day or night: <a href="tel:988">988</a>.</span></p>
+      <p class="qt-help"><span data-at="uk">Feeling unsafe or overwhelmed? Samaritans are free, day or night: <a href="tel:116123">116 123</a>.</span><span data-at="us" hidden>Feeling unsafe or overwhelmed? Call or text <a href="tel:988">988</a>, free, day or night.</span><span data-at="away" hidden>Feeling unsafe or overwhelmed? Call someone you trust, or your doctor. In danger right now? Call your local emergency number.</span></p>
     </div>
     <div id="s-done" hidden>
       <div class="qt-after">
@@ -732,7 +732,7 @@ MODEL: I Am Sober, QUITTR, Smoke Free, Sober Time, Nomo -->
   <div class="ui-sheet-body" id="k-body">
     <div class="qt-chat" id="k-chat"></div>
     <div class="qt-prompts" id="k-prompts"></div>
-    <p class="qt-aisay">Only what you type here is sent to Claude, nothing you have saved. Anthropic deletes what we send within 30 days. Written by AI, so it can be wrong. Not medical advice. <span data-at="uk">Feeling unsafe? Samaritans are free, day or night: <a href="tel:116123">116 123</a>.</span><span data-at="us" hidden>Feeling unsafe? Call or text the 988 Lifeline, free, day or night: <a href="tel:988">988</a>.</span></p>
+    <p class="qt-aisay">Only what you type here is sent to Claude, nothing you have saved. Anthropic deletes what we send within 30 days. Written by AI, so it can be wrong. Not medical advice. <span data-at="uk">Feeling unsafe? Samaritans are free, day or night: <a href="tel:116123">116 123</a>.</span><span data-at="us" hidden>Feeling unsafe? Call or text <a href="tel:988">988</a>, free, day or night.</span><span data-at="away" hidden>Feeling unsafe? Call your doctor, or your local emergency number.</span></p>
     <div class="qt-compose"><textarea enterkeyhint="send" id="k-in" rows="1" maxlength="500" placeholder="Say what's going on"></textarea><button type="button" id="k-send" aria-label="Send"></button></div>
   </div>
 </div><!--<lines-->
@@ -742,24 +742,26 @@ MODEL: I Am Sober, QUITTR, Smoke Free, Sober Time, Nomo -->
   <div class="ui-sheet-grab"></div>
   <div class="ui-sheet-head"><span style="width:60px"></span><h2>Support</h2><button class="ui-navbtn" type="button" id="h-close">Close</button></div>
   <div class="ui-sheet-body">
-    <p class="qt-note" style="margin-top:4px">Free, confidential, and there to help. You don't have to be in crisis to call.</p>
+    <p class="qt-note" style="margin-top:4px"><span data-at="uk">Free, confidential, and there to help. You don't have to be in crisis to call.</span><span data-at="us" hidden>Free, confidential, and there to help. You don't have to be in crisis to call.</span><span data-at="away" hidden>Talk to your doctor. They can help you stop, and tell you who else you can call near you.</span></p>
+    <p class="qt-note" style="margin-top:12px" id="h-safe" hidden></p>
     <!-- Each number checked on its own service's page on 22 December 2026. They stand in the page as they are, never put together by code. -->
-    <div class="ui-section" style="margin-top:16px"><div class="ui-list" id="h-list">
+    <div class="ui-section" style="margin-top:16px" id="h-sec"><div class="ui-list" id="h-list">
       <a class="ui-row" data-for="smoke vape" href="tel:03001231044"><span class="ui-row-main"><span class="ui-row-title">National Smokefree Helpline</span><span class="ui-row-sub">Free advice in England</span></span><span class="ui-row-value qt-tel">0300 123 1044</span></a>
       <a class="ui-row" data-for="smoke vape" href="tel:0800848484"><span class="ui-row-main"><span class="ui-row-title">Quit Your Way</span><span class="ui-row-sub">Free advice in Scotland</span></span><span class="ui-row-value qt-tel">0800 84 84 84</span></a>
       <a class="ui-row" data-for="smoke vape" href="tel:08000852219"><span class="ui-row-main"><span class="ui-row-title">Help Me Quit</span><span class="ui-row-sub">Free advice in Wales</span></span><span class="ui-row-value qt-tel">0800 085 2219</span></a>
       <a class="ui-row" data-for="drink" href="tel:03001231110"><span class="ui-row-main"><span class="ui-row-title">Drinkline</span><span class="ui-row-sub">Free. Weekdays 9am to 8pm, weekends 11am to 4pm</span></span><span class="ui-row-value qt-tel">0300 123 1110</span></a>
-      <a class="ui-row" data-for="weed" href="tel:03001236600"><span class="ui-row-main"><span class="ui-row-title">FRANK</span><span class="ui-row-sub">Honest information about drugs, any time</span></span><span class="ui-row-value qt-tel">0300 123 6600</span></a>
+      <a class="ui-row" data-for="weed other" href="tel:03001236600"><span class="ui-row-main"><span class="ui-row-title">FRANK</span><span class="ui-row-sub">Honest information about drugs, any time</span></span><span class="ui-row-value qt-tel">0300 123 6600</span></a>
       <a class="ui-row" data-for="gamble" href="tel:08088020133"><span class="ui-row-main"><span class="ui-row-title">National Gambling Helpline</span><span class="ui-row-sub">Free, any time of day or night</span></span><span class="ui-row-value qt-tel">0808 8020 133</span></a>
       <a class="ui-row" href="tel:116123"><span class="ui-row-main"><span class="ui-row-title">Samaritans</span><span class="ui-row-sub">Free, any time, about anything</span></span><span class="ui-row-value qt-tel">116 123</span></a>
-      <!-- For a phone from the United States. Read on 30 December 2026: the Quitline on cdc.gov, the gambling one on ncpgambling.org, 988 on 988lifeline.org; SAMHSA's on usa.gov and niaaa.nih.gov, as its own page would not open for us. -->
+      <!-- For a phone from the United States. Read on 30 December 2026: the Quitline on cdc.gov, the gambling one on ncpgambling.org, 988 on 988lifeline.org and, for Canada, 988.ca; SAMHSA's on samhsa.gov (National Helpline: "confidential, free, 24-hour-a-day, 365-day-a-year"). -->
       <a class="ui-row" data-at="states" data-for="smoke vape" href="tel:18007848669" hidden><span class="ui-row-main"><span class="ui-row-title">Quitline</span><span class="ui-row-sub">Free advice in every state</span></span><span class="ui-row-value qt-tel">1-800-784-8669</span></a>
-      <a class="ui-row" data-at="states" data-for="drink weed" href="tel:18006624357" hidden><span class="ui-row-main"><span class="ui-row-title">SAMHSA Helpline</span><span class="ui-row-sub">Free help with alcohol and drugs</span></span><span class="ui-row-value qt-tel">1-800-662-4357</span></a>
+      <a class="ui-row" data-at="states" data-for="drink weed other" href="tel:18006624357" hidden><span class="ui-row-main"><span class="ui-row-title">SAMHSA Helpline</span><span class="ui-row-sub">Free help with alcohol and drugs</span></span><span class="ui-row-value qt-tel">1-800-662-4357</span></a>
       <a class="ui-row" data-at="states" data-for="gamble" href="tel:18006973738" hidden><span class="ui-row-main"><span class="ui-row-title">Gambling Helpline</span><span class="ui-row-sub">Call or text, any time</span></span><span class="ui-row-value qt-tel">1-800-697-3738</span></a>
-      <a class="ui-row" data-at="us" href="tel:988" hidden><span class="ui-row-main"><span class="ui-row-title">988 Lifeline</span><span class="ui-row-sub">Free, call or text, any time, about anything</span></span><span class="ui-row-value qt-tel">988</span></a>
+      <a class="ui-row" data-at="states" href="tel:988" hidden><span class="ui-row-main"><span class="ui-row-title">988 Lifeline</span><span class="ui-row-sub">Free, call or text, any time, about anything</span></span><span class="ui-row-value qt-tel">988</span></a>
+      <a class="ui-row" data-at="canada" href="tel:988" hidden><span class="ui-row-main"><span class="ui-row-title">Suicide Crisis Helpline</span><span class="ui-row-sub">Free, call or text, any time</span></span><span class="ui-row-value qt-tel">988</span></a>
       <a class="ui-row" href="tel:08001111"><span class="ui-row-main"><span class="ui-row-title">Childline</span><span class="ui-row-sub">Free, if you're under 19</span></span><span class="ui-row-value qt-tel">0800 1111</span></a>
     </div></div>
-    <p class="qt-note" style="margin-top:16px">In danger right now? Call <span data-at="uk"><span style="white-space:nowrap"><a href="tel:999">999</a>.</span> Outside the UK, call your local emergency number.</span><span data-at="us" style="white-space:nowrap" hidden><a href="tel:911">911</a>.</span></p>
+    <p class="qt-note" style="margin-top:16px">In danger right now? Call <span data-at="uk"><span style="white-space:nowrap"><a href="tel:999">999</a>.</span> Outside the UK, call your local emergency number.</span><span data-at="us" style="white-space:nowrap" hidden><a href="tel:911">911</a>.</span><span data-at="away" hidden>your local emergency number.</span></p>
     <div style="height:20px"></div>
   </div>
 </div>
@@ -839,8 +841,13 @@ MODEL: I Am Sober, QUITTR, Smoke Free, Sober Time, Nomo -->
   // nothing about. Whoever types one is helped all the same (22 December 2026).
   var who = root.getAttribute('data-who');
   var OFFER = PRESETS.filter(function (p) { return who === 'grown' || ['porn', 'gamble', 'weed'].indexOf(p.k) < 0; });
+  // The medicines and drugs people name most. They come first: "beta blockers" was read as betting, "hydromorphone" as a phone.
+  var MED = /\b(?:pills?|tablets|meds?|medicines?|medications?|drugs?|prescriptions?|opioids?|opiates?|benzos?|benzodiazepines?|beta[- ]?blockers?|anti-?(?:depress|psychot|convuls)\w*|pain ?killers?|steroids?|ssris?|xanax|valium|ativan|klonopin|ambien|prozac|zoloft|lexapro|effexor|cymbalta|paxil|seroquel|adderall|ritalin|vyvanse|lyrica|suboxone|subutex|percocet|vicodin|norco|oxy(?:s|cont\w*|cod\w*|morph\w*)?|\w+(?:azepam|azolam|olol|codone|morphone|oxetine|triptyline|gabalin)|gabapentin|baclofen|clonidine|zopiclone|zolpidem|sertraline|citalopram|escitalopram|venlafaxine|mirtazapine|prednis\w+|morphine|methadone|codeine|co-codamol|tramadol|fentanyl|instanyl|buprenorphine|heroin|cocaine|ketamine|meth|methamphetamine|amphetamines?|mdma|ghb|gbl|kratom)\b/i;
+  var isMed = function (name) { return MED.test(name || '') && !/alcohol|booze|beer|wine|drink/i.test(name); };
   function kindOf(name) {
     var n = String(name || '').toLowerCase();
+    if (isMed(n) || /(?:energy|hot) drinks?/.test(n)) return 'other';
+    if (/(?:fizzy|soft|sugary) drinks?/.test(n)) return 'sugar';
     if (/weed|cannabis|marijuana|\bthc\b|joint|spliff|\bbud\b/.test(n)) return 'weed';
     if (/vap|e-?cig|juul|elf ?bar|\bpods?\b/.test(n)) return 'vape';
     if (/smok|cig|tobacco|rollie|roll-up|\bfags?\b/.test(n)) return 'smoke';
@@ -899,9 +906,29 @@ MODEL: I Am Sober, QUITTR, Smoke Free, Sober Time, Nomo -->
     ] }
   };
   var US = !!host && host.sos === '911', STATES = US && host.us === true; // 988 and 911 work in Canada too, the other American lines only in the United States
-  var ourLine = function (e) { var v = e.getAttribute('data-at'); return v === 'states' ? STATES : (v === 'us') === US; };
+  // Neither British nor American: a phone that says so (host.sos is a word of its own there), or that counts in dollars or euros. No number is shown there, because
+  // none of ours rings; it says your doctor and your local emergency number (30 December 2026: a phone in Australia was given Samaritans and 999).
+  var AWAY = !US && !!host && (!!host.sos || /^[$€]$/.test(host.money || ''));
+  var ourLine = function (e) { var v = e.getAttribute('data-at') || 'uk'; return v === 'states' ? STATES : v === 'canada' ? US && !STATES : v === 'us' ? US : v === 'away' ? AWAY : !US && !AWAY; };
   $$('[data-at]').forEach(function (e) { e.hidden = !ourLine(e); });
-  var SAFE_DRINK = US ? 'If you depend on alcohol, or drink heavily every day, stopping suddenly can be dangerous. Before you stop, talk to your doctor' + (STATES ? ' or call the SAMHSA Helpline free on <a href="tel:18006624357">1-800-662-4357</a>.' : '.') : 'If you depend on alcohol, or drink heavily every day, stopping suddenly can be dangerous. Before you stop, talk to your GP or call Drinkline free on <a href="tel:03001231110">0300 123 1110</a>.';
+  var DOCTOR = US || AWAY ? 'your doctor' : 'your GP', SAMHSA = '<a href="tel:18006624357">1-800-662-4357</a>';
+  var SAFE_DRINK = 'If you depend on alcohol, or drink heavily every day, stopping suddenly can be dangerous. Before you stop, talk to ' + DOCTOR + (STATES ? ' or call the SAMHSA Helpline free on ' + SAMHSA + '.' : US || AWAY ? '.' : ' or call Drinkline free on <a href="tel:03001231110">0300 123 1110</a>.');
+  // The same for a medicine or a drug, under everything they type themselves: no list knows them all. Read on 30 December 2026. FDA, boxed warning on benzodiazepines:
+  // "Stopping them abruptly or reducing the dosage too quickly can result in withdrawal reactions, including seizures, which can be life-threatening." MedlinePlus,
+  // propranolol (a682607): "If you suddenly stop taking propranolol, you may experience serious heart problems." NHS, antidepressants: "Do not stop taking an
+  // antidepressant suddenly or without talking to your doctor first."
+  var ASK_FIRST = 'Talk to ' + (US || AWAY ? 'your doctor' : 'your GP or pharmacist') + ' before you ';
+  var SAFE_MED = 'If this is a medicine or a drug you take every day, stopping suddenly can be dangerous. ' + ASK_FIRST + 'stop.';
+  var SAFE_LESS = 'If this is a medicine or a drug you take every day, cutting down too quickly can be dangerous. ' + ASK_FIRST + 'take less.';
+  var MED_LINE = STATES ? ' The SAMHSA Helpline is free, any time: ' + SAMHSA + '.' : US || AWAY ? '' : ' FRANK can tell you more about drugs, any time: <a href="tel:03001236600">0300 123 6600</a>.';
+  // what has to be said before this one is stopped or cut down, or nothing
+  function safeFor(kind, mode, name) {
+    if (kind === 'drink') return mode === 'cut' ? '' : SAFE_DRINK;
+    if (kind !== 'other' || !String(name || '').trim() || (mode === 'cut' && !isMed(name))) return '';
+    return (mode === 'cut' ? SAFE_LESS : SAFE_MED) + MED_LINE;
+  }
+  // A medicine is not for the bin before a doctor has been asked, so whoever typed their own reads another second step
+  var stepOf = function (it, n) { return n === 2 && it.kind === 'other' ? ['Decide who you\'ll call on a hard day.', 'A name ready now is easier than looking for one in the moment.'] : n === 9 && AWAY ? ['Save the number of someone you can call.', STEPS[8][1]] : STEPS[n - 1]; };
   // Thirty small steps, one a day from the day they started. Our own words.
   var STEPS = [
     ['Tell one person you trust that you\'re stopping.', 'Saying it out loud makes it real, and gives you someone to text when it gets hard.'],
@@ -921,7 +948,7 @@ MODEL: I Am Sober, QUITTR, Smoke Free, Sober Time, Nomo -->
     ['Clear your phone of anything that pulls you back.', 'Apps, chats and accounts tied to the habit make it easier to start again.'],
     ['Go to bed half an hour earlier tonight.', 'A good night makes tomorrow easier to face.'],
     ['Practise the breathing before you need it.', 'It comes more easily in the moment if you\'ve done it before.'],
-    ['Think of one hard place, and plan how you\'ll get through it.', 'Parties, the pub, a friend\'s house: knowing your plan makes them easier.'],
+    ['Think of one hard place, and plan how you\'ll get through it.', 'A party, a night out, a friend\'s house: knowing your plan makes them easier.'],
     ['Cook or eat something you really enjoy.', 'Pleasure from something else helps fill the gap.'],
     ['Decide what the money you\'ve kept is for.', 'Money with a purpose is easier to keep.'],
     ['Three weeks. Look back at your first day.', 'Seeing how far you\'ve come makes going back less tempting.'],
@@ -948,7 +975,7 @@ MODEL: I Am Sober, QUITTR, Smoke Free, Sober Time, Nomo -->
   // An older version kept urges as bare times, and counters without a kind or an aim.
   var older = !fresh && S.v !== 2;
   S.items.forEach(function (it) {
-    if (!it.kind) it.kind = kindOf(it.name);
+    if (!it.kind || isMed(it.name)) it.kind = kindOf(it.name);
     if (!it.mode) it.mode = 'quit';
     if (!it.per) it.per = 'day';
     if (!it.stepFrom) it.stepFrom = it.start;
@@ -1204,7 +1231,7 @@ MODEL: I Am Sober, QUITTR, Smoke Free, Sober Time, Nomo -->
     if (n > 30) { el.className = 'qt-step done'; el.innerHTML = '<span class="ic">' + icon('trophy') + '</span><span><small>All 30 steps</small><b>You did ' + countDone(it) + ' of 30. Start them again?</b></span><span class="chev">' + icon('forward') + '</span>'; return; }
     var ok = !!done[n];
     el.className = 'qt-step' + (ok ? ' done' : '');
-    el.innerHTML = '<span class="ic">' + (ok ? icon('done') : n) + '</span><span><small>' + (ok ? 'Done today' : 'Today\'s step') + ', ' + n + ' of 30</small><b>' + esc(STEPS[n - 1][0]) + '</b></span><span class="chev">' + icon('forward') + '</span>';
+    el.innerHTML = '<span class="ic">' + (ok ? icon('done') : n) + '</span><span><small>' + (ok ? 'Done today' : 'Today\'s step') + ', ' + n + ' of 30</small><b>' + esc(stepOf(it, n)[0]) + '</b></span><span class="chev">' + icon('forward') + '</span>';
   }
   function figHTML(f, here) { // a figure that leads somewhere is a button; one already on its own page is not
     var inner = '<span class="fi">' + icon(f[0]) + '</span><b>' + f[2] + '</b><span>' + esc(f[3]) + '</span>', to = f[4] || 'wins';
@@ -1261,12 +1288,12 @@ MODEL: I Am Sober, QUITTR, Smoke Free, Sober Time, Nomo -->
   var canTalk = function () { return !!(host && typeof host.ai === 'function') && !document.documentElement.getAttribute('data-store'); };
   /*<lines*/
   function renderSupport(it) {
-    var lines = helpFor(it).map(function (a) { return a.querySelector('.ui-row-title').textContent; });
+    var lines = helpFor(it).filter(function (a) { return it.kind !== 'other' || isMed(it.name) || !a.getAttribute('data-for'); }).map(function (a) { return a.querySelector('.ui-row-title').textContent; }); // who bites their nails is not sent to a drugs line first
     var rows = [];
     /*lines>*/
     if (canTalk()) rows.push(['chat', '#5b4bdb', 'Talk it through', 'When an urge hits, or after a slip', 'talk']);
     /*<lines*/
-    rows.push(['phone', '#1f9d6b', 'Helplines', lines.slice(0, 2).join(', '), 'help']);
+    rows.push(['phone', '#1f9d6b', AWAY ? 'Get help' : 'Helplines', lines.slice(0, 2).join(', ') || 'Who to talk to', 'help']);
     rows.push(['bolt', '#ef7d2f', 'Log an urge', 'One that has already passed', 'ulog', 'qt-ulink']);
     $('#support').innerHTML = rows.map(function (r) {
       return '<button class="ui-row ' + (r[5] || '') + '" type="button" data-sup="' + r[4] + '"><span class="ui-row-icon" style="width:32px;height:32px;border-radius:9px;background:' + r[1] + ';color:#fff">' + icon(r[0]) + '</span><span class="ui-row-main"><span class="ui-row-title">' + r[2] + '</span><span class="ui-row-sub">' + esc(r[3]) + '</span></span>' + icon('forward').replace('class="ui-i"', 'class="ui-i ui-chev"') + '</button>';
@@ -1320,7 +1347,8 @@ MODEL: I Am Sober, QUITTR, Smoke Free, Sober Time, Nomo -->
       if ($('#w-goal')) $('#w-goal').onclick = function () { openGoal(it); };
       if ($('#w-add')) $('#w-add').onclick = function () { openEdit(it); };
     } else m.innerHTML = '';
-    var H = health(it), hb = $('#w-health'); hb.hidden = !H;
+    var H = health(it), hb = $('#w-health'), med = !H && isMed(it.name) ? safeFor(it.kind, it.mode, it.name) : ''; hb.hidden = !H && !med;
+    if (med) hb.innerHTML = '<div class="qt-sec"><div class="qt-safe"><span class="ic">' + icon('heart') + '</span><p>' + med + '</p></div></div>';
     if (H) {
       var rows = bodyRows(it, H, true), reached = rows.filter(function (r) { return r.cls === 'done'; }).length;
       hb.innerHTML = '<div class="qt-sec"><div class="qt-sh"><h2>After you stop</h2><span>' + reached + ' of ' + rows.length + '</span></div>' + (H.safe ? '<div class="qt-safe"><span class="ic">' + icon('heart') + '</span><p>' + SAFE_DRINK + '</p></div>' : '') +
@@ -1339,7 +1367,7 @@ MODEL: I Am Sober, QUITTR, Smoke Free, Sober Time, Nomo -->
     $('#u-sub').textContent = rode.length ? plural(rode.length, 'urge') + ' ridden out so far' : 'Ride them out, and learn when they come';
     if (!list.length) { body.innerHTML = '<div class="qt-empty">' + empty('urge') + '<h3>No urges logged yet</h3><p>When one comes, tap I\'m having an urge on Today. Or log one here once it has passed.</p></div>'; return; }
     var parts = [0, 0, 0, 0], days = [0, 0, 0, 0, 0, 0, 0];
-    list.forEach(function (u) { parts[partOfDay(u.t)]++; days[(new Date(u.t).getDay() + 6) % 7]++; });
+    list.forEach(function (u) { parts[partOfDay(u.t)]++; days[(new Date(u.t).getDay() + 7 - UI.first) % 7]++; });
     var topPart = parts.indexOf(Math.max.apply(null, parts)), avg = lv.length ? lv.reduce(function (a, u) { return a + u.lvl; }, 0) / lv.length : 0;
     var recent = lv.filter(function (u) { return u.t > Date.now() - 14 * DAY; }), older = lv.filter(function (u) { return u.t <= Date.now() - 14 * DAY; });
     var ra = recent.length ? recent.reduce(function (a, u) { return a + u.lvl; }, 0) / recent.length : 0, oa = older.length ? older.reduce(function (a, u) { return a + u.lvl; }, 0) / older.length : 0;
@@ -1360,7 +1388,7 @@ MODEL: I Am Sober, QUITTR, Smoke Free, Sober Time, Nomo -->
     }).join('') + '</div></div>';
     body.innerHTML = html;
     UI.bars($('#u-bt'), { items: parts.map(function (v, i) { return { label: PARTS[i], v: v }; }), height: 120 });
-    UI.bars($('#u-bw'), { items: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map(function (d, i) { return { label: d, v: days[i] }; }), height: 120 });
+    UI.bars($('#u-bw'), { items: (UI.first ? ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'] : ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']).map(function (d, i) { return { label: d, v: days[i] }; }), height: 120 });
     if ($('#u-line')) UI.line($('#u-line'), { points: lv.filter(function (u) { return u.t > Date.now() - 60 * DAY; }).map(function (u) { return { t: u.t, v: u.lvl }; }), height: 150, fmt: function (v) { return Math.round(v); } });
     $$('#u-list .ui-swipe').forEach(function (w) {
       var u = list[+w.getAttribute('data-u')], row = w.querySelector('.ui-swipe-row');
@@ -1405,6 +1433,7 @@ MODEL: I Am Sober, QUITTR, Smoke Free, Sober Time, Nomo -->
     var bestN = Math.floor(best(it) / DAY), figs = cut(it) ? [['flame', '#ef7d2f', days.toLocaleString('en-GB'), days === 1 ? 'day within your limit' : 'days in a row within your limit'], ['trophy', '#d99a00', cutBest(it).toLocaleString('en-GB'), (cutBest(it) === 1 ? 'day' : 'days') + ', your best run'], ['calendar', '#5b4bdb', avgUsed(it, 7), 'a day on average this week'], ['bolt', '#e5508a', urges(it).filter(function (u) { return u.out !== 'slip'; }).length.toLocaleString('en-GB'), 'urges ridden out']]
       : [['flame', '#ef7d2f', days ? days.toLocaleString('en-GB') : 'Day 1', days ? (days === 1 ? 'day this run' : 'days this run') : 'of this run'], ['trophy', '#d99a00', bestN.toLocaleString('en-GB'), (bestN === 1 ? 'day' : 'days') + ', your best run'], dayFig(it),
         UI.on('pledge') ? ['done', '#1f9d6b', Object.keys(S.pledges).filter(function (k) { return parse(k).getTime() >= day0(it.start); }).length.toLocaleString('en-GB'), 'pledges made'] : ['bolt', '#e5508a', urges(it).filter(function (u) { return u.out !== 'slip'; }).length.toLocaleString('en-GB'), 'urges ridden out']];
+    var nm = nextMs(days); if (!cut(it) && bestN && figs[3][2] === '0' && nm) figs[3] = ['trophy', '#d99a00', nm[0].toLocaleString('en-GB'), (nm[0] === 1 ? 'day' : 'days') + ', your next milestone']; // "0 pledges made" is no figure of theirs
     if (!cut(it) && !bestN) figs = [dayFig(it), figs[3][2] === '0' ? nextFig : figs[3]]; // the first day of all: what is under way and what comes next, not three noughts
     if (figs[figs.length - 1][2] === '1') { var lf = figs[figs.length - 1]; lf[3] = lf[3].replace('pledges', 'pledge').replace('urges', 'urge'); }
     html += '<div class="qt-sec" style="margin-top:24px"><div class="qt-figs">' + figs.map(function (f) { return '<div class="qt-fig" style="--fc:' + f[1] + '"><span class="fi">' + icon(f[0]) + '</span><b>' + f[2] + '</b><span>' + esc(f[3]) + '</span></div>'; }).join('') + '</div></div>';
@@ -1448,6 +1477,7 @@ MODEL: I Am Sober, QUITTR, Smoke Free, Sober Time, Nomo -->
   }
   $$('#set-goal button').forEach(function (b) { b.onclick = function () { S.goal = +b.getAttribute('data-v'); save(); renderSet(); UI.toast('Goal: ' + b.textContent.toLowerCase()); }; });
   $$('#set-cur button').forEach(function (b) { b.onclick = function () { S.money = b.getAttribute('data-v'); save(); renderSet(); $('#e-cost-l').textContent = 'Money (' + S.money + ')'; $('#g-price-l').textContent = 'Price (' + S.money + ')'; }; });
+  if (AWAY) $('#set-help .ui-row-title').textContent = 'Get help';
   $('#set-help').onclick = function () { openHelp(); };
   $('#set-copy').onclick = function () {
     var lines = ['When,What,Strength,Set off by,Note'];
@@ -1485,7 +1515,7 @@ MODEL: I Am Sober, QUITTR, Smoke Free, Sober Time, Nomo -->
     UI.sheet('edit');
   }
   // stopping drink all at once can be dangerous for somebody who depends on it, so it is said before the counting starts
-  function paintSafe() { var el = $('#e-safe'); el.hidden = !(E.kind === 'drink' && E.mode === 'quit'); el.innerHTML = SAFE_DRINK; }
+  function paintSafe() { var el = $('#e-safe'), say = safeFor(E.kind, E.mode, $('#e-name').value); el.hidden = !say; el.innerHTML = say; }
   function paintEdit() {
     paintSafe();
     $('#e-ic').style.background = E.color; $('#e-ic').innerHTML = icon(E.icon);
@@ -1515,12 +1545,18 @@ MODEL: I Am Sober, QUITTR, Smoke Free, Sober Time, Nomo -->
   $$('#e-per button').forEach(function (b) { b.onclick = function () { E.per = b.getAttribute('data-v'); paintEdit(); }; });
   $$('#e-when [data-v]').forEach(function (b) { b.onclick = function () { E.when = b.getAttribute('data-v'); paintEdit(); }; });
   $('#e-unit').oninput = function () { $('#e-unit')._auto = false; $('#e-lim-s').textContent = (unitWordE() + ' ' + (E.limitPer === 'week' ? 'a week' : 'a day')).trim(); };
+  $('#e-name').onblur = function () { if (E) E.left = Date.now(); };
   $('#e-name').oninput = function () { if (E.preset < 0 || PRESETS[E.preset].n !== $('#e-name').value.trim()) { E.preset = -1; var k = kindOf($('#e-name').value); E.kind = k; var q = PRESETS.filter(function (x) { return x.k === k; })[0]; if (q && !E.it) { E.icon = q.i; if ($('#e-unit')._auto) $('#e-unit').value = q.u; } paintEditLite(); } };
   function paintEditLite() { paintSafe(); $('#e-ic').innerHTML = icon(E.icon); $$('#e-pre [data-p]').forEach(function (b) { b.classList.toggle('on', +b.getAttribute('data-p') === E.preset); }); }
   $('#e-cancel').onclick = function () { UI.close('edit'); };
   $('#e-save').onclick = function () { saveEdit(false); };
   function saveEdit(sure) {
     var name = $('#e-name').value.trim(); if (!name) { UI.need('#e-name', E.mode === 'cut' ? 'Say what you\'re cutting down on first.' : 'Say what you\'re quitting first.'); return; }
+    // For drink, a medicine or a drug the warning is read before the counting starts: under the keyboard nobody saw it, so the first tap brings it up
+    var sf = $('#e-safe'), typing = document.activeElement === $('#e-name') || Date.now() - (E.left || 0) < 600; // a tap on Start may take the keyboard away first
+    if (!E.it && !E.told && !sf.hidden && (E.kind === 'drink' || isMed(name)) && (typing || sf.getBoundingClientRect().bottom > innerHeight || sf.getBoundingClientRect().top < 0)) {
+      E.told = true; document.activeElement.blur(); sf.scrollIntoView({ block: 'center', behavior: 'smooth' }); return;
+    }
     var now = Date.now(), at = null;
     if (E.when === 'now') at = now; else if (E.when === 'y') at = now - DAY;
     else if (E.it ? $('#e-date').value !== E.dateWas : E.when === 'pick') { at = new Date($('#e-date').value).getTime(); if (!(at > 0)) { UI.need('#e-date', 'Pick the day first.'); return; } }
@@ -1580,7 +1616,8 @@ MODEL: I Am Sober, QUITTR, Smoke Free, Sober Time, Nomo -->
     $('#s-talk').hidden = !canTalk();
     /*<lines*/
     $('#s-slip').textContent = cut(it) ? 'I had one' : 'I gave in';
-    sos.end = Date.now() + 10 * MIN; paintLeft();
+    if (!S.ride || S.ride.id !== it.id || !(S.ride.end > Date.now()) || S.ride.end > Date.now() + 10 * MIN) { S.ride = { id: it.id, end: Date.now() + 10 * MIN }; save(); } // the same ten minutes when they come back to it
+    sos.end = S.ride.end; paintLeft();
     clearInterval(sos.tick); clearInterval(sos.breath);
     sos.tick = setInterval(function () { if (!$('#sosb').classList.contains('is-open')) { stopSos(); return; } paintLeft(); }, 1000);
     var inb = false, breathe = function () { inb = !inb; $('#s-circle').classList.toggle('in', inb); $('#s-word').textContent = inb ? 'Breathe in' : 'Breathe out'; };
@@ -1588,12 +1625,12 @@ MODEL: I Am Sober, QUITTR, Smoke Free, Sober Time, Nomo -->
     UI.sheet('sosb', { onClose: stopSos });
     clearTimeout(sos.wait); sos.wait = setTimeout(function () { breathe(); sos.breath = setInterval(breathe, 4000); }, 500); // the first breath once the sheet stands still, or nobody sees the circle open
   }
-  function paintLeft() { var l = Math.max(0, sos.end - Date.now()), m = Math.floor(l / 6e4), s = Math.floor(l % 6e4 / 1e3); $('#s-left').textContent = m + ':' + pad(s); }
+  function paintLeft() { var l = Math.max(0, sos.end - Date.now()), m = Math.floor(l / 6e4), s = Math.floor(l % 6e4 / 1e3); $('#s-left').textContent = m + ':' + pad(s); $('.qt-leftl').textContent = l ? 'to wait it out' : 'You waited it out.'; }
   function stopSos() { clearTimeout(sos.wait); clearInterval(sos.tick); clearInterval(sos.breath); }
   $('#s-next').onclick = function () { sos.idea = (sos.idea + 1 + Math.floor(Math.random() * (IDEAS.length - 1))) % IDEAS.length; $('#s-idea').textContent = IDEAS[sos.idea]; };
   $('#s-close').onclick = function () { UI.close('sosb'); };
   $('#s-ok').onclick = function () {
-    var it = item(); stopSos();
+    var it = item(); stopSos(); S.ride = null;
     sos.urge = { t: Date.now(), lvl: 0, trig: [], helped: ['Breathing'], out: 'rode' }; urges(it).push(sos.urge); save();
     var n = urges(it).filter(function (u) { return u.out !== 'slip' && u.t > (cut(it) ? it.start : sinceOf(it)); }).length;
     $('#s-badge').innerHTML = badge(); $('#s-done-t').textContent = 'You rode it out.';
@@ -1609,7 +1646,7 @@ MODEL: I Am Sober, QUITTR, Smoke Free, Sober Time, Nomo -->
   $('#s-talk').onclick = function () { openCoach('I\'m having an urge right now.'); };
   /*<lines*/
   $('#s-slip').onclick = function () {
-    var it = item(); stopSos(); UI.close('sosb');
+    var it = item(); stopSos(); S.ride = null; save(); UI.close('sosb');
     if (cut(it)) { var u = { t: Date.now(), lvl: 0, trig: [], helped: [], out: 'slip', tie: uid() }; urges(it).push(u); logUse(it, u.t, u); }
     else setTimeout(function () { openSlip('now', { urge: true }); }, 280); // the time they gave in is saved with the slip, never without it
   };
@@ -1625,6 +1662,15 @@ MODEL: I Am Sober, QUITTR, Smoke Free, Sober Time, Nomo -->
     el.querySelectorAll('[data-t]').forEach(function (b) { b.onclick = function () { var t = b.getAttribute('data-t'), i = picked.indexOf(t); if (i >= 0) picked.splice(i, 1); else picked.push(t); b.classList.toggle('on', i < 0); if (onChange) onChange(); }; });
   }
 
+  /* ---------- words half written ---------- */
+  // Kept as they are typed, so going home or a call in the middle loses none. Saved or cancelled, or a day later, they are gone.
+  function keepWords(sel, key) { // sel: the box of the sheet that is opening. key: whose words they are, or nothing for one that is saved already
+    var el = $(sel), d = key && S.draft && S.draft[key]; el._key = key;
+    if (d && Date.now() - d.t < DAY) el.value = d.v;
+    el.oninput = function () { if (!el._key) return; S.draft = S.draft || {}; if (el.value.trim()) S.draft[el._key] = { v: el.value, t: Date.now() }; else delete S.draft[el._key]; save(); };
+  }
+  function dropWords(sel) { var k = $(sel)._key; if (k && S.draft && S.draft[k]) { delete S.draft[k]; save(); } }
+
   /* ---------- log an urge ---------- */
   var U = null;
   function openUlog(u) {
@@ -1632,7 +1678,7 @@ MODEL: I Am Sober, QUITTR, Smoke Free, Sober Time, Nomo -->
     U = { u: u || null, when: u ? '' : 'now', lvl: u ? u.lvl || 0 : 0, trig: u ? (u.trig || []).slice() : [], helped: u ? (u.helped || []).slice() : [], out: u ? u.out || 'rode' : 'rode' };
     $('#u-title').textContent = u ? 'This urge' : 'An urge';
     $('#u-date').value = localInput(u ? u.t : Date.now()); $('#u-note').value = u ? u.note || '' : '';
-    $('#u-del-sec').hidden = !u;
+    $('#u-del-sec').hidden = !u; keepWords('#u-note', u ? '' : 'urge:' + item().id);
     paintUlog(); UI.sheet('ulog');
   }
   function paintUlog() {
@@ -1647,7 +1693,7 @@ MODEL: I Am Sober, QUITTR, Smoke Free, Sober Time, Nomo -->
   $$('#u-when [data-v]').forEach(function (b) { b.onclick = function () { U.when = b.getAttribute('data-v'); paintUlog(); }; });
   $$('#u-out button').forEach(function (b) { b.onclick = function () { U.out = b.getAttribute('data-v'); paintUlog(); }; });
   $('#u-log').onclick = function () { openUlog(null); };  // 24 December 2026: it had never been given a job
-  $('#u-cancel').onclick = function () { UI.close('ulog'); };
+  $('#u-cancel').onclick = function () { dropWords('#u-note'); UI.close('ulog'); };
   $('#u-save').onclick = function () {
     var it = item(), now = Date.now(), t = U.when === 'now' ? now : U.when === 'earlier' ? now - 2 * HR : new Date($('#u-date').value).getTime();
     if (U.when === 'earlier' && t < day0(now)) t = day0(now) + Math.floor((now - day0(now)) / 2);
@@ -1659,7 +1705,7 @@ MODEL: I Am Sober, QUITTR, Smoke Free, Sober Time, Nomo -->
     if (x && U.out !== 'slip') { takeOff(it, [x]); more = cut(it) ? ', and the one you had is off' : ', and the slip is off'; }
     else if (x) { x.t = t; if (same) { x.trig = U.trig.slice(); x.note = note; } }
     u.t = t; u.lvl = U.lvl; u.trig = U.trig.slice(); u.helped = U.out === 'slip' ? [] : U.helped.slice(); u.out = U.out; u.note = note;
-    if (fresh) urges(it).push(u);
+    if (fresh) urges(it).push(u); dropWords('#u-note');
     if (U.out === 'slip' && !had) {
       u.tie = uid(); more = cut(it) ? ', with the one you had' : ', with the slip';
       if (cut(it)) uses(it).push({ t: t, n: 1, tie: u.tie }); else slips(it).push({ t: t, trig: U.trig.slice(), note: note, tie: u.tie });
@@ -1675,8 +1721,8 @@ MODEL: I Am Sober, QUITTR, Smoke Free, Sober Time, Nomo -->
   function openSlip(when, o) { // o: urge, there is an urge to save with it; check, the check-in that led here
     var it = item(); if (!it) return;
     var me = L = { when: when || 'now', trig: [], urge: !!(o && o.urge), check: o && o.check || null, done: false };
-    $('#l-kind').textContent = 'A slip doesn\'t undo the ' + plural(Math.max(0, Math.floor((Date.now() - sinceOf(it)) / DAY)), 'day') + ' you\'ve done. They still count, and you start again from here.';
-    $('#l-note').value = ''; $('#l-date').value = localInput(Date.now() - HR);
+    $('#l-kind').textContent = Date.now() - sinceOf(it) < DAY ? 'A slip doesn\'t undo what you\'ve done so far. You start again from here.' : 'A slip doesn\'t undo the ' + plural(Math.floor((Date.now() - sinceOf(it)) / DAY), 'day') + ' you\'ve done. ' + (Date.now() - sinceOf(it) < 2 * DAY ? 'It still counts' : 'They still count') + ', and you start again from here.';
+    $('#l-note').value = ''; $('#l-date').value = localInput(Date.now() - HR); keepWords('#l-note', 'slip:' + it.id);
     paintSlip(); UI.sheet('slip', { onClose: function () { if (me.check && !me.done) UI.sheet('chk'); } }); // no slip after all: back to the check-in, as they left it
   }
   function paintSlip() {
@@ -1685,7 +1731,7 @@ MODEL: I Am Sober, QUITTR, Smoke Free, Sober Time, Nomo -->
     paintChips('#l-trig', TRIGGERS, L.trig);
   }
   $$('#l-when [data-v]').forEach(function (b) { b.onclick = function () { L.when = b.getAttribute('data-v'); paintSlip(); }; });
-  $('#l-cancel').onclick = function () { UI.close('slip'); };
+  $('#l-cancel').onclick = function () { dropWords('#l-note'); UI.close('slip'); };
   $('#l-save').onclick = function () {
     var it = item(), now = Date.now(), t = L.when === 'now' ? now : L.when === 'earlier' ? Math.max(day0(now), now - 2 * HR) : new Date($('#l-date').value).getTime();
     if (!(t > 0)) { UI.need('#l-date', 'Pick when it happened.'); return; }
@@ -1694,7 +1740,7 @@ MODEL: I Am Sober, QUITTR, Smoke Free, Sober Time, Nomo -->
     var before = Math.floor((t - sinceOf(it)) / DAY), s = { t: t, trig: L.trig.slice(), note: $('#l-note').value.trim().slice(0, 400) }, k = ymd(), was = S.checks[k], u = null;
     if (L.urge) { s.tie = uid(); u = { t: t, lvl: 0, trig: L.trig.slice(), helped: [], out: 'slip', tie: s.tie }; urges(it).push(u); }
     var chk = L.check; if (chk) keepCheck(it, k, chk); L.done = true;
-    slips(it).push(s); S.seen[it.id] = passed(it); save(); UI.close('slip'); weekEnd = ''; render(UI.top());
+    dropWords('#l-note'); dropWords('#c-note'); slips(it).push(s); S.seen[it.id] = passed(it); save(); UI.close('slip'); weekEnd = ''; render(UI.top());
     UI.toast(before >= 1 && t >= sinceOf(it) ? 'You reached ' + plural(before, 'day') + '. Day 1 starts now' : 'Slip saved', { undo: function () { if (chk) { if (was) S.checks[k] = was; else delete S.checks[k]; } takeOff(it, [s, u]); render(UI.top()); } });
   };
 
@@ -1713,7 +1759,7 @@ MODEL: I Am Sober, QUITTR, Smoke Free, Sober Time, Nomo -->
     $('#c-q').textContent = cut(it) ? 'How did today go with ' + lower(it.name) + '?' : 'How did today go?';
     $('#c-how').innerHTML = howOpts(it).map(function (o) { return '<button type="button" data-v="' + o[0] + '"><i style="background:' + o[2] + '"></i>' + o[1] + '</button>'; }).join('');
     $('#c-mood').innerHTML = MOODS.map(function (m) { return '<button type="button" data-v="' + m[1] + '">' + face(m[1]) + m[0] + '</button>'; }).join('');
-    $('#c-note').value = c.note || '';
+    $('#c-note').value = c.note || ''; keepWords('#c-note', 'check:' + it.id + ':' + k);
     paintCheck();
     $$('#c-how [data-v]').forEach(function (b) { b.onclick = function () { C.how = b.getAttribute('data-v'); paintCheck(); }; });
     $$('#c-mood [data-v]').forEach(function (b) { b.onclick = function () { C.mood = +b.getAttribute('data-v'); paintCheck(); }; });
@@ -1724,13 +1770,13 @@ MODEL: I Am Sober, QUITTR, Smoke Free, Sober Time, Nomo -->
     $$('#c-mood [data-v]').forEach(function (b) { b.classList.toggle('on', +b.getAttribute('data-v') === C.mood); });
   }
   $('#check').onclick = openCheck;
-  $('#c-cancel').onclick = function () { UI.close('chk'); };
+  $('#c-cancel').onclick = function () { dropWords('#c-note'); UI.close('chk'); };
   $('#c-save').onclick = function () {
     if (!C.how) { UI.need('#c-how', 'Pick how the day went first.'); return; }
     var it = item(), k = ymd(), c = { how: C.how, mood: C.mood, note: $('#c-note').value.trim().slice(0, 600) };
     UI.close('chk');
     if (C.how === 'slip' && !slipDays(it)[k]) { setTimeout(function () { openSlip('earlier', { check: c }); }, 300); return; } // both are saved together
-    keepCheck(it, k, c); save(); renderActs(it); if (UI.top() === 'prog') renderProg();
+    dropWords('#c-note'); keepCheck(it, k, c); save(); renderActs(it); if (UI.top() === 'prog') renderProg();
     UI.toast('Check-in saved');
   };
   $('#sos').onclick = startSos;
@@ -1740,11 +1786,11 @@ MODEL: I Am Sober, QUITTR, Smoke Free, Sober Time, Nomo -->
   function openWhy(r) {
     W = { r: r, photo: r ? r.photo || '' : '' };
     $('#w-title').textContent = r ? 'Your reason' : 'Why I\'m quitting'; $('#w-text').value = r ? r.text || '' : '';
-    $('#w-del-wrap').hidden = !r; paintPhoto(); UI.sheet('why-s');
+    keepWords('#w-text', r ? '' : 'why'); $('#w-del-wrap').hidden = !r; paintPhoto(); UI.sheet('why-s');
   }
   function paintPhoto() { var b = $('#w-photo'); b.style.backgroundImage = W.photo ? 'url(' + W.photo + ')' : ''; b.textContent = W.photo ? '' : 'Add a photo'; b.setAttribute('aria-label', W.photo ? 'Change the photo' : 'Add a photo'); }
   $('#why-add').onclick = function () { openWhy(null); };
-  $('#w-cancel').onclick = function () { UI.close('why-s'); };
+  $('#w-cancel').onclick = function () { dropWords('#w-text'); UI.close('why-s'); };
   $('#w-photo').onclick = async function () {
     if (!host || typeof host.photo !== 'function') { UI.toast('Open the app on your phone to add photos'); return; }
     var p = null; try { p = await host.photo(); } catch (e) { p = null; }
@@ -1753,7 +1799,7 @@ MODEL: I Am Sober, QUITTR, Smoke Free, Sober Time, Nomo -->
   $('#w-save').onclick = function () {
     var t = $('#w-text').value.trim().slice(0, 140); if (!t && !W.photo) { UI.need('#w-text', 'Write your reason, or add a photo.'); return; }
     if (W.r) { W.r.text = t; W.r.photo = W.photo; } else S.reasons.push({ id: uid(), text: t, photo: W.photo });
-    save(); UI.close('why-s'); renderWhy();
+    dropWords('#w-text'); save(); UI.close('why-s'); renderWhy();
   };
   $('#w-del').onclick = function () {
     var r = W.r, i = S.reasons.indexOf(r); if (i < 0) return; S.reasons.splice(i, 1); save(); UI.close('why-s'); renderWhy();
@@ -1787,7 +1833,7 @@ MODEL: I Am Sober, QUITTR, Smoke Free, Sober Time, Nomo -->
       $('#t-why').textContent = 'You did ' + countDone(it) + ' of them. Going through them again can help on a hard week.';
       $('#t-done').textContent = 'Start them again'; $('#t-left').textContent = '';
     } else {
-      $('#t-day').textContent = 'Step ' + n + ' of 30'; $('#t-text').textContent = STEPS[n - 1][0]; $('#t-why').textContent = STEPS[n - 1][1];
+      $('#t-day').textContent = 'Step ' + n + ' of 30'; $('#t-text').textContent = stepOf(it, n)[0]; $('#t-why').textContent = stepOf(it, n)[1];
       $('#t-done').textContent = d[n] ? 'Not done yet' : 'I\'ve done this';
       var c = countDone(it); $('#t-left').textContent = c ? plural(c, 'step') + ' done so far. A new one comes each day.' : 'A new one comes each day.';
     }
@@ -1849,6 +1895,7 @@ MODEL: I Am Sober, QUITTR, Smoke Free, Sober Time, Nomo -->
   function helpFor(it) { return $$('#h-list a').filter(function (a) { var k = a.getAttribute('data-for'); if (!ourLine(a)) return false; return !k || (!!it && k.split(' ').indexOf(it.kind) >= 0); }); }
   function openHelp() {
     var on = helpFor(item()); $$('#h-list a').forEach(function (a) { a.hidden = on.indexOf(a) < 0; });
+    $('#h-sec').hidden = !on.length; var it = item(), say = it && it.kind === 'other' ? safeFor(it.kind, it.mode, it.name).replace(MED_LINE, '') : ''; $('#h-safe').hidden = !say; $('#h-safe').textContent = say;
     UI.sheet('help-s');
   }
   $('#h-close').onclick = function () { UI.close('help-s'); };
@@ -1877,9 +1924,10 @@ MODEL: I Am Sober, QUITTR, Smoke Free, Sober Time, Nomo -->
     var ms = MS.filter(function (x) { return x[0] === p; })[0];
     $('#m-art').innerHTML = bigMedal(p);
     $('#m-t').textContent = ms[1] + (cut(it) ? ' within your limit' : ' free');
-    $('#m-s').textContent = p === 1 ? 'The first day is often the hardest. You did it.' : p < 30 ? 'Every day like this makes the next one easier. Keep going.' : p < 365 ? 'This is a real change. Take a moment to notice how far you\'ve come.' : 'A long way from where you started. Be proud of this.';
+    $('#m-s').textContent = it.kind === 'other' && p < 30 ? 'Take a moment to notice how far you\'ve come.' : p === 1 ? 'The first day is often the hardest. You did it.' : p < 30 ? 'Every day like this makes the next one easier. Keep going.' : p < 365 ? 'This is a real change. Take a moment to notice how far you\'ve come.' : 'A long way from where you started. Be proud of this.';
     UI.sheet('cele');
   }
+  // (A medicine or a drug can get harder after the first day, so nobody who typed their own is told that it gets easier.)
   $('#m-ok').onclick = function () { UI.close('cele'); };
 
   /* ---------- a day ---------- */

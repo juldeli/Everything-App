@@ -283,7 +283,7 @@ def part_back(b):
     if p.page.locator('.mk-box textarea').input_value() != 'a log of the lichens on our wall': fault('refused twice, and left', 'their words are not in the box')
     p.done('refused twice, and left')
     # What our server says no to is said the way the other way of making an app says it.
-    for name, answer, want in (('busy', {'ok': False, 'why': 'busy'}, 'The AI is busy right now'), ('the day is spent', {'ok': False, 'why': 'budget'}, 'starts again tomorrow'), ('turned down', '<!--declined-->', 'That is not something this app will'), ('switched off', {'ok': False, 'why': 'off'}, 'paused for now')):
+    for name, answer, want in (('busy', {'ok': False, 'why': 'busy'}, 'The AI is busy right now'), ('the day is spent', {'ok': False, 'why': 'budget'}, 'starts again at'), ('turned down', '<!--declined-->', 'That is not something this app will'), ('switched off', {'ok': False, 'why': 'off'}, 'paused for now')):
         p, asked, _ = one(name, [answer], ends=want)
         if len(asked) != 1: fault(name, f'{len(asked)} requests')
         p.done(name)

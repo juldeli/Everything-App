@@ -54,7 +54,7 @@ with sync_playwright() as pw:
         p = b.new_page(viewport={'width': 390, 'height': 700}); p.set_content(f'<!doctype html><html data-ai="1"><style>{CSS}</style><div class="ui-screen" id="m"><div class="ui-scroll"><div style="padding:20px var(--side)"><h2 id="t">Today</h2><div class="ui-search" id="a"><input></div><div class="ui-list ui-plain"><div class="ui-row"><span class="ui-row-main" id="c">Cola</span></div></div><div class="ui-list" id="d"><div class="ui-row">Cola</div></div></div><div class="ui-list" id="e"><div class="ui-row">Free</div></div><div class="ui-list ui-plain"><div class="ui-row"><span class="ui-row-main" id="f">Free</span></div></div></div></div><script>{JS}</script></html>')
         p.wait_for_timeout(300)  # timing: the kit looks 50 ms after it starts
         at = p.evaluate("['t', 'a', 'c', 'd', 'e', 'f'].map((x) => Math.round(document.getElementById(x).getBoundingClientRect().left))")
-        if at != [16] * 5 + [32]: bad.append(f'{engine}: title, search, plain row, list, free list and free plain row start at {at}')
+        if at != [16] * 6: bad.append(f'{engine}: title, search, plain row, list, free list and free plain row start at {at}')
         # a figure that counts up never leaves the way between the two, whatever the time stamp of a frame
         low = p.evaluate("""() => new Promise((done) => { const el = document.createElement('b'); el.textContent = '0'; document.body.append(el); const raf = window.requestAnimationFrame; let n = 0, low = 0;
           window.requestAnimationFrame = (f) => raf((t) => { f(n++ ? t : t - 900); low = Math.min(low, +el.textContent); }); UI.count(el, 40, 200); setTimeout(() => done([low, el.textContent]), 700); })""")

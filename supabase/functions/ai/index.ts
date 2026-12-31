@@ -85,7 +85,8 @@ async function gate(code: string, device: string): Promise<{ ok: true; row: Code
   if (!cfg.on) return { ok: false, status: 503, why: 'off', blocked };
   const used = (Array.isArray(today.data) ? today.data[0] : today.data) as { mine: number; spent: number; dev: number } | null;
   if ((used?.mine || 0) >= row.daily_calls) return { ok: false, status: 429, why: 'code_limit', blocked };
-  const day = dayOf(cfg, cfg.daily_usd, row); // LIMITS
+  // A dollar short of the day's money, where making stops too (make/index.ts): it said yes in that last dollar, and the wish was then turned down.
+  const day = dayOf(cfg, cfg.daily_usd - Math.min(1, cfg.daily_usd / 5), row); // LIMITS
   // The day's money first (22 December 2026): it is the same no for every phone, and one that has not said its name yet is always turned away
   // by the count for each phone, which hid it. LIMITS: a phone with a plan goes on past everybody's day.
   if (await dayOver(db, day, device, Number(used?.spent || 0))) return { ok: false, status: 429, why: 'budget', blocked };

@@ -190,6 +190,11 @@ MODEL: YNAB, Emma, Snoop, Spending Tracker, Money Manager, Spendee -->
 :root[data-dark] .bg-assign { background: var(--fill); }
 .bg-assign span { flex: 1; font: 600 15px/20px var(--ui-font); }
 .bg-assign input { width: 120px; border: 0; outline: 0; background: transparent; text-align: right; color: var(--ink); font: 700 22px/28px var(--ui-font); font-variant-numeric: tabular-nums; }
+.bg-next { scroll-margin-bottom: 10px; display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; margin: 10px var(--side) 0; } .bg-next[hidden] { display: none; }
+.bg-next span { flex: none; font: 400 15px/20px var(--ui-font); color: var(--ink2); font-variant-numeric: tabular-nums; }
+.bg-next .ui-btn { min-width: 0; height: 44px; padding: 0 16px; font-size: 15px; } .bg-next .ui-btn b { min-width: 0; font: inherit; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bg-cover { margin: 16px var(--side) 0; padding: 14px; } .bg-cover b { display: block; font: 600 15px/20px var(--ui-font); } .bg-cover .ui-chips { margin-top: 10px; }
+.bg-cover .num { color: var(--ink2); }
 .bg-quick { display: flex; flex-wrap: wrap; gap: 8px; padding: 10px var(--side) 0; }
 .bg-rec { display: flex; gap: 8px; overflow-x: auto; padding: 8px var(--side) 2px; scrollbar-width: none; }
 .bg-rec::-webkit-scrollbar { display: none; }
@@ -506,7 +511,7 @@ MODEL: YNAB, Emma, Snoop, Spending Tracker, Money Manager, Spendee -->
 <div class="ui-sheet full" id="sh-cat" hidden role="dialog" aria-labelledby="ct-t">
   <div class="ui-sheet-grab"></div>
   <div class="ui-sheet-head"><span></span><h2 id="ct-t"></h2><button class="ui-navbtn" type="button" data-close="sh-cat">Done</button></div>
-  <div class="ui-sheet-body" id="ct-body"></div>
+  <div class="ui-sheet-body" id="ct-body"><div id="ct-top"></div><div class="bg-next" id="ct-next" hidden><span></span><button class="ui-btn" type="button"><b></b></button></div><div id="ct-rest"></div></div>
 </div>
 
 <div class="ui-sheet" id="sh-bill" hidden role="dialog" aria-labelledby="bi-t">
@@ -584,6 +589,7 @@ MODEL: YNAB, Emma, Snoop, Spending Tracker, Money Manager, Spendee -->
   var catOf = function (id) { return cats().filter(function (c) { return c.id === id; })[0] || null; };
   // savings: a group called Saving or Savings, or a category saving towards a total
   var saving = function (c) { var g = groupOf(c.id); return !!(g && /^sav/i.test(g.name)) || !!(c.target && c.target.kind === 'by'); };
+  var billy = function (c) { var g = groupOf(c.id); return !!(g && /^bill/i.test(g.name)); };
   var groupOf = function (id) { return S.groups.filter(function (g) { return g.cats.some(function (c) { return c.id === id; }); })[0] || null; };
 
   /* ---------- money in words ---------- */
@@ -657,8 +663,9 @@ MODEL: YNAB, Emma, Snoop, Spending Tracker, Money Manager, Spendee -->
         '<div class="bg-amount" style="padding-top:12px"><span>' + esc(S.set.cur) + '</span><input id="start-in" inputmode="decimal" enterkeyhint="done" placeholder="0" aria-label="Money you have now"></div>' +
         '<button class="ui-btn" type="button" id="start-go" style="height:48px;padding:0 26px;margin-top:6px">Start my budget</button>' + (canImport() ? '<div><button class="ui-btn plain" type="button" data-import style="margin-top:4px">Or bring in a bank statement</button></div>' : '') + '</div>';
     } else {
-      var zero = Math.abs(rta) < 0.005;
-      if (rta > 0.005 && Math.abs(left) < 0.005) {
+      var zero = Math.abs(rta) < 0.005, same = rta > 0.005 && m >= now && !S.assign[m] ? sameAs(m) : null;
+      if (same) top += '<div class="bg-rta"><div><b>' + money(rta) + '</b><small>Left to plan</small></div><button class="ui-btn" type="button" id="same">Same as ' + esc(monthLong(same.from)) + '</button></div>';
+      else if (rta > 0.005 && Math.abs(left) < 0.005) {
         var asks = toFill(m).length, first = cats().filter(function (c) { return available(m, c.id) < 0.005; })[0] || cats()[0];
         top += '<div class="bg-rta"><div><b>What is it for?</b><small>' + (asks ? 'Your bills and targets first' : first ? 'Start with ' + esc(first.name) : 'Add a category below') + '</small></div>' + (asks ? '<button class="ui-btn" type="button" id="auto">Share it out</button>' : first ? '<button class="ui-btn" type="button" id="first-cat">Start</button>' : '') + '</div>';
       } else top += '<div class="bg-rta' + (zero ? ' zero' : rta < 0 ? ' neg' : '') + '"><div><b>' + money(Math.abs(rta)) + '</b><small>' + (zero ? 'All of it is planned' : rta > 0 ? 'Left to plan' : 'More given out than you have') + '</small></div>' +
@@ -672,6 +679,7 @@ MODEL: YNAB, Emma, Snoop, Spending Tracker, Money Manager, Spendee -->
     var si = $('#start-in'); if (si) { fitAmt(si); si.addEventListener('input', function () { fitAmt(si); }); }
     var sg = $('#start-go'); if (sg) sg.onclick = function () { var v = num($('#start-in').value); if (!(v > 0)) { UI.need('#start-in', 'Put in what you have now'); return; } startWith(r2(v)); save(); renderAll(); };
     var a = $('#auto'); if (a) a.onclick = autoAssign;
+    var sm = $('#same'); if (sm) sm.onclick = function () { shareOut(same.list); };
     $$('#rta [data-add-in]').forEach(function (b) { b.onclick = function () { openAdd(null, 'in'); }; });
     $$('#rta [data-import]').forEach(function (b) { b.onclick = importStatement; });
     var lo = $('#loose'); if (lo) lo.onclick = function () { TV.q = ''; $('#tx-q').value = ''; TV.loose = true; renderTx(); UI.show('tx'); };
@@ -734,10 +742,21 @@ MODEL: YNAB, Emma, Snoop, Spending Tracker, Money Manager, Spendee -->
     cats().forEach(function (c) { var o = Math.max(0, -available(m, c.id)), more = r2(needed(c, m) - assigned(m, c.id) - o); if (o > 0) over.push([c, o]); if (more > 0) rest.push([c, more]); });
     return over.concat(rest);
   }
+  // a new month starts with the plan of the last one that had one: each category gets what it got then, or what its bills and target ask for if that is more
+  function sameAs(m) {
+    var from = Object.keys(S.assign).filter(function (x) { return x < m; }).sort().pop(), over = [], rest = []; if (!from) return null;
+    cats().forEach(function (c) {
+      var o = Math.max(0, -available(m, c.id)), want = Math.max(needed(c, m), c.target && c.target.kind === 'by' ? 0 : assigned(from, c.id)), more = r2(want - assigned(m, c.id) - o);
+      if (o > 0) over.push([c, o]); if (more > 0) rest.push([c, more]);
+    });
+    return rest.length ? { from: from, list: over.concat(rest) } : null;
+  }
   function autoAssign() {
-    var m = V.m, rta = ready(m), list = toFill(m), was = clone(S.assign);
-    if (!list.length) { menu('What is it for?', cats().map(function (c) { return { i: c.ic || 'list', t: c.name, on: function () { openCat(c.id); }, later: true }; })); return; }
-    var total = 0;
+    var list = toFill(V.m);
+    if (list.length) shareOut(list); else menu('What is it for?', cats().map(function (c) { return { i: c.ic || 'list', t: c.name, on: function () { openCat(c.id); }, later: true }; }));
+  }
+  function shareOut(list) {
+    var m = V.m, rta = ready(m), was = clone(S.assign), total = 0;
     list.forEach(function (p) { if (rta <= 0.005) return; var g = Math.min(p[1], rta); putAssign(m, p[0].id, assigned(m, p[0].id) + g); rta = r2(rta - g); total += g; });
     save(); renderAll(); UI.toast(money(total) + ' shared out, ' + money(rta) + ' left', { undo: function () { S.assign = was; save(); renderAll(); } });
   }
@@ -753,10 +772,10 @@ MODEL: YNAB, Emma, Snoop, Spending Tracker, Money Manager, Spendee -->
   }
   function ask(o) {
     $('#ak-t').textContent = o.t; $('#ak-p').textContent = o.p || '';
-    var ok = $('#ak-ok'); ok.textContent = o.ok; ok.className = 'ui-btn block' + (o.danger ? ' danger' : ''); ok.style.height = '50px';
-    ok.onclick = function () { UI.close('sh-ask'); if (o.onOk) setTimeout(o.onOk, 240); };
+    var ok = $('#ak-ok'); ok.textContent = o.ok; ok.className = 'ui-btn block' + (o.danger ? ' danger' : ''); ok.style.height = '50px'; $('#ak-no').textContent = o.no || 'Cancel';
+    var yes = false; ok.onclick = function () { yes = true; UI.close('sh-ask'); if (o.onOk) setTimeout(o.onOk, 240); };
     $('#ak-no').onclick = function () { UI.close('sh-ask'); };
-    UI.sheet('sh-ask');
+    UI.sheet('sh-ask', { onClose: function () { if (!yes && o.onNo) o.onNo(); } });
   }
   var ICONS = ['home', 'receipt', 'bolt', 'phone', 'tv', 'cart', 'fork', 'car', 'drop', 'shirt', 'glass', 'game', 'gift', 'umbrella', 'luggage', 'target', 'heart', 'book', 'dumbbell', 'people', 'cup', 'music', 'leaf', 'briefcase', 'wallet', 'pill', 'star', 'list'];
   var NM = null;
@@ -786,13 +805,14 @@ MODEL: YNAB, Emma, Snoop, Spending Tracker, Money Manager, Spendee -->
     if (n === 0) return 'Today'; if (n === 1) return 'Yesterday';
     return parse(d).toLocaleDateString('en-GB', n > 0 && n < 7 ? { weekday: 'long' } : { weekday: 'short', day: 'numeric', month: 'short' });
   };
-  function txRow(t) {
+  function txRow(t, inCat) {
     var c = t.cat && t.cat !== 'income' ? catOf(t.cat) : null, inc = t.amt > 0;
     var ic = t.cat === 'income' ? '<span class="ic in">' + icon('import') + '</span>' : !c ? '<span class="ic q">' + icon('receipt') + '</span>' : '<span class="ic">' + icon(c.ic || 'list') + '</span>';
     var name = t.payee || (c ? c.name : t.cat === 'income' ? 'Money in' : 'Spending');
-    var sub = (t.cat === 'income' ? 'Left to plan' : c ? c.name : 'Needs a category') + (t.note ? ', ' + t.note : '');
+    // in a category's own list the day is what tells two payments apart; a payment with no payee is not called by its category twice
+    var sub = [inCat ? dayName(t.d) : t.cat === 'income' ? 'Left to plan' : c ? (name === c.name ? '' : c.name) : 'Needs a category', t.note, t.acc && accOf(t.acc) && !TX_NOACC ? accOf(t.acc).name : ''].filter(Boolean).join(', ');
     return '<div class="ui-swipe bg-sw" data-tx="' + t.id + '"><button class="ui-swipe-act" type="button">Delete</button><div class="ui-swipe-row bg-tx" role="button" tabindex="0">' + ic +
-      '<span style="min-width:0"><b>' + esc(name) + (t.photo ? '<span class="bg-rcpt" aria-label="Has a receipt">' + icon('camera') + '</span>' : '') + '</b><small>' + esc(sub) + (t.acc && accOf(t.acc) && !TX_NOACC ? ', ' + esc(accOf(t.acc).name) : '') + '</small></span><span class="amt' + (inc ? ' in' : '') + '">' + (inc ? '+' : '') + money(Math.abs(t.amt)) + '</span></div></div>';
+      '<span style="min-width:0"><b>' + esc(name) + (t.photo ? '<span class="bg-rcpt" aria-label="Has a receipt">' + icon('camera') + '</span>' : '') + '</b>' + (sub ? '<small>' + esc(sub) + '</small>' : '') + '</span><span class="amt' + (inc ? ' in' : '') + '">' + (inc ? '+' : '') + money(Math.abs(t.amt)) + '</span></div></div>';
   }
   function wireTx(scope) {
     $$(scope + ' [data-tx]').forEach(function (w) {
@@ -818,7 +838,17 @@ MODEL: YNAB, Emma, Snoop, Spending Tracker, Money Manager, Spendee -->
     if (!catOf(id)) return;
     CV.id = id; CV.editT = null; CV.move = null; renderCat();
     if (!$('#sh-cat').classList.contains('is-open')) UI.sheet('sh-cat', { onClose: function () { CV.id = null; } });
+    // nothing in it yet and money to plan: the box is what they came for
+    if (!assigned(V.m, id) && Math.abs(available(V.m, id)) < 0.005 && ready(V.m) > 0.005) setTimeout(function () { if (CV.id === id && !CV.editT && !CV.move && $('#ct-as')) $('#ct-as').focus(); }, 380);
   }
+  // the category after this one that has nothing yet, so a whole plan is made without going back and forth
+  function nextCat(id, m) { var all = cats(), i = all.map(function (c) { return c.id; }).indexOf(id); return all.slice(i + 1).filter(function (c) { return !assigned(m, c.id) && Math.abs(available(m, c.id)) < 0.005; })[0] || null; }
+  // it stands outside what is drawn again when an amount is put in, or the tap that ends the typing would be lost
+  $('#ct-next button').onclick = function () {
+    var inp = $('#ct-as'), m = V.m, n = nextCat(CV.id, m); if (!n) return;
+    if (inp && inp.value.trim()) { var v = num(inp.value); if (v != null && r2(v) !== assigned(m, CV.id)) { putAssign(m, CV.id, v); save(); } }
+    V.open = groupOf(n.id).id; renderPlan(); openCat(n.id); $('#ct-as').focus();
+  };
   function putAssign(m, id, v) { v = r2(v || 0); S.assign[m] = S.assign[m] || {}; if (v) S.assign[m][id] = v; else delete S.assign[m][id]; if (!Object.keys(S.assign[m]).length) delete S.assign[m]; }
   function rowB(ic, t, id, danger, sub) { return '<button type="button" class="ui-row' + (danger ? ' danger' : '') + '" id="' + id + '"><span class="ui-row-icon"' + (danger ? ' style="color:var(--bad)"' : '') + '>' + icon(ic) + '</span><span class="ui-row-main"><span class="ui-row-title"' + (danger ? ' style="color:var(--bad)"' : '') + '>' + esc(t) + '</span>' + (sub ? '<span class="ui-row-sub">' + esc(sub) + '</span>' : '') + '</span>' + (danger ? '' : icon('forward', 'ui-chev')) + '</button>'; }
   function renderCat() {
@@ -826,34 +856,50 @@ MODEL: YNAB, Emma, Snoop, Spending Tracker, Money Manager, Spendee -->
     var m = V.m, prev = available(mAdd(m, -1), c.id), as = assigned(m, c.id), sp = spentIn(m, c.id), av = available(m, c.id), need = needed(c, m);
     var lastM = spentIn(mAdd(m, -1), c.id), avg = r2((lastM + spentIn(mAdd(m, -2), c.id) + spentIn(mAdd(m, -3), c.id)) / 3);
     var quick = [];
-    if (av < 0) quick.push({ t: 'Cover the ' + money(-av), v: r2(as - av) });
     if (need > 0 && Math.abs(need - as) > 0.005) quick.push({ t: 'What it needs, ' + money(need), v: need });
     if (lastM > 0 && Math.abs(lastM - as) > 0.005) quick.push({ t: 'Spent last month, ' + money(lastM), v: lastM });
     if (avg > 0 && Math.abs(avg - lastM) > 0.5 && Math.abs(avg - as) > 0.005) quick.push({ t: 'Average spent, ' + money(avg), v: avg });
     if (as) quick.push({ t: 'Clear', v: 0 });
     $('#ct-t').textContent = c.name;
     var lines = S.tx.filter(function (t) { return t.cat === c.id && mOf(t.d) === m; }).sort(byNew);
-    $('#ct-body').innerHTML =
+    var cov = av < -0.004 ? coverFrom(c, m) : [], rta = ready(m), nx = av >= 0 && rta > 0.005 ? nextCat(c.id, m) : null;
+    $('#ct-next').hidden = !nx; $('#ct-next span').textContent = money(rta) + ' left to plan'; $('#ct-next span').style.color = ''; $('#ct-next b').textContent = nx ? 'Next: ' + nx.name : '';
+    $('#ct-top').innerHTML =
       '<div class="bg-chero"><small>' + (av < 0 ? 'Overspent' : 'Available') + '</small><b class="' + (av < 0 ? 'o' : av > 0 ? 'ok' : '') + '">' + money(av) + '</b></div>' +
       '<div class="bg-cfig"><div><small>From last month</small><b>' + money(prev) + '</b></div><div><small>Planned</small><b>' + money(as) + '</b></div><div><small>Spent</small><b>' + money(sp) + '</b></div></div>' +
-      '<label class="bg-assign"><span>Planned in ' + esc(monthLong(m)) + '</span><input id="ct-as" inputmode="decimal" enterkeyhint="done" value="' + (as ? as.toFixed(2) : '') + '" placeholder="0.00" aria-label="Assigned this month"></label>' +
+      (cov.length ? '<div class="bg-card bg-cover"><b>Cover the ' + money(-av) + ' from</b><div class="ui-chips">' + cov.map(function (o, i) { return '<button type="button" class="ui-chip" data-cov="' + i + '">' + esc(o.name) + ' <span class="num">' + money(o.has, { whole: true }) + '</span></button>'; }).join('') + '</div></div>' : '') +
+      '<label class="bg-assign"><span>Planned in ' + esc(monthLong(m)) + '</span><input id="ct-as" inputmode="decimal" enterkeyhint="done" value="' + (as ? as.toFixed(2) : '') + '" placeholder="0.00" aria-label="Assigned this month"></label>';
+    $('#ct-rest').innerHTML =
       (quick.length ? '<div class="bg-quick">' + quick.map(function (q, i) { return '<button type="button" class="ui-chip" data-q="' + i + '">' + esc(q.t) + '</button>'; }).join('') + '</div>' : '') +
       targetHtml(c, m) + moveHtml(c, m) +
       '<div class="bg-h"><h2>' + esc(monthLong(m)) + '</h2><span>' + plural(lines.length, 'payment') + '</span></div>' +
-      (lines.length ? '<div class="bg-card bg-txl" id="ct-tx">' + lines.slice(0, 60).map(txRow).join('') + '</div>' : '<p class="bg-pnote" style="margin-top:0">Nothing spent here in ' + esc(monthLong(m)) + ' yet.</p>') +
+      (lines.length ? '<div class="bg-card bg-txl" id="ct-tx">' + lines.slice(0, 60).map(function (t) { return txRow(t, true); }).join('') + '</div>' : '<p class="bg-pnote" style="margin-top:0">Nothing spent here in ' + esc(monthLong(m)) + ' yet.</p>') +
       '<div class="ui-section"><div class="ui-list">' + rowB('edit', 'Rename or change icon', 'ct-ren') + rowB('delete', 'Delete category', 'ct-del', true) + '</div></div><div style="height:28px"></div>';
     var inp = $('#ct-as');
     var put = function (v, note) { putAssign(m, c.id, v); save(); renderPlan(); renderCat(); if (note) UI.toast(note); };
+    // on the smallest iPhone the keyboard covers Next, so it is brought up with the box
+    inp.addEventListener('focus', function () { setTimeout(function () { var n = $('#ct-next'); if (document.activeElement === inp && !n.hidden) n.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }, 520); });
+    inp.addEventListener('input', function () { var l = r2(rta + as - (num(inp.value) || 0)), sp = $('#ct-next span'); sp.textContent = l < 0 ? money(-l) + ' too much' : money(l) + ' left to plan'; sp.style.color = l < 0 ? 'var(--over)' : ''; });
     inp.addEventListener('change', function () { var v = num(inp.value); put(v == null ? 0 : v); });
     inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') inp.blur(); });
     $$('#ct-body [data-q]').forEach(function (b) { b.onclick = function () { var q = quick[+b.getAttribute('data-q')]; put(q.v, q.v ? money(q.v) + ' planned for ' + c.name : null); }; });
     wireTx('#ct-tx');
+    $$('#ct-top [data-cov]').forEach(function (b) { b.onclick = function () {
+      var o = cov[+b.getAttribute('data-cov')], v = Math.min(r2(-av), o.has), was = clone(S.assign);
+      if (o.id) putAssign(m, o.id, assigned(m, o.id) - v); putAssign(m, c.id, assigned(m, c.id) + v); save(); renderAll();
+      UI.toast(money(v) + ' moved from ' + o.name, { undo: function () { S.assign = was; save(); renderAll(); } });
+    }; });
     wireTarget(c, m); wireMove(c, m);
     $('#ct-ren').onclick = function () { nameSheet({ t: 'Edit category', cat: c }); };
     $('#ct-del').onclick = function () {
       var used = S.tx.filter(function (t) { return t.cat === c.id; }).length;
       ask({ t: 'Delete ' + c.name + '?', p: used ? 'Its ' + plural(used, 'payment') + ' will need a new category. The money you gave it goes back to Left to plan.' : 'The money you gave it goes back to Left to plan.', ok: 'Delete', danger: true, onOk: function () { delCat(c.id); } });
     };
+  }
+  // where an overspent category can be covered from: money with no job first, then what is spent day to day, and bills and savings last
+  function coverFrom(c, m) {
+    var r = ready(m), out = cats().filter(function (o) { return o.id !== c.id && available(m, o.id) > 0.005; }).map(function (o) { return { id: o.id, name: o.name, has: available(m, o.id), last: saving(o) || billy(o) ? 1 : 0 }; }).sort(function (a, b) { return a.last - b.last || b.has - a.has; });
+    return (r > 0.005 ? [{ id: '', name: 'Left to plan', has: r }] : []).concat(out).slice(0, 5);
   }
   function delCat(id) { delCats([id], null, 'Category deleted'); }
   function delCats(ids, group, said) {
@@ -913,7 +959,7 @@ MODEL: YNAB, Emma, Snoop, Spending Tracker, Money Manager, Spendee -->
       '<button class="ui-btn block" type="button" id="mv-go" style="margin-top:14px;height:46px">Move</button></div>';
   }
   function wireMove(c, m) {
-    var open = $('#ct-mv'); if (open) open.onclick = function () { CV.move = { dir: available(m, c.id) < 0 ? 'from' : 'to', other: null, amt: '' }; renderCat(); setTimeout(function () { var a = $('#mv-amt'); if (a) a.focus(); }, 60); };
+    var open = $('#ct-mv'); if (open) open.onclick = function () { var av = available(m, c.id); CV.move = { dir: av < 0 ? 'from' : 'to', other: null, amt: av < 0 ? (-av).toFixed(2) : '' }; renderCat(); setTimeout(function () { var a = $('#mv-amt'); if (a) a.focus(); }, 60); };
     var tg = $('#ct-tg'); if (tg) tg.onclick = function () { CV.editT = { kind: 'month' }; renderCat(); };
     var x = $('#mv-x'); if (x) x.onclick = function () { CV.move = null; renderCat(); };
     if (!CV.move) return;
@@ -938,14 +984,36 @@ MODEL: YNAB, Emma, Snoop, Spending Tracker, Money Manager, Spendee -->
     AD = t ? { id: t.id, kind: t.amt > 0 ? 'in' : 'out', cat: t.cat === 'income' ? null : t.cat, amt: Math.abs(t.amt).toFixed(2), payee: t.payee || '', d: t.d, note: t.note || '', acc: t.acc || null, photo: t.photo || null }
       : { id: null, kind: kind || 'out', cat: null, amt: '', payee: '', d: today(), note: '', acc: UI.on('acc') && S.set.acc && accOf(S.set.acc) ? S.set.acc : null, photo: null };
     $('#ad-t').textContent = t ? 'Edit' : AD.kind === 'in' ? 'Money in' : 'Add spending';
-    renderAdd();
-    UI.sheet('sh-add');
+    showAdd();
     if (!t) setTimeout(function () { var a = $('#ad-amt'); if (a) a.focus(); }, 380);
   }
+  function showAdd() { renderAdd(); UI.sheet('sh-add', { onClose: function () { UI.store.set(DRAFT, null); } }); }
+  // a payment half typed when the phone rings is there again when they come back within the hour
+  var DRAFT = 'budget:draft';
+  function stash() {
+    if (!AD || AD.id || !$('#ad-amt') || !$('#sh-add').classList.contains('is-open')) return;
+    var o = Object.assign({}, AD, { amt: $('#ad-amt').value, payee: $('#ad-payee').value, d: $('#ad-d').value, note: $('#ad-note').value, at: Date.now() });
+    UI.store.set(DRAFT, o.amt || o.payee.trim() || o.note.trim() ? o : null);
+  }
+  ['input', 'click'].forEach(function (k) { $('#ad-body').addEventListener(k, stash); });
+  async function bringBack() {
+    var o = null; try { o = await UI.store.get(DRAFT); } catch (e) { o = null; }
+    if (!o || typeof o !== 'object') return;
+    if (!(Math.abs(Date.now() - o.at) < 36e5) || document.querySelector('.ui-sheet.is-open')) { UI.store.set(DRAFT, null); return; }
+    AD = { id: null, kind: o.kind === 'in' ? 'in' : 'out', cat: catOf(o.cat) ? o.cat : null, amt: String(o.amt || ''), payee: String(o.payee || ''), d: /^\d{4}-\d{2}-\d{2}$/.test(o.d) ? o.d : today(), note: String(o.note || ''), acc: accOf(o.acc) ? o.acc : null, photo: o.photo || null };
+    $('#ad-t').textContent = AD.kind === 'in' ? 'Money in' : 'Add spending'; showAdd();
+  }
+  // the grid starts with the four they spend on most, then day to day things, and bills and savings last: the keyboard hides all but the first row
+  function spendTiles() {
+    var n = {}, from = ymd(new Date(Date.now() - 60 * DAY)), all = cats();
+    S.tx.forEach(function (t) { if (t.cat && t.amt < 0 && !t.bill && t.d >= from) n[t.cat] = (n[t.cat] || 0) + 1; });
+    var most = all.filter(function (c) { return n[c.id] > 1 && !billy(c); }).sort(function (a, b) { return n[b.id] - n[a.id]; }).slice(0, 4), rank = function (c) { return saving(c) ? 2 : billy(c) ? 1 : 0; };
+    return most.concat([0, 1, 2].reduce(function (o, k) { return o.concat(all.filter(function (c) { return rank(c) === k && most.indexOf(c) < 0; })); }, []));
+  }
   function renderAdd() {
-    var m = V.m, recent = [], seen = {};
-    S.tx.slice().sort(byNew).forEach(function (x) { var k = (x.payee || '').toLowerCase(); if (!k || seen[k] || recent.length >= 6 || (x.amt > 0) !== (AD.kind === 'in')) return; seen[k] = 1; recent.push(x.payee); });
-    var tiles = (AD.kind === 'in' ? [{ id: '', name: 'Left to plan', ic: 'import' }] : []).concat(cats());
+    var m = mOf(AD.d || today()), recent = [], seen = {};
+    S.tx.slice().sort(byNew).forEach(function (x) { var k = (x.payee || '').toLowerCase(); if (!k || x.start || seen[k] || recent.length >= 6 || (x.amt > 0) !== (AD.kind === 'in')) return; seen[k] = 1; recent.push(x.payee); });
+    var tiles = (AD.kind === 'in' ? [{ id: '', name: 'Left to plan', ic: 'import' }] : []).concat(AD.kind === 'in' ? cats() : spendTiles());
     $('#ad-body').innerHTML =
       '<div class="ui-seg bg-kind" id="ad-k"><button type="button" data-v="out"' + (AD.kind === 'out' ? ' class="on"' : '') + '>Spent</button><button type="button" data-v="in"' + (AD.kind === 'in' ? ' class="on"' : '') + '>Money in</button></div>' +
       '<div class="bg-amount"><span>' + esc(S.set.cur) + '</span><input id="ad-amt" inputmode="decimal" enterkeyhint="done" placeholder="0.00" value="' + esc(AD.amt) + '" aria-label="Amount"></div>' +
@@ -1009,11 +1077,11 @@ MODEL: YNAB, Emma, Snoop, Spending Tracker, Money Manager, Spendee -->
     if (wasLoose && t.cat && t.payee) S.tx.forEach(function (x) { if (!x.cat && x.id !== t.id && (x.payee || '').toLowerCase() === t.payee.toLowerCase() && (x.amt > 0) === (t.amt > 0)) also.push(x); });
     also.forEach(function (x) { x.cat = t.cat; });
     var c = catOf(t.cat), g = c && groupOf(c.id); if (g) V.open = g.id; // the card it went in is the one on show
-    save(); UI.close('sh-add'); renderAll();
+    save(); UI.store.set(DRAFT, null); UI.close('sh-add'); renderAll();
     if (also.length) UI.toast(plural(also.length, 'more payment') + ' to ' + t.payee + ' moved to ' + (c ? c.name : 'Left to plan'), { undo: function () { also.forEach(function (x) { x.cat = null; }); save(); renderAll(); } });
-    else if (t.cat === 'income') UI.toast(money(t.amt) + ' left to plan');
+    else if (t.cat === 'income') UI.toast(money(t.amt) + ' added, ' + (ready(mOf(t.d)) < 0 ? 'and more is still given out than you have' : money(ready(mOf(t.d))) + ' left to plan'));
     else if (c && !S.tx.some(function (x) { return x.cat === 'income'; }) && !Object.keys(S.assign).length) UI.toast(money(Math.abs(t.amt)) + ' spent on ' + c.name);
-    else if (c && t.amt < 0) { var left = available(mOf(t.d), c.id); UI.toast(left < 0 ? c.name + ' is ' + money(-left) + ' over. Move money to cover it' : money(left) + ' left in ' + c.name); }
+    else if (c && t.amt < 0) { var left = available(mOf(t.d), c.id); if (left < 0) UI.toast(c.name + ' is ' + money(-left) + ' over', { label: 'Cover it', undo: function () { V.m = mOf(t.d); renderPlan(); openCat(c.id); } }); else UI.toast(money(left) + ' left in ' + c.name); }
     else UI.toast('Payment saved');
   }
 
@@ -1043,7 +1111,7 @@ MODEL: YNAB, Emma, Snoop, Spending Tracker, Money Manager, Spendee -->
       var flush = function () {
         if (!chunk.length) return;
         var out = 0; chunk.forEach(function (t) { if (t.amt < 0) out -= t.amt; });
-        html += '<div class="bg-day"><h3>' + esc(dayName(day)) + '</h3><span>' + (out ? money(out) : '') + '</span></div><div class="bg-card bg-txl">' + chunk.map(txRow).join('') + '</div>';
+        html += '<div class="bg-day"><h3>' + esc(dayName(day)) + '</h3><span>' + (out ? money(out) : '') + '</span></div><div class="bg-card bg-txl">' + chunk.map(function (t) { return txRow(t); }).join('') + '</div>';
         chunk = [];
       };
       list.forEach(function (t) { if (t.d !== day) { flush(); day = t.d; } chunk.push(t); });
@@ -1262,19 +1330,30 @@ MODEL: YNAB, Emma, Snoop, Spending Tracker, Money Manager, Spendee -->
     if ((m = /^(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{2,4})/.exec(s))) { var y = +m[3] < 100 ? 2000 + +m[3] : +m[3]; return ymd(new Date(y, +m[2] - 1, +m[1])); }
     var t = Date.parse(s); return isFinite(t) ? ymd(new Date(t)) : null;
   }
-  function addRows(rows) {
-    var have = {}; S.tx.forEach(function (t) { have[t.d + '|' + t.amt + '|' + (t.payee || '').toLowerCase()] = 1; });
+  // The one column of amounts that a file has, when it has no columns of its own for money out and in
+  function pickOf(r) { var keys = Object.keys(r); return function (re, not) { var k = keys.filter(function (x) { return re.test(x) && !(not && not.test(x)); })[0]; return k == null ? null : r[k]; }; }
+  function oneAmt(pick) { return num(pick(/amount|value|total|^amt$|price|cost/i, /out|debit|credit|paid|^in$/i)); }
+  // Some cards write what was bought with a plus: then a hotel came in as income. Asked once for each file, when most of it is a plus.
+  function askWay(rows, then) {
+    var up = 0, down = 0;
+    (rows || []).forEach(function (r) { var a = r && typeof r === 'object' ? oneAmt(pickOf(r)) : null; if (a > 0) up++; else if (a < 0) down++; });
+    if (up < 2 || up <= down) return then(false);
+    setTimeout(function () { ask({ t: 'Is this money you spent?', p: 'Most amounts in this file have no minus. Some cards write what you spent that way.', ok: 'I spent it', no: 'It came in', onOk: function () { then(true); }, onNo: function () { then(false); } }); }, 400); // once the sheet that brought it has gone
+  }
+  // `flip`: a plus in this file is money spent. Two equal payments on one day are two: only as many as were here before are left out.
+  function addRows(rows, flip) {
+    var have = {}; S.tx.forEach(function (t) { var k = t.d + '|' + t.amt + '|' + (t.payee || '').toLowerCase(); have[k] = (have[k] || 0) + 1; });
     var named = {}; cats().forEach(function (c) { named[c.name.toLowerCase()] = c.id; });
     var memo = payeeMemo(), n = 0, base = Date.now();
     (rows || []).slice(0, 20000).forEach(function (r, i) {
       if (!r || typeof r !== 'object') return;
-      var keys = Object.keys(r), pick = function (re, not) { var k = keys.filter(function (x) { return re.test(x) && !(not && not.test(x)); })[0]; return k == null ? null : r[k]; };
+      var pick = pickOf(r);
       var d = dayOf(pick(/date|day|when|posted/i)); if (!d) return;
       var payee = String(pick(/payee|desc|merchant|name|detail|narr|counter|who|shop|store|where/i, /date|amount|categ|note|memo/i) || '').replace(/\s+/g, ' ').trim().slice(0, 40);
-      var amt = num(pick(/amount|value|total|^amt$|price|cost/i, /out|debit|credit|paid|^in$/i));
+      var amt = oneAmt(pick); if (amt != null && flip) amt = -amt;
       if (amt == null) { var o = num(pick(/out|debit|withdraw|spent/i)), ii = num(pick(/^in$|money.?in|credit|deposit|paid.?in|received/i)); if (o == null && ii == null) return; amt = (ii || 0) - Math.abs(o || 0); }
       amt = r2(amt); if (!amt) return;
-      var key = d + '|' + amt + '|' + payee.toLowerCase(); if (have[key]) return; have[key] = 1;
+      var key = d + '|' + amt + '|' + payee.toLowerCase(); if (have[key]) { have[key]--; return; }
       var cn = String(pick(/categ|tag|^type$/i) || '').trim().toLowerCase(), cat = named[cn] || null;
       if (!cat) cat = amt > 0 ? 'income' : memo[payee.toLowerCase()] && memo[payee.toLowerCase()] !== 'income' ? memo[payee.toLowerCase()] : null;
       S.tx.push({ id: uid(), at: base + i, d: d, amt: amt, cat: cat, payee: payee || (amt > 0 ? 'Money in' : 'Spending'), note: String(pick(/note|memo/i) || '').slice(0, 80) });
@@ -1287,15 +1366,22 @@ MODEL: YNAB, Emma, Snoop, Spending Tracker, Money Manager, Spendee -->
     var r = null;
     try { r = await host.importRows({ what: 'your bank statement', from: 'In your banking app, open your transactions or statements and save them as a CSV or spreadsheet file. Choose it here, or copy the rows and paste them.', fields: FIELDS }); } catch (e) { r = null; }
     if (!r || !Array.isArray(r.rows)) return;
-    var n = addRows(r.rows); save(); renderAll();
-    var loose = S.tx.filter(function (t) { return !t.cat; }).length;
-    UI.toast(n ? plural(n, 'payment') + ' added' + (loose ? '. Select a category for each new one' : '') : 'Nothing new to add', { ms: 5000 });
+    askWay(r.rows, function (flip) {
+      var n = addRows(r.rows, flip); save(); renderAll();
+      var loose = S.tx.filter(function (t) { return !t.cat; }).length;
+      UI.toast(n ? plural(n, 'payment') + ' added' + (loose ? '. Select a category for each new one' : '') : 'Nothing new to add', { ms: 5000 });
+    });
   }
   // rows brought in while the app was being made
   function bringIn() {
-    var lists = host && Array.isArray(host.imported) ? host.imported : [], n = 0;
-    lists.forEach(function (l) { n += addRows(l && l.rows); });
-    if (n) setTimeout(function () { UI.toast(plural(n, 'payment') + ' added'); }, 600);
+    var lists = (host && Array.isArray(host.imported) ? host.imported : []).slice(), n = 0, now = true;
+    (function next() {
+      if (lists.length) { var l = lists.shift() || {}; return askWay(l.rows, function (flip) { n += addRows(l.rows, flip); next(); }); }
+      if (!n) return;
+      if (!now) { save(); renderAll(); }
+      setTimeout(function () { UI.toast(plural(n, 'payment') + ' added'); }, now ? 600 : 0);
+    })();
+    now = false;
   }
 
   /* ---------- an example month, only for a preview ---------- */
@@ -1412,7 +1498,7 @@ MODEL: YNAB, Emma, Snoop, Spending Tracker, Money Manager, Spendee -->
       (AC.kind === 'credit' ? '<label class="bg-f"><span>Credit limit</span><input enterkeyhint="done" id="ac-limit" inputmode="decimal" autocomplete="off" placeholder="Optional" value="' + esc(AC.limit) + '"></label>' : '') + '</div>' +
       (a ? '<p class="bg-pnote">Change the balance to match your bank, and it carries on from there.</p>' : '');
     if (a && others.length) h += '<div class="bg-h"><h2>Move money</h2></div><div class="bg-fields" style="margin-top:0"><label class="bg-f"><span>Amount</span><input enterkeyhint="done" id="ac-move" inputmode="decimal" autocomplete="off" placeholder="' + esc(S.set.cur) + '0.00" value="' + esc(AC.move) + '"></label></div><div class="bg-accpick" id="ac-to" style="margin-top:10px">' + others.map(function (x) { var on = AC.to === x.id; return '<button type="button" class="ui-chip' + (on ? ' on' : '') + '" data-to="' + x.id + '" aria-pressed="' + on + '">To ' + esc(x.name) + '</button>'; }).join('') + '</div><div class="bg-save"><button class="ui-btn gray block" type="button" id="ac-mv">Move it</button></div>';
-    if (a) { var recent = S.tx.filter(function (t) { return t.acc === a.id; }).sort(byNew).slice(0, 5); if (recent.length) { TX_NOACC = true; h += '<div class="bg-h"><h2>Recent</h2></div><div class="bg-card bg-txl" style="margin:0 var(--side)">' + recent.map(txRow).join('') + '</div>'; TX_NOACC = false; } }
+    if (a) { var recent = S.tx.filter(function (t) { return t.acc === a.id; }).sort(byNew).slice(0, 5); if (recent.length) { TX_NOACC = true; h += '<div class="bg-h"><h2>Recent</h2></div><div class="bg-card bg-txl" style="margin:0 var(--side)">' + recent.map(function (t) { return txRow(t); }).join('') + '</div>'; TX_NOACC = false; } }
     if (a) h += '<div class="bg-save"><button class="ui-btn danger block" type="button" id="ac-del">Delete this account</button></div>';
     h += '<div style="height:20px"></div>';
     $('#ac-body').innerHTML = h;
@@ -1456,15 +1542,17 @@ MODEL: YNAB, Emma, Snoop, Spending Tracker, Money Manager, Spendee -->
     for (var i = 1; i <= n; i++) { if (i <= d) cur.push(outUpTo(m, i)); }
     for (var j = 1; j <= pn; j++) prev.push(outUpTo(pm, j));
     top = Math.max.apply(null, cur.concat(prev).concat([1]));
+    var old = prev[prev.length - 1] > 0; // nothing to hold it against in somebody's first month
     var W = 320, H = 100, X = function (k) { return 4 + (k / Math.max(n, pn)) * (W - 8); }, Y = function (v) { return H - 6 - (v / top) * (H - 14); };
     var path = function (arr) { return arr.map(function (v, k) { return (k ? 'L' : 'M') + X(k + 1).toFixed(1) + ' ' + Y(v).toFixed(1); }).join(' '); };
-    var svg = '<svg class="pl" viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none" aria-hidden="true"><line x1="0" x2="' + W + '" y1="' + (H - 6) + '" y2="' + (H - 6) + '" style="stroke:var(--line)" stroke-width="1"/>' + (prev.length ? '<path d="' + path(prev) + '" fill="none" style="stroke:var(--ink3)" stroke-width="2" stroke-dasharray="4 4" stroke-linecap="round" vector-effect="non-scaling-stroke"/>' : '') + (cur.length ? '<path d="' + path(cur) + '" fill="none" style="stroke:var(--accent)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>' : '') + '</svg>';
-    var left = 0; cats().forEach(function (c) { if (!saving(c)) left += available(m, c.id); });
-    var billsLeft = 0; S.bills.forEach(function (b) { if (b.next && b.next >= today() && mOf(b.next) === m) billsLeft += b.amt; });
+    var svg = '<svg class="pl" viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none" aria-hidden="true"><line x1="0" x2="' + W + '" y1="' + (H - 6) + '" y2="' + (H - 6) + '" style="stroke:var(--line)" stroke-width="1"/>' + (old ? '<path d="' + path(prev) + '" fill="none" style="stroke:var(--ink3)" stroke-width="2" stroke-dasharray="4 4" stroke-linecap="round" vector-effect="non-scaling-stroke"/>' : '') + (cur.length ? '<path d="' + path(cur) + '" fill="none" style="stroke:var(--accent)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>' : '') + '</svg>';
+    // the rent's money is not there to spend by the day: categories in Bills stay out of it, and so do bills still to come from any other
+    var left = 0; cats().forEach(function (c) { if (!saving(c) && !billy(c)) left += available(m, c.id); });
+    var billsLeft = 0; S.bills.forEach(function (b) { var c = catOf(b.cat); if (b.next && b.next >= today() && mOf(b.next) === m && !(c && (billy(c) || saving(c)))) billsLeft += b.amt; });
     var daysLeft = n - d + 1, safe = r2(Math.max(0, left - billsLeft) / daysLeft);
-    var cmp = !then ? 'Nothing was spent by this day in ' + esc(monthLong(pm)) + '.' : Math.abs(diff) < 0.5 ? 'About the same as by this day in ' + esc(monthLong(pm)) + '.' : '<span class="' + (diff > 0 ? 'o' : 'ok') + '">' + money(Math.abs(diff)) + (diff > 0 ? ' more' : ' less') + '</span> than by this day in ' + esc(monthLong(pm)) + '.';
-    el.innerHTML = '<div class="bg-card bg-pace"><small>Spent in ' + esc(monthLong(m)) + ' so far</small><b>' + money(now) + '</b><div class="cmp">' + cmp + '</div>' + svg + '<div class="leg"><span><i style="background:var(--accent)"></i>' + esc(monthLong(m)) + '</span><span><i style="background:var(--ink3)"></i>' + esc(monthLong(pm)) + '</span></div>' +
-      (Object.keys(S.assign).length ? '<div class="bg-safe"><span class="ic">' + icon('wallet') + '</span><span>' + (left - billsLeft > 0.5 ? 'You can spend about <b>' + money(safe) + ' a day</b> for the rest of ' + esc(monthLong(m)) + (billsLeft ? ', after the bills still to come.' : '.') : 'Everything planned for ' + esc(monthLong(m)) + ' is spent' + (billsLeft ? ' or set aside for bills' : '') + '. Move money in the plan to cover more.') + '</span></div>' : '') + '</div>';
+    var cmp = !then ? !old ? 'Next month you can see here how it compares.' : 'Nothing was spent by this day in ' + esc(monthLong(pm)) + '.' : Math.abs(diff) < 0.5 ? 'About the same as by this day in ' + esc(monthLong(pm)) + '.' : '<span class="' + (diff > 0 ? 'o' : 'ok') + '">' + money(Math.abs(diff)) + (diff > 0 ? ' more' : ' less') + '</span> than by this day in ' + esc(monthLong(pm)) + '.';
+    el.innerHTML = '<div class="bg-card bg-pace"><small>Spent in ' + esc(monthLong(m)) + ' so far</small><b>' + money(now) + '</b><div class="cmp">' + cmp + '</div>' + svg + '<div class="leg"><span><i style="background:var(--accent)"></i>' + esc(monthLong(m)) + '</span>' + (old ? '<span><i style="background:var(--ink3)"></i>' + esc(monthLong(pm)) + '</span>' : '') + '</div>' +
+      (Object.keys(S.assign).length ? '<div class="bg-safe"><span class="ic">' + icon('wallet') + '</span><span>' + (left - billsLeft > 0.5 ? 'You can spend about <b>' + money(safe) + ' a day</b> for the rest of ' + esc(monthLong(m)) + ', with bills and savings left alone.' : 'What was planned for day to day spending in ' + esc(monthLong(m)) + ' is all used. Move money in the plan to cover more.') + '</span></div>' : '') + '</div>';
   }
 
   /* ---------- a calendar of spending ---------- */
@@ -1482,7 +1570,7 @@ MODEL: YNAB, Emma, Snoop, Spending Tracker, Money Manager, Spendee -->
     h += '</div>';
     var sel = TV.cd && mOf(TV.cd) === m ? TV.cd : null, list = sel ? S.tx.filter(function (t) { return t.d === sel; }).sort(byNew) : [];
     var monthOut = 0; Object.keys(byDay).forEach(function (k) { monthOut += byDay[k].out; });
-    h += sel ? '<div class="bg-day"><h3>' + esc(dayName(sel)) + '</h3><span>' + (byDay[sel] && byDay[sel].out ? money(byDay[sel].out) : '') + '</span></div>' + (list.length ? '<div class="bg-card bg-txl">' + list.map(txRow).join('') + '</div>' : '<p class="bg-pnote" style="text-align:center">Nothing on this day.</p>') : '<p class="bg-pnote" style="text-align:center;margin-top:14px">' + money(monthOut) + ' spent in ' + esc(monthLong(m)) + '. Tap a day to see what went on it.</p>';
+    h += sel ? '<div class="bg-day"><h3>' + esc(dayName(sel)) + '</h3><span>' + (byDay[sel] && byDay[sel].out ? money(byDay[sel].out) : '') + '</span></div>' + (list.length ? '<div class="bg-card bg-txl">' + list.map(function (t) { return txRow(t); }).join('') + '</div>' : '<p class="bg-pnote" style="text-align:center">Nothing on this day.</p>') : '<p class="bg-pnote" style="text-align:center;margin-top:14px">' + money(monthOut) + ' spent in ' + esc(monthLong(m)) + '. Tap a day to see what went on it.</p>';
     $('#tx-list').innerHTML = h;
     wireTx('#tx-list');
     $('#cal-prev').onclick = function () { TV.cm = mAdd(TV.cm, -1); TV.cd = null; renderTx(); };
@@ -1561,7 +1649,7 @@ MODEL: YNAB, Emma, Snoop, Spending Tracker, Money Manager, Spendee -->
   });
   // the month on show moves on with the calendar, if it was the one we were in
   UI.onDay(function (day, was) { [[V, 'm'], [RV, 'm'], [TV, 'cm']].forEach(function (x) { if (x[0][x[1]] === mOf(was)) x[0][x[1]] = mOf(day); }); renderAll(); });
-  renderPlan(); UI.show('pl');
+  renderPlan(); UI.show('pl'); bringBack();
 })();
 </script>
 <!--IDEAS: Split one payment across two categories | Show how many days are left until payday | Add a monthly note on what went well-->

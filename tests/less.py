@@ -185,7 +185,7 @@ def wish(w, words):
         elif w.page.locator('.q-use').count(): w.finger(w.page.locator('.q-use').first, 500)
         elif w.page.locator('.q-font').count(): w.finger(w.page.locator('.q-font').first, 500)
         elif foot.count() and re.match('Keep', foot.last.inner_text()): w.finger(foot.last, 500)
-        elif w.page.locator('.q-type').count(): w.finger(w.page.locator('.q-none').first, 500)
+        elif w.page.locator('.q-type').count(): w.finger(w.page.locator('.jn:not(.jn-waiting) .q-none').first, 500)
         elif w.page.locator('.q-opt').count():
             w.finger(w.page.locator('.q-opt').first, 500)
             go = w.page.locator('.q-foot').get_by_role('button', name='Next', exact=True)
@@ -357,7 +357,8 @@ def main():
                 got = w.sum()
                 cap = CAPS.get(name)
                 # A slow machine can read a screen before its words are on it (26 December, iphone-made: 374 in the cloud, 479 here), so a fall is walked again.
-                if cap and ENGINE == 'webkit' and got[:2] == cap[:2] and got[2] < cap[2] - SLACK:
+                for _ in range(3):  # (twice was not enough on 30 December: 345 in the cloud, 401 here)
+                    if not (cap and ENGINE == 'webkit' and got[:2] == cap[:2] and got[2] < cap[2] - SLACK): break
                     try: again = JOBS[name](b)
                     except Exception: again = None
                     if again and again.sum()[2] > got[2]: w, got = again, again.sum()

@@ -18,6 +18,8 @@
           the phone's own swipe, the hold menu; each ends where it should and nothing is left over
   row     Make another is the row everybody has: a picture and a name, no end, no film
   switch  with nothing picked it is the look with drawn phones
+  swift   nothing stands between a tap and the first moving picture; the library is there on the way back; another card can be tapped at once; no app starts
+          on a card in the two seconds after a move, nor under a finger; what was saved is on the card
 """
 import json, os, re, subprocess, sys, time
 
@@ -319,7 +321,8 @@ def opened(s, what, id):
     s.p.wait_for_timeout(300)
     e = until(s, lambda e: e['rest'] and e['under'] and e['up'] and not e['vt'])
     yes(e['at'].split('?')[0] == '#/t/' + id and e['rest'] and e['under'] and e['up'] and not e['cover'] and not e['vt'], f'{what}: {e}')
-    yes(not s.p.locator('.lb-under > *').count() or until(s, lambda e: not e['first'])['first'] == '', f'{what}: the library is still there under the app')
+    yes(s.p.locator('.lb-under .h-peek-frame').count() == 0, f'{what}: apps still run on the cards under the app that is open')
+    yes(s.p.evaluate("() => { const e = document.querySelector('.lb-under > *'); return !e || getComputedStyle(e).visibility === 'hidden' && !!e.closest('[inert]'); }"), f'{what}: the library can still be seen or reached under the app')
 
 
 def look_is(s): return s.p.evaluate("() => { const l = document.querySelector('.lb'); return l ? (l.className.match(/(?:^|\\s)v(\\d)(?:\\s|$)/) || [])[1] || '?' : document.querySelector('.h-bans') ? '' : 'none'; }")
@@ -408,6 +411,7 @@ def part_moves(pw, b):
         two = p.locator('[data-tid]' if look != '3' else '.lb-pages [data-tid]').nth(1).get_attribute('data-tid')
         card(n).tap(); p.wait_for_timeout(30); p.evaluate('() => history.back()'); shut(s, f'{name}: turned round before it began')
         if look == '3': p.evaluate("() => { const l = document.querySelector('.lb-pages'); l.scrollTo({ left: l.clientWidth, behavior: 'instant' }); }"); p.wait_for_timeout(500)
+        p.wait_for_timeout(450)  # timing: why: two taps on one place within 400 ms are taken for one
         two = p.locator('[data-tid]' if look != '3' else '.lb-pages [data-tid]').nth(1).get_attribute('data-tid')
         card(n).tap(); opened(s, f'{name}: the second one', two)
         # On the way back into its card, asked for again: it turns round.
@@ -444,6 +448,83 @@ def part_moves(pw, b):
 
 # Every frame from now on: anything that must never be read, how many moves the browser made, and whether the growing box was ever seen.
 WATCH = "() => { window.__w = { v: 0, box: 0, lost: 0 }; const g = document.startViewTransition?.bind(document); if (g && !window.__g) { window.__g = 1; document.startViewTransition = (f) => (window.__w.v++, g(f)); } (function f() { const o = document.querySelector('.lb-over:not([data-rest]):not([data-wait])'); if (o) window.__w.box++; if (/not on this device/.test(document.body.innerText)) window.__w.lost++; requestAnimationFrame(f); })(); }"
+
+
+# What a finger does, one that stays down for a third of a second as a slow one does, and what the page does about it, in thousandths of a second.
+SWIFT = """() => { const t0 = performance.now(), w = (window.__q = { cover: [], sent: [], host: [], still: [], run: [], v: 0, click: 0 }), at = () => performance.now() - t0;
+  if (window.__qon) return; window.__qon = 1;
+  const g = document.startViewTransition?.bind(document); if (g) document.startViewTransition = (f) => (window.__q.v++, g(f));
+  window.addEventListener('click', () => (window.__q.click = window.__at()), true);
+  const A = Element.prototype.animate; Element.prototype.animate = function (...a) { if (this.classList.contains('lb-over') && 'transform' in a[0][0]) window.__q.sent.push(window.__at()); return A.apply(this, a); };
+  new MutationObserver((l) => l.forEach((m) => m.addedNodes.forEach((n) => { if (n.nodeType !== 1) return; for (const [k, q] of [['cover', '.lb-cover'], ['host', '.ap-hosted'], ['still', '.h-peek-last'], ['run', '.h-peek-frame']]) if (n.matches(q) || n.querySelector(q)) window.__q[k].push(window.__at()); }))).observe(document.body, { childList: true, subtree: true }); }"""
+SWIFT = SWIFT.replace("if (window.__qon) return;", "window.__at = at; if (window.__qon) return;")
+DOWN = "([q, n, k]) => { const e = document.querySelectorAll(q)[n], r = e.getBoundingClientRect(), o = { bubbles: true, cancelable: true, pointerId: 5, isPrimary: true, button: 0, pointerType: 'touch', clientX: r.left + Math.min(40, r.width / 2), clientY: r.top + Math.min(40, r.height / 2) }; k === 'click' ? e.click() : e.dispatchEvent(new PointerEvent(k, o)); }"
+
+
+def part_swift(pw, b):
+    """What stands between a tap and the first moving picture, and what goes on after the last (30 December 2026)."""
+    s = phone(b, ['calories', 'weight', 'budget', 'water'], q='', extra=lambda x: x.update({'lib-look': ''}))
+    ready(s)
+    p = s.p
+    q = lambda: p.evaluate('() => window.__q')
+    def tap(sel, n=0, hold=330):
+        for k in ('pointerdown', 'pointerup', 'click'):
+            p.evaluate(DOWN, [sel, n, k])
+            if k == 'pointerdown': p.wait_for_timeout(hold)  # timing: how long the finger is down
+    p.evaluate("() => { document.querySelector('.h-bans').kept = 1; }")
+    p.evaluate(SWIFT)
+    tap('.h-ban', 1); p.wait_for_timeout(700)  # timing: the move this test watches is over by then
+    w = q()
+    yes(len(w['cover']) == 1 and w['cover'][0] < w['click'], f'swift: the picture that stood ready under the finger is made anew after the tap: {w}')
+    yes(w['sent'] and w['host'] and w['sent'][0] < w['host'][0], f'swift: the card waits until the page of its app is put up: {w}')
+    opened(s, 'swift: opened', p.evaluate("() => document.querySelector('.lb-over') && location.hash.slice(4)"))
+    p.wait_for_timeout(2600)  # timing: the move this test watches is over by then
+    yes(p.locator('.h-peek-last').count() == 4, f'swift: {p.locator(".h-peek-last").count()} of 4 pictures stand ready in the library under an open app')
+    p.evaluate(SWIFT)
+    tap('.hb-home'); p.wait_for_timeout(500)  # timing: the move this test watches is over by then
+    w = q()
+    yes(p.evaluate("() => document.querySelector('.h-bans').kept === 1") and not w['still'], f'swift: the library is made anew on the way back to it: {w}')
+    # Another card, tapped while the app before it is still settling.
+    before = p.evaluate("() => !!document.querySelector('.lb-over')")
+    tap('.h-ban', 2, 120)
+    p.wait_for_timeout(300)  # timing: the move this test watches is over by then
+    yes(before, 'swift: the app before was in its card already, so nothing was tried')
+    yes(q()['v'] == 0 and p.evaluate("() => { const o = document.querySelector('.lb-over'); return !!o && !o.hasAttribute('data-wait'); }"), f'swift: another card tapped as an app goes home does not grow: the browser changes the screens {q()["v"]} times')
+    opened(s, 'swift: another one straight after', p.evaluate('() => location.hash.slice(4)'))
+    p.wait_for_timeout(2600)  # timing: the move this test watches is over by then
+    # The two seconds after it has landed belong to whoever goes on.
+    p.evaluate(SWIFT)
+    tap('.hb-home', 0, 60)
+    shut(s, 'swift: gone back')
+    w = q()
+    p.wait_for_timeout(max(0, 1700 - int(p.evaluate('() => window.__at()') - w['click'])))  # timing: the move this test watches is over by then
+    w = q()
+    yes(not [t for t in w['run'] if t < w['click'] + 1700], f'swift: apps start again on the cards {[round(t - w["click"]) for t in w["run"]]} ms after the tap')
+    p.evaluate(DOWN, ['.h-ban', 3, 'pointerdown'])
+    p.evaluate("() => window.dispatchEvent(new PointerEvent('pointermove', { pointerId: 5, clientX: 1, clientY: 1 }))")
+    n = len(q()['run'])
+    p.wait_for_timeout(1500)  # timing: the move this test watches is over by then
+    yes(len(q()['run']) <= n + 1, f'swift: {len(q()["run"]) - n} apps start on the cards under a finger')
+    p.evaluate("() => window.dispatchEvent(new PointerEvent('pointercancel', { pointerId: 5, bubbles: true }))")
+    try: p.wait_for_function("() => document.querySelectorAll('.h-peek-frame.is-shown').length === 4", timeout=15000)
+    except Exception: no('swift: left alone, the apps on the cards never start again')
+    over(s, 'swift')
+    # What is put in an app is on its card on the way back, though the library was there all the time.
+    s = phone(b, ['water', 'habits'], q='')
+    ready(s)
+    p = s.p
+    i = p.evaluate("() => [...document.querySelectorAll('.h-ban')].findIndex((e) => e.dataset.tid.startsWith('water'))")
+    p.locator('.h-ban').nth(i).tap(); opened(s, 'swift: water', p.evaluate('() => location.hash.slice(4)'))
+    p.wait_for_timeout(1600)  # timing: the move this test watches is over by then
+    was = p.evaluate("() => document.querySelector('.h-ban[data-tid^=water] .h-peek-last')?.srcdoc || ''")
+    f = next(x for x in p.frames if x.parent_frame and x.evaluate("() => /ml|oz/.test(document.body.innerText) && !!document.querySelector('button')") and x.frame_element().evaluate("(e) => e.classList.contains('ap-frame')"))
+    said = f.evaluate("() => document.body.innerText")
+    f.evaluate("() => { const e = [...document.querySelectorAll('button')].find((x) => /\\+|\\d+ ?(ml|fl oz)|Add|Glass/i.test(x.textContent) && x.offsetWidth); e && e.click(); }")
+    p.wait_for_timeout(400)  # timing: the move this test watches is over by then
+    if yes(f.evaluate("() => document.body.innerText") != said, 'swift: nothing was drunk, so nothing was tried'):
+        try: p.wait_for_function("(was) => { const e = document.querySelector('.h-ban[data-tid^=water] .h-peek-last'); return !!e && e.srcdoc !== was; }", arg=was, timeout=12000)
+        except Exception: no('swift: the card an app goes back into still has the picture from before')
+    over(s, 'swift, saved')
 
 
 def part_edges(pw, b):
@@ -605,7 +686,7 @@ def part_switch(pw, b):
     over(s, 'switch')
 
 
-PARTS = {'cuts': part_cuts, 'facts': part_facts, 'page': part_page, 'looks': part_looks, 'moves': part_moves, 'edges': part_edges, 'row': part_row, 'stop': part_stop, 'switch': part_switch}
+PARTS = {'cuts': part_cuts, 'facts': part_facts, 'page': part_page, 'looks': part_looks, 'moves': part_moves, 'edges': part_edges, 'row': part_row, 'stop': part_stop, 'switch': part_switch, 'swift': part_swift}
 
 
 def main():

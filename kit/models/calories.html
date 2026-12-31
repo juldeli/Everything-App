@@ -442,6 +442,8 @@ html .ui-screen .ui-fab.in-bar { box-shadow: none; }
 .cl-ptitle .ui-largetitle, .ui-titlebar .ui-largetitle { font: 700 28px/36px var(--ui-display); letter-spacing: -.026em; } #day-pick { margin-left: -2px; } .cl-ptitle { padding-top: calc(var(--safe-top) + 10px); }
 html[data-kit] .cl-top .cl-streak { font-size: 17px; } .cl-wnow b { font-size: 28px; } #w-line svg text, #k-bars .ui-bars-goal { font-weight: 500; }
 #k-bars .ui-bars-goal span { font-weight: 500; } .ui-titlebar { padding-top: calc(var(--safe-top) + 8px); }
+#find-body .cl-thumb { width: 38px; height: 38px; border-radius: 10px; } #find-body .cl-thumb.is-pic { background: none; } #find-body .cl-thumb.is-pic img { object-fit: contain; }
+.cl-pnote { margin: 12px 0 0; font: 400 13px/18px var(--ui-font); color: var(--ink2); }
 </style>
 </head>
 <body>
@@ -657,6 +659,7 @@ html[data-kit] .cl-top .cl-streak { font-size: 17px; } .cl-wnow b { font-size: 2
     <div class="ui-pad"><div class="ui-chips" id="b-kind" style="flex-wrap:wrap"></div></div>
     <div class="cl-macin" style="grid-template-columns:1fr 1fr;padding-top:16px"><label style="--k:var(--ink3)"><i>Minutes</i><input enterkeyhint="done" id="b-min" inputmode="numeric" maxlength="4" value="30"></label><label style="--k:var(--flame)"><i>Calories burned</i><input enterkeyhint="done" id="b-kcal" inputmode="numeric" maxlength="5"></label></div>
     <p class="ui-footnote ui-pad" style="margin-top:10px" id="b-note"></p>
+    <div style="text-align:center;padding-top:10px"><button class="ui-btn plain" type="button" id="b-del" style="color:var(--bad)" hidden>Delete</button></div>
   </div>
 </div>
 
@@ -668,6 +671,7 @@ html[data-kit] .cl-top .cl-streak { font-size: 17px; } .cl-wnow b { font-size: 2
     <div class="ui-bigfield" id="w-fields"></div><div id="w-units"></div>
     <div class="ui-pad" style="margin-top:12px"><div class="ui-chips" id="w-when" style="justify-content:center"><button class="ui-chip" type="button" data-v="0">Today</button><button class="ui-chip" type="button" data-v="1">Yesterday</button><button class="ui-chip" type="button" data-v="pick">Pick a day</button></div></div>
     <div class="ui-pad" style="margin-top:12px" id="w-date-wrap" hidden><input class="ui-input" id="w-date" type="date"></div>
+    <div style="text-align:center;padding-top:12px"><button class="ui-btn plain" type="button" id="w-del" style="color:var(--bad)" hidden>Delete this weight</button></div>
   </div>
 </div>
 
@@ -778,7 +782,7 @@ html[data-kit] .cl-top .cl-streak { font-size: 17px; } .cl-wnow b { font-size: 2
   };
   // a food with no photo gets a cup or a fork, never a picture of how it was logged (a flat white had a speech bubble)
   // in Foods, a picture for what the name says, most telling word first, and a plate for the rest
-  var FOODPIC = [['spaghetti|pasta|lasagn[ea]|carbonara|bolognese|penne|macaroni|ravioli', 'pasta'], ['noodles?|ramen|pho|pad thai|stir[ -]fry', 'noodles'], ['sushi', 'sushi'], ['paella|risotto', 'paella'], ['curry|korma|tikka|masala', 'curry'], ['stew|chilli|casserole|tagine|goulash|soup|dal', 'stew'],
+  var FOODPIC = [['crisps|potato chips', 'meal'], ['spaghetti|pasta|lasagn[ea]|carbonara|bolognese|penne|macaroni|ravioli', 'pasta'], ['noodles?|ramen|pho|pad thai|stir[ -]fry', 'noodles'], ['sushi', 'sushi'], ['paella|risotto', 'paella'], ['curry|korma|tikka|masala', 'curry'], ['stew|chilli|casserole|tagine|goulash|soup|dal', 'stew'],
     ['burrito|wrap', 'burrito'], ['tacos?|fajitas?|quesadillas?', 'taco'], ['(?:ham|beef|cheese)?burgers?', 'burger'], ['pizza', 'pizza'], ['hot dogs?', 'hot-dog'], ['sandwich(?:es)?|toastie|panini|blt', 'sandwich'], ['bagels?', 'bagel'], ['croissants?|pastry|pain au chocolat', 'croissant'], ['pancakes?|crepes?', 'pancakes'], ['waffles?', 'waffle'],
     ['porridge|oats?|oatmeal|granola|cereal|muesli|weetabix|corn ?flakes', 'cereal'], ['smoothie', 'smoothie'], ['ice cream|gelato|sorbet', 'ice-cream'], ['chocolate|brownies?', 'chocolate'], ['cookies?|biscuits?|digestives?', 'cookie'], ['dough?nuts?', 'doughnut'], ['cupcakes?|muffins?', 'cupcake'], ['cake', 'cake'], ['pies?|crumble', 'pie'],
     ['coffee|flat white|latte|cappuccino|espresso|americano|mocha', 'coffee'], ['tea|chai|matcha', 'tea'], ['beer|lager|ale|cider', 'beer'], ['wine|prosecco', 'wine'], ['salad', 'salad'], ['eggs?|omelette', 'egg'], ['beans', 'beans'], ['toast|bread|sourdough|rolls?', 'bread'], ['chicken|turkey', 'chicken'], ['steak|beef|lamb|pork', 'steak'], ['bacon', 'bacon'], ['ham', 'ham'],
@@ -786,6 +790,119 @@ html[data-kit] .cl-top .cl-streak { font-size: 17px; } .cl-wnow b { font-size: 2
     ['cheese|cheddar', 'cheese'], ['milk', 'milk'], ['bananas?', 'banana'], ['strawberr(?:y|ies)', 'strawberry'], ['blueberr(?:y|ies)|berries', 'blueberries'], ['grapes', 'grapes'], ['oranges?|satsuma|clementine', 'orange'], ['pears?', 'pear'], ['peach(?:es)?|nectarine', 'peach'], ['mango', 'mango'], ['pineapple', 'pineapple'], ['watermelon', 'watermelon'], ['melon', 'melon'], ['kiwis?', 'kiwi'], ['cherries', 'cherries'], ['apples?', 'apple'],
     ['peanuts?|nuts|almonds?|cashews?|walnuts?', 'peanuts'], ['popcorn', 'popcorn'], ['honey', 'honey'], ['butter', 'butter'], ['sweets|candy', 'candy']].map(function (p) { return [new RegExp('(?:^|[^a-z])(?:' + p[0] + ')(?![a-z])', 'i'), p[1]]; });
   var foodPic = function (name) { var hit = FOODPIC.filter(function (p) { return p[0].test(name || ''); })[0]; return '<img src="' + UI.asset(hit ? hit[1] : 'meal') + '" alt="">'; };
+  // Plain foods, so that a banana is a banana and not a packet of something, also with no signal (30 December 2026). Every figure is from
+  // USDA FoodData Central (SR Legacy, April 2018), rounded to a tenth: name|American name|other words|a serving, or none for grams|its grams|in 100 g: calories|protein|carbs|fat. A ^ parts British from American.
+  var PLAIN = [
+    'Banana|||1 medium|118|89|1.1|22.8|0.3',
+    'Apple|||1 medium|182|52|0.3|13.8|0.2',
+    'Orange|||1 medium|131|47|0.9|11.8|0.1',
+    'Satsuma|Tangerine|clementine mandarin tangerine easy peeler|1 medium|88|53|0.8|13.3|0.3',
+    'Pear|||1 medium|178|57|0.4|15.2|0.1',
+    'Peach||nectarine|1 medium|150|39|0.9|9.5|0.2',
+    'Kiwi||kiwifruit|1 fruit|69|61|1.1|14.7|0.5',
+    'Grapes||||80|69|0.7|18.1|0.2',
+    'Strawberries||berries||80|32|0.7|7.7|0.3',
+    'Blueberries||berries||80|57|0.7|14.5|0.3',
+    'Raspberries||berries||80|52|1.2|11.9|0.7',
+    'Pineapple||||80|50|0.5|13.1|0.1',
+    'Mango||||80|60|0.8|15|0.4',
+    'Watermelon||melon||150|30|0.6|7.5|0.1',
+    'Avocado|||Half|100.5|160|2|8.5|14.7',
+    'Egg, boiled||hard soft eggs|1 large|50|155|12.6|1.1|10.6',
+    'Egg, fried||eggs|1 large|46|196|13.6|0.8|14.8',
+    'Egg, poached||eggs|1 large|50|143|12.5|0.7|9.5',
+    'Eggs, scrambled||egg|1 egg|61|149|10|1.6|11',
+    'White bread||loaf sliced|1 slice|29|266|8.8|49.4|3.3',
+    'Wholemeal bread|Whole wheat bread|brown whole wheat loaf|1 slice|32|252|12.4|42.7|3.5',
+    'White toast||bread|1 slice|27|290|9|54.5|4',
+    'Wholemeal toast|Whole wheat toast|brown bread whole wheat|1 slice|25|306|16.3|51.2|4.1',
+    'Bread roll|Burger bun|bun burger hot dog|1 roll^1 bun|44|279|9.8|50.1|3.9',
+    'Bagel|||1 medium|105|275|10.5|53.4|1.6',
+    'Croissant||butter|1 medium|57|406|8.2|45.8|21',
+    'Porridge, with water|Oatmeal, with water|oats oatmeal porridge|1 bowl|234|71|2.5|12|1.5',
+    'Porridge oats, dry|Oats, dry|oatmeal||40|379|13.2|67.7|6.5',
+    'Whole milk||full fat|1 glass, 200 ml^1 cup|206^244|61|3.1|4.8|3.2',
+    'Semi-skimmed milk|2% milk|reduced fat|1 glass, 200 ml^1 cup|206^244|50|3.3|4.8|2',
+    'Skimmed milk|Skim milk|fat free nonfat|1 glass, 200 ml^1 cup|206^245|34|3.4|5|0.1',
+    'Plain yoghurt|Plain yogurt|yogurt natural whole milk||150|61|3.5|4.7|3.2',
+    'Greek yoghurt|Greek yogurt|yogurt plain whole milk||150|97|9|4|5',
+    'Cheddar cheese|||1 slice|28|403|22.9|3.4|33.3',
+    'Cottage cheese||||100|98|11.1|3.4|4.3',
+    'Mozzarella||cheese||50|299|22.2|2.4|22.1',
+    'Feta||cheese||30|265|14.2|3.9|21.5',
+    'Butter|||1 teaspoon|4.7|717|0.8|0.1|81.1',
+    'Olive oil||cooking|1 tablespoon|13.5|884|0|0|100',
+    'Mayonnaise||mayo|1 tablespoon|13.8|680|1|0.6|74.8',
+    'Peanut butter|||1 tablespoon|16|598|22.2|22.3|51.4',
+    'Jam|Jelly or jam|marmalade preserves|1 tablespoon|20|278|0.4|68.9|0.1',
+    'Honey|||1 tablespoon|21|304|0.3|82.4|0',
+    'Sugar||white granulated|1 teaspoon|4.2|387|0|100|0',
+    'White rice, cooked||boiled||150|130|2.7|28.2|0.3',
+    'Brown rice, cooked||boiled||150|123|2.7|25.6|1',
+    'Pasta, cooked||spaghetti penne macaroni||150|158|5.8|30.9|0.9',
+    'Egg noodles, cooked||||150|138|4.5|25.2|2.1',
+    'Couscous, cooked||||150|112|3.8|23.2|0.2',
+    'Quinoa, cooked||||150|120|4.4|21.3|1.9',
+    'Jacket potato|Baked potato|baked jacket|1 medium|173|93|2.5|21.1|0.1',
+    'Boiled potatoes||potato||150|86|1.7|20|0.1',
+    'Mashed potato|Mashed potatoes|mash||150|113|1.9|16.8|4.2',
+    'Sweet potato, baked||jacket|1 medium|114|90|2|20.7|0.1',
+    'Chips, fried|French fries|french fries chips|1 medium portion|117|312|3.4|41.4|14.7',
+    'Baked beans||tinned canned||150|94|4.8|21.1|0.4',
+    'Lentils, cooked||||100|116|9|20.1|0.4',
+    'Chickpeas, tinned|Chickpeas, canned|garbanzo beans canned||100|139|7|22.5|2.8',
+    'Hummus||houmous|1 tablespoon|15|237|7.8|15|17.8',
+    'Chicken breast, roast||cooked grilled||100|165|31|0|3.6',
+    'Chicken thigh, roast||cooked grilled no skin||100|179|24.8|0|8.2',
+    'Turkey breast, roast||cooked||100|136|29.5|0|2',
+    'Lean beef mince, cooked|Lean ground beef, cooked|burger patty ground mince||100|204|25.2|0|10.7',
+    'Streaky bacon, fried|Bacon, fried|rasher|1 slice|11.5|468|33.9|1.7|35.1',
+    'Ham||sliced|1 slice|28|164|16.6|3.6|8.8',
+    'Salmon, cooked||fish baked||100|206|22.1|0|12.3',
+    'Cod, cooked||fish baked||100|105|22.8|0|0.9',
+    'Tuna, tinned in water|Tuna, canned in water|fish canned||100|86|19.4|0|1',
+    'Prawns, cooked|Shrimp, cooked|shrimp||85|99|24|0.2|0.3',
+    'Tofu, firm||||100|144|17.3|2.8|8.7',
+    'Broccoli, boiled||||80|35|2.4|7.2|0.4',
+    'Carrot, raw||carrots|1 medium|61|41|0.9|9.6|0.2',
+    'Peas, boiled||green frozen||80|78|5.2|14.3|0.3',
+    'Sweetcorn, boiled|Corn, boiled|corn on the cob|1 medium cob^1 medium ear|103|96|3.4|21|1.5',
+    'Tomato||tomatoes|1 medium|123|18|0.9|3.9|0.2',
+    'Cucumber||||50|15|0.7|3.6|0.1',
+    'Lettuce||salad iceberg||50|14|0.9|3|0.1',
+    'Spinach, raw||salad||30|23|2.9|3.6|0.4',
+    'Mushrooms, raw||||70|22|3.1|3.3|0.3',
+    'Onion, raw|||1 medium|110|40|1.1|9.3|0.1',
+    'Red pepper, raw|Red bell pepper, raw|sweet bell capsicum|1 medium|119|26|1|6|0.3',
+    'Almonds||nuts||28|579|21.1|21.6|49.9',
+    'Cashews||nuts||28|574|15.3|32.7|46.4',
+    'Walnuts||nuts||28|654|15.2|13.7|65.2',
+    'Peanuts, dry roasted||nuts||28|587|24.4|21.3|49.7',
+    'Crisps|Potato chips|potato chips crisps||28|532|6.4|53.8|34',
+    'Popcorn, plain||air popped||24|387|12.9|77.8|4.5',
+    'Milk chocolate||candy|1 bar|44|535|7.7|59.4|29.7',
+    'Dark chocolate||70%||28|598|7.8|45.9|42.6',
+    'Chocolate chip cookie||biscuit|1 cookie|12.9|492|5.1|65.4|24.7',
+    'Glazed doughnut|Glazed donut|donut doughnut|1 medium|60|403|6.4|44.3|22.8',
+    'Vanilla ice cream||icecream||66|207|3.5|23.6|11',
+    'Cheese pizza, frozen, cooked||margherita||150|268|10.4|29|12.3',
+    'Hamburger||burger beef bun|1 burger|97|263|13.3|29.6|10.2',
+    'Black coffee||americano filter|1 cup|237|1|0.1|0|0',
+    'Black tea||cup of tea|1 cup|237|1|0|0.3|0',
+    'Orange juice||oj|1 glass, 150 ml^1 cup|157^248|45|0.7|10.4|0.2',
+    'Cola||coke fizzy drink soda pop|1 can|344^370|42|0|10.4|0.2',
+    'Beer||lager ale pint|1 pint^1 can|570^356|43|0.5|3.5|0',
+    'Red wine|||1 glass, 175 ml^1 glass, 5 fl oz|174^147|85|0.1|2.6|0',
+    'White wine|||1 glass, 175 ml^1 glass, 5 fl oz|174^147|82|0.1|2.6|0'].map(function (l) {
+    var p = l.split('|'), of = function (x) { var two = x.split('^'); return US && two[1] || two[0]; };
+    return { name: US && p[1] || p[0], words: (p[0] + ' ' + p[1] + ' ' + p[2]).toLowerCase().split(/[^a-z0-9%]+/).filter(Boolean), sl: of(p[3]) || null, sg: +of(p[4]), per100: { k: +p[5], p: +p[6], c: +p[7], f: +p[8] }, src: 'plain' };
+  });
+  function plainFind(q, not) {
+    var ws = q.toLowerCase().split(/[^a-z0-9%]+/).filter(Boolean); if (!ws.length) return [];
+    // "eggs" finds egg, and "egg" finds eggs; a food whose own name begins with what was typed comes first
+    var has = function (x, w) { return x.words.some(function (n) { return n.indexOf(w) === 0 || (w.length > 3 && w.slice(-1) === 's' && w !== 'chips' && n === w.slice(0, -1)); }); }, first = function (x) { return x.name.toLowerCase().indexOf(ws[0].replace(/s$/, '')) === 0 ? 0 : 1; };
+    return PLAIN.filter(function (x) { return not.indexOf(x.name.toLowerCase()) < 0 && ws.every(function (w) { return has(x, w); }); }).map(function (x, i) { return { x: x, i: i }; }).sort(function (a, b) { return first(a.x) - first(b.x) || a.i - b.i; }).slice(0, 6).map(function (y) { return y.x; });
+  }
   var foodIcon = function (x) { return x.src === 'quick' && !x.fid ? 'bolt' : /coffee|flat white|latte|cappuccino|espresso|americano|mocha|\btea\b|chai|hot chocolate/i.test(x.name || '') ? 'cup' : /juice|smoothie|squash|cola|lemonade|\bwater\b|milkshake/i.test(x.name || '') ? 'glass' : 'fork'; };
 
   /* ---------- what is kept ---------- */
@@ -802,6 +919,11 @@ html[data-kit] .cl-top .cl-streak { font-size: 17px; } .cl-wnow b { font-size: 2
   if (!S.goal || !(num(S.goal.kcal) > 0)) S.goal = null;
   S.goals = Array.isArray(S.goals) ? S.goals : []; // each goal and the day it began, so that a new one leaves the days before it alone
   var save = function () { UI.store.set(KEY, S); };
+  // what is half done when the phone rings: the questions of the goal, and a meal being described. Kept for the day, apart from the log.
+  var DKEY = 'calories:draft', D = null;
+  try { D = await UI.store.get(DKEY); } catch (e) { D = null; }
+  if (!D || typeof D !== 'object' || D.day !== today()) D = {};
+  var draft = function (what, v) { if (v == null && D[what] == null) return; if (v == null) delete D[what]; else D[what] = v; D.day = today(); UI.store.set(DKEY, D); };
 
   // Foods they brought in while the app was being made (window.host.imported): a name and its calories, kept as their own foods.
   if (fresh) {
@@ -942,6 +1064,12 @@ html[data-kit] .cl-top .cl-streak { font-size: 17px; } .cl-wnow b { font-size: 2
     return f;
   }
   var recent = function () { return foodList().filter(function (f) { return f.last; }).sort(function (a, b) { return b.last - a.last; }); };
+  // the foods most often eaten at this meal in the last four weeks, then the latest ones: porridge is for the morning
+  function likely(meal) {
+    var n = {}, t = today();
+    for (var i = 0; i < 28; i++) ((dayData(add(t, -i)) || {}).items || []).forEach(function (x) { if (x.meal === meal && x.fid) n[x.fid] = (n[x.fid] || 0) + 1; });
+    return recent().map(function (f, i) { return { f: f, i: i }; }).sort(function (a, b) { return (n[b.f.id] || 0) - (n[a.f.id] || 0) || a.i - b.i; }).map(function (y) { return y.f; });
+  }
   // an amount of a food in their unit; the words on a packet stay, unless they are only its grams
   var gS = function (g) { return gN(g) + ' ' + gU(); };
   var sgS = function (sg, sl) { return sl && !(gU() === 'oz' && /^[\d.,]+ ?g$/i.test(String(sl).trim())) ? sl : gS(sg); };
@@ -1019,13 +1147,13 @@ html[data-kit] .cl-top .cl-streak { font-size: 17px; } .cl-wnow b { font-size: 2
       '<span class="cl-ikcal">' + eS(num(x.k)) + '<small>' + eU() + '</small></span></button></div></div>';
   }
   function burnRow(x) {
-    return '<div class="ui-swipe" data-bswipe="' + x.id + '"><button class="ui-swipe-act" type="button">Delete</button><div class="ui-swipe-row"><div class="cl-item"><span class="cl-thumb" style="background:color-mix(in srgb,#f26b1d 13%,var(--surface));color:#e0611a">' + icon(x.icon || 'walk') + '</span>' +
-      '<span class="cl-imain"><b>' + esc(x.name) + '</b><span>' + (x.min ? x.min + ' min' : 'Exercise') + '</span></span><span class="cl-ikcal">' + eS(num(x.k)) + '<small>' + eU() + '</small></span></div></div></div>';
+    return '<div class="ui-swipe" data-bswipe="' + x.id + '"><button class="ui-swipe-act" type="button">Delete</button><div class="ui-swipe-row"><button class="cl-item" type="button" data-bitem="' + x.id + '"><span class="cl-thumb" style="background:color-mix(in srgb,#f26b1d 13%,var(--surface));color:#e0611a">' + icon(x.icon || 'walk') + '</span>' +
+      '<span class="cl-imain"><b>' + esc(x.name) + '</b><span>' + (x.min ? x.min + ' min' : 'Exercise') + '</span></span><span class="cl-ikcal">' + eS(num(x.k)) + '<small>' + eU() + '</small></span></button></div></div>';
   }
   function renderPlate(t) {
     var g = goalOn(V.day), b = budget(t, V.day), left = b - t.k, over = left < 0, eat = !g || S.opt.show === 'eaten', big = eat ? t.k : Math.abs(left), lab = eWord().toLowerCase() + (eat ? ' eaten' : over ? ' over' : ' left');
     if (!$('#hero-btn')) scene();
-    $('#goalset').hidden = !!g;
+    $('#goalset').hidden = !!g; if (!g) { $('#goalset h3').textContent = D.goal ? 'Finish your daily goal' : 'Set your daily goal'; $('#goalset p').textContent = D.goal ? 'Your answers so far are kept.' : 'A few taps and it works out how much to eat in a day.'; $('#goalset [data-goal=work]').textContent = D.goal ? 'Carry on' : 'Work it out'; }
     var hn = $('#hero-n'), from = heroShown == null ? eN(big) : heroShown;
     hn.setAttribute('data-n', from); hn.textContent = comma(from);
     var none = !g && !big; hn.classList.toggle('long', none || eN(big) > 9999);
@@ -1085,10 +1213,10 @@ html[data-kit] .cl-top .cl-streak { font-size: 17px; } .cl-wnow b { font-size: 2
     $('#meals-sum').textContent = [t.n ? eS(t.k) + ' eaten' : '', t.burn ? eS(t.burn) + ' burned' : ''].filter(Boolean).join(', ');
 
     // meals
-    var items = (dayData(k) || {}).items || [], yest = (dayData(add(k, -1)) || {}).items || [];
+    var items = (dayData(k) || {}).items || [], last = function (mid) { return lastMeal(mid, k); };
     var html = MEALS.map(function (m) {
       var its = items.filter(function (x) { return x.meal === m.id; }).sort(function (a, b2) { return a.at - b2.at; }), again = '';
-      if (!its.length) { var y = yest.filter(function (x) { return x.meal === m.id; }); if (y.length) again = '<button class="cl-again" type="button" data-again="' + m.id + '">' + icon('copy') + 'Same as yesterday<span>' + eS(sum(y, 'k')) + ' ' + eU() + '</span></button>'; }
+      if (!its.length) { var y = last(m.id); if (y) again = '<button class="cl-again" type="button" data-again="' + m.id + '">' + icon('copy') + 'Same as ' + (y.k === add(today(), -1) ? 'yesterday' : nice(y.k, { weekday: 'long' })) + '<span>' + eS(sum(y.items, 'k')) + ' ' + eU() + '</span></button>'; }
       return '<div class="cl-meal cl-card" data-meal="' + m.id + '"><div class="cl-mhead"><span class="cl-mart" style="background:color-mix(in srgb,' + m.c + ' 15%,var(--surface))">' + '<img alt="" src="' + UI.asset({ b: 'croissant', l: 'burrito', d: 'pasta', s: 'apple' }[m.id] || 'meal') + '">' + '</span><div class="cl-mmain"><b>' + m.name + '</b><span>' + (its.length ? eS(sum(its, 'k')) + ' ' + eU() : 'Nothing yet') + '</span></div>' +
         '<button class="cl-madd" type="button" data-add="' + m.id + '" aria-label="Add to ' + m.name.toLowerCase() + '">' + icon('add') + '</button></div>' + (its.length ? '<div class="cl-items">' + its.map(itemRow).join('') + '</div>' : '') + again + '</div>';
     }).join('');
@@ -1099,6 +1227,7 @@ html[data-kit] .cl-top .cl-streak { font-size: 17px; } .cl-wnow b { font-size: 2
     $$('#meals [data-add]').forEach(function (bt) { bt.onclick = function () { openLog(bt.getAttribute('data-add')); }; });
     $$('#meals [data-burn]').forEach(function (bt) { bt.onclick = function () { openBurn(); }; });
     $$('#meals [data-item]').forEach(function (bt) { bt.onclick = function () { openItem(bt.getAttribute('data-item')); }; });
+    $$('#meals [data-bitem]').forEach(function (bt) { bt.onclick = function () { var id = bt.getAttribute('data-bitem'); openBurn(((dayData(V.day) || {}).burn || []).filter(function (x) { return x.id === id; })[0]); }; });
     $$('#meals [data-swipe]').forEach(function (w) { UI.swipeRow(w, function () { delItem(w.getAttribute('data-swipe')); }); });
     $$('#meals [data-bswipe]').forEach(function (w) { UI.swipeRow(w, function () { delBurn(w.getAttribute('data-bswipe')); }); });
     $$('#meals [data-again]').forEach(function (bt) { bt.onclick = function () { copyMeal(bt.getAttribute('data-again')); }; });
@@ -1126,18 +1255,27 @@ html[data-kit] .cl-top .cl-streak { font-size: 17px; } .cl-wnow b { font-size: 2
     var x = d.burn.splice(at, 1)[0]; save(); renderAll();
     UI.toast(x.name + ' removed', { undo: function () { var dd = dayMake(k); dd.burn.splice(Math.min(at, dd.burn.length), 0, x); save(); renderAll(); } });
   }
+  // the last time this meal was logged in the six days before: a missed day, or no lunch on Sunday, took the one tap away
+  function lastMeal(mid, k) {
+    for (var i = 1; i <= 6; i++) { var d = add(k, -i), its = ((dayData(d) || {}).items || []).filter(function (x) { return x.meal === mid; }); if (its.length) return { k: d, items: its }; }
+    return null;
+  }
   function copyMeal(mid) {
-    var y = ((dayData(add(V.day, -1)) || {}).items || []).filter(function (x) { return x.meal === mid; });
-    if (!y.length) return;
-    logItems(y.map(function (x) { return Object.assign({}, x, { id: null, src: x.src || 'again' }); }), mid, V.day);
+    var y = lastMeal(mid, V.day);
+    if (!y) return;
+    logItems(y.items.map(function (x) { return Object.assign({}, x, { id: null, src: x.src || 'again' }); }), mid, V.day);
   }
 
   /* ---------- Progress ---------- */
   // the day the first weight in view was taken: "in a year" was said of one month of weights (22 December 2026)
   var sinceDay = function (k) { return parse(k).toLocaleDateString('en-GB', k.slice(0, 4) === today().slice(0, 4) ? { day: 'numeric', month: 'short' } : { day: 'numeric', month: 'short', year: 'numeric' }); };
+  var RESTC = 'color-mix(in srgb, var(--ink3) 55%, var(--surface))';
   function macroParts(s) {
-    var p = s.p * 4, c = s.c * 4, f = s.f * 9;
-    return [{ v: p, color: 'var(--pro)' }, { v: c, color: 'var(--carb)' }, { v: f, color: 'var(--fat)' }];
+    var p = s.p * 4, c = s.c * 4, f = s.f * 9, rest = s.k - p - c - f;
+    if (!(p + c + f > 0)) return null; // only calories were typed: a plain bar, where there was none at all
+    var out = [{ v: p, color: 'var(--pro)' }, { v: c, color: 'var(--carb)' }, { v: f, color: 'var(--fat)' }];
+    if (rest > s.k * .1) out.unshift({ v: rest, color: RESTC }); // calories with nothing said of what they are made of
+    return out;
   }
   function renderProg() {
     var R = V.range, t = today(), from = add(t, -(R - 1));
@@ -1162,31 +1300,34 @@ html[data-kit] .cl-top .cl-streak { font-size: 17px; } .cl-wnow b { font-size: 2
     // calories by day
     var days = [], i;
     for (i = R - 1; i >= 0; i--) days.push(add(t, -i));
-    var logd = days.filter(logged), items;
+    // a day that is not over yet would pull every average down, so it waits till tomorrow, unless it is all there is
+    var logd = days.filter(logged), full = logd.filter(function (k) { return k !== t; }), onlyT = logd.length && !full.length, items; if (!full.length) full = logd;
     if (R <= 30) {
       items = days.map(function (k) { var s = sums(k); return { label: R === 7 ? 'MTWTFSS'[(parse(k).getDay() + 6) % 7] : String(parse(k).getDate()), v: eN(s.k), parts: macroParts(s) }; });
     } else {
       var weeks = [], wk = null;
       days.forEach(function (k) { var mon = add(k, -((parse(k).getDay() + 7 - UI.first) % 7)); if (!wk || wk.mon !== mon) { wk = { mon: mon, ks: [] }; weeks.push(wk); } wk.ks.push(k); });
       items = weeks.map(function (w) {
-        var ks = w.ks.filter(logged), n = ks.length || 1, s = { k: 0, p: 0, c: 0, f: 0 };
+        var ks = w.ks.filter(function (k) { return logged(k) && k !== t; }); if (!ks.length) ks = w.ks.filter(logged); var n = ks.length || 1, s = { k: 0, p: 0, c: 0, f: 0 };
         ks.forEach(function (k) { var x = sums(k); s.k += x.k / n; s.p += x.p / n; s.c += x.c / n; s.f += x.f / n; });
         return { label: parse(w.mon).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }), v: eN(s.k), parts: macroParts(s) };
       });
     }
-    var avg = logd.length ? logd.reduce(function (a, k) { return a + sums(k).k; }, 0) / logd.length : 0;
+    var avg = full.length ? full.reduce(function (a, k) { return a + sums(k).k; }, 0) / full.length : 0, upTo = !onlyT && full.length < logd.length ? ', up to yesterday' : '';
+    var split = items.some(function (x) { return x.parts; }); if (split) items.forEach(function (x) { if (x.v && !x.parts) x.parts = [{ v: 1, color: RESTC }]; });
+    var rest = items.some(function (x) { return x.parts && x.parts.some(function (p) { return p.color === RESTC; }); });
     // nothing in view: the picture and one line, as the weight card has, not an empty chart and three noughts (22 December 2026)
-    $('#p-mac').hidden = !logd.length;
+    $('#p-mac').hidden = !logd.length || !split;
     if (!logd.length) $('#p-kcal').innerHTML = '<div class="cl-phead"><h3>' + eWord() + '</h3></div><div class="cl-pempty">' + ART.plate + '<div><p>' + (Object.keys(S.days || {}).some(logged) ? 'Nothing logged in the last ' + (R === 365 ? 'year' : R + ' days') + '.' : 'Log a meal and your days show up here.') + '</p></div></div>';
-    else $('#p-kcal').innerHTML = '<div class="cl-phead"><h3>' + eWord() + '</h3><span>' + 'Average ' + eS(avg) + ' ' + eU() + ' a day' + '</span></div><div id="k-bars"></div>' +
-      '<div class="ui-legend" style="margin-top:14px"><span><i class="ui-dot" style="background:var(--pro)"></i>Protein</span><span><i class="ui-dot" style="background:var(--carb)"></i>Carbs</span><span><i class="ui-dot" style="background:var(--fat)"></i>Fat</span>' + (R > 30 ? '<span>Each bar is a week\'s daily average</span>' : '') + '</div>';
+    else $('#p-kcal').innerHTML = '<div class="cl-phead"><h3>' + eWord() + '</h3><span>' + (onlyT ? eS(avg) + ' ' + eU() + ' so far today' : 'Average ' + eS(avg) + ' ' + eU() + (upTo || ' a day')) + '</span></div><div id="k-bars"></div>' +
+      '<div class="ui-legend" style="margin-top:14px">' + (split ? '<span><i class="ui-dot" style="background:var(--pro)"></i>Protein</span><span><i class="ui-dot" style="background:var(--carb)"></i>Carbs</span><span><i class="ui-dot" style="background:var(--fat)"></i>Fat</span>' : '') + (rest ? '<span><i class="ui-dot" style="background:' + RESTC + '"></i>Only calories</span>' : '') + (R > 30 ? '<span>Each bar is a week\'s daily average</span>' : '') + '</div>';
     if (logd.length) UI.bars($('#k-bars'), { items: items, goal: S.goal ? eN(S.goal.kcal) : null, goalLabel: S.goal ? 'Goal ' + eS(S.goal.kcal) : null, fmt: comma, height: 150 });
 
     // protein, carbs and fat
-    var n = logd.length || 1, av = { p: 0, c: 0, f: 0 };
-    logd.forEach(function (k) { var s = sums(k); av.p += s.p / n; av.c += s.c / n; av.f += s.f / n; });
+    var n = full.length || 1, av = { p: 0, c: 0, f: 0 };
+    full.forEach(function (k) { var s = sums(k); av.p += s.p / n; av.c += s.c / n; av.f += s.f / n; });
     var totG = av.p + av.c + av.f || 1;
-    $('#p-mac').innerHTML = '<div class="cl-phead"><h3>Protein, carbs and fat</h3><span>Average a day</span></div><div class="cl-mbars">' + [['Protein', 'p', 'pro'], ['Carbs', 'c', 'carb'], ['Fat', 'f', 'fat']].map(function (m) {
+    $('#p-mac').innerHTML = '<div class="cl-phead"><h3>Protein, carbs and fat</h3><span>' + (onlyT ? 'Today' : 'Average a day') + '</span></div><div class="cl-mbars">' + [['Protein', 'p', 'pro'], ['Carbs', 'c', 'carb'], ['Fat', 'f', 'fat']].map(function (m) {
       var g = S.goal ? num(S.goal[m[1]]) : 0, v = av[m[1]];
       return '<div class="cl-mbar" style="--k:var(--' + m[2] + ')"><div class="top">' + m[0] + '<span>' + Math.round(v) + ' g' + (g ? ' of ' + Math.round(g) + ' g' : '') + '</span></div><div class="ui-progress"><i style="width:' + Math.min(100, g ? v / g * 100 : v / totG * 100).toFixed(1) + '%"></i></div></div>';
     }).join('') + '</div>';
@@ -1258,7 +1399,7 @@ html[data-kit] .cl-top .cl-streak { font-size: 17px; } .cl-wnow b { font-size: 2
     $('#s-burn').onclick = function () { S.opt.burn = !S.opt.burn; UI.sw($('#s-burn'), S.opt.burn); save(); renderAll(); };
     $('#s-wipe').onclick = function () {
       var keep = JSON.parse(JSON.stringify(S));
-      S.days = {}; S.foods = {}; S.weights = {}; S.goal = null; S.goals = []; S.prof = null; heroShown = null; V.day = today(); save(); renderSet(); renderAll();
+      draft('goal', null); draft('say', null); S.days = {}; S.foods = {}; S.weights = {}; S.goal = null; S.goals = []; S.prof = null; heroShown = null; V.day = today(); save(); renderSet(); renderAll();
       UI.toast('Everything deleted', { undo: function () { S = keep; save(); renderSet(); renderAll(); }, ms: 6000 });
     };
   }
@@ -1283,7 +1424,7 @@ html[data-kit] .cl-top .cl-streak { font-size: 17px; } .cl-wnow b { font-size: 2
       ['find', ART.find, 'Search foods', 'Shop-bought and yours', '#7c5cf0', true]
     ];
     $('#log-opts').innerHTML = opts.map(function (o) { return '<button class="ui-opt" type="button" data-opt="' + o[0] + '"' + (o[5] ? '' : ' disabled') + '><span class="cl-optart" style="background:color-mix(in srgb,' + o[4] + ' 15%,var(--surface))">' + o[1] + '</span><span><b>' + o[2] + '</b><small>' + (o[5] ? o[3] : 'Works inside Everything') + '</small></span></button>'; }).join('');
-    var rec = recent().slice(0, 10);
+    var rec = likely(LOGMEAL).slice(0, 10);
     $('#log-recent-wrap').hidden = !rec.length;
     $('#log-recent').innerHTML = rec.map(function (f) { return '<button class="cl-rchip" type="button" data-rf="' + f.id + '"><span>' + esc(f.name) + '</span><small>' + eS(oneServing(f).k) + '</small><i>' + icon('add') + '</i></button>'; }).join('');
     $('#log-more').innerHTML = (can('photo') && can('food') ? [['lib', 'camera', 'A photo you already took']] : []).concat([['quick', 'bolt', 'Quick add ' + eWord().toLowerCase()], ['burn', 'walk', 'Exercise'], ['water', 'drop', 'A glass of water'], ['weigh', 'scale', 'Your weight']]).map(function (r) { return '<button class="ui-row has-icon" type="button" data-more="' + r[0] + '"><span class="ui-row-icon">' + icon(r[1]) + '</span><span class="ui-row-main"><span class="ui-row-title">' + r[2] + '</span></span>' + icon('forward', 'ui-chev') + '</button>'; }).join('');
@@ -1420,13 +1561,14 @@ html[data-kit] .cl-top .cl-streak { font-size: 17px; } .cl-wnow b { font-size: 2
   /* ---------- in their own words ---------- */
   var EG = ['Two eggs on toast and a flat white', 'Chicken caesar wrap and a can of cola', 'Spaghetti bolognese, a big bowl', US ? 'Baked potato with beans and cheese' : 'Jacket potato with beans and cheese', US ? 'Oatmeal with a banana and honey' : 'Porridge with a banana and honey'];
   function openSay(text) {
-    var inp = $('#say-in'); inp.value = text || ''; $('#say-go').disabled = !inp.value.trim();
+    var inp = $('#say-in'); inp.value = text || (D.day === today() && D.say) || ''; $('#say-go').disabled = !inp.value.trim();
     $('#say-eg').innerHTML = EG.map(function (e) { return '<button class="ui-chip" type="button">' + esc(e) + '</button>'; }).join('');
-    $$('#say-eg .ui-chip').forEach(function (c) { c.onclick = function () { inp.value = c.textContent; $('#say-go').disabled = false; inp.focus(); }; });
+    $$('#say-eg .ui-chip').forEach(function (c) { c.onclick = function () { inp.value = c.textContent; $('#say-go').disabled = false; draft('say', inp.value); inp.focus(); }; });
     UI.sheet('say'); setTimeout(function () { try { inp.focus({ preventScroll: true }); } catch (e) { /* fine */ } }, 360);
   }
-  $('#say-in').oninput = function () { $('#say-go').disabled = !this.value.trim(); };
-  $('#say-go').onclick = function () { var t = $('#say-in').value.trim(); if (!t || !can('food')) return; UI.close('say'); setTimeout(function () { readWords(t, LOGMEAL); }, 260); };
+  $('#say-in').oninput = function () { $('#say-go').disabled = !this.value.trim(); draft('say', this.value.trim() ? this.value : null); };
+  $('#say [data-close]').addEventListener('click', function () { draft('say', null); });
+  $('#say-go').onclick = function () { var t = $('#say-in').value.trim(); if (!t || !can('food')) return; draft('say', null); UI.close('say'); setTimeout(function () { readWords(t, LOGMEAL); }, 260); };
 
   /* ---------- barcodes ---------- */
   function openCode(digits, msg) {
@@ -1472,19 +1614,23 @@ html[data-kit] .cl-top .cl-streak { font-size: 17px; } .cl-wnow b { font-size: 2
   function renderFind() {
     var q = $('#find-q').value.trim(), ql = q.toLowerCase(), h = '';
     var mine = foodList().filter(function (f) { return q ? f.name.toLowerCase().indexOf(ql) >= 0 || String(f.brand || '').toLowerCase().indexOf(ql) >= 0 : f.last; }).sort(function (a, b) { return (b.last || 0) - (a.last || 0); }).slice(0, q ? 8 : 6);
-    if (mine.length) h += '<div class="cl-sublabel">' + (q ? 'Your foods' : 'Recent') + '</div>' + mine.map(function (f) { return '<button class="cl-frow" type="button" data-lib="' + f.id + '"><span class="cl-fmain"><b>' + esc(f.name) + '</b><span>' + esc(foodLine(f)) + '</span></span><span class="cl-fplus" data-lplus="' + f.id + '" aria-label="Log ' + esc(f.name) + '">' + icon('add') + '</span></button>'; }).join('');
+    var pic = function (f) { return '<span class="cl-thumb' + (f.thumb ? '' : ' is-pic') + '">' + (f.thumb ? '<img src="' + esc(f.thumb) + '" alt="">' : foodPic(f.name)) + '</span>'; };
+    var plain = q.length >= 2 ? plainFind(q, mine.map(function (f) { return f.name.toLowerCase(); })) : [];
+    if (mine.length) h += '<div class="cl-sublabel">' + (q ? 'Your foods' : 'Recent') + '</div>' + mine.map(function (f) { return '<button class="cl-frow" type="button" data-lib="' + f.id + '">' + pic(f) + '<span class="cl-fmain"><b>' + esc(f.name) + '</b><span>' + esc(foodLine(f)) + '</span></span><span class="cl-fplus" data-lplus="' + f.id + '" aria-label="Log ' + esc(f.name) + '">' + icon('add') + '</span></button>'; }).join('');
+    if (plain.length) h += '<div class="cl-sublabel">Everyday foods</div>' + plain.map(function (f, i) { return '<button class="cl-frow" type="button" data-plain="' + i + '">' + pic(f) + '<span class="cl-fmain"><b>' + esc(f.name) + '</b><span>' + esc(foodLine(f)) + '</span></span><span class="cl-fplus" data-pplus aria-label="Log ' + esc(f.name) + '">' + icon('add') + '</span></button>'; }).join('') + '<p class="cl-credit" style="padding-top:8px">Food data: USDA FoodData Central</p>';
     if (q.length >= 2 && can('web')) {
       if (FIND.q === q && FIND.busy) h += '<div class="cl-sublabel">In the shops</div><div class="cl-note"><span class="cl-spin" style="display:inline-block;width:22px;height:22px;border-width:2.5px"></span></div>';
       else if (FIND.q === q && FIND.items) h += '<div class="cl-sublabel">In the shops</div>' + (FIND.items.length ? FIND.items.map(function (x, i) {
         var line = [x.brand, x.serving && num(x.serving.grams) > 0 ? sgS(num(x.serving.grams), x.serving.label) + ' · ' + eS(x.per100.kcal * x.serving.grams / 100) + ' ' + eU() : gS(100) + ' · ' + eS(x.per100.kcal) + ' ' + eU()].filter(Boolean).join(' · ');
-        return '<button class="cl-frow" type="button" data-off="' + i + '"><span class="cl-fmain"><b>' + esc(cap(x.name)) + '</b><span>' + esc(line) + '</span></span>' + icon('forward', 'ui-chev') + '</button>';
+        return '<button class="cl-frow" type="button" data-off="' + i + '">' + pic(x) + '<span class="cl-fmain"><b>' + esc(cap(x.name)) + '</b><span>' + esc(line) + '</span></span>' + icon('forward', 'ui-chev') + '</button>';
       }).join('') + '<p class="cl-credit">Food data: Open Food Facts</p>' : '<p class="cl-note">Nothing in the shops by that name. Try fewer words, or <button class="ui-navbtn" type="button" id="find-quick" style="display:inline;height:auto;min-width:0;padding:0">quick add it</button>.</p>');
       else if (FIND.q === q && FIND.err) h += FIND.no ? '<button class="cl-note cl-again" type="button" id="find-again">' + esc(FIND.err) + '</button>' : '<p class="cl-note">' + esc(FIND.err) + '</p>';
     }
     if (!q && !mine.length) h += '<p class="cl-note">Search for anything from the shops by name, like “oat milk” or ' + (US ? '“salt and vinegar chips”' : '“salt and vinegar crisps”') + '.</p>';
-    if (q.length >= 2 && !can('web') && !mine.length) h += '<p class="cl-note">Nothing in your foods by that name. Searching the shops works inside Everything.</p>';
+    if (q.length >= 2 && !can('web') && !mine.length && !plain.length) h += '<p class="cl-note">Nothing in your foods by that name. Searching the shops works inside Everything.</p>';
     $('#find-body').innerHTML = h;
     $$('#find-body [data-lib]').forEach(function (b) { b.onclick = function (e) { var f = S.foods[b.getAttribute('data-lib')]; if (!f) return; if (e.target.closest('[data-lplus]')) { UI.close('find'); logItems([fromLib(f)], LOGMEAL); return; } openAmt(libFood(f), LOGMEAL); }; });
+    $$('#find-body [data-plain]').forEach(function (b) { b.onclick = function (e) { var f = plain[+b.getAttribute('data-plain')]; if (!e.target.closest('[data-pplus]')) { openAmt(f, LOGMEAL); return; } UI.close('find'); logItems([Object.assign(fromLib(f), { src: 'plain', per100: f.per100, sg: f.sg, sl: f.sl })], LOGMEAL); }; });
     $$('#find-body [data-off]').forEach(function (b) { b.onclick = function () { var x = FIND.items[+b.getAttribute('data-off')]; if (x) openAmt(fromOFF(x, 'search'), LOGMEAL); }; });
     if ($('#find-again')) $('#find-again').onclick = runFind;
     if ($('#find-quick')) $('#find-quick').onclick = function () { UI.close('find'); setTimeout(openQuick, 260); };
@@ -1506,8 +1652,8 @@ html[data-kit] .cl-top .cl-streak { font-size: 17px; } .cl-wnow b { font-size: 2
   /* ---------- how much ---------- */
   var AMT = null;
   function openAmt(food, meal, fromFoods) {
-    var unit = food.serv || food.sg ? 'serv' : 'g';
-    AMT = { f: food, meal: meal || LOGMEAL || mealNow(), unit: unit, n: unit === 'g' ? 100 : 1, edit: !!fromFoods && !!food.serv && !food.per100, day: fromFoods ? today() : V.day };
+    var unit = food.serv || (food.sg && (food.sl || food.src !== 'plain')) ? 'serv' : 'g';
+    AMT = { f: food, meal: meal || LOGMEAL || mealNow(), unit: unit, n: unit === 'g' ? food.src === 'plain' && food.sg || 100 : 1, edit: !!fromFoods && !!food.serv && !food.per100, day: fromFoods ? today() : V.day };
     renderAmt(); UI.sheet('amt');
   }
   function amtValues() {
@@ -1534,7 +1680,7 @@ html[data-kit] .cl-top .cl-streak { font-size: 17px; } .cl-wnow b { font-size: 2
     h += '<div class="cl-quick">' + quick.map(function (q) { return '<button class="ui-chip' + (isQ(q) ? ' on' : '') + '" type="button" data-q="' + q + '">' + (AMT.unit === 'g' ? q + ' ' + gU() : q === 0.5 ? '½' : q === 1.5 ? '1½' : q) + '</button>'; }).join('') + '</div>';
     h += '<div class="cl-esttop" style="justify-content:center;padding-top:18px"><div class="ui-bignum" style="font-size:34px" id="amt-k"></div></div><div class="cl-macros" style="justify-content:center" id="amt-m"></div>';
     h += '<div class="cl-mealpick"><div class="ui-chips" id="amt-meal" style="justify-content:center">' + mealChips(AMT.meal) + '</div></div>';
-    if (f.per100) h += '<p class="cl-credit" style="text-align:center;padding-bottom:4px">In ' + gS(100) + ': ' + eS(f.per100.k) + ' ' + eU() + ', protein ' + r1(f.per100.p) + ' g, carbs ' + r1(f.per100.c) + ' g, fat ' + r1(f.per100.f) + ' g' + (f.sl && AMT.unit === 'serv' && !f.serv ? '. A serving is ' + esc(sgS(f.sg, f.sl)) : '') + (f.src === 'code' || f.src === 'search' ? '<br>Food data: Open Food Facts' : '') + '</p>';
+    if (f.per100) h += '<p class="cl-credit" style="text-align:center;padding-bottom:4px">In ' + gS(100) + ': ' + eS(f.per100.k) + ' ' + eU() + ', protein ' + r1(f.per100.p) + ' g, carbs ' + r1(f.per100.c) + ' g, fat ' + r1(f.per100.f) + ' g' + (f.sl && AMT.unit === 'serv' && !f.serv ? '. A serving is ' + esc(sgS(f.sg, f.sl)) + (f.src === 'plain' ? ', ' + gS(f.sg) : '') : '') + (f.src === 'code' || f.src === 'search' ? '<br>Food data: Open Food Facts' : f.src === 'plain' ? '<br>Food data: USDA FoodData Central' : '') + '</p>';
     if (AMT.edit) h += '<div style="text-align:center;padding-top:10px"><button class="ui-btn plain" type="button" id="amt-edit">Change this food</button></div>';
     $('#amt-body').innerHTML = h; amtShow();
     if (AMT.edit) $('#amt-edit').onclick = function () { UI.close('amt'); setTimeout(function () { openMake(f.fid); }, 260); };
@@ -1574,12 +1720,14 @@ html[data-kit] .cl-top .cl-streak { font-size: 17px; } .cl-wnow b { font-size: 2
   // 02061, 01014, 18240, 15610, 02175 and 03033). It asks for its figures to be used as they are, so do not round them.
   var KINDS = [['Walking', 'walk', 3.8], ['Running', 'flame', 9.3], ['Gym', 'dumbbell', 5], ['Cycling', 'timer', 7], ['Swimming', 'drop', 5.8], ['Football', 'target', 7], ['Yoga', 'leaf', 2.3], ['Dancing', 'heart', 5]];
   var B = { i: 0, touched: false };
-  function burnGuess() { var kg = kgNow() || 70, mins = num($('#b-min').value); return Math.round(KINDS[B.i][2] * kg * mins / 60); }
-  function openBurn() {
-    B = { i: 0, touched: false };
+  function burnGuess() { if (B.i < 0) return eIn($('#b-kcal').value); var kg = kgNow() || 70, mins = num($('#b-min').value); return Math.round(KINDS[B.i][2] * kg * mins / 60); }
+  function openBurn(x) { // x: one already in the log, to change or take out
+    x = x && x.id ? x : null;
+    B = { i: x ? KINDS.map(function (k) { return k[0]; }).indexOf(x.name) : 0, touched: false, x: x, day: V.day };
+    $('#b-add').textContent = x ? 'Save' : 'Add'; $('#b-del').hidden = !x;
     $('#b-kind').innerHTML = KINDS.map(function (k, i) { return '<button class="ui-chip' + (i === B.i ? ' on' : '') + '" type="button" data-k="' + i + '">' + k[0] + '</button>'; }).join('');
     $$('#b-kind [data-k]').forEach(function (c) { c.onclick = function () { B.i = +c.getAttribute('data-k'); $$('#b-kind [data-k]').forEach(function (x) { x.classList.toggle('on', x === c); }); if (!B.touched) $('#b-kcal').value = Math.round(eN(burnGuess())); }; });
-    $('#b-min').value = 30; $('#b-kcal').value = Math.round(eN(burnGuess()));
+    $('#b-min').value = x ? x.min || '' : 30; $('#b-kcal').value = Math.round(eN(x ? num(x.k) : burnGuess())); if (x) B.touched = B.i < 0 || Math.abs(burnGuess() - num(x.k)) > 1;
     $('#b-note').textContent = kgNow() ? 'An estimate for your weight of ' + wS(kgNow()) + ', from the Compendium of Physical Activities. Change it if your watch says different.' : 'An estimate for somebody who weighs ' + wS(70) + ', from the Compendium of Physical Activities. Log your weight for a closer number.';
     UI.sheet('burn');
   }
@@ -1587,10 +1735,19 @@ html[data-kit] .cl-top .cl-streak { font-size: 17px; } .cl-wnow b { font-size: 2
   $('#b-kcal').oninput = function () { this.value = this.value.replace(/\D/g, ''); B.touched = true; };
   $('#b-add').onclick = function () {
     var k = eIn($('#b-kcal').value); if (!(k > 0)) return;
+    if (B.x) {
+      var row = B.x, was = Object.assign({}, row), kd = KINDS[B.i];
+      if (kd) { row.name = kd[0]; row.icon = kd[1]; }
+      row.min = num($('#b-min').value) || null; if (Math.round(eN(num(was.k))) !== num($('#b-kcal').value)) row.k = Math.round(k);
+      save(); UI.close('burn'); renderAll(); UI.toast(row.name + ' changed', { undo: function () { Object.assign(row, was); save(); renderAll(); } });
+      return;
+    }
     var day = V.day, d = dayMake(day), x = { id: uid(), name: KINDS[B.i][0], icon: KINDS[B.i][1], min: num($('#b-min').value) || null, k: Math.round(k) };
     d.burn.push(x); save(); UI.close('burn'); renderAll();
     UI.toast(x.name + ' added', { undo: function () { var dd = dayMake(day); dd.burn = dd.burn.filter(function (y) { return y.id !== x.id; }); save(); renderAll(); } });
   };
+
+  $('#b-del').onclick = function () { var x = B.x; UI.close('burn'); if (x) delBurn(x.id); };
 
   /* ---------- weight ---------- */
   var W = { when: today() };
@@ -1601,17 +1758,24 @@ html[data-kit] .cl-top .cl-streak { font-size: 17px; } .cl-wnow b { font-size: 2
   }
   function readKg() { var a = num(($('#w-a') || {}).value), b2 = num(($('#w-b') || {}).value); var kg = S.units.w === 'st' ? (a * 14 + b2) / LB : S.units.w === 'lb' ? a / LB : a; return kg >= 25 && kg <= 350 ? kg : 0; }
   function openWeigh() {
-    W = { when: today() };
-    var fill = function (kg) { $('#w-fields').innerHTML = wFields(kg); $$('#w-fields input').forEach(function (i) { i.oninput = check; }); check(); };
+    W = { when: today(), typed: false };
+    var fill = function (kg) { $('#w-fields').innerHTML = wFields(kg); $$('#w-fields input').forEach(function (i) { i.oninput = function () { W.typed = true; check(); }; }); check(); };
+    // a day that has a weight shows it, to put right or take out
+    W.go = function (k) { W.when = k; $('#w-del').hidden = S.weights[k] == null; if (!W.typed) fill(S.weights[k] != null ? num(S.weights[k]) : kgNow()); };
     $$('#w-when [data-v]').forEach(function (c) { c.classList.toggle('on', c.getAttribute('data-v') === '0'); });
     $('#w-date-wrap').hidden = true; $('#w-date').max = today(); $('#w-date').value = today();
     var check = function () { $('#w-save').disabled = !readKg(); };
-    fill(kgNow());
+    W.go(today());
     UI.units.choose('w-units', WUS, S.units.w, function (v) { var kg = readKg(); S.units.w = v; save(); renderAll(); fill(kg); });
     UI.sheet('weigh');
   }
-  $$('#w-when [data-v]').forEach(function (c) { c.onclick = function () { var v = c.getAttribute('data-v'); $$('#w-when [data-v]').forEach(function (x) { x.classList.toggle('on', x === c); }); $('#w-date-wrap').hidden = v !== 'pick'; W.when = v === 'pick' ? ($('#w-date').value || today()) : add(today(), -num(v)); }; });
-  $('#w-date').onchange = function () { if (this.value && this.value <= today()) W.when = this.value; };
+  $$('#w-when [data-v]').forEach(function (c) { c.onclick = function () { var v = c.getAttribute('data-v'); $$('#w-when [data-v]').forEach(function (x) { x.classList.toggle('on', x === c); }); $('#w-date-wrap').hidden = v !== 'pick'; W.go(v === 'pick' ? ($('#w-date').value || today()) : add(today(), -num(v))); }; });
+  $('#w-date').onchange = function () { if (this.value && this.value <= today()) W.go(this.value); };
+  $('#w-del').onclick = function () {
+    var k = W.when, was = S.weights[k], pk = S.prof && S.prof.kg; if (was == null) return;
+    delete S.weights[k]; if (S.prof) S.prof.kg = kgNow(); save(); UI.close('weigh'); renderAll();
+    UI.toast('Weight deleted: ' + wS(num(was)), { undo: function () { S.weights[k] = was; if (S.prof) S.prof.kg = pk; save(); renderAll(); } });
+  };
   $('#w-save').onclick = function () {
     var kg = readKg(); if (!kg) return;
     var k = W.when, before = S.weights[k];
@@ -1743,11 +1907,13 @@ html[data-kit] .cl-top .cl-streak { font-size: 17px; } .cl-wnow b { font-size: 2
     if (R.teen) return 'Not medical advice. Protein, carbs and fat are 25, 45 and 30 in every 100 calories.';
     return 'An estimate, not medical advice. It is the Mifflin-St Jeor sum, from your weight, height, age and sex, times ' + G.act + ' for how active you are' + (R.aim === 'keep' ? '' : ', with about ' + (S.units.w === 'kg' ? eS(7700) + ' ' + eU() + ' for each kilo' : eS(3500) + ' ' + eU() + ' for each pound')) + '. Protein, carbs and fat are 25, 45 and 30 in every 100 calories. Ask your doctor first if you\'re pregnant or breastfeeding, have a health condition or take medicine.';
   }
+  function goalDraft() { if (G && G.mode === 'work') draft('goal', { i: G.i, aim: G.aim, pace: G.pace, sex: G.sex, age: G.age, cm: G.cm, kg: G.kg, target: G.target, act: G.act }); }
   function openGoal(mode) {
     var pr = S.prof || {};
     G = { mode: mode, i: 0, aim: pr.aim || null, pace: pr.pace || 0.5, sex: pr.sex || null, age: pr.age || '', cm: pr.cm || null, kg: kgNow() || pr.kg || null, target: pr.target || null, act: pr.act || null,
       k: S.goal ? S.goal.kcal : '', p: S.goal ? S.goal.p : '', c: S.goal ? S.goal.c : '', f: S.goal ? S.goal.f : '' };
-    renderGoal(); UI.sheet('goal');
+    if (mode === 'work' && D.goal && D.day === today()) Object.assign(G, D.goal);
+    renderGoal(); UI.sheet('goal', { onClose: function () { if (!S.goal) renderHome(); } });
   }
   function renderGoal() {
     var steps = gSteps(), st = steps[Math.min(G.i, steps.length - 1)], body = '', next = 'Next';
@@ -1777,7 +1943,8 @@ html[data-kit] .cl-top .cl-streak { font-size: 17px; } .cl-wnow b { font-size: 2
     // each step slides in from the side it was reached from (the kit's pane moves), never a swap with no movement
     var bad = function (t, el) { $('#g-bad').textContent = t; $('#g-bad').hidden = !t; el = t && el && $(el); if (!el) return; UI.need(el); el.scrollIntoView({ block: 'center', behavior: calm() ? 'auto' : 'smooth' }); }; bad(''); // just over the buttons, so it is in view with the keyboard up
     var dir = G.last == null || G.last === G.i ? '' : G.i > G.last ? ' from-r' : ' from-l'; G.last = G.i;
-    $('#g-body').innerHTML = '<div class="ui-pane' + dir + '">' + body + '</div>'; $('#g-body').scrollTop = 0;
+    $('#g-body').innerHTML = '<div class="ui-pane' + dir + '">' + body + '</div>'; $('#g-body').scrollTop = 0; if (G.i) goalDraft();
+    if (st === 'you') $$('#g-body input').forEach(function (i) { i.oninput = function () { G.age = num($('#g-age').value) || ''; G.cm = hRead(); G.kg = wRead('g-kg'); if ($('#g-tg-a')) G.target = wRead('g-tg'); goalDraft(); }; });
     $('#g-foot').innerHTML = (G.i ? '<button class="ui-btn gray" type="button" id="g-prev">Back</button>' : '') + (st === 'aim' || st === 'pace' || st === 'act' ? '' : '<button class="ui-btn" type="button" id="g-next">' + next + '</button>');
     $$('#g-body [data-c]').forEach(function (b) {
       b.onclick = function () {
@@ -1792,7 +1959,7 @@ html[data-kit] .cl-top .cl-streak { font-size: 17px; } .cl-wnow b { font-size: 2
       G.age = num($('#g-age').value) || null; G.cm = hRead(); G.kg = wRead('g-kg'); if ($('#g-tg-a')) G.target = wRead('g-tg');
       S.units.w = v; S.units.h = v === 'kg' ? 'cm' : 'ft'; save(); renderAll(); renderGoal();
     });
-    $$('#g-sex [data-v]').forEach(function (b) { b.onclick = function () { G.sex = b.getAttribute('data-v'); $$('#g-sex [data-v]').forEach(function (x) { x.classList.toggle('on', x === b); }); }; });
+    $$('#g-sex [data-v]').forEach(function (b) { b.onclick = function () { G.sex = b.getAttribute('data-v'); goalDraft(); $$('#g-sex [data-v]').forEach(function (x) { x.classList.toggle('on', x === b); }); }; });
     if ($('#g-prev')) $('#g-prev').onclick = function () { G.i = Math.max(0, G.i - 1); renderGoal(); };
     var own = false, k0 = num(G.k);
     if ($('#g-split')) $('#g-split').onclick = function () { var k = eIn($('#g-k').value); if (!(k > 0)) return bad('Type your daily number first.', '#g-k'); bad(''); var sp = splitOf(k); $('#g-p').value = sp.p; $('#g-c').value = sp.c; $('#g-f').value = sp.f; own = false; k0 = k; G.p = sp.p; G.c = sp.c; G.f = sp.f; };
@@ -1813,7 +1980,7 @@ html[data-kit] .cl-top .cl-streak { font-size: 17px; } .cl-wnow b { font-size: 2
         setGoal({ kcal: R.kcal, p: R.p, c: R.c, f: R.f, how: 'worked' });
         S.prof = { sex: G.sex, age: G.age, cm: Math.round(G.cm), kg: r1(G.kg), act: G.act, aim: R.aim, pace: G.pace, target: R.lowTarget || R.aim === 'keep' ? null : G.target ? r1(G.target) : null };
         if (!Object.keys(S.weights).length || !S.weights[t]) S.weights[t] = r1(G.kg);
-        heroShown = null; save(); UI.close('goal'); renderAll(); if (UI.top() === 'set') renderSet();
+        draft('goal', null); heroShown = null; save(); UI.close('goal'); renderAll(); if (UI.top() === 'set') renderSet();
         UI.toast('Goal set: ' + eS(R.kcal) + ' ' + eU() + ' a day');
         return;
       }
@@ -1832,7 +1999,7 @@ html[data-kit] .cl-top .cl-streak { font-size: 17px; } .cl-wnow b { font-size: 2
       }
     };
   }
-  $('#g-back').onclick = function () { UI.close('goal'); };
+  $('#g-back').onclick = function () { draft('goal', null); UI.close('goal'); renderHome(); };
 
   /* ---------- going to another day ---------- */
   function openDays() {

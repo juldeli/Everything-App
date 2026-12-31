@@ -149,3 +149,50 @@ def a_period_that_ended_is_not_asked_about_each_day(a):
     "After My period ended the button said Still on my period every day until day 10."
     a.open(_save([('2026-11-17', '2026-11-21'), ('2026-12-10', '2026-12-12')]), at='2026-12-15T09:41'); a.yes('Bleeding again' in _hero(a) and 'Still on' not in _hero(a), _hero(a)[-60:])
     a.tap(css='.pd-go'); a.yes(_kept(a)[-1] == {'s': '2026-12-15', 'e': '2026-12-15'} and 'Day 6' in _hero(a), f'not marked: {_kept(a)}')
+
+def how_heavy_is_one_tap_on_today(a):
+    "On each day of a period how heavy it was took three taps, and Period started wrote Medium though nobody said so."
+    a.open(_save([('2026-11-17', '2026-11-21')]), at='2026-12-15T09:41'); a.tap(css='.pd-go'); a.yes('flow' not in a.saved[KEY]['logs'].get('2026-12-15', {}), f"kept: {a.saved[KEY]['logs']}")
+    a.tap(css='#quick [data-v=heavy]'); a.yes(a.saved[KEY]['logs']['2026-12-15'].get('flow') == 'heavy' and '1 thing logged' in a.text(), 'Heavy is not kept')
+    a.tap(css='#quick [data-v=heavy]'); a.yes('flow' not in a.saved[KEY]['logs'].get('2026-12-15', {}) and 'Period Day 1' in _hero(a), f'the period went with it: {_hero(a)[:60]}')
+    a.days(1); a.yes('Period Day 2' in _hero(a) and a.count('#quick [data-v].on') == 0, _hero(a)[:60]); a.tap(css='#quick [data-v=light]'); a.reopen(); a.yes(a.count('#quick [data-v=light].on') == 1, 'gone after opening again')
+
+def a_guessed_end_is_not_told_as_logged(a):
+    "A period nobody ended was in the summary with an end and a length, and taking off its first day left the rest."
+    a.open(_save([('2026-11-17', '2026-11-23'), ('2026-12-10', None)]), at='2026-12-22T09:41'); _tab(a, 'ins'); a.tap(css='#open-report'); t = a.js("document.querySelector('#report-text').value")
+    a.yes('10 Dec 2026, end not logged' in t and 'Average period: 7 days' in t, t); a.reopen(); _tab(a, 'cal'); a.tap(css='#calgrid [data-d="2026-12-10"]'); a.tap(css='#day-per'); a.yes(len(_kept(a)) == 1, f'left over: {_kept(a)}')
+
+def an_american_reads_the_month_first(a):
+    "An American phone read Tuesday 15 December."
+    a.open(_save(THREE), us=True, at='2026-12-22T09:41'); a.yes('Tuesday, December 22' in a.text() and 'January 12' in _hero(a), a.text()[:120])
+
+def three_missed_periods_name_the_doctor(a):
+    "At 109 days late Today said nothing about a doctor, and still explained the days before a period."
+    a.open(_save([('2026-08-31', '2026-09-04')]), at='2026-12-15T09:41'); a.yes('see a GP' in _hero(a) and 'Before your period' not in a.text(), a.text()[:300])
+    a.open(_save([('2026-11-13', '2026-11-17')]), at='2026-12-15T09:41'); a.yes('GP' not in _hero(a), 'too early')
+
+def cycles_that_vary_give_a_range(a):
+    "With cycles of 24 to 36 days Today still named one single day."
+    P = [('2026-08-20', '2026-08-24'), ('2026-09-13', '2026-09-17'), ('2026-10-19', '2026-10-23'), ('2026-11-14', '2026-11-18'), ('2026-12-12', '2026-12-16')]
+    a.open(_save(P), at='2026-12-20T09:41'); a.yes('Usually between 5 Jan and 17 Jan' in _hero(a), _hero(a)[:90]); a.days(18); a.yes('Could be any day up to 17 Jan' in _hero(a), _hero(a)[:90])
+
+def one_cycle_is_not_called_settings(a):
+    "A length from one logged cycle was marked From your settings."
+    a.open(_save([('2026-11-13', '2026-11-17'), ('2026-12-12', '2026-12-16')]), at='2026-12-20T09:41'); a.yes('From 1 cycle' in a.text() and 'From your settings' not in a.text(), 'Today'); _tab(a, 'ins'); a.yes('From 1 cycle' in a.text(), 'Insights')
+
+def what_they_often_log_stands_by_the_part_of_the_cycle(a):
+    "Today told everybody the same, whatever they had logged."
+    L = {d: {'sym': ['bloat']} for d in ('2026-11-13', '2026-11-14', '2026-12-11', '2026-12-12')}; L['2026-12-10'] = {'sym': ['head']}
+    a.open(_save(THREE, L), at='2027-01-09T09:41'); a.yes('You often log: bloating' in a.text() and 'headache' not in a.text(), a.text()[-400:])
+
+def flying_west_over_midnight_shows_no_day_nought(a):
+    "Begun on the 16th far east and opened on the 15th at home, Today counted Day 0."
+    a.open(_save([('2026-11-17', '2026-11-21'), ('2026-12-16', None)]), at='2026-12-15T09:41'); a.yes('Day 0' not in a.text() and 'Period in 1 day' in _hero(a), _hero(a)[:90]); a.days(1); a.yes('Period Day 1' in _hero(a), _hero(a)[:60])
+
+def a_title_stands_still_from_tab_to_tab(a):
+    "The title was another size and stood 9 points lower on Calendar and Insights."
+    a.open(_save(THREE), at='2026-12-22T09:41'); q = "(id => { const e = document.querySelector(id + ' h1'), r = e.getBoundingClientRect(); return [Math.round(r.top), getComputedStyle(e).fontSize] })"; at = []
+    for t in ('home', 'cal', 'ins'):
+        if t != 'home': _tab(a, t)
+        at.append(a.js(q + f"('#{t}')"))
+    a.yes(at[0] == at[1] == at[2], f'{at}')

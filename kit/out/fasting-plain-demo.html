@@ -143,6 +143,8 @@ svg.ui-i.sm { width: 18px; height: 18px; } svg.ui-i.lg { width: 28px; height: 28
 .ui-screen.is-under { transform: translateX(-28%); filter: brightness(.94); pointer-events: none; }
 .ui-screen.is-in { transform: translateX(100%); }
 :root[data-dark] .ui-screen.is-under { filter: brightness(.7); }
+/* What is on its way out takes no more taps, and lets none through to what is under it: a second tap on Save kept the thing twice (30 December 2026). */
+.ui-screen.is-in > *, .ui-sheet:not(.is-open) > * { pointer-events: none; }
 .ui-scroll { flex: 1; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; padding-bottom: calc(32px + var(--safe-bottom)); scrollbar-width: none; }
 .ui-scroll::-webkit-scrollbar { display: none; }
 .has-tabbar .ui-scroll { padding-bottom: calc(96px + var(--safe-bottom)); }
@@ -240,6 +242,8 @@ button.ui-card:active { transform: scale(.98); transition-duration: 60ms; }
 }
 .ui-btn:active { transform: scale(.97); opacity: .86; transition-duration: 60ms; }
 .ui-btn[disabled] { opacity: .38; pointer-events: none; }
+/* with the phone's larger text a button takes a second line before it leaves its card (30 December 2026: Shopping's first one left the phone). :where, so an app's own size wins */
+.ui-btn:where(:root[data-big] *):where(:not(.sm, .md)) { height: auto; min-height: 48px; max-width: 100%; padding-top: 8px; padding-bottom: 8px; white-space: normal; }
 .ui-btn.block { display: flex; width: 100%; }
 .ui-btn.md { height: 44px; padding: 0 18px; font-size: 16px; }
 .ui-btn.sm { height: 34px; padding: 0 14px; font: 600 15px/20px var(--ui-font); border-radius: min(var(--r-btn), 999px); }
@@ -329,6 +333,7 @@ textarea.ui-input { height: auto; min-height: 120px; padding: 12px 14px; resize:
 .ui-backdrop.is-open { opacity: 1; }
 /* While it fades out it no longer catches taps: a tap straight after closing a sheet reaches what is under it. */
 .ui-backdrop:not(.is-open) { pointer-events: none; }
+.ui-spot { position: fixed; z-index: 59; width: 96px; height: 96px; margin: -48px 0 0 -48px; } /* the second of two quick taps beside a sheet ends here (kit.js, backdrop) */
 .ui-sheet {
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 41; max-height: calc(100% - 44px - var(--safe-top));
   display: flex; flex-direction: column; background: var(--surface2); border-radius: 32px 32px 0 0;
@@ -502,9 +507,9 @@ html.ui-still .ui-dots .new i { animation: none; }
 /* ---------- bars by day (UI.bars) and a line over time (UI.line) ---------- */
 .ui-bars-plot { position: relative; display: flex; align-items: flex-end; gap: var(--bar-gap, 10px); border-bottom: 1px solid var(--line); }
 .ui-bars-col { position: relative; flex: 1 1 0; min-width: 0; height: 100%; display: flex; align-items: flex-end; }
-.ui-bars-col > i { display: flex; flex-direction: column-reverse; width: 100%; height: 0; max-width: 40px; margin: 0 auto; min-height: 0; border-radius: 8px 8px 0 0; background: var(--accent); overflow: hidden; transition: height 560ms var(--ease); }
+.ui-bars-col > i { display: flex; flex-direction: column-reverse; width: 100%; max-width: 40px; margin: 0 auto; min-height: 0; border-radius: 8px 8px 0 0; background: var(--accent); overflow: hidden; transform-origin: 50% 100%; }
 .ui-bars-col > i.nil, .ui-bars-col > i:has(> em) { background: none; } /* the bar's own colour never shows round the edge of its parts */
-.ui-bars.is-in .ui-bars-col > i { height: var(--h); }
+.ui-bars.is-up .ui-bars-col { overflow: hidden; } /* it comes up from under the line (UI.bars) */
 .ui-bars-col > i > em { display: block; width: 100%; min-height: 0; }
 .ui-bars-col > i > em + em { border-bottom: 1.5px solid var(--surface); }
 .ui-bars-col.over > i { background: var(--warn); }
@@ -591,14 +596,18 @@ html.ui-still .ui-dots .new i { animation: none; }
 /* Switching tabs fades the new screen in, and a pane chosen with a segmented control slides in from the side it was
    chosen on (UI.show, UI.panes): nothing snaps (Julian, 16 December: "no animations, just nothing"). */
 @keyframes ui-fade { from { opacity: 0; } }
+@keyframes ui-tab-in { from { opacity: var(--o, 0); } }
+@keyframes ui-tab-out { from { opacity: var(--o, 1); } to { opacity: 0; } }
 @keyframes ui-pane-r { from { opacity: 0; transform: translateX(28px); } }
 @keyframes ui-pane-l { from { opacity: 0; transform: translateX(-28px); } }
-.ui-screen.ui-enter { animation: ui-fade 240ms cubic-bezier(.2, .7, .3, 1) both; z-index: 1; }
-.ui-screen[hidden].ui-leaving { display: flex !important; pointer-events: none; } /* stays underneath while the next tab arrives */
+.ui-screen.ui-enter { animation: ui-tab-in 240ms cubic-bezier(.2, .7, .3, 1) both; z-index: 1; }
+.ui-screen[hidden].ui-leaving { display: flex !important; pointer-events: none; z-index: -1; } /* stays underneath while the next tab arrives */
+.ui-screen.ui-leaving.ui-enter { z-index: 0; } /* and one that was itself still coming in lies between the two */
+.ui-screen.ui-leaving.ui-out { animation: ui-tab-out 240ms cubic-bezier(.2, .7, .3, 1) both; z-index: 2; }
 .ui-pane.from-r { animation: ui-pane-r var(--m-smooth) both; }
 .ui-pane.from-l { animation: ui-pane-l var(--m-smooth) both; }
 html.ui-still .ui-screen.ui-enter, html.ui-still .ui-pane.from-r, html.ui-still .ui-pane.from-l { animation: none; }
-@media (prefers-reduced-motion: reduce) { .ui-screen.ui-enter, .ui-pane.from-r, .ui-pane.from-l { animation: ui-fade 120ms linear both; } }
+@media (prefers-reduced-motion: reduce) { .ui-screen.ui-leaving.ui-out { animation-duration: 120ms; } .ui-screen.ui-enter, .ui-pane.from-r, .ui-pane.from-l { animation: ui-fade 120ms linear both; } }
 @media (hover: hover) { button.ui-row:hover, .ui-choice:hover { background: var(--fill); } .ui-btn:hover { filter: brightness(1.04); } }
 .ui-hide { display: none !important; }
 }
@@ -672,8 +681,8 @@ html[data-setlook=cards] .ui-settings .ui-row-icon.ui-tile.is-bad { background: 
 :root[data-dark] .ui-seg-thumb { background: var(--fill2); }
 .ui-seg.has-thumb button.on { background: transparent; box-shadow: none; }
 .ui-seg button:active { transform: scale(.96); transition: transform 60ms; }
-.ui-chip.on.is-new { animation: ui-pop var(--m-bouncy); }
-html.ui-still .ui-chip.on.is-new { animation: none; } /* checks measure a chosen chip at rest (21 Dec: the walk caught it mid-pop; must sit outside the kit layer, like the pop) */
+.ui-chip.on.is-new, .ui-tick.on.is-new { animation: ui-pop var(--m-bouncy); }
+html.ui-still .ui-chip.on.is-new, html.ui-still .ui-tick.on.is-new { animation: none; } /* checks measure a chosen chip at rest (21 Dec: the walk caught it mid-pop; must sit outside the kit layer, like the pop) */
 @keyframes ui-pop { from { transform: scale(.9); } }
 .ui-rolled-up { animation: ui-roll-up var(--m-snappy); }
 .ui-rolled-down { animation: ui-roll-down var(--m-snappy); }
@@ -682,7 +691,7 @@ html.ui-still .ui-chip.on.is-new { animation: none; } /* checks measure a chosen
 .ui-switch { transition: background-color 220ms ease; }
 .ui-row-value, .ui-figure b { transition: color 200ms ease; }
 button:not(:disabled):active svg.ui-i { transition: transform 80ms; }
-@media (prefers-reduced-motion: reduce) { .ui-seg-thumb { transition: none; } .ui-chip.on.is-new, .ui-rolled-up, .ui-rolled-down { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .ui-seg-thumb, .ui-ring .bar, .ui-wring .b { transition: none; } .ui-chip.on.is-new, .ui-tick.on.is-new, .ui-rolled-up, .ui-rolled-down { animation: none; } }
 
 /* Inside Everything, the home bar floats at the top right (0.43): the nav bar leaves it room and its title sits on the
    left; nothing tall enough to reach under it. kit.js moves anything else out of its way. */
@@ -1095,7 +1104,8 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
   // decimals too. Why, and the same lines for our own pages: src/lib/num.ts.
   function num(v, measured) {
     if (typeof v === 'number') return isFinite(v) ? v : null;
-    var s = String(v == null ? '' : v).replace(/[\u2212\u2013]/g, '-'), m = /(?:\d|[.,](?=\d))(?:[\d.,]|['\u2019\s](?=\d{3}(?!\d)))*/.exec(s); if (!m) return null;
+    var s = String(v == null ? '' : v).replace(/[\u0660-\u0669\u06f0-\u06f9\u0966-\u096f\uff10-\uff19]/g, function (c) { var n = c.charCodeAt(0); return (n >> 4 === 0x96 ? n - 6 : n) & 15; }) // Arabic, Persian, Hindi and Japanese digits
+      .replace(/\u066b/g, '.').replace(/\u066c/g, '').replace(/[\u2212\u2013]/g, '-'), m = /(?:\d|[.,](?=\d))(?:[\d.,]|['\u2019\s](?=\d{3}(?!\d)))*/.exec(s); if (!m) return null;
     var t = m[0].replace(/['\u2019\s]/g, '').replace(/[.,]+$/, ''), c = t.split(',').length - 1, p = t.split('.').length - 1;
     if (c && p) t = t.lastIndexOf(',') > t.lastIndexOf('.') ? t.replace(/\./g, '').replace(',', '.') : t.replace(/,/g, '');
     else if (c > 1 && !/^\d{1,3}(,\d{2,3})*,\d{3}$/.test(t)) return null;
@@ -1151,6 +1161,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
   // An app saves every measure in kilos, grams, centimetres, metres, kilometres, millilitres or °C, and shows it the person's way: the phone's own to begin with
   // (host.units, src/lib/units.ts), then whichever they pick here, kept with the app. 26 December 2026: somebody was asked for his height in centimetres.
   var AMERICA = !!window.host && host.sos === '911'; // for clocks and calendars: somebody in Leeds who weighs in pounds still reads 14:30
+  var FIRST = AMERICA ? 0 : 1; // the day their week starts on: 0 Sunday, 1 Monday
   var WAY = window.host && /^(us|uk)$/.test(host.units) ? host.units : 'metric';
   // kind: [the metric unit, the other one, how many of it in one, its decimals, true where the UK has the other one too]
   var MEASURE = { weight: ['kg', 'lb', 2.20462, 0], food: ['g', 'oz', 1 / 28.3495, 1], height: ['cm', 'ft', 1 / 30.48, 0, true], length: ['cm', 'in', 1 / 2.54, 1], room: ['m', 'ft', 3.28084, 0], distance: ['km', 'mi', 0.621371, 1, true], drink: ['ml', 'fl oz', 1 / 29.5735, 0], heat: ['°C', '°F', 1.8, 0] };
@@ -1162,7 +1173,10 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
   // £, $ or €: the phone's own (host.money), which the person can change wherever an app lets them pick
   var money = { local: function () { return window.host && /^[$€]$/.test(host.money) ? host.money : '£'; } };
   // Who to call, in words written for the UK, for a phone from there (host.sos, src/lib/units.ts; 26 December 2026: a parent there was told to call 111)
+  // 'away' is a phone from anywhere else but the UK: no number of ours is right there, so it says who to call and never a number (30 December 2026: 111 and 999 in Australia).
   function sos(t) {
+    if (window.host && host.sos === 'away') return String(t).replace(/Samaritans(?: (?:free )?on)? 116 123/g, 'a helpline where you live').replace(/ Outside the UK, call your local emergency number\./g, '')
+      .replace(/999 or go to A&E|\b999\b/g, 'your local emergency number').replace(/your GP or NHS 111|\b(?:NHS )?111\b/g, 'your doctor').replace(/\bGP surgery\b/g, 'doctor’s surgery').replace(/\bGPs\b/g, 'doctors').replace(/\bGP\b/g, 'doctor');
     if (!window.host || host.sos !== '911') return t;
     return String(t).replace(/Samaritans(?: (?:free )?on)? 116 123/g, '988, free, any time').replace(/your GP or NHS 111|\b(NHS )?111\b/g, function (m, a, i, all) { return /or $/.test(all.slice(0, i)) || /call $/i.test(all.slice(0, i)) || /GP/.test(m) ? 'your doctor' : m; })
       .replace(/999 or go to A&E/g, '911 or go to the emergency room').replace(/\b999\b/g, '911').replace(/ Outside the UK, call your local emergency number\./g, '').replace(/\bGPs\b/g, 'doctors').replace(/\bGP\b/g, 'doctor');
@@ -1211,8 +1225,9 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
   /* ---------------- screens ---------------- */
   var stack = [];
   function $(id) { return typeof id === 'string' ? doc.getElementById(id) : id; }
+  // Only the last time it left counts: closed, opened and closed again within half a second, the first closing put the page away while it still slid (30 December 2026).
   function after(el, ms, fn) {
-    var done = false, finish = function () { if (done) return; done = true; el.removeEventListener('transitionend', onEnd); fn(); };
+    var n = el._left = (el._left || 0) + 1, done = false, finish = function () { if (done) return; done = true; el.removeEventListener('transitionend', onEnd); if (el._left === n) fn(); };
     var onEnd = function (e) { if (e.target === el) finish(); };
     el.addEventListener('transitionend', onEnd); setTimeout(finish, ms + 60);
   }
@@ -1224,17 +1239,22 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
     var s = doc.querySelector('.ui-app > .ui-screen:not([hidden])') || doc.querySelector('.ui-screen:not([hidden])');
     if (s && s.id) { stack = [s.id]; watchNav(s); }
   }
+  function gone(x) { clearTimeout(x._leave); x.classList.remove('ui-leaving', 'ui-out', 'ui-enter'); }
   function show(id) {
-    var was = stack[stack.length - 1];
+    var was = stack[stack.length - 1], see = function (x) { return x && /ui-(enter|out)/.test(x.className) ? +getComputedStyle(x).opacity : 1; };
+    var half = was && was !== id && stack.length === 1 ? see($(was)) : 1, mine = $(id).classList.contains('ui-out') ? see($(id)) : 0; // read before either is put away
     stack.forEach(function (s) { var e = $(s); if (e) { e.hidden = true; e.inert = false; e.style.zIndex = ''; e.classList.remove('is-under', 'is-in'); } });
     var old = was && was !== id && stack.length === 1 ? $(was) : null;
     stack = [id]; var el = $(id); el.hidden = false; el.inert = false; watchNav(el); told();
     // another tab: the new screen fades in rather than snapping (first open and the same tab again stay still)
     if (was && was !== id && el) {
       // The one they leave stays underneath until the new one is there: with it gone at once the page was empty for a moment (30 December 2026). It counts as hidden all the while.
-      [].forEach.call(doc.querySelectorAll('.ui-leaving'), function (x) { x.classList.remove('ui-leaving'); });
-      if (old && old !== el) { old.classList.add('ui-leaving'); clearTimeout(old._leave); old._leave = setTimeout(function () { old.classList.remove('ui-leaving'); }, 300); }
-      el.classList.remove('ui-enter'); void el.offsetWidth; el.classList.add('ui-enter'); clearTimeout(el._enter); el._enter = setTimeout(function () { el.classList.remove('ui-enter'); }, 400);
+      // Tapped again half way it goes on from there: back to the one underneath, the one on top fades out from where it is; on to a third, both stay under it (30 December 2026: the page blinked).
+      var back = half < 1 && el.classList.contains('ui-leaving') && !mine;
+      if (half === 1) [].forEach.call(doc.querySelectorAll('.ui-leaving'), function (x) { if (x !== old) gone(x); });
+      clearTimeout(el._leave); el.classList.remove('ui-leaving', 'ui-out', 'ui-enter');
+      if (old && old !== el) { old.classList.add('ui-leaving'); if (back) { old.classList.remove('ui-enter'); old.style.setProperty('--o', half); old.classList.add('ui-out'); } clearTimeout(old._leave); old._leave = setTimeout(function () { gone(old); }, back ? 250 : 300); }
+      if (!back) { el.style.setProperty('--o', mine); void el.offsetWidth; el.classList.add('ui-enter'); clearTimeout(el._enter); el._enter = setTimeout(function () { el.classList.remove('ui-enter'); }, 400); }
     }
     if (toastEl && toastEl.classList.contains('is-open')) placeToast();
     return el;
@@ -1311,14 +1331,15 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
     if (quiet) { void el.offsetWidth; el.style.transition = ''; if (prev) prev.style.transition = ''; }
     return el;
   }
-  function pop() {
+  function pop(how) {
     seed();
     if (stack.length < 2) return;
     var id = stack.pop(), el = $(id), prev = $(stack[stack.length - 1]);
-    el.style.transform = ''; prev.style.transform = ''; prev.inert = false; told();
+    if (how && how.ms) { el.style.transition = 'transform ' + how.css; prev.style.transition = 'transform ' + how.css + ', filter ' + how.css; setTimeout(function () { if (!prev._held) prev.style.transition = ''; if (!el._held) el.style.transition = ''; }, how.ms + 60); }
+    el.style.transform = ''; prev.style.transform = ''; prev.style.filter = ''; prev.inert = false; told();
     el.classList.add('is-in'); prev.classList.remove('is-under'); if (toastEl && toastEl.classList.contains('is-open')) placeToast();
     // hide it once it has slid away, unless it was opened again meanwhile
-    after(el, msOf('--t-screen'), function () { if (stack.indexOf(id) < 0) { el.hidden = true; el.style.zIndex = ''; el.classList.remove('is-in'); } });
+    after(el, msOf('--t-screen'), function () { if (stack.indexOf(id) < 0) { el.hidden = true; el.style.zIndex = ''; el.classList.remove('is-in'); } snugSoon(); /* the page beneath, once it stands still and nothing lies on it */ });
   }
   function top() { seed(); return stack[stack.length - 1]; }
   function watchNav(el) {
@@ -1331,29 +1352,44 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
       nav.classList.toggle('is-scrolled', sc.scrollTop > edge);
     }, { passive: true });
   }
+  // How fast the finger was at the end, in points a millisecond, from the last 90 of them: [[place, time], ...]
+  function speed(last, now) { var a = last[0], z = last[last.length - 1]; return a && z[1] > a[1] && now - z[1] < 90 ? (z[0] - a[0]) / (z[1] - a[1]) : 0; }
+  // The rest of the way at the speed of the finger: the start of the curve is as steep as the finger was fast, (speed x time) / way to go.
+  function carry(v, way, out) {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return null;
+    var ms = out ? 300 : 420, k = way ? Math.max(1, Math.min(6, v * ms / way)) : 1, x1 = Math.min(0.3, 0.9 / k);
+    return { ms: ms, css: ms + 'ms cubic-bezier(' + x1.toFixed(3) + ', ' + (x1 * k).toFixed(3) + ', ' + (out ? '.3, 1' : '.1, 1') + ')' };
+  }
   // swipe from the left edge to go back, following the finger
   (function () {
-    var sx = 0, sy = 0, el = null, prev = null, w = 0, on = false, t0 = 0, lastX = 0;
+    var sx = 0, sy = 0, el = null, prev = null, w = 0, on = false, had = 0, dx = 0, dim = 1, last = [];
     doc.addEventListener('touchstart', function (e) {
       if (stack.length < 2 || e.touches.length !== 1 || doc.querySelector('.ui-sheet.is-open')) return;
       var x = e.touches[0].clientX; if (x > 24) return;
       el = $(stack[stack.length - 1]); prev = $(stack[stack.length - 2]); w = el.offsetWidth;
-      sx = x; sy = e.touches[0].clientY; lastX = x; t0 = Date.now(); on = false;
+      sx = x; sy = e.touches[0].clientY; dx = 0; last = []; on = false;
     }, { passive: true });
     doc.addEventListener('touchmove', function (e) {
       if (!el) return;
-      var dx = e.touches[0].clientX - sx, dy = e.touches[0].clientY - sy;
-      if (!on) { if (Math.abs(dy) > Math.abs(dx) || dx < 6) { if (Math.abs(dy) > 10) el = null; return; } on = true; el.style.transition = prev.style.transition = 'none'; }
-      lastX = e.touches[0].clientX; var f = Math.max(0, Math.min(1, dx / w));
-      el.style.transform = 'translateX(' + (f * 100) + '%)'; prev.style.transform = 'translateX(' + (-28 + 28 * f) + '%)';
+      var x = e.touches[0].clientX, dy = e.touches[0].clientY - sy;
+      if (!on) {
+        if (Math.abs(dy) > Math.abs(x - sx) || x - sx < 6) { if (Math.abs(dy) > 10) el = null; return; }
+        // From where the page is, also when it is caught while it still slides in
+        var m = getComputedStyle(el).transform; had = m && m !== 'none' ? Math.max(0, new DOMMatrixReadOnly(m).m41) : 0;
+        on = true; sx = x; el._held = prev._held = true; el.style.transition = prev.style.transition = 'none'; dim = root.hasAttribute('data-dark') ? 0.7 : 0.94;
+      }
+      last = last.filter(function (k) { return e.timeStamp - k[1] < 90; }); last.push([x, e.timeStamp]);
+      dx = Math.max(0, Math.min(w, had + x - sx)); var f = dx / w;
+      el.style.transform = 'translateX(' + (f * 100) + '%)'; prev.style.transform = 'translateX(' + (-28 + 28 * f) + '%)'; prev.style.filter = 'brightness(' + (dim + (1 - dim) * f).toFixed(3) + ')';
     }, { passive: true });
-    var end = function () {
+    var end = function (e) {
       if (!el) return; var cur = el, pr = prev; el = null;
       if (!on) return;
-      cur.style.transition = pr.style.transition = '';
-      var dx = lastX - sx, v = dx / Math.max(1, Date.now() - t0);
-      if (dx > w * 0.35 || v > 0.6) { requestAnimationFrame(function () { pop(); }); }
-      else { cur.style.transform = ''; pr.style.transform = ''; }
+      cur._held = pr._held = false; void cur.offsetWidth; cur.style.transition = pr.style.transition = '';
+      // As a sheet: where the finger's speed would carry it says whether it goes back, and it goes on at that speed.
+      var v = speed(last, e.timeStamp), out = e.type === 'touchend' && dx + v * 499 > w / 2;
+      if (out) { var how = carry(v, w - dx, true); requestAnimationFrame(function () { pop(how); }); }
+      else { cur.style.transform = pr.style.transform = pr.style.filter = ''; }
     };
     doc.addEventListener('touchend', end); doc.addEventListener('touchcancel', end);
     window.addEventListener('blur', end);
@@ -1363,8 +1399,8 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
   var openSheets = [];
   // For VoiceOver and a keyboard: an open sheet is where they are, what is under it cannot be wandered into, and closing it
   // puts them back on the button that opened it (the last one tapped: an iPhone does not focus a button when it is tapped).
-  var tapped = null, veiled = null;
-  doc.addEventListener('click', function (e) { tapped = e.target && e.target.closest ? e.target.closest('button, a, [role="button"]') : null; }, true);
+  var tapped = null, tapAt = 0, veiled = null;
+  doc.addEventListener('click', function (e) { tapped = e.target && e.target.closest ? e.target.closest('button, a, [role="button"]') : null; tapAt = Date.now(); }, true);
   function into(el) {
     el.setAttribute('aria-modal', 'true'); if (!el.hasAttribute('tabindex')) el.tabIndex = -1;
     if (!el._from) el._from = tapped;
@@ -1379,7 +1415,11 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
   }
   function backdrop() {
     var b = doc.querySelector('.ui-backdrop');
-    if (!b) { b = doc.createElement('div'); b.className = 'ui-backdrop'; b.hidden = true; doc.body.appendChild(b); b.addEventListener('click', function () { slipped(openSheets[openSheets.length - 1]); closeSheet(); }); }
+    if (!b) { b = doc.createElement('div'); b.className = 'ui-backdrop'; b.hidden = true; doc.body.appendChild(b); b.addEventListener('click', function (e) {
+      // the second of two quick taps neither closes the sheet under this one nor lands on what is behind: for a moment that spot takes none, and any other does (30 December 2026)
+      if (e.detail) { var spot = doc.createElement('div'); spot.className = 'ui-spot'; spot.style.left = e.clientX + 'px'; spot.style.top = e.clientY + 'px'; spot.onclick = function (x) { x.stopPropagation(); }; doc.body.appendChild(spot); setTimeout(function () { spot.remove(); }, 350); }
+      slipped(openSheets[openSheets.length - 1]); closeSheet();
+    }); }
     return b;
   }
   function openSheet(id, opts) {
@@ -1435,13 +1475,11 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
       if (openSheets.length === 1) { var b = backdrop(); b.style.transition = 'none'; b.style.opacity = String(Math.max(0, 1 - dy / el.offsetHeight)); }
     };
     var end = function (e) {
-      if (!on) return; on = false; el.classList.remove('is-drag'); var b = backdrop(); b.style.transition = b.style.opacity = '';
-      var a = last[0], z = last[last.length - 1], v = z[1] > a[1] && e.timeStamp - z[1] < 90 ? (z[0] - a[0]) / (z[1] - a[1]) : 0, h = el.offsetHeight, out = dy + v * 499 > h / 2;
-      // The start of the curve is as steep as the finger was fast: (speed x time) / way to go.
-      var ms = out ? 300 : 420, way = out ? h * 1.05 - dy : -dy, k = way ? Math.max(1, Math.min(6, v * ms / way)) : 1, x1 = Math.min(0.3, 0.9 / k);
-      if (!matchMedia('(prefers-reduced-motion: reduce)').matches) el.style.transition = 'transform ' + ms + 'ms cubic-bezier(' + x1.toFixed(3) + ', ' + (x1 * k).toFixed(3) + ', ' + (out ? '.3, 1' : '.1, 1') + ')';
+      if (!on) return; on = false; el.classList.remove('is-drag'); var b = backdrop();
+      var v = speed(last, e.timeStamp), h = el.offsetHeight, out = dy + v * 499 > h / 2, how = carry(v, out ? h * 1.05 - dy : -dy, out);
+      void b.offsetWidth; el.style.transition = how ? 'transform ' + how.css : ''; b.style.transition = how ? 'opacity ' + how.css : ''; b.style.opacity = ''; // the dark goes with it, in the same time
       if (out) { slipped(el); closeSheet(el); } else el.style.transform = '';
-      setTimeout(function () { if (!on) el.style.transition = ''; }, ms + 60);
+      if (how) setTimeout(function () { if (!on) el.style.transition = b.style.transition = ''; }, how.ms + 60);
     };
     el.querySelectorAll('.ui-sheet-grab, .ui-sheet-head').forEach(function (h) {
       h.addEventListener('pointerdown', start); h.addEventListener('pointermove', move);
@@ -1488,6 +1526,17 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
   /* ---------------- toast with Undo ---------------- */
   var toastEl = null, toastTimer = 0, toastAt = 0;
   // Where the toast sits: above a tab bar, above a short open sheet (never over its buttons), and a floating button moves up out of its way.
+  // How far up the screen a bar of the app's own reaches that stands at its foot (Countdowns' dock, a rest timer): 0 without one. The tab bar and the round
+  // button are the kit's own and have their places. offsetTop, so a screen or a bar that is still sliding counts as where it is going.
+  function barTop(sc) {
+    var most = 0;
+    [].forEach.call(sc.children, function (e) {
+      if (!e.offsetHeight || e.offsetHeight > 130 || e.offsetWidth < sc.offsetWidth * 0.5 || e.matches('.ui-tabbar, .ui-tabadd, .ui-fab, .ui-toast, .ui-nav')) return;
+      var st = getComputedStyle(e); if (!/absolute|fixed/.test(st.position) || st.visibility === 'hidden' || st.pointerEvents === 'none' || +st.opacity === 0) return;
+      var up = sc.offsetHeight - e.offsetTop; if (up - e.offsetHeight < 110 && up > most) most = up;
+    });
+    return most;
+  }
   function placeToast() {
     if (!toastEl) return;
     seed();
@@ -1497,7 +1546,8 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
     toastEl.classList.toggle('up', !!(onTop && onTop.classList.contains('has-tabbar') && !onTop.classList.contains('no-tabs')) && !sh);
     toastEl.classList.toggle('over-float', !!(onTop && onTop.querySelector('.ui-tabbar.float')));
     var top = sh ? window.innerHeight - sh.offsetHeight : 0;
-    toastEl.style.bottom = sh && top > 110 ? (window.innerHeight - top + 10) + 'px' : '';
+    var bar = sh || !onTop ? 0 : barTop(onTop);
+    toastEl.style.bottom = sh && top > 110 ? (window.innerHeight - top + 10) + 'px' : bar ? (bar + 8) + 'px' : '';
     if (gone) { void toastEl.offsetWidth; toastEl.style.transition = ''; }
     var fab = on && !sh && onTop ? onTop.querySelector('.ui-fab:not(.in-bar)') : null, lift = fab ? toastEl.offsetHeight + 10 : 0;
     doc.querySelectorAll('.ui-fab').forEach(function (f) { f.style.translate = f === fab && lift ? '0 -' + lift + 'px' : ''; });
@@ -1526,13 +1576,14 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
       var gone = Math.abs(dx) > Math.min(90, el.offsetWidth * 0.3) || dy > 28;
       if (!gone) { el.style.transform = ''; el.style.opacity = ''; toastTimer = setTimeout(hideToast, 2200); return; }
       el.style.transform = axis === 'x' ? 'translate(' + (dx > 0 ? 120 : -120) + '%,0)' : 'translateY(140%)'; el.style.opacity = '0';
-      setTimeout(function () { hideToast(); el.style.transition = 'none'; el.style.transform = ''; el.style.opacity = ''; void el.offsetWidth; el.style.transition = ''; }, 260);
+      var mine = toastAt;
+      setTimeout(function () { if (mine === toastAt) hideToast(); /* a newer one is not taken along (30 December 2026) */ el.style.transition = 'none'; el.style.transform = ''; el.style.opacity = ''; void el.offsetWidth; el.style.transition = ''; }, 260);
     };
     el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end); el.addEventListener('lostpointercapture', end);
   }
   // The app has no room left and nothing was kept: whatever it was about to say ("Added") is not true, and the page round it says so instead (28 December 2026).
   var fullAt = 0;
-  addEventListener('host-full', function () { fullAt = Date.now(); if (toastEl && fullAt - toastAt < 1500) hideToast(); });
+  addEventListener('host-full', function () { fullAt = Date.now(); if (toastEl) hideToast(); /* however long the save took: a slow phone answered after 1.5 seconds and "added" stayed (30 December 2026) */ });
   function toast(text, opts) {
     opts = opts || {};
     if (Date.now() - fullAt < 1200) return;
@@ -1540,7 +1591,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
     toastEl.innerHTML = '<span></span>' + (opts.undo ? '<button type="button">' + esc(opts.label || 'Undo') + '</button>' : '');
     toastEl.firstChild.textContent = text;
     var btn = toastEl.querySelector('button');
-    if (btn) btn.addEventListener('click', function () { hideToast(); opts.undo(); });
+    var was = going; if (btn) btn.addEventListener('click', function () { hideToast(); if (was && was.sc.isConnected) make(was, -1, opts.undo); else opts.undo(); });
     clearTimeout(toastTimer); toastAt = Date.now();
     placeToast(); void toastEl.offsetWidth; toastEl.classList.add('is-open'); placeToast();
     toastTimer = setTimeout(hideToast, opts.ms || 3800);
@@ -1554,6 +1605,44 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
   }
 
   /* ---------------- rows that swipe left to delete ---------------- */
+  // What stood under a row that goes moves up into its place, and makes room again on Undo. The app draws its list afresh, so the new page is put where the old
+  // one stood and let go (FLIP, Paul Lewis; as lib/flight.ts). Only place and see-through, so the phone's graphics chip does it.
+  var going = null;
+  function foot(sc) { var a = sc.children, b = 0; for (var i = 0; i < a.length; i++) { var r = a[i].getBoundingClientRect(); if (r.height) b = Math.max(b, r.bottom); } return b + sc.scrollTop; }
+  function make(go, by, fn) {
+    var sc = go.sc, was = foot(sc), top = sc.scrollTop; fn();
+    if (!sc.isConnected || !sc.getClientRects().length || root.classList.contains('ui-still') || matchMedia('(prefers-reduced-motion: reduce)').matches || !sc.animate) return;
+    var d = was - foot(sc), up = top - sc.scrollTop, // up: a page scrolled to its end that got shorter came down by so much
+      how = { duration: 240, easing: 'cubic-bezier(.2, .8, .2, 1)' }, n = 0;
+    if (d * by <= 0 || Math.abs(d) > innerHeight || up < 0 || up > Math.max(0, d) + 1) return; // nothing went, or the page is another one
+    if (sc.getAnimations && sc.getAnimations({ subtree: true }).some(function (x) { return x.transitionProperty === 'transform' && !x.effect.target.matches('.ui-swipe-row, button'); })) return; // the app moves them itself (to-do, shopping)
+    if (by > 0) go.all.forEach(function (g) { if (g.b - g.y <= d + 3) go.at = g; }); // the row alone, or with the box and the heading that stood round it alone
+    var at = go.at.y - sc.scrollTop, tops = go.at.tops, slide = function (c, px) { if (px) { n++; c.animate({ translate: ['0 ' + px + 'px', '0 0'] }, how); } };
+    var back = function (c) { n++; c._back = true; c.animate({ opacity: [0, 1] }, how).onfinish = function () { c._back = false; }; };
+    (function walk(e, k) {
+      for (var i = 0; i < e.children.length && n < 60; i++) {
+        var c = e.children[i], r = c.getBoundingClientRect(); if (!r.height || r.top > innerHeight + Math.abs(d) || r.bottom < -Math.abs(d)) continue;
+        if (r.bottom <= at + 1) slide(c, -up); // above it
+        else if (r.top < at - 1 || k < tops.length && Math.abs(r.top + sc.scrollTop - tops[k]) < 1.5) walk(c, k + 1); // the box it stood in
+        else if (d < 0 && r.bottom <= at - d + 1) back(c); // the row that is back
+        else slide(c, d - up);
+      }
+    })(sc, 0);
+  }
+  function take(wrap, fn) {
+    var sc = wrap.closest('.ui-scroll, .ui-sheet-body'); if (!sc) return fn();
+    var tops = [], all = [], put = function (from, to, inside) { var y = from.getBoundingClientRect().top + sc.scrollTop; all.push({ y: y, b: to.getBoundingClientRect().bottom + sc.scrollTop, tops: tops.slice(0, inside) }); };
+    for (var e = wrap.parentElement; e && e !== sc; e = e.parentElement) tops.unshift(e.getBoundingClientRect().top + sc.scrollTop);
+    var el = wrap, k = tops.length; put(wrap, wrap, k);
+    while (el !== sc) {
+      var p = el.parentElement, n = [].filter.call(p.children, function (c) { return c.offsetHeight; }).length, h = el.previousElementSibling, head = h && h.offsetHeight && h.offsetHeight < 60 && !h.matches('.ui-swipe') && !h.querySelector('.ui-swipe');
+      if (head) put(h, el, k);
+      if (p === sc || n > (head ? 2 : 1)) break;
+      el = p; k--; put(el, el, k);
+    }
+    going = { sc: sc, all: all, at: all[0] };
+    try { make(going, 1, fn); } finally { going = null; }
+  }
   function swipeRow(wrap, onDelete) {
     var row = wrap.querySelector('.ui-swipe-row'), act = wrap.querySelector('.ui-swipe-act');
     var x0 = 0, y0 = 0, dx = 0, base = 0, on = false, axis = '';
@@ -1567,13 +1656,13 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
     var end = function () {
       if (!on) return; on = false; row.style.transition = '';
       if (axis !== 'x') return;
-      if (dx < -wrap.offsetWidth * 0.55) { row.style.transform = 'translateX(-100%)'; setTimeout(function () { onDelete(); }, 180); return; }
+      if (dx < -wrap.offsetWidth * 0.55) { row.style.transform = 'translateX(-100%)'; setTimeout(function () { take(wrap, onDelete); }, 180); return; }
       row._open = dx < -48; row.style.transform = row._open ? 'translateX(-96px)' : '';
       row._swiped = Date.now(); if (!row._open) shut();
     };
     row.addEventListener('pointerup', end); row.addEventListener('pointercancel', end);
     row.addEventListener('click', function (e) { if (row._swiped && Date.now() - row._swiped < 300) { e.stopPropagation(); e.preventDefault(); } else if (row._open) { e.stopPropagation(); e.preventDefault(); row._open = false; row.style.transform = ''; shut(); } }, true);
-    act.addEventListener('click', function () { onDelete(); });
+    act.addEventListener('click', function () { take(wrap, onDelete); });
   }
 
   /* ---------------- a flash card: tap to flip, swipe right for know, left for still learning ---------------- */
@@ -1636,7 +1725,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
     var mo = toDate(o.month), m = new Date(mo.getFullYear(), mo.getMonth(), 1), now = new Date(), today = ymd(now);
     if (o.sel != null) o.sel = dayKey(o.sel);
     var atNow = !o.future && m.getFullYear() === now.getFullYear() && m.getMonth() === now.getMonth();
-    var first = o.first === 0 || o.first === 1 ? o.first : AMERICA ? 0 : 1; // the day a week starts on: 0 Sunday, 1 Monday
+    var first = o.first === 0 || o.first === 1 ? o.first : FIRST; // the day a week starts on: 0 Sunday, 1 Monday
     var lead = (m.getDay() + 7 - first) % 7, n = new Date(m.getFullYear(), m.getMonth() + 1, 0).getDate(), cells = '';
     for (var i = 0; i < lead; i++) cells += '<span></span>';
     for (var d = 1; d <= n; d++) {
@@ -1659,7 +1748,15 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
     var sc = el.closest('.ui-screen, .ui-sheet') || doc.body, same = sc.getElementsByClassName(el.classList[0] || 'ui-ring');
     return kind + ' ' + sc.id + ' ' + el.className + ' ' + [].indexOf.call(same, el) + '/' + same.length;
   }
-  function seenAs(key, el, val) { if (el.isConnected && el.getClientRects().length) DRAWN[key] = val; } // one drawn on a screen nobody sees has not been seen
+  function seenAs(key, el, val, from, ms) { if (el.isConnected && el.getClientRects().length) { DRAWN[key] = val; RUNS[key] = ms ? [from, val, performance.now(), ms] : null; } } // one drawn on a screen nobody sees has not been seen
+  // Where it is now: drawn again while it still fills it goes on from there (30 December 2026: two taps within half a second, and the ring leapt to where the first one was going).
+  var RUNS = {};
+  function lastAt(key) {
+    var r = RUNS[key], k = r ? (performance.now() - r[2]) / r[3] : 1; if (k >= 1) return DRAWN[key];
+    var a = 0, b = 1, m = 0; for (var i = 0; i < 14; i++) { m = (a + b) / 2; if (0.6 * m * (1 - m) * (1 - m) + 0.6 * m * m * (1 - m) + m * m * m < k) a = m; else b = m; } // cubic-bezier(.2, .8, .2, 1), --ease
+    k = 2.4 * m * (1 - m) * (1 - m) + 3 * m * m * (1 - m) + m * m * m;
+    var mix = function (x, y) { return x + (y - x) * k; }; return r[1].map ? r[1].map(function (y, j) { return mix(r[0][j] || 0, y); }) : mix(r[0], r[1]);
+  }
   // fill(name, el, to, put): the same for a bar of an app's own. put(x) puts it at x; it starts from where it was last seen under that name.
   function fill(name, el, to, put) {
     if (!el) return;
@@ -1669,21 +1766,23 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
   function ring(el, frac, size, width, color) {
     size = size || 120; width = width || 10; var r = (size - width) / 2, c = 2 * Math.PI * r;
     frac = Math.max(0, Math.min(1, frac)) || 0;
-    var key = drawnKey('ring', el), from = DRAWN[key] || 0;
+    var key = drawnKey('ring', el), from = lastAt(key) || 0;
     var inner = el.querySelector(':scope > div');
     var label = inner ? inner.outerHTML : '';
     el.style.width = el.style.height = size + 'px';
     el.innerHTML = '<svg width="' + size + '" height="' + size + '" viewBox="0 0 ' + size + ' ' + size + '"><circle class="track" cx="' + size / 2 + '" cy="' + size / 2 + '" r="' + r + '" stroke-width="' + width + '"/><circle class="bar" cx="' + size / 2 + '" cy="' + size / 2 + '" r="' + r + '" stroke-width="' + width + '" stroke-dasharray="' + c + '" stroke-dashoffset="' + c * (1 - from) + '"' + (color ? ' style="stroke:' + color + '"' : '') + '/></svg>' + label;
     var bar = el.querySelector('.bar');
     if (from) bar.style.transitionDuration = '420ms'; // on from where it was is a short way
-    requestAnimationFrame(function () { requestAnimationFrame(function () { if (from !== frac) bar.style.strokeDashoffset = c * (1 - frac); seenAs(key, el, frac); }); });
+    requestAnimationFrame(function () { requestAnimationFrame(function () { if (from !== frac) bar.style.strokeDashoffset = c * (1 - frac); seenAs(key, el, frac, from, from ? 420 : 560); }); });
   }
   function count(el, to, ms, fmt) {
     var show = fmt || function (v) { return Math.round(v); };
-    var from = parseFloat(el.getAttribute('data-n')); if (isNaN(from)) from = parseFloat(el.textContent) || 0; to = Number(to) || 0; el.setAttribute('data-n', to);
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches || from === to) { el.textContent = show(to); return; }
-    var t0 = performance.now(), d = ms || 620;
-    var step = function (now) { var k = Math.max(0, Math.min(1, (now - t0) / d)) /* a frame may be stamped before t0: 0 to 40 showed -303 (24 December 2026) */, e = 1 - Math.pow(1 - k, 3); el.textContent = show(from + (to - from) * e); if (k < 1) requestAnimationFrame(step); };
+    // Counted on from what it says now, not from where the last tap was taking it; the kit's own watching leaves the figures in between alone (30 December 2026)
+    var run = el._count, from = run ? run.at : parseFloat(el.getAttribute('data-n')); if (isNaN(from)) from = parseFloat(el.textContent) || 0; to = Number(to) || 0; el.setAttribute('data-n', to);
+    if (run && run.to === to) { run.show = show; el.textContent = show(run.at); return; }
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches || from === to) { el._count = null; el.textContent = show(to); return; }
+    var t0 = performance.now(), d = ms || 620, me = el._count = { at: from, to: to, show: show };
+    var step = function (now) { if (el._count !== me) return; var k = Math.max(0, Math.min(1, (now - t0) / d)) /* a frame may be stamped before t0: 0 to 40 showed -303 (24 December 2026) */, e = 1 - Math.pow(1 - k, 3); me.at = from + (to - from) * e; var t = String(me.show(me.at)); if (el.textContent !== t) el.textContent = t; if (k < 1) requestAnimationFrame(step); else { setTimeout(function () { if (el._count === me) el._count = null; }, 0); snugSoon(); } };
     requestAnimationFrame(step);
   }
 
@@ -1693,7 +1792,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
   //     day its freeze covered shows a snowflake}. Days still to come cannot be tapped.
   function week(el, o) {
     var sel = dayKey(o.sel) || ymd(), p = (dayKey(o.end) || sel).split('-'), d = new Date(+p[0], +p[1] - 1, +p[2]), today = ymd();
-    var mon = new Date(d); if (o.end) mon.setDate(d.getDate() - 6); else mon.setDate(d.getDate() - (d.getDay() + 6) % 7);
+    var mon = new Date(d); if (o.end) mon.setDate(d.getDate() - 6); else mon.setDate(d.getDate() - (d.getDay() + 7 - FIRST) % 7);
     var W = ['S', 'M', 'T', 'W', 'T', 'F', 'S'], html = '', r = 17, c = 2 * Math.PI * r;
     for (var i = 0; i < 7; i++) {
       var day = new Date(mon); day.setDate(mon.getDate() + i);
@@ -1723,12 +1822,13 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
      Whole days are counted by number (day 0 is Thursday 1 January 1970), so the clocks changing never moves one. */
   function dayNo(k) { var p = String(k).split('-'); return Math.round(Date.UTC(+p[0], +p[1] - 1, +p[2]) / 864e5); }
   function noDay(n) { return new Date(n * 864e5).toISOString().slice(0, 10); }
-  function weekNo(n) { return Math.floor((n + 3) / 7); } // Monday to Sunday
+  function weekNo(n, first) { return Math.floor((n + 4 - first) / 7); } // Monday to Sunday, or Sunday to Saturday in America: as every week on the page is drawn
   function dayName(n) { return new Date(n * 864e5).toLocaleDateString('en-GB', { weekday: 'long', timeZone: 'UTC' }); }
   // UI.streak(days, o) works out the run from the days something was logged. days: a list ('YYYY-MM-DD', a Date or a time;
   // any order, repeats are fine) or an object keyed by day. Any entry counts. Each week, Monday to Sunday, one freeze covers
   // one missed day; a second missed day in the same week ends the run. Today is not missed until it is over. o.off(key) ->
-  // true for a day it is not meant for (a habit for weekdays): it neither counts nor breaks. Nothing is saved: it is read
+  // true for a day it is not meant for (a habit for weekdays): it neither counts nor breaks. o.first: the day their week starts on, 0 Sunday or
+  // 1 Monday, where the app lets them pick it; UI.dots and UI.milestone go by the same. Nothing is saved: it is read
   // afresh from the app's own entries, so the history, the best run and the total are never lost.
   // -> { n: days in the run now, best: the longest run, total: days with an entry, first: the first of them or '', today: is
   //      there one today, spare: is this week's freeze still there, frozen: the day it kept in this run this week or '',
@@ -1736,7 +1836,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
   //      'off' | '' (before the first) }
   function streak(days, o) {
     o = o || {};
-    var t = dayNo(ymd()), wk = weekNo(t), on = {}, mark = {}, used = {}, first = null, from = 0, total = 0, n = 0, best = 0;
+    var first1 = o.first === 0 || o.first === 1 ? o.first : FIRST, t = dayNo(ymd()), wk = weekNo(t, first1), on = {}, mark = {}, used = {}, first = null, from = 0, total = 0, n = 0, best = 0;
     (Array.isArray(days) ? days : Object.keys(days || {}).filter(function (k) { return days[k]; })).forEach(function (d) {
       var x = dayNo(typeof d === 'string' ? d.slice(0, 10) : d == null ? '' : ymd(toDate(d))); if (!(x <= t) || on[x]) return; // a day to come never counts
       on[x] = true; total++; if (first == null || x < first) first = x;
@@ -1745,13 +1845,13 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
       if (on[d]) { mark[d] = 'done'; if (!n) from = d; n++; if (n > best) best = n; continue; }
       if (d === t) break;
       if (o.off && o.off(noDay(d))) { mark[d] = 'off'; continue; }
-      if (n && used[weekNo(d)] == null) { used[weekNo(d)] = d; mark[d] = 'freeze'; continue; }
+      if (n && used[weekNo(d, first1)] == null) { used[weekNo(d, first1)] = d; mark[d] = 'freeze'; continue; }
       mark[d] = 'missed'; n = 0;
     }
-    var ice = used[wk], r = { n: n, best: best, total: total, first: first == null ? '' : noDay(first), today: !!on[t], spare: ice == null, frozen: n && ice > from ? noDay(ice) : '',
+    var ice = used[wk], r = { week: first1, n: n, best: best, total: total, first: first == null ? '' : noDay(first), today: !!on[t], spare: ice == null, frozen: n && ice > from ? noDay(ice) : '',
       state: function (k) { var x = dayNo(dayKey(k)); return x > t ? 'next' : mark[x] || (x !== t ? '' : o.off && o.off(noDay(t)) ? 'off' : 'today'); } };
     r.note = !n ? (best > 1 ? 'Your best run is ' + best + ' days' : '') : r.frozen ? 'Your freeze covered ' + (ice === t - 1 ? 'yesterday' : dayName(ice)) :
-      !r.spare ? 'This week\u2019s freeze is used, and a new one comes on Monday' : 'Miss a day ' + (weekNo(t + 1) === wk ? 'this' : 'next') + ' week and your freeze keeps the run going';
+      !r.spare ? 'This week\u2019s freeze is used, and a new one comes on ' + (first1 ? 'Monday' : 'Sunday') : 'Miss a day ' + (weekNo(t + 1, first1) === wk ? 'this' : 'next') + ' week and your freeze keeps the run going';
     return r;
   }
   // UI.dots(el, run, o) draws this week, Monday to Sunday, as seven dots: done, a freeze, missed, today (a ring until there
@@ -1761,10 +1861,10 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
   var DOTSAY = { done: 'done', freeze: 'a freeze', missed: 'missed', today: 'nothing yet', next: 'to come', off: 'a day off', '': 'before you started' };
   function dots(el, run, o) {
     el = $(el); if (!el) return; o = o || {};
-    var t = dayNo(ymd()), mon = t - (t + 3) % 7, html = '', say = [], was = el._now;
+    var f1 = run.week === 0 || run.week === 1 ? run.week : FIRST, t = dayNo(ymd()), mon = t - (t + 4 - f1) % 7, html = '', say = [], was = el._now;
     for (var i = 0; i < 7; i++) {
       var st = run.state(noDay(mon + i)), now = mon + i === t;
-      html += '<span class="' + (st || 'before') + (now ? ' now' : '') + (now && was === 'today' && st === 'done' ? ' new' : '') + '"><i>' + (st === 'done' ? icon(o.icon || 'check') : st === 'freeze' ? icon('snow') : '') + '</i>' + (o.bare ? '' : '<b>' + 'MTWTFSS'.charAt(i) + '</b>') + '</span>';
+      html += '<span class="' + (st || 'before') + (now ? ' now' : '') + (now && was === 'today' && st === 'done' ? ' new' : '') + '"><i>' + (st === 'done' ? icon(o.icon || 'check') : st === 'freeze' ? icon('snow') : '') + '</i>' + (o.bare ? '' : '<b>' + 'SMTWTFS'.charAt((i + f1) % 7) + '</b>') + '</span>';
       say.push(dayName(mon + i) + ' ' + DOTSAY[st]); if (now) el._now = st;
     }
     if (!el.classList.contains('ui-dots')) el.classList.add('ui-dots');
@@ -1793,7 +1893,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
         }
         mileEl.querySelector('.ui-mile-ic').innerHTML = icon((o && o.icon) || 'check');
         mileEl.querySelector('.ui-mile-n').textContent = hit[0] + ' days'; mileEl.querySelector('.ui-mile-t').textContent = hit[1];
-        mileEl.querySelector('.ui-mile-p').textContent = run.spare ? run.note + '.' : 'This week\u2019s freeze is used. You get a new one on Monday.';
+        mileEl.querySelector('.ui-mile-p').textContent = run.spare ? run.note + '.' : 'This week\u2019s freeze is used. You get a new one on ' + ((run.week == null ? FIRST : run.week) ? 'Monday' : 'Sunday') + '.';
         openSheet(mileEl);
       };
       setTimeout(open, 700);
@@ -1817,15 +1917,21 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
     items.forEach(function (x) {
       var h = (x.v || 0) / top * 100, inner = '';
       if (x.parts && x.parts.length && x.v) inner = x.parts.map(function (pt) { return '<em style="flex:' + Math.max(0, pt.v) * 1000 + ';background:' + (pt.color || pt.c || 'var(--accent)') + '"></em>'; }).join('');
-      html += '<span class="ui-bars-col' + (x.cls ? ' ' + x.cls : '') + '" title="' + esc(x.label + ': ' + fmt(x.v || 0)) + '"><i style="--h:' + h.toFixed(2) + '%"' + (x.v ? '' : ' class="nil"') + '>' + inner + '</i></span>';
+      html += '<span class="ui-bars-col' + (x.cls ? ' ' + x.cls : '') + '" title="' + esc(x.label + ': ' + fmt(x.v || 0)) + '"><i style="height:' + h.toFixed(2) + '%"' + (x.v ? '' : ' class="nil"') + '>' + inner + '</i></span>';
     });
     html += '</div><div class="ui-bars-x" style="--bar-gap:' + gap + '">' + items.map(function (x, i) { return '<span>' + (shown(i) ? esc(x.label) : '') + '</span>'; }).join('') + '</div>';
     el.classList.add('ui-bars');
-    var key = drawnKey('bars', el), was = DRAWN[key], now = items.map(function (x) { return ((x.v || 0) / top * 100).toFixed(2) + '%'; }), same = was && was.length === now.length;
-    el.classList.toggle('is-in', !!same); el.innerHTML = html;
-    var is = [].slice.call(el.querySelectorAll('.ui-bars-col > i'));
-    if (same) is.forEach(function (x, i) { x.style.setProperty('--h', was[i]); x.style.transitionDuration = '420ms'; });
-    requestAnimationFrame(function () { requestAnimationFrame(function () { if (same) is.forEach(function (x, i) { x.style.setProperty('--h', now[i]); }); el.classList.add('is-in'); seenAs(key, el, now); }); });
+    var key = drawnKey('bars', el), was = lastAt(key), now = items.map(function (x) { return +((x.v || 0) / top * 100).toFixed(2); }), same = was && was.length === now.length;
+    if (!same) was = now.map(function () { return 0; });
+    el.innerHTML = html;
+    // Each stands at its height from the start and comes up from under the line by its place alone, which the phone's graphics chip does; its height was worked out by the page 60 times a second (30 December 2026).
+    var is = [].slice.call(el.querySelectorAll('.ui-bars-col > i')), ms = same ? 420 : 560, moves = !matchMedia('(prefers-reduced-motion: reduce)').matches && now.some(function (h, i) { return h !== was[i]; });
+    clearTimeout(el._up); el.classList.toggle('is-up', moves);
+    if (moves) is.forEach(function (x, i) { var h = now[i], w = was[i]; if (h !== w) x.style.transform = h > w ? 'translateY(' + ((h - w) / h * 100).toFixed(2) + '%)' : h ? 'scaleY(' + (w / h).toFixed(4) + ')' : ''; });
+    requestAnimationFrame(function () { requestAnimationFrame(function () {
+      if (moves) { is.forEach(function (x) { if (x.style.transform) { x.style.transition = 'transform ' + ms + 'ms var(--ease)'; x.style.transform = 'none'; } }); el._up = setTimeout(function () { el.classList.remove('is-up'); is.forEach(function (x) { x.style.transition = x.style.transform = ''; }); }, ms + 80); }
+      seenAs(key, el, now, was, moves ? ms : 0);
+    }); });
   }
 
   // its numbers are shadcn's and Framework7's (both MIT): a line of 2, light lines across only, the figures on the far side, no dots on a long one
@@ -2117,17 +2223,38 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
     }
     return null;
   }
+  // What only moves the page about: no word on it is another, so nothing is fitted afresh for it (30 December 2026: a tab was fitted two or three times while it
+  // faded in, 0.2 s each on a slow phone).
+  var MOVES = /(^|\s)(ui-enter|ui-leaving|ui-out|is-new|is-in|is-under|is-up|is-sw|is-drag|from-[rl]|ui-rolled-up|ui-rolled-down)(?=\s|$)/g;
+  function plainly(m) {
+    var t = m.target, c = t.nodeType === 1 ? t : t.parentElement; if (!c) return true;
+    if (c._count) return true;
+    if (m.type !== 'attributes') return false;
+    if (m.attributeName === 'hidden') return t.hidden && /(^|\s)ui-(screen|sheet|backdrop)(\s|$)/.test(t.className);
+    var clean = function (s) { return String(s || '').replace(MOVES, '').replace(/\s+/g, ' ').trim(); }, a = clean(m.oldValue), b = clean(t.getAttribute('class'));
+    return a === b || t.classList.contains('ui-backdrop') || t.classList.contains('ui-toast') && !t.classList.contains('is-open');
+  }
+  // still fading in by a move of ours: read as it will be, not half seen (words on a tab half way in were made darker, and pale again after)
+  function fading(e) { return e._back || e.classList.contains('ui-nav-title') || /ui-enter|ui-rise|from-[rl]|ui-rolled/.test(e.getAttribute('class') || '') && !!e.getAnimations && e.getAnimations().length > 0; }
+  function inSight(e) { return e.nodeType === 1 && (e.hidden || e.classList.contains('ui-leaving')) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT; }
   function readable() {
     // our own changes never animate (a colour fading in would be measured half way and undone), so each element we touch
     // has its transitions held off until its style has settled
-    var held = [];
+    var held = [], again = false, runs = new Map(), sliding = function (e) { var h = e.closest('.ui-screen, .ui-sheet'); if (!h || !h.getAnimations) return false; if (!runs.has(h)) runs.set(h, h.getAnimations().length > 0); return runs.get(h); };
     function hold(e) { if (e._rdHeld) return; e._rdHeld = e.style.transition || ' '; e.style.transition = 'none'; held.push(e); }
-    var done = doc.querySelectorAll('[data-kit-rd]');
+    var done = doc.querySelectorAll('[data-kit-rd]'), had = new Set(done);
     for (var i = 0; i < done.length; i++) { hold(done[i]); if (done[i]._rdOwn && done[i].style.color === done[i]._rdSet) done[i].style.color = done[i]._rdOwn; else if (done[i].style.color === done[i]._rdSet) done[i].style.removeProperty('color'); if (done[i].getAttribute('data-kit-rd') === 'o') done[i].style.removeProperty('opacity'); if (done[i].getAttribute('data-kit-rd') === 'w') done[i].style.removeProperty('background-color'); done[i].removeAttribute('data-kit-rd'); }
     var deep = doc.querySelectorAll('[data-kit-rf]'), ai = doc.documentElement.hasAttribute('data-ai');
     for (i = 0; i < deep.length; i++) { hold(deep[i]); deep[i].style.removeProperty('background-color'); deep[i].removeAttribute('data-kit-rf'); }
-    var w = doc.createTreeWalker(doc.body, NodeFilter.SHOW_TEXT), seen = new Set(), n;
+    // The boxes the words stand in are the same few for all of them: each is read once.
+    var box = new Map(), read = function (b) {
+      var x = box.get(b); if (x) return x; var s = getComputedStyle(b), o = parseFloat(s.opacity), p = false;
+      for (var q = 0; q < 2 && !p; q++) { var ps = getComputedStyle(b, q ? '::after' : '::before'); if (ps && ps.content !== 'none' && ps.content !== 'normal' && ps.display !== 'none') { var pc = rdRgba(ps.backgroundColor); p = !!pc && pc.a >= 0.5; } }
+      x = { pic: !!s.backgroundImage && s.backgroundImage !== 'none', o: o >= 0 && o < 1 && !fading(b) ? o : 1, c: rdRgba(s.backgroundColor), p: p }; box.set(b, x); return x;
+    };
+    var w = doc.createTreeWalker(doc.body, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT, { acceptNode: inSight }), seen = new Set(), n;
     while ((n = w.nextNode())) {
+      if (n.nodeType !== 3) continue;
       if (!/[\p{L}\p{N}]/u.test(n.nodeValue)) continue;
       var el = n.parentElement; if (!el || seen.has(el)) continue; seen.add(el);
       if (el.closest('svg, script, style, [disabled], [aria-disabled="true"], [data-rd-off]') || !el.getClientRects().length) continue;
@@ -2137,21 +2264,23 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
       if (el.classList.contains('ui-nav-title') && !el.closest('.is-scrolled, .show-title')) continue;
       var lay = [], pic = false, up = 1, fill = null;
       for (var b = el; b && b.nodeType === 1; b = b.parentElement) {
-        var s2 = getComputedStyle(b); if (s2.backgroundImage && s2.backgroundImage !== 'none') { pic = true; break; }
-        if (b !== el) { var ob = parseFloat(s2.opacity); if (ob >= 0 && ob < 1) up *= ob; }
+        var s2 = read(b); if (s2.pic) { pic = true; break; }
+        if (b !== el) up *= s2.o;
         // a fill drawn by a ::before or ::after behind the words counts too (the chosen day's disc in the week rings was
         // missed, so white on green was "fixed" to dark grey: fresh-eyes review, 21 Dec)
-        var pf = rdPseudoFill(b, el); if (pf) { lay.push(pf); if (pf.a >= 0.95) break; }
-        var c = rdRgba(s2.backgroundColor); if (c && c.a > 0) { lay.push(c); if (c.a >= 0.95) { fill = b; break; } }
+        var pf = s2.p && rdPseudoFill(b, el); if (pf) { lay.push(pf); if (pf.a >= 0.95) break; }
+        var c = s2.c; if (c && c.a > 0) { lay.push(c); if (c.a >= 0.95) { fill = b; break; } }
       }
       if (pic) continue;
       var bg = { r: 255, g: 255, b: 255, a: 1 }; for (var k = lay.length - 1; k >= 0; k--) bg = rdOnto(lay[k], bg);
-      var fc = rdRgba(st.color); if (!fc) continue; var op = parseFloat(st.opacity); if (!(op >= 0)) op = 1; if (up < 0.3) continue; var fa = fc.a; fc.a = fa * op * up; var fg = rdOnto(fc, bg);
+      var fc = rdRgba(st.color); if (!fc) continue; var op = parseFloat(st.opacity); if (!(op >= 0) || op < 1 && fading(el)) op = 1; if (up < 0.3) continue; var fa = fc.a; fc.a = fa * op * up; var fg = rdOnto(fc, bg);
       var fs = parseFloat(st.fontSize), wt = parseInt(st.fontWeight, 10) || 400, need = (fs >= 24 || (fs >= 18.66 && wt >= 700)) ? 3 : 4.5;
       if (rdCr(fg, bg) >= need) continue;
       // something drawn behind the words (not their own box) is a picture: leave it to the eye
       var r = el.getClientRects()[0], x = (r.left + r.right) / 2, y = (r.top + r.bottom) / 2, drawn = false;
-      if (x >= 0 && y >= 0 && x < innerWidth && y < innerHeight) {
+      // Not on the screen yet, on a page that is on its way: what is drawn behind the words cannot be asked for. Once it stands (words on a picture were made dark on their way in, 30 December 2026).
+      if (!(x >= 0 && y >= 0 && x < innerWidth && y < innerHeight)) { if (!had.has(el) && sliding(el)) { again = true; continue; } }
+      else {
         var under = doc.elementsFromPoint(x, y);
         var mine = false; for (var u = 0; u < under.length && !drawn; u++) { var q = under[u]; if (q === el) mine = true; if (q === fill) break;
           if (mine && !q.contains(el) && !el.contains(q)) { var qf = rdRgba(getComputedStyle(q).backgroundColor); if (qf && qf.a > 0.5) { drawn = true; break; } } // a level of water, a coloured bar: not one of the boxes they stand in (30 December 2026)
@@ -2164,13 +2293,13 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
       if (wash && wash.a > 0 && wash.a < 0.5 && lay.length > 1 && lay[0].a === wash.a && !el.style.backgroundColor && op === 1) {
         var bare = { r: 255, g: 255, b: 255, a: 1 }, thin = null; for (var k2 = lay.length - 1; k2 >= 1; k2--) bare = rdOnto(lay[k2], bare);
         for (var wa = wash.a - 0.02; wa >= 0.06 && !thin; wa -= 0.02) { var wb = rdOnto({ r: wash.r, g: wash.g, b: wash.b, a: wa }, bare); if (rdCr(rdOnto(fc, wb), wb) >= need + 0.05) thin = wa; }
-        if (thin) { hold(el); el.style.setProperty('background-color', 'rgba(' + Math.round(wash.r) + ',' + Math.round(wash.g) + ',' + Math.round(wash.b) + ',' + thin.toFixed(2) + ')'); el.setAttribute('data-kit-rd', 'w'); continue; }
+        if (thin) { hold(el); el.style.setProperty('background-color', 'rgba(' + Math.round(wash.r) + ',' + Math.round(wash.g) + ',' + Math.round(wash.b) + ',' + thin.toFixed(2) + ')'); el.setAttribute('data-kit-rd', 'w'); box.delete(el); continue; }
       }
       // white words that nearly read on a strong colour turned black ("Red's go" on red). In an app the AI wrote the colour goes a
       // little deeper instead, as real apps do, and every white word on it reads (26 December 2026)
       if (ai && fill && fill !== doc.body && lay.length === 1 && op === 1 && up === 1 && fc.a > 0.9 && rdLum(fc) > 0.85 && rdCr(fg, bg) >= 3 && !fill.style.backgroundColor) {
         var dp = null; for (var d1 = 0.02; d1 <= 0.2 && !dp; d1 += 0.02) { var db = { r: bg.r * (1 - d1), g: bg.g * (1 - d1), b: bg.b * (1 - d1), a: 1 }; if (rdCr(fg, db) >= need + 0.05) dp = db; }
-        if (dp) { hold(fill); fill.style.setProperty('background-color', 'rgb(' + Math.floor(dp.r) + ',' + Math.floor(dp.g) + ',' + Math.floor(dp.b) + ')'); fill.setAttribute('data-kit-rf', ''); continue; }
+        if (dp) { hold(fill); fill.style.setProperty('background-color', 'rgb(' + Math.floor(dp.r) + ',' + Math.floor(dp.g) + ',' + Math.floor(dp.b) + ')'); fill.setAttribute('data-kit-rf', ''); box.delete(fill); continue; }
       }
       var dark = { r: 0, g: 0, b: 0, a: 1 }, light = { r: 255, g: 255, b: 255, a: 1 };
       var to = rdCr(dark, bg) >= rdCr(light, bg) ? dark : light;
@@ -2190,10 +2319,15 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
     }
     held.forEach(function (e) { void getComputedStyle(e).color; });
     held.forEach(function (e) { e.style.transition = e._rdHeld === ' ' ? '' : e._rdHeld; e._rdHeld = null; });
+    if (again) setTimeout(snugSoon, 420);
   }
   // a colour or fill the app animates is measured again once it has arrived
-  doc.addEventListener('transitionend', function (e) { if (/color|opacity|background/.test(e.propertyName || '')) snugSoon(); }, true);
-  doc.addEventListener('animationend', function () { snugSoon(); }, true);
+  doc.addEventListener('transitionend', function (e) {
+    var t = e.target; if (!/color|opacity|background/.test(e.propertyName || '') || t.matches('.ui-backdrop:not(.is-open), .ui-toast, .ui-nav, .ui-nav-title')) return;
+    if (e.propertyName === 'opacity' && tapped && tapped.contains(t) && Date.now() - tapAt < 700) return; // a button that lights up again after a press
+    snugSoon();
+  }, true);
+  doc.addEventListener('animationend', function (e) { if (!/^ui-/.test(e.animationName || '')) snugSoon(); }, true);
   // Words show in full (the law: nothing ends in "…"). Words set to cut short that would be cut are first set a little
   // smaller (down to 86%), then allowed onto a second line; a clamp of lines that would hide words is lifted. Worked out
   // afresh on every pass, so a shorter name later goes back to its own size.
@@ -2206,12 +2340,15 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
     var g = doc.createRange(); g.selectNodeContents(e);
     return g.getBoundingClientRect().width > e.getBoundingClientRect().width - parseFloat(st.paddingLeft) - parseFloat(st.paddingRight) - parseFloat(st.borderLeftWidth) - parseFloat(st.borderRightWidth) + 0.05;
   }
+  // The size of an element's letters as it would be written. With the phone's larger text an iPhone gives the size after it has grown: written back like
+  // that it grew once more, and long words left their buttons (30 December 2026). doc.__says: bigText in src/lib/native.ts.
+  function grown(st) { return doc.__says ? (parseFloat(st.getPropertyValue('-webkit-text-size-adjust')) || 100) / 100 : 1; }
   function fitWords() {
     var done = doc.querySelectorAll('[data-kit-fit]');
     for (var i = 0; i < done.length; i++) { var d = done[i]; ['font-size', 'white-space', 'text-overflow', 'overflow', '-webkit-line-clamp', 'display', 'height', 'max-height', 'line-height'].forEach(function (p) { d.style.removeProperty(p); }); d.removeAttribute('data-kit-fit'); }
-    var all = doc.body.getElementsByTagName('*'), list = [];
-    for (var j = 0; j < all.length; j++) {
-      var e = all[j]; if (!e.firstChild || e.closest('svg, [data-fit-off], [data-rd-off]')) continue;
+    var walk = doc.createTreeWalker(doc.body, NodeFilter.SHOW_ELEMENT, { acceptNode: inSight }), list = [], e; // what is put away is not looked at
+    while ((e = walk.nextNode())) {
+      if (!e.firstChild || e.closest('svg, [data-fit-off], [data-rd-off]')) continue;
       var st = getComputedStyle(e), clamp = st.webkitLineClamp && st.webkitLineClamp !== 'none';
       if (st.textOverflow !== 'ellipsis' && !clamp) continue;
       if (!e.getClientRects().length) continue;
@@ -2225,15 +2362,17 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
         e.setAttribute('data-kit-fit', ''); return;
       }
       if (!wide(e, st)) return;
-      var fs = parseFloat(st.fontSize), lh = st.lineHeight;
-      for (var k = 0.96; k >= 0.855 && fs * k >= 10.5; k -= 0.02) {
+      var big = grown(st), fs = parseFloat(st.fontSize) / big, lh = parseFloat(st.lineHeight) / big, k;
+      for (k = 0.96; k >= 0.855 && fs * k >= 10.5; k -= 0.02) {
         e.style.setProperty('font-size', (fs * k).toFixed(2) + 'px'); e.setAttribute('data-kit-fit', '');
         if (!wide(e, st)) return;
       }
       e.style.setProperty('font-size', Math.max(Math.min(fs, 10.5), fs * 0.92).toFixed(2) + 'px');
       e.style.setProperty('white-space', 'normal'); e.style.setProperty('text-overflow', 'clip'); e.style.setProperty('overflow', 'visible');
-      if (lh !== 'normal' && parseFloat(lh) > fs * 1.5) e.style.setProperty('line-height', '1.25');
+      if (lh > fs * 1.5) e.style.setProperty('line-height', '1.25');
       if (parseFloat(st.height) && st.display !== 'inline') e.style.setProperty('height', 'auto');
+      // one long word has no second line to go to: larger letters give back what they grew by, and no more
+      if (doc.__big > 100) for (k = 0.9; k >= 0.855 * 100 / doc.__big && e.scrollWidth > e.clientWidth; k -= 0.03) e.style.setProperty('font-size', (fs * k).toFixed(2) + 'px');
     });
   }
   // Every control gives a finger room (the law of tap targets: 44 points, Apple's minimum). A small control with nothing
@@ -2245,7 +2384,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
     // a text box with no box drawn round it (a big title field in a sheet) counts as a control too (21 Dec)
     var ts = doc.querySelectorAll('button, a[href], [role="button"], input:not([type]), input[type=text], input[type=search], input[type=email], input[type=number], input[type=tel], input[type=url]'), todo = [];
     for (var j = 0; j < ts.length; j++) {
-      var e = ts[j]; if (e.closest('svg, [data-tapfit-off], [data-rd-off], .ui-swipe-act') || (e.parentElement && e.parentElement.closest('button, a[href], [role="button"]'))) continue;
+      var e = ts[j]; if (e.closest('[hidden], .ui-leaving, svg, [data-tapfit-off], [data-rd-off], .ui-swipe-act') || (e.parentElement && e.parentElement.closest('button, a[href], [role="button"]'))) continue;
       var st = getComputedStyle(e); if (st.display === 'none' || st.position === 'absolute' || st.position === 'fixed') continue;
       var r = e.getBoundingClientRect(); if (!r.width || !r.height || (r.width >= 44 && r.height >= 44)) continue;
       var pbg = e.parentElement ? rdRgba(getComputedStyle(e.parentElement).backgroundColor) : null; if (pbg && pbg.a > 0.05 && e.parentElement.getBoundingClientRect().height < 50 && e.parentElement.children.length > 1 && [].every.call(e.parentElement.children, function (k) { return k.tagName === 'BUTTON'; })) continue; // a segment of a filled control
@@ -2255,7 +2394,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
       todo.push([e, st, r]);
     }
     var all = [];
-    for (var a = 0; a < ts.length; a++) { var ra = ts[a].getBoundingClientRect(); if (ra.width && ra.height) all.push([ts[a], ra]); }
+    for (var a = 0; a < ts.length; a++) { var ra = ts[a].getBoundingClientRect(); if (ra.width && ra.height && !ts[a].closest('.ui-leaving')) all.push([ts[a], ra]); }
     todo.forEach(function (x) {
       var e = x[0], st = x[1], r = x[2], dy = Math.max(0, (44 - r.height) / 2), dx = Math.max(0, (44 - r.width) / 2);
       // never grow into another control: stop half way to the nearest one
@@ -2297,7 +2436,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
     was = t.value; setTimeout(function () { if (doc.activeElement === t && t.value === was) t.blur(); }, 0);
   });
   function snugWatch() {
-    try { new MutationObserver(snugSoon).observe(doc.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['hidden', 'class'] }); } catch (e) { /* old browser: the padding stays */ }
+    try { new MutationObserver(function (m) { if (!m.every(plainly)) snugSoon(); }).observe(doc.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeOldValue: true, attributeFilter: ['hidden', 'class'] }); } catch (e) { /* old browser: the padding stays */ }
     window.addEventListener('resize', snugSoon); snugSoon();
   }
 
@@ -2370,7 +2509,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
         if (/^(settings|options)$/i.test(label) && el.matches('button,a,[role=button]')) { el.classList.add('ui-host-hide'); if (!el.dataset.hostid) el.dataset.hostid = 'h' + (++hostN); el.dataset.hostlabel = 'Settings'; return; }
         var need = h.r.right - (x0 - 6); if (need <= 0) return;
         // A big title that runs under it gets a little smaller, never below 24 points.
-        var fs = parseFloat(getComputedStyle(el).fontSize) || 0;
+        var cs = getComputedStyle(el), fs = parseFloat(cs.fontSize) / grown(cs) || 0;
         if (fs >= 22 && !el.matches('input,select') && h.r.width > 90) {
           var ext = function () { var rr = hostRect(el); return rr.right; }, f = fs; while (f > 22 && hostHits(x0, top, W).some(function (q) { return q.el === el; })) { f -= 1; el.style.fontSize = f + 'px'; }
           if (!hostHits(x0, top, W).some(function (q) { return q.el === el; })) return;
@@ -2382,7 +2521,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
           // Still under the bar: the title gets a little smaller (never below 24 points); then a button that is not the
           // app's main action (add, new, log) moves into the bar's menu, by its own name.
           var w = el.closest('.ui-hosttitle'), t = w && w.querySelector('h1, .ui-largetitle'), still = function () { return hostHits(x0, top, W).some(function (q) { return q.el === el; }); };
-          var shrink = function (min) { if (!t) return; var f2 = parseFloat(getComputedStyle(t).fontSize) || 0; while (f2 > min && still()) { f2 -= 1; t.style.fontSize = f2 + 'px'; } };
+          var shrink = function (min) { if (!t) return; var cs = getComputedStyle(t), f2 = parseFloat(cs.fontSize) / grown(cs) || 0; while (f2 > min && still()) { f2 -= 1; t.style.fontSize = f2 + 'px'; } };
           shrink(28); if (!still()) return;
           if (!/\b(add|new|log|start)\b|\d/i.test(label) && label.length <= 24) { el.classList.add('ui-host-hide'); if (!el.dataset.hostid) el.dataset.hostid = 'h' + (++hostN); el.dataset.hostlabel = label.charAt(0).toUpperCase() + label.slice(1); if (t) { var keep = t.style.fontSize; t.style.fontSize = ''; if (hostHits(x0, top, W).some(function (q) { return q.el === t || (q.el.closest && q.el.closest('.ui-hosttitle') === w); })) t.style.fontSize = keep; } return; }
           shrink(22);
@@ -2533,9 +2672,9 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
   // (anything with class ui-roll or ui-bignum, or data-roll).
   // A chosen chip pops when it is tapped, not each time its screen is shown.
   doc.addEventListener('click', function (e) {
-    var b = e.target && e.target.closest ? e.target.closest('.ui-chip') : null; if (!b) return;
-    var r = b.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
-    setTimeout(function () { var at = b.isConnected ? b : doc.elementFromPoint(x, y), c = at && at.closest ? at.closest('.ui-chip.on') : null; if (!c) return; c.classList.add('is-new'); setTimeout(function () { c.classList.remove('is-new'); }, 700); }, 0);
+    var b = e.target && e.target.closest ? e.target.closest('.ui-chip, .ui-tick, .ui-rows [data-tap], .ui-rows [data-lead]') : null; if (b && !b.matches('.ui-chip, .ui-tick')) b = b.querySelector('.ui-tick'); if (!b) return;
+    var r = b.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2, tick = b.classList.contains('ui-tick'); if (tick && b.classList.contains('on')) return;
+    setTimeout(function () { var at = b.isConnected ? b : doc.elementFromPoint(x, y), c = at && at.closest ? at.closest(tick ? '.ui-tick.on' : '.ui-chip.on') : null; if (!c) return; c.classList.add('is-new'); setTimeout(function () { c.classList.remove('is-new'); }, 700); }, 0);
   }, true);
   function segThumbs() {
     var segs = doc.querySelectorAll('.ui-seg');
@@ -2543,8 +2682,10 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
       var sg = segs[i], on = sg.querySelector('button.on'); if (!sg.offsetParent) continue;
       var th = sg.querySelector(':scope > .ui-seg-thumb');
       if (!on) { if (th) th.style.opacity = '0'; continue; }
-      if (!th) { th = doc.createElement('span'); th.className = 'ui-seg-thumb'; th.setAttribute('aria-hidden', 'true'); sg.appendChild(th); sg.classList.add('has-thumb'); /* last, so that the first child stays the first choice for an app that counts them */ th.style.transition = 'none'; }
-      var x = on.offsetLeft, w = on.offsetWidth;
+      if (!th) { th = doc.createElement('span'); th.className = 'ui-seg-thumb'; th.setAttribute('aria-hidden', 'true'); th._k = drawnKey('seg', sg); sg.appendChild(th); sg.classList.add('has-thumb'); /* last, so that the first child stays the first choice for an app that counts them */ th.style.transition = 'none'; }
+      var x = on.offsetLeft, w = on.offsetWidth, p = th._x === undefined && Date.now() - tapAt < 400 ? DRAWN[th._k] : null;
+      if (p && p[0] !== x) { th.style.transform = 'translateX(' + p[0] + 'px)'; th.style.width = p[1] + 'px'; void th.offsetWidth; th.style.transition = ''; } // the app drew its picker afresh at the tap: it slides all the same
+      DRAWN[th._k] = [x, w];
       if (th._x !== x || th._w !== w) { th.style.transform = 'translateX(' + x + 'px)'; th.style.width = w + 'px'; th.style.opacity = '1'; th._x = x; th._w = w; if (th.style.transition === 'none') { void th.offsetWidth; th.style.transition = ''; } }
     }
   }
@@ -2566,6 +2707,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
       var n = muts[i].target, el = n.nodeType === 1 ? n : n.parentElement;
       el = el && el.closest ? el.closest('.ui-roll, .ui-bignum, [data-roll]') : null;
       if (!el || seen.indexOf(el) >= 0) continue; seen.push(el);
+      if (el._count || el.querySelector && [].some.call(el.querySelectorAll('[data-n]'), function (x) { return x._count; })) { rollWas.set(el, el.textContent); continue; } // it counts: one movement, not two
       var txt = el.textContent, was = rollWas.get(el), now = Date.now(), last = el._rollAt || 0; rollWas.set(el, txt);
       if (was === undefined || was === txt) continue;
       el._rollAt = now; if (now - last < 1500) continue; // a clock ticking: no roll every second
@@ -2576,7 +2718,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
   }
   function motionWatch() {
     try {
-      new MutationObserver(function (m) { rolls(m); listsIn(); requestAnimationFrame(function () { sides(); segThumbs(); }); }).observe(doc.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['class', 'hidden'] });
+      new MutationObserver(function (m) { if (m.every(function (x) { var c = x.target.nodeType === 1 ? x.target : x.target.parentElement; if (!c || !c._count) return false; if (rollWas) rollWas.set(c, c.textContent); return true; })) return; rolls(m); listsIn(); requestAnimationFrame(function () { sides(); segThumbs(); }); }).observe(doc.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['class', 'hidden'] });
     } catch (e) { /* old browser: no motion */ }
     window.addEventListener('resize', segThumbs); setTimeout(function () { sides(); segThumbs(); }, 50);
     $$all('.ui-roll, .ui-bignum, [data-roll]').forEach(function (el) { if (rollWas) rollWas.set(el, el.textContent); });
@@ -2716,7 +2858,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
 
   // The address of one of our pictures: a photo (ph-sea, ph-snow: Poly Haven, CC0) or an object (as in obj3), for an <img> or a background.
   function asset(name) { return (doc.documentElement.getAttribute('data-kit3d') || 'kit3d/').replace(/\/?$/, '/') + name + '.webp'; }
-  window.UI = { clock: clock, look: function () { try { window.dispatchEvent(new Event('ui-look')); } catch (e) { /* fine */ } }, fill: fill, num: num, onDay: onDay, bell: bell, wall: wall, units: units, sos: sos, money: money, obj3: obj3, asset: asset, face: face, rows: rows, chips: chips, form: form, drop: drop, on: featOn, features: function () { return FEATS.map(function (f) { return { id: f.id, label: f.label, on: !OFF[f.id] }; }); }, confirm: confirmSheet, need: need, ymd: ymd, calendar: calendar, week: week, streak: streak, dots: dots, milestone: milestone, bars: bars, line: line, theme: theme, palette: palette, contrast: contrast, icon: icon, store: store, show: show, panes: panes, push: push, pop: pop, top: top, sheet: openSheet, close: closeSheet, awake: awake, copy: copy, toast: toast, saved: saved, reached: reached, swipeRow: swipeRow, deck: deck, ring: ring, count: count, esc: esc, say: say, canSay: canSay, sw: sw, stack: function () { return stack.slice(); } };
+  window.UI = { clock: clock, first: FIRST, look: function () { try { window.dispatchEvent(new Event('ui-look')); } catch (e) { /* fine */ } }, fill: fill, num: num, onDay: onDay, bell: bell, wall: wall, units: units, sos: sos, money: money, obj3: obj3, asset: asset, face: face, rows: rows, chips: chips, form: form, drop: drop, on: featOn, features: function () { return FEATS.map(function (f) { return { id: f.id, label: f.label, on: !OFF[f.id] }; }); }, confirm: confirmSheet, need: need, ymd: ymd, calendar: calendar, week: week, streak: streak, dots: dots, milestone: milestone, bars: bars, line: line, theme: theme, palette: palette, contrast: contrast, icon: icon, store: store, show: show, panes: panes, push: push, pop: function () { pop(); }, top: top, sheet: openSheet, close: closeSheet, awake: awake, copy: copy, toast: toast, saved: saved, reached: reached, swipeRow: swipeRow, deck: deck, ring: ring, count: count, esc: esc, say: say, canSay: canSay, sw: sw, stack: function () { return stack.slice(); } };
   theme();
   if (doc.body) sprite(); else doc.addEventListener('DOMContentLoaded', sprite);
   doc.addEventListener('DOMContentLoaded', function () { setTimeout(seed, 0); });
@@ -2869,6 +3011,8 @@ html[data-kit] .fs-top h1.ui-largetitle { font: 600 28px/36px var(--ui-display);
 .fs-se { margin: 12px 22px 0; gap: 12px; } .fs-se button { padding: 4px 0; background: none; border-radius: 0; } .fs-se button:last-child { text-align: right; } .fs-se small { font: 400 15px/20px var(--ui-font); } .fs-se b { margin: 0; font: 550 18px/24px var(--ui-font); } .fs-se button:disabled { opacity: 1; color: var(--ink); }
 .fs-go .ui-btn { height: 52px; border-radius: 26px; font: 650 17px/22px var(--ui-font); } .fs-go .ui-btn.end { background: var(--accent); color: var(--accent-ink); }
 .fs-sh h2 { font: 650 20px/26px var(--ui-display); } .fs-sh span { font: 400 17px/22px var(--ui-font); } .fs-week { gap: 8px; } .fs-day { gap: 7px; } .fs-day .bar { height: 104px; max-width: none; border-radius: 10px; background: color-mix(in srgb, var(--accent) 7%, transparent); } .fs-day .bar i, .fs-day .bar i.miss { border-radius: 10px; background: var(--off); } .fs-day .bar i.met { background: var(--accent); } .fs-day .bar .goal { display: none; } .fs-day small { font: 400 15px/19px var(--ui-font); } .fs-day small.today { font-weight: 650; color: var(--ink); } .fs-day b { font: 600 13px/17px var(--ui-font); min-height: 17px; }
+.fs-dial svg { color: var(--accent); transition: color var(--m-snappy); } .fs-dial.eat svg { color: var(--eat); } .fs-dial .bar { transition: stroke-dashoffset var(--m-snappy); } @media (prefers-reduced-motion: reduce) { .fs-dial svg { transition-duration: 160ms; } .fs-dial .bar { transition: none; } }
+.fs-se { grid-template-columns: auto auto; justify-content: space-between; align-items: start; } .fs-se small svg.ui-i { display: inline-block; width: 15px; height: 15px; margin-left: 6px; vertical-align: -2px; color: var(--accent); } .fs-row .m small.nt { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .fs-fig b { font: 600 22px/28px var(--ui-display); } .fs-fig span { font: 400 15px/19px var(--ui-font); }
 </style>
 </head>
@@ -2927,7 +3071,7 @@ html[data-kit] .fs-top h1.ui-largetitle { font: 600 28px/36px var(--ui-display);
           <button class="ui-row" type="button" id="s-src"><span class="ui-row-main"><span class="ui-row-title">Sources</span><span class="ui-row-sub">Where the health facts here come from</span></span></button>
           <button class="ui-row" type="button" id="s-wipe" data-confirm="Every fast, and the one running now. You can undo it straight after."><span class="ui-row-main"><span class="ui-row-title" style="color:var(--bad)">Delete everything</span></span></button>
         </div></div>
-        <p class="ui-footnote" style="padding:14px var(--side) 0">This is a timer, not medical advice, and fasting is not for everyone. It isn't recommended if you're under 18, pregnant or breastfeeding, or have or have had an eating disorder. If you have a health condition or take medicine, talk to your GP first. Stop if you feel unwell. If food is becoming hard to think about, Beat's helpline in England is 0808 801 0677, and Good to know has the others.</p>
+        <p class="ui-footnote" style="padding:14px var(--side) 0" id="s-say"></p>
         <div style="height:30px"></div>
       </div>
     </div>
@@ -2979,8 +3123,8 @@ html[data-kit] .fs-top h1.ui-largetitle { font: 600 28px/36px var(--ui-display);
   <div class="ui-sheet-body"><div class="ui-pad">
     <span id="en-art"></span>
     <div class="fs-big" id="en-big"></div>
-    <p class="fs-cap" id="en-cap"></p>
-    <span class="fs-lab" style="margin-top:0">Started</span><input class="ui-input" id="en-st" type="datetime-local"><span class="fs-lab">Ended</span><input class="ui-input" id="en-en" type="datetime-local">
+    <p class="fs-cap" id="en-cap"></p><p class="fs-note" id="en-long" style="margin:0 0 14px" hidden></p>
+    <span class="fs-lab" style="margin-top:0">Started</span><input class="ui-input" id="en-st" type="datetime-local"><span class="fs-lab" id="en-lab2">Ended</span><input class="ui-input" id="en-en" type="datetime-local"><div class="ui-chips" id="en-at" style="margin-top:10px" hidden></div>
     <span class="fs-lab">How did it feel?</span>
     <div class="fs-feel" id="en-feel"></div>
     <span class="fs-lab">A note</span><input enterkeyhint="done" class="ui-input" id="en-note" type="text" maxlength="80" placeholder="Optional">
@@ -3000,6 +3144,7 @@ html[data-kit] .fs-top h1.ui-largetitle { font: 600 28px/36px var(--ui-display);
 [
 {"id":"hd-fasting","by":"healthdirect, Australia’s public health service","title":"Intermittent fasting","for":"Who it isn’t for, water, eating normally, and when to stop"},
 {"id":"mgb-fasting","by":"Mass General Brigham","title":"Intermittent Fasting Benefits, Risks, and How it Works","for":"What you can drink"},
+{"id":"nccih-fasting","by":"NCCIH, part of the US National Institutes of Health","title":"“Detoxes” and “Cleanses”: What You Need To Know","for":"What fasting can cause"},
 {"id":"nhs-drinks","by":"NHS","title":"Water, drinks and hydration","for":"6 to 8 cups or glasses a day"},
 {"id":"beat-helpline","by":"Beat, the eating disorder charity","title":"I need support now","for":"The helplines and when they are open"}
 ]
@@ -3011,11 +3156,12 @@ html[data-kit] .fs-top h1.ui-largetitle { font: 600 28px/36px var(--ui-display);
   var esc = UI.esc, icon = UI.icon, ymd = UI.ymd, KEY = 'fasting:v1', MIN = 6e4, HR = 36e5, DAY = 864e5;
   var uid = function () { return Math.random().toString(36).slice(2, 10); };
   var pad = function (n) { return ('0' + n).slice(-2); };
-  var hm = function (t) { var d = new Date(t); return pad(d.getHours()) + ':' + pad(d.getMinutes()); };
-  var dayName = function (t) { var d = new Date(t), today = ymd(), k = ymd(d); return k === today ? 'Today' : k === ymd(new Date(Date.now() - DAY)) ? 'Yesterday' : d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }); };
+  var hm = function (t) { return UI.clock(new Date(t)); }, US = !!window.host && host.sos === '911', USA = US && host.us === true; // US: the United States or Canada. USA: the first alone
+  var back = function (n) { var d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() - n); return d; }; // noon, n days ago by the calendar
+  var dayName = function (t) { var d = new Date(t), today = ymd(), k = ymd(d); return k === today ? 'Today' : k === ymd(back(1)) ? 'Yesterday' : d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }); };
   var when = function (t) { return dayName(t) + ', ' + hm(t); };
   var clock = function (ms) { var s = Math.max(0, Math.floor(ms / 1000)); return Math.floor(s / 3600) + ':' + pad(Math.floor(s % 3600 / 60)) + ':' + pad(s % 60); };
-  var hrs = function (ms) { var m = Math.round(ms / MIN); return Math.floor(m / 60) + 'h' + (m % 60 ? ' ' + pad(m % 60) + 'm' : ''); };
+  var hrs = function (ms) { var m = Math.round(ms / MIN); return m < 60 ? m + 'm' : Math.floor(m / 60) + 'h' + (m % 60 ? ' ' + pad(m % 60) + 'm' : ''); };
   var local = function (t) { var d = new Date(t); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + 'T' + pad(d.getHours()) + ':' + pad(d.getMinutes()); };
   var fromLocal = function (v) { var t = v ? new Date(v).getTime() : NaN; return isFinite(t) ? t : NaN; };
   var PLANS = [[12, '12:12', 'Starting out', 'Eat in 12 hours'], [13, '13:11', 'Gentle start', 'A long night'], [14, '14:10', 'Easy', 'Eat in 10 hours'], [16, '16:8', 'The classic', 'Eat in 8 hours'], [18, '18:6', 'Stepping up', 'Eat in 6 hours'], [20, '20:4', 'Hard', 'Eat in 4 hours']], MOST = 20;
@@ -3058,90 +3204,127 @@ html[data-kit] .fs-top h1.ui-largetitle { font: 600 28px/36px var(--ui-display);
   function planOf(h) { return PLANS.concat([WAS]).filter(function (p) { return p[0] === h; })[0]; }
   function longOne() { return S.run && S.run.goal > MOST ? S.run.goal : S.plan > MOST ? S.plan : 0; } // a longer plan they had before
   function planName(h) { var p = planOf(h); return p ? p[1] : h + ' hours'; }
+  function planAs(h) { return planOf(h) ? planName(h) : h + '-hour'; } // before a word: a 15-hour fast
+  // another fast that holds some of the same hours. Under a minute is none: the boxes hold whole minutes
+  function clash(s, e, but) { return S.fasts.filter(function (f) { return f !== but && Math.min(e, f.e) - Math.max(s, f.s) >= MIN; })[0]; }
+  function clashSay(f) { return 'You already have a fast then: ' + dayName(f.e) + ', ' + hm(f.s) + ' to ' + hm(f.e); }
+  // Over 24 hours (30 December 2026): kept and shown under Every fast, and counted nowhere, so nothing here rewards going without food that long.
+  // Under a minute over is still 24 hours, as the boxes hold whole minutes
+  function tooLong(ms) { return ms >= DAY + MIN; }
+  function counted() { return S.fasts.filter(function (f) { return !tooLong(f.e - f.s); }); }
+  var LONG = UI.sos('Fasting can cause headaches, fainting, weakness and dehydration. Talk to your GP before you fast this long.'); // NCCIH, in Sources
+  var dialWas = '', dayWas = '';
   function renderHome() {
+    dayWas = ymd();
     var r = S.run, now = Date.now();
     $('#plan-btn').innerHTML = icon('timer') + '<span>Plan</span><b>' + esc(planName(r ? r.goal : S.plan)) + '</b>' + icon('down');
     $('#plan-btn').disabled = false;
     var goalMs = (r ? r.goal : S.plan) * HR, el = r ? now - r.s : 0, done = r && el >= goalMs;
     var last = S.fasts.slice().sort(function (a, b) { return b.e - a.e; })[0], win = windowOf(last), f = r ? Math.min(1, el / goalMs) : win ? Math.min(1, (now - last.e) / (win - last.e)) : 0;
-    $('#home-sub').textContent = r ? (done ? (el > DAY ? 'That is over a day. End it, and set when you ate.' : 'Goal reached. End the fast when you eat.') : 'Fasting since ' + when(r.s)) : last ? 'Eating window. Last fast ' + hrs(last.e - last.s) : 'Start your first fast when you finish eating';
-    $('#dial').className = 'fs-dial' + (r ? ' on' : ' eat') + (done ? ' done' : '');
-    $('#dial').innerHTML = ring(f, r) + '<div class="mid"><div class="lab">' + (r ? (done ? 'Past your goal' : 'Elapsed') : win ? (win > now ? 'Eating window' : 'Window closed') : 'Ready when you are') + '</div><div class="time" id="t-big">' + (r ? clock(el) : win > now ? clock(win - now) : S.plan + ' hours') + '</div><div class="sub" id="t-sub">' + (r ? (done ? '<b>+' + clock(el - goalMs) + '</b> over ' + planName(r.goal) : '<b>' + clock(goalMs - el) + '</b> to go') : win ? (win > now ? 'Closes at <b>' + hm(win) + '</b>' : 'Start your next fast') : 'Your plan: ' + esc(planName(S.plan))) + '</div></div>';
+    var over = r && el > DAY, open = !r && win > now, rest = !r && last && tooLong(last.e - last.s) && now - last.e < DAY; // rest: just after one of over a day, so it doesn't ask for the next.  over: most likely one they forgot to end, so nothing here praises it
+    $('#home-sub').textContent = r ? (over ? UI.sos('Over a day. When did you eat? If you haven\'t, stop fasting now. If you feel unwell, talk to your GP.') : done ? 'Goal reached. End it when you eat.' : 'Fasting since ' + when(r.s)) : last ? 'Last fast ' + hrs(last.e - last.s) + ', ' + (open ? 'ended ' + hm(last.e) : dayName(last.e).replace('Yesterday', 'yesterday').replace('Today', 'today')) + (rest ? UI.sos('. If you feel unwell, talk to your GP.') : '') : 'Start when you finish eating';
+    var mode = r ? (over ? 'over' : done ? 'done' : 'on') : open ? 'eat' : 'none';
+    $('#dial').className = 'fs-dial' + (r ? ' on' : ' eat') + (done && !over ? ' done' : '');
+    ring(f);
+    $('#t-lab').textContent = r ? (over ? 'Still running' : done ? 'Past your goal' : 'Elapsed') : win ? (open ? 'Eating window' : 'Window closed') : 'Ready when you are';
+    $('#t-big').textContent = r ? clock(el) : open ? clock(win - now) : S.plan + ' hours';
+    $('#t-sub').innerHTML = r ? subOf(el, goalMs, r.goal) : win ? (open ? 'Closes at <b>' + hm(win) + '</b>' : 'Start your next fast') : 'Your plan: ' + esc(planName(S.plan));
+    if (dialWas && dialWas !== mode) ['#t-lab', '#t-big', '#t-sub'].forEach(function (q) { var x = $(q); x.classList.remove('ui-rise'); void x.offsetWidth; x.classList.add('ui-rise'); });
+    dialWas = mode;
     renderWater();
-    $('#st-lab').textContent = r ? 'Started' : 'Last ate';
-    $('#st-val').textContent = r ? when(r.s) : last ? when(last.e) : '–';
-    $('#st-btn').disabled = !r;
+    // with no fast running, the time they last ate starts one from then: most people open this hours after dinner
+    $('#st-lab').innerHTML = (r ? 'Started' : 'Last ate') + icon('edit');
+    $('#st-val').textContent = r ? when(r.s) : 'Set a time';
     $('#en-lab').textContent = r ? 'Goal' : 'Next fast';
-    $('#en-val').textContent = r ? when(r.s + goalMs) : 'Now';
-    var go = $('#go'); go.textContent = r ? (done ? 'End fast' : 'End fast early') : 'Start ' + planName(S.plan) + ' fast'; go.className = 'ui-btn block' + (r && !done ? ' end' : '');
+    $('#en-val').textContent = r ? when(r.s + goalMs) : open ? when(win) : rest ? 'When you\'re ready' : 'Now';
+    var go = $('#go'); go.textContent = r ? (done ? 'End fast' : 'End fast early') : 'Start ' + planAs(S.plan) + ' fast'; go.className = 'ui-btn block' + (r && !done ? ' end' : '');
     renderWeek(); renderFigs();
   }
-  // half a dial: the track, and as much of it as has gone by
-  function ring(f, r) {
-    var c = r ? 'var(--accent)' : 'var(--eat)', d = 'M22 184A158 158 0 0 1 338 184', p = function (o) { return '<path d="' + d + '" fill="none" stroke="' + c + '" stroke-width="24" stroke-linecap="round" pathLength="100"' + o + '/>'; };
-    return '<svg viewBox="0 0 360 208" aria-hidden="true">' + p(' stroke-opacity=".14"') + (f > .002 ? p(' stroke-dasharray="' + (f * 100).toFixed(2) + ' 200"') : '') + '</svg>';
+  function subOf(el, goalMs, goal) { return el > DAY ? 'Did you forget to end it?' : el >= goalMs ? '<b>+' + clock(el - goalMs) + '</b> over ' + planName(goal) : '<b>' + clock(goalMs - el) + '</b> to go'; }
+  // half a dial: the track, and as much of it as has gone by. Drawn once, so its colour and its length move from one to the next
+  function ring(f) {
+    var el = $('#dial'), off = (100 - f * 100).toFixed(2);
+    if (!el.firstChild) { var p = function (o) { return '<path d="M22 184A158 158 0 0 1 338 184" fill="none" stroke="currentColor" stroke-width="24" stroke-linecap="round" pathLength="100"' + o + '/>'; }; el.innerHTML = '<svg viewBox="0 0 360 208" aria-hidden="true">' + p(' stroke-opacity=".14"') + p(' class="bar" stroke-dasharray="100 200" style="stroke-dashoffset:' + off + '"') + '</svg><div class="mid"><div class="lab" id="t-lab"></div><div class="time" id="t-big"></div><div class="sub" id="t-sub"></div></div>'; }
+    var b = el.querySelector('.bar'); b.style.strokeDashoffset = off; b.style.visibility = f > .002 ? '' : 'hidden';
   }
   function paintTick() {
     var r = S.run, now = Date.now(), b = $('#t-big'), s = $('#t-sub'); if (!b) return;
+    if (dayWas !== ymd()) { renderHome(); return; } // past midnight with the app open: a new day of water, and today is another bar
     if (!r) { var last = S.fasts.slice().sort(function (a, c) { return c.e - a.e; })[0], win = windowOf(last); if (win > now) b.textContent = clock(win - now); else if (win && /:/.test(b.textContent)) renderHome(); return; }
     var goalMs = r.goal * HR, el = now - r.s;
-    if (el >= goalMs && !$('#dial').classList.contains('done')) { renderHome(); if (!chimed) { chimed = true; chime(); UI.toast('You reached ' + planName(r.goal)); } return; }
-    b.textContent = clock(el); s.innerHTML = el >= goalMs ? '<b>+' + clock(el - goalMs) + '</b> over ' + planName(r.goal) : '<b>' + clock(goalMs - el) + '</b> to go';
-    if (now % 30000 < 1000) renderHome(); // the ring moves on every half minute
+    if (el > DAY) { if (dialWas !== 'over') { renderHome(); return; } } // most likely forgotten: no sound and no praise
+    else if (el >= goalMs && !$('#dial').classList.contains('done')) { renderHome(); if (!chimed) { chimed = true; chime(); UI.toast('You reached ' + planName(r.goal)); } return; }
+    b.textContent = clock(el); s.innerHTML = subOf(el, goalMs, r.goal);
+    if (now % 30000 < 1000) { ring(Math.min(1, el / goalMs)); renderWeek(); } // the ring moves on every half minute; the buttons stay, or a finger on one would lose its tap
   }
-  clearInterval(tick); tick = setInterval(function () { if (!document.hidden && UI.top() === 'home') paintTick(); }, 1000);
+  clearInterval(tick); tick = setInterval(function () { if (DR && $('#sh-end').hidden) dropDraft(); /* swiped away */ if (!document.hidden && UI.top() === 'home') paintTick(); }, 1000);
   var actx = null;
   function chime() { if (!S.sound) return; try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); [[659, 0], [988, .16]].forEach(function (n) { var o = actx.createOscillator(), g = actx.createGain(), t = actx.currentTime + n[1]; o.frequency.value = n[0]; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.2, t + .02); g.gain.exponentialRampToValueAtTime(.001, t + 1); o.connect(g); g.connect(actx.destination); o.start(t); o.stop(t + 1.1); }); } catch (e) { /* no sound here */ } }
+  var went = 0; // when this button last started or dropped a fast: the second tap of a double tap must not undo the first
   $('#go').onclick = function () {
-    if (!S.run) { S.run = { s: Date.now(), goal: S.plan }; chimed = false; save(); renderHome(); UI.toast('Fast started. ' + planName(S.plan) + ' ends at ' + hm(S.run.s + S.plan * HR), { undo: function () { S.run = null; save(); renderHome(); } }); return; }
+    if (Math.abs(Date.now() - went) < 1500) return;
+    if (!S.run || Date.now() - S.run.s < MIN) went = Date.now();
+    if (!S.run) { startAt(Date.now()); return; }
+    // started by mistake: there is not a minute to save, and Save could only refuse it
+    if (Date.now() - S.run.s < MIN) { var was = S.run; S.run = null; save(); renderHome(); UI.toast('Under a minute, so not saved', { undo: function () { S.run = was; save(); renderHome(); } }); return; }
     openEnd(null);
   };
+  function startAt(t) { S.run = { s: t, goal: S.plan }; chimed = Date.now() - t >= S.plan * HR; save(); renderHome(); UI.toast('Fast started. ' + planAs(S.plan) + (planOf(S.plan) ? '' : ' fast') + ' ends at ' + hm(t + S.plan * HR), { undo: function () { S.run = null; save(); renderHome(); } }); }
 
 
   // the eating window after a fast: the day's hours left over from the plan (16:8 leaves 8), counted from when it ended
-  function windowOf(last) { if (!last || S.run) return null; var w = last.e + Math.max(1, 24 - S.plan) * HR; return Date.now() - w > 12 * HR ? null : w; }
-  // water while you fast: glasses of 250 ml, one tap each. The NHS says 6 to 8 cups or glasses of fluid a day
+  function windowOf(last) { if (!last || S.run || tooLong(last.e - last.s)) return null; var w = last.e + Math.max(1, 24 - S.plan) * HR; return Date.now() - w > 12 * HR ? null : w; }
+  // water while you fast: glasses of 250 ml (8 fl oz in America), one tap each. The NHS says 6 to 8 cups or glasses of fluid a day
   function renderWater() {
     var el = $('#water'); if (!el) return;
     if (!featOn('water')) { el.innerHTML = ''; return; }
     var k = ymd(), n = S.water[k] || 0, goal = 8, g = '';
     for (var i = 0; i < Math.max(goal, n); i++) g += '<svg viewBox="32 8 192 240" aria-hidden="true" fill="' + (i < n ? '#3aa0e8' : 'var(--ink3)') + '">' + (i < n ? '<path d="M174,47.75a254.19,254.19,0,0,0-41.45-38.3,8,8,0,0,0-9.18,0A254.19,254.19,0,0,0,82,47.75C54.51,79.32,40,112.6,40,144a88,88,0,0,0,176,0C216,112.6,201.49,79.32,174,47.75Zm9.85,105.59a57.6,57.6,0,0,1-46.56,46.55A8.75,8.75,0,0,1,136,200a8,8,0,0,1-1.32-15.89c16.57-2.79,30.63-16.85,33.44-33.45a8,8,0,0,1,15.78,2.68Z"/>' : '<path d="M174,47.75a254.19,254.19,0,0,0-41.45-38.3,8,8,0,0,0-9.18,0A254.19,254.19,0,0,0,82,47.75C54.51,79.32,40,112.6,40,144a88,88,0,0,0,176,0C216,112.6,201.49,79.32,174,47.75ZM128,216a72.08,72.08,0,0,1-72-72c0-57.23,55.47-105,72-118,16.53,13,72,60.75,72,118A72.08,72.08,0,0,1,128,216Zm55.89-62.66a57.6,57.6,0,0,1-46.56,46.55A8.75,8.75,0,0,1,136,200a8,8,0,0,1-1.32-15.89c16.57-2.79,30.63-16.85,33.44-33.45a8,8,0,0,1,15.78,2.68Z"/>') + '</svg>';
-    el.innerHTML = '<div class="fs-water"><div><small>' + (n ? 'Water today' : 'Water, today\'s goal') + '</small><b>' + (n || goal) + (n === 1 ? ' glass' : ' glasses') + (n ? ', ' + String(Math.round(n * 25) / 100) + ' l' : '') + '</b><div class="fs-glasses">' + g + '</div></div><div class="fs-wbtns"><button type="button" id="w-m" aria-label="One glass less"' + (n ? '' : ' disabled style="opacity:.35"') + '>' + icon('minus') + '</button><button type="button" class="add" id="w-p" aria-label="Add a glass of water">' + icon('add') + '</button></div></div>';
+    el.innerHTML = '<div class="fs-water"><div><small>' + (n ? 'Water today' : 'Water, today\'s goal') + '</small><b>' + (n || goal) + (n === 1 ? ' glass' : ' glasses') + (n ? ', ' + (US ? n * 8 + ' fl oz' : String(Math.round(n * 25) / 100) + ' l') : '') + '</b><div class="fs-glasses">' + g + '</div></div><div class="fs-wbtns"><button type="button" id="w-m" aria-label="One glass less"' + (n ? '' : ' disabled style="opacity:.35"') + '>' + icon('minus') + '</button><button type="button" class="add" id="w-p" aria-label="Add a glass of water">' + icon('add') + '</button></div></div>';
     $('#w-p').onclick = function () { S.water[k] = (S.water[k] || 0) + 1; save(); renderWater(); UI.toast(S.water[k] === goal ? 'You reached ' + goal + ' glasses today' : '1 glass added'); };
     $('#w-m').onclick = function () { if (!S.water[k]) return; S.water[k]--; if (!S.water[k]) delete S.water[k]; save(); renderWater(); };
   }
+  // who to ring about food, read on their own pages on 30 December 2026: beateatingdisorders.org.uk, anad.org, 988lifeline.org
+  // ANAD's line is for the United States alone; 988 and 911 work in Canada too
+  var HELP = US && !USA ? 'If food is becoming hard to think about, talk to your doctor. If it all feels too much, call or text 988, free, any time. In an emergency, call 911.'
+    : US ? 'If food is becoming hard to think about, the ANAD eating disorders helpline is free: 1\u2011888\u2011375\u20117767, Monday to Friday, 9 am to 9 pm Central time. If it all feels too much, call or text 988, free, any time.'
+    : 'If food is becoming hard to think about, Beat\'s helplines are free on weekdays from 3pm to 8pm: 0808 801 0677 in England, 0808 801 0432 in Scotland, 0808 801 0433 in Wales and 0808 801 0434 in Northern Ireland.';
+  $('#s-say').textContent = UI.sos('This is a timer, not medical advice, and fasting is not for everyone. It isn\'t recommended if you\'re under 18, pregnant or breastfeeding, or have or have had an eating disorder. If you have a health condition or take medicine, talk to your GP first. Stop if you feel unwell. ') + (US ? HELP : 'If food is becoming hard to think about, Beat\'s helpline in England is 0808 801 0677, and Good to know has the others.');
   // good to know, in our own words, from the pages in Sources
   var TIPS = [
     ['drop', 'Drink plenty of water', 'At any time, fasting or not', ['You can drink water whenever you like, and you may need more than usual so you don\'t get dehydrated. Black coffee, plain tea and herbal tea are fine too. Milk, sugar and sugary drinks are not part of a fast.']],
     ['fork', 'Eat normally in your window', 'With a focus on good food', ['The hours you eat in are for normal, nutritious meals. Fasting isn\'t a reason to eat whatever you like, or to eat too little.']],
     ['moon', 'What a 16:8 day looks like', 'Much of it can be overnight', ['If you finish your evening meal at 8pm and have a late breakfast at noon, that is 16 hours, and you sleep through most of it.']],
     ['heart', 'When to stop', 'If you don\'t feel right', ['It is common to feel hungry at first, and some people get headaches. If you feel weak, anxious or irritable, or can\'t concentrate or do your usual things, stop fasting and talk to your GP.']],
-    ['person', 'Not for everyone', 'When to talk to your GP first', ['Fasting isn\'t recommended if you\'re under 18, an older adult or underweight, if you\'re pregnant or breastfeeding, or if you have or have had an eating disorder. If you have a health condition or take medicine, talk to your GP first.', 'If food is becoming hard to think about, Beat\'s helplines are free on weekdays from 3pm to 8pm: 0808 801 0677 in England, 0808 801 0432 in Scotland, 0808 801 0433 in Wales and 0808 801 0434 in Northern Ireland.']]
+    ['person', 'Not for everyone', 'When to talk to your GP first', ['Fasting isn\'t recommended if you\'re under 18, an older adult or underweight, if you\'re pregnant or breastfeeding, or if you have or have had an eating disorder. If you have a health condition or take medicine, talk to your GP first.', HELP]]
   ];
   function renderTips() {
-    $('#tips').innerHTML = TIPS.map(function (t, i) { return '<button type="button" class="fs-tiprow" data-tip="' + i + '"><span class="ic">' + icon(t[0]) + '</span><span><b>' + esc(t[1]) + '</b><small>' + esc(t[2]) + '</small></span>' + icon('forward') + '</button>'; }).join('');
-    $$('#tips [data-tip]').forEach(function (b) { b.onclick = function () { var t = TIPS[+b.getAttribute('data-tip')]; $('#tp-t').textContent = t[1]; $('#tp-body').innerHTML = t[3].map(function (p) { return '<p>' + esc(p) + '</p>'; }).join('') + '<p class="src">General guidance, not medical advice.</p>'; UI.sheet('sh-tip'); }; });
+    $('#tips').innerHTML = TIPS.map(function (t, i) { return '<button type="button" class="fs-tiprow" data-tip="' + i + '"><span class="ic">' + icon(t[0]) + '</span><span><b>' + esc(t[1]) + '</b><small>' + esc(UI.sos(t[2])) + '</small></span>' + icon('forward') + '</button>'; }).join('');
+    $$('#tips [data-tip]').forEach(function (b) { b.onclick = function () { var t = TIPS[+b.getAttribute('data-tip')]; $('#tp-t').textContent = t[1]; $('#tp-body').innerHTML = t[3].map(function (p) { return '<p>' + esc(UI.sos(p)) + '</p>'; }).join('') + '<p class="src">General guidance, not medical advice.</p>'; UI.sheet('sh-tip'); }; });
   }
 
   /* ---------- this week and the figures ---------- */
-  function fastOn(k) { var list = S.fasts.filter(function (f) { return ymd(new Date(f.e)) === k; }); return list.sort(function (a, b) { return (b.e - b.s) - (a.e - a.s); })[0] || null; }
+  function fastOn(k) { var list = counted().filter(function (f) { return ymd(new Date(f.e)) === k; }); return list.sort(function (a, b) { return (b.e - b.s) - (a.e - a.s); })[0] || null; }
   function renderWeek() {
-    var today = new Date(), mon = new Date(today); mon.setHours(12, 0, 0, 0); mon.setDate(mon.getDate() - (mon.getDay() + 6) % 7);
+    var today = new Date(), mon = new Date(today); mon.setHours(12, 0, 0, 0); mon.setDate(mon.getDate() - (mon.getDay() + 7 - UI.first) % 7);
     var html = '', n = 0, top = 20;
     for (var i = 0; i < 7; i++) {
       var d = new Date(mon); d.setDate(mon.getDate() + i); var k = ymd(d), f = fastOn(k), len = f ? (f.e - f.s) / HR : 0, isToday = k === ymd(); if (f && len >= f.goal) n++;
-      var runNow = isToday && S.run ? (Date.now() - S.run.s) / HR : 0, show = Math.max(len, runNow);
-      html += '<div class="fs-day"><b>' + (show ? Math.floor(show) + 'h' : '') + '</b><div class="bar"><span class="goal" style="bottom:' + (S.plan / top * 100) + '%"></span>' + (show ? '<i class="' + (f && len >= f.goal ? 'met' : 'miss') + '" style="height:' + Math.min(100, show / top * 100) + '%"></i>' : '') + '</div><small class="' + (isToday ? 'today' : '') + '">' + d.toLocaleDateString('en-GB', { weekday: 'narrow' }) + '</small></div>';
+      var runNow = isToday && S.run ? (Date.now() - S.run.s) / HR : 0; if (runNow > 24) runNow = 0; var show = Math.max(len, runNow), met = (f && len >= f.goal) || (S.run && runNow >= S.run.goal);
+      html += '<div class="fs-day"><b>' + (show >= 1 ? Math.floor(show) + 'h' : '') + '</b><div class="bar"><span class="goal" style="bottom:' + (S.plan / top * 100) + '%"></span>' + (show ? '<i class="' + (met ? 'met' : 'miss') + '" style="height:' + Math.min(100, show / top * 100) + '%"></i>' : '') + '</div><small class="' + (isToday ? 'today' : '') + '">' + d.toLocaleDateString('en-GB', { weekday: 'narrow' }) + '</small></div>';
     }
     $('#week').innerHTML = html; $('#wk-s').textContent = n ? n + ' of ' + S.weekly + ' this week' : 'Goal ' + S.weekly + ' this week';
   }
   // Weeks with as many fasts at their goal as they set themselves (22 December 2026). No days in a row here: fasting is so
-  // many times a week, and an app must never push anyone to eat less every single day. A week goes by its Monday.
-  function monday(t) { var d = new Date(t); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() - (d.getDay() + 6) % 7); return ymd(d); }
-  function goalWeeks() { var by = {}, seen = {}; S.fasts.forEach(function (f) { var k = ymd(new Date(f.e)), w = monday(f.e); if (f.e - f.s >= f.goal * HR && !seen[k]) { seen[k] = 1; by[w] = (by[w] || 0) + 1; } }); return by; }
-  function weekGoal() { var by = goalWeeks(); return Object.keys(by).filter(function (w) { return by[w] >= S.weekly; }).length; }
+  // many times a week, and an app must never push anyone to eat less every single day. A week goes by its first day, and is
+  // judged by the weekly goal it had: S.weeklies holds each goal and the week it began, from the first change on (30 December 2026).
+  function weekOf(t) { var d = new Date(t); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() - (d.getDay() + 7 - UI.first) % 7); return ymd(d); }
+  function goalWeeks() { var by = {}, seen = {}; counted().forEach(function (f) { var k = ymd(new Date(f.e)), w = weekOf(f.e); if (f.e - f.s >= f.goal * HR && !seen[k]) { seen[k] = 1; by[w] = (by[w] || 0) + 1; } }); return by; }
+  function weekGoal() { var by = goalWeeks(); return Object.keys(by).filter(function (w) { return by[w] >= weeklyIn(w); }).length; }
+  function weeklyIn(w) { var n = 0; (S.weeklies || []).forEach(function (x) { if (x.from <= w) n = x.n; }); return n || S.weekly; }
+  function setWeekly(n) { var w = weekOf(Date.now()), l = S.weeklies || [{ from: '', n: S.weekly }]; S.weeklies = l.filter(function (x) { return x.from < w; }).concat({ from: w, n: n }); S.weekly = n; save(); renderSet(); }
   function renderFigs() {
-    var list = S.fasts, total = list.length, avg = total ? list.reduce(function (s, f) { return s + f.e - f.s; }, 0) / total : 0, best = list.reduce(function (m, f) { return Math.max(m, f.e - f.s); }, 0);
+    var list = counted(), total = list.length, avg = total ? list.reduce(function (s, f) { return s + f.e - f.s; }, 0) / total : 0, best = list.reduce(function (m, f) { return Math.max(m, f.e - f.s); }, 0);
     var wg = weekGoal(); $('#figs').parentElement.hidden = !total; // nothing to count before the first fast
     $('#figs').innerHTML = '<div class="fs-fig"><b>' + wg + '</b><span>' + (wg === 1 ? 'week' : 'weeks') + ' at goal</span></div><div class="fs-fig"><b>' + (total ? hrs(avg) : '–') + '</b><span>average fast</span></div><div class="fs-fig"><b>' + (total ? hrs(best) : '–') + '</b><span>longest</span></div>';
   }
@@ -3152,20 +3335,21 @@ html[data-kit] .fs-top h1.ui-largetitle { font: 600 28px/36px var(--ui-display);
   function paintPlans() {
     $('#pl-list').innerHTML = PLANS.concat(longOne() === WAS[0] ? [WAS] : []).map(function (p) { return '<button class="fs-pl' + (p[0] === PL ? ' on' : '') + '" type="button" data-h="' + p[0] + '"><b>' + p[1] + '</b><span>' + p[2] + '</span><small>' + p[3] + '</small></button>'; }).join('');
     $$('#pl-list [data-h]').forEach(function (b) { b.onclick = function () { PL = +b.getAttribute('data-h'); $('#pl-own').value = ''; paintPlans(); }; });
-    $('#pl-note').innerHTML = '<p class="fs-note">' + (PL > MOST ? 'Fasts over ' + MOST + ' hours are not offered here now. Yours stays until you pick another. Talk to your GP about long fasts.' : 'Fasting isn\'t recommended if you\'re under 18, pregnant or breastfeeding, or have or have had an eating disorder. If you have a health condition or take medicine, talk to your GP first.') + '</p>';
+    $('#pl-note').innerHTML = '<p class="fs-note">' + UI.sos(PL > MOST ? 'Fasts over ' + MOST + ' hours are not offered here now. Yours stays until you pick another. Talk to your GP about long fasts.' : 'Fasting isn\'t recommended if you\'re under 18, pregnant or breastfeeding, or have or have had an eating disorder. If you have a health condition or take medicine, talk to your GP first.') + '</p>';
   }
-  $('#pl-own').addEventListener('input', function () { var v = parseInt(this.value, 10); if (v >= 10 && (v <= MOST || v === longOne())) { PL = v; paintPlans(); } });
+  $('#pl-own').addEventListener('input', function () { var v = +this.value; if (v % 1 === 0 && v >= 10 && (v <= MOST || v === longOne())) { PL = v; paintPlans(); } });
   $('#pl-cancel').onclick = function () { UI.close('sh-plan'); };
   $('#pl-save').onclick = function () {
-    var own = $('#pl-own').value; if (own && !(+own >= 10 && (+own <= MOST || +own === longOne()))) { UI.need('#pl-own', 'Pick 10 to 20 hours'); return; }
-    S.plan = PL; if (S.run) { S.run.goal = PL; chimed = Date.now() - S.run.s >= PL * HR; } save(); UI.close('sh-plan'); renderHome(); UI.toast('Plan: ' + planName(PL));
+    var own = $('#pl-own').value, bad = $('#pl-own').validity.badInput; if (bad || (own && +own % 1)) { UI.need('#pl-own', 'Whole hours only, 10 to 20'); return; } if (own && !(+own >= 10 && (+own <= MOST || +own === longOne()))) { UI.need('#pl-own', 'Pick 10 to 20 hours'); return; }
+    S.plan = PL; if (S.run) { S.run.goal = PL; chimed = Date.now() - S.run.s >= PL * HR; } save(); UI.close('sh-plan'); renderHome(); renderSet(); UI.toast('Plan: ' + planName(PL));
   };
   $('#plan-btn').onclick = openPlan;
 
   /* ---------- moving the start ---------- */
+  var TM = null; // the running fast this sheet moves, or none: then it starts one
   $('#st-btn').onclick = function () {
-    if (!S.run) return;
-    $('#tm-in').value = local(S.run.s); $('#tm-in').max = local(Date.now());
+    TM = S.run; $('#tm-t').textContent = TM ? 'Started' : 'When did you last eat?'; $('#tm-save').textContent = TM ? 'Save' : 'Start';
+    $('#tm-in').value = local(TM ? TM.s : Date.now()); $('#tm-in').max = local(Date.now());
     $('#tm-quick').innerHTML = [['now', 'Now'], [-30, '30 min ago'], [-60, 'An hour ago'], [-120, '2 hours ago']].map(function (q) { return '<button class="ui-chip" type="button" data-q="' + q[0] + '">' + q[1] + '</button>'; }).join('');
     $$('#tm-quick [data-q]').forEach(function (b) { b.onclick = function () { var q = b.getAttribute('data-q'); $('#tm-in').value = local(Date.now() + (q === 'now' ? 0 : +q * MIN)); $$('#tm-quick .ui-chip').forEach(function (x) { x.classList.toggle('on', x === b); }); }; });
     UI.sheet('sh-time');
@@ -3173,49 +3357,78 @@ html[data-kit] .fs-top h1.ui-largetitle { font: 600 28px/36px var(--ui-display);
   $('#tm-cancel').onclick = function () { UI.close('sh-time'); };
   $('#tm-save').onclick = function () {
     var t = fromLocal($('#tm-in').value);
-    if (!isFinite(t)) { UI.need('#tm-in', 'Pick when you started'); return; }
+    if (!isFinite(t)) { UI.need('#tm-in', TM ? 'Pick when you started' : 'Pick when you ate'); return; }
     if (t > Date.now()) { UI.need('#tm-in', 'That is in the future'); return; }
     if (Date.now() - t > 48 * HR) { UI.need('#tm-in', 'That is over two days ago'); return; }
-    if (!S.run) { UI.close('sh-time'); return; } // the start was undone while this sheet was open
+    if (S.run !== TM) { UI.close('sh-time'); return; } // the start was undone while this sheet was open
+    var c = clash(t, Date.now()); if (c) { UI.need('#tm-in', clashSay(c)); return; }
+    if (!TM) { UI.close('sh-time'); startAt(t); return; }
     S.run.s = t; chimed = Date.now() - t >= S.run.goal * HR; save(); UI.close('sh-time'); renderHome(); UI.toast('Start time: ' + when(t));
   };
 
   /* ---------- ending, and editing a past fast ---------- */
   var EN = { f: null, feel: '' };
+  // what is half filled in, kept as it is typed: the phone rings, they go home, and it is there again for half an hour. DR.key: a fast's id, 'new', or 'run'
+  var DR = null; try { DR = await UI.store.get('fasting:draft'); } catch (e) { DR = null; }
+  if (!DR || !(Date.now() - DR.at < 30 * MIN)) DR = null;
+  function keepDraft() {
+    var st = $('#en-st').value, en = $('#en-en').value;
+    DR = { key: EN.f ? EN.f.id : 'run', st: st === EN.st0 ? '' : st, en: en === EN.en0 ? '' : en, feel: EN.feel, note: $('#en-note').value, at: Date.now() }; UI.store.set('fasting:draft', DR);
+  }
+  function dropDraft() { if (DR) { DR = null; UI.store.set('fasting:draft', null); } }
   function openEnd(f) {
     EN = { f: f, feel: f ? f.feel || '' : '' };
-    var s = f ? f.s : S.run.s, e = f ? f.e : Date.now(), goal = f ? f.goal : S.run.goal;
+    var s = f ? f.s : S.run.s, e = f ? f.e : Date.now(), goal = f ? f.goal : S.run.goal, g = s + goal * HR;
+    EN.over = !f && e - s > DAY; // left running: when it ended is theirs to say, so the box is empty
+    $('#en-at').hidden = !EN.over; $('#en-at').innerHTML = EN.over ? '<button class="ui-chip" type="button">At my goal, ' + esc(when(g).replace('Yesterday,', 'yesterday').replace('Today,', 'today')) + '</button>' : '';
+    if (EN.over) $('#en-at').firstChild.onclick = function () { $('#en-en').value = local(g); paintEnd(); keepDraft(); };
+    $('#en-lab2').textContent = EN.over ? 'When did you eat?' : 'Ended';
     $('#en-t').textContent = f ? (f.id === 'new' ? 'Add a fast' : 'Edit fast') : 'End fast';
     $('#en-cancel').textContent = f ? 'Cancel' : 'Keep going';
-    $('#en-st').value = local(s); $('#en-en').value = local(e); $('#en-note').value = f ? f.note || '' : '';
-    $('#en-del-w').hidden = !f || f.id === 'new';
+    $('#en-st').value = local(s); $('#en-en').value = EN.over ? '' : local(e); $('#en-note').value = f ? f.note || '' : '';
+    $('#en-del-w').hidden = !f || f.id === 'new'; EN.st0 = $('#en-st').value; EN.en0 = $('#en-en').value;
+    if (DR && DR.key === (f ? f.id : 'run')) { EN.feel = DR.feel; $('#en-note').value = DR.note; if (DR.st) $('#en-st').value = DR.st; if (DR.en) $('#en-en').value = DR.en; }
     paintEnd(goal); paintFeel(); UI.sheet('sh-end');
   }
   function paintEnd(goal) {
-    var s = fromLocal($('#en-st').value), e = fromLocal($('#en-en').value), len = e - s, g = goal || (EN.f ? EN.f.goal : S.run ? S.run.goal : S.plan), hit = len >= g * HR;
-    $('#en-art').innerHTML = hit ? trophyArt() : '';
+    var s = fromLocal($('#en-st').value), e = fromLocal($('#en-en').value), len = e - s, g = goal || (EN.f ? EN.f.goal : S.run ? S.run.goal : S.plan), long = tooLong(len), hit = len >= g * HR && !long, none = !isFinite(len);
+    $('#en-long').hidden = !long; $('#en-long').textContent = LONG;
+    if (EN.over) $('#en-at').firstChild.classList.toggle('on', $('#en-en').value === local(s + g * HR));
+    $('#en-art').innerHTML = hit && !(EN.f && EN.f.id === 'new') ? trophyArt() : '';
     $('#en-big').textContent = isFinite(len) && len > 0 ? hrs(len) : '–';
-    $('#en-cap').textContent = !(len > 0) ? 'Ended must be after started' : hit ? 'You hit your ' + planName(g) + ' goal.' : 'Your goal was ' + planName(g) + '. Every fast counts.';
+    $('#en-cap').textContent = none ? (EN.over ? 'This ran for over a day. When did you eat?' : 'Pick both times') : !(len > 0) ? 'Ended must be after started' : long ? 'That is over 24 hours. Check the times.' : hit ? 'You hit your ' + planAs(g) + ' goal.' : 'Your goal was ' + planName(g) + '. Every fast counts.';
   }
   function paintFeel() {
     $('#en-feel').innerHTML = FEEL.map(function (x) { return '<button type="button" data-f="' + x[0] + '" class="' + (EN.feel === x[0] ? 'on' : '') + '">' + faces(x[0]) + x[1] + '</button>'; }).join('');
-    $$('#en-feel [data-f]').forEach(function (b) { b.onclick = function () { EN.feel = EN.feel === b.getAttribute('data-f') ? '' : b.getAttribute('data-f'); paintFeel(); }; });
+    $$('#en-feel [data-f]').forEach(function (b) { b.onclick = function () { EN.feel = EN.feel === b.getAttribute('data-f') ? '' : b.getAttribute('data-f'); paintFeel(); keepDraft(); }; });
   }
-  $('#en-st').addEventListener('input', function () { paintEnd(); }); $('#en-en').addEventListener('input', function () { paintEnd(); });
-  $('#en-cancel').onclick = function () { UI.close('sh-end'); };
+  ['#en-st', '#en-en'].forEach(function (q) { $(q).addEventListener('input', function () { paintEnd(); keepDraft(); }); }); $('#en-note').addEventListener('input', keepDraft);
+  $('#en-cancel').onclick = function () { dropDraft(); UI.close('sh-end'); };
   $('#en-save').onclick = function () {
     var s = fromLocal($('#en-st').value), e = fromLocal($('#en-en').value);
-    if (!isFinite(s) || !isFinite(e) || e <= s) { UI.need('#en-en', 'Ended must be after started'); return; }
+    var f = EN.f && EN.f.id !== 'new' ? EN.f : null, wasRun = !EN.f, run = S.run;
+    if (wasRun && !run) { UI.close('sh-end'); return; } // the start was undone while this sheet was open
+    if (!isFinite(e)) { UI.need('#en-en', EN.over ? 'Pick when you ate' : 'Pick when it ended'); return; }
+    if (!isFinite(s) || e <= s) { UI.need('#en-en', 'Ended must be after started'); return; }
     if (e > Date.now() + MIN) { UI.need('#en-en', 'That is in the future'); return; }
     if (e - s > 72 * HR) { UI.need('#en-st', 'That is over three days: check the times'); return; }
-    var f = EN.f && EN.f.id !== 'new' ? EN.f : null;
-    if (!f) { f = { id: uid(), goal: EN.f ? EN.f.goal : S.run.goal }; S.fasts.push(f); }
-    f.s = s; f.e = e; f.feel = EN.feel; f.note = $('#en-note').value.trim();
-    var wasRun = !EN.f; if (wasRun) S.run = null;
-    save(); UI.close('sh-end'); renderHome(); if (UI.top() === 'hist') renderHist();
-    UI.toast(wasRun ? 'Fast saved: ' + hrs(e - s) : 'Fast updated', wasRun ? { undo: function () { S.fasts = S.fasts.filter(function (x) { return x !== f; }); S.run = { s: s, goal: f.goal }; save(); renderHome(); } } : undefined);
+    var same = f && $('#en-st').value === local(f.s) && $('#en-en').value === local(f.e); // only the words changed: the seconds stay too
+    if (!same) {
+      if (!wasRun && run && e - run.s >= MIN) { UI.need('#en-en', 'A fast is running then, since ' + when(run.s)); return; }
+      var c = clash(s, e, f); if (c) { UI.need('#en-st', wasRun && c.e < e ? 'Your last fast ended ' + when(c.e) + '. Pick that time or later' : clashSay(c)); return; }
+    }
+    var old = f && JSON.parse(JSON.stringify(f)), fresh = !f;
+    if (!f) { f = { id: uid(), goal: EN.f ? EN.f.goal : run.goal }; S.fasts.push(f); }
+    if (!same) { f.s = s; f.e = e; } f.feel = EN.feel; f.note = $('#en-note').value.trim();
+    if (wasRun) S.run = null;
+    var draw = function () { save(); renderHome(); if (UI.top() === 'hist') renderHist(); };
+    dropDraft(); UI.close('sh-end'); draw();
+    UI.toast(tooLong(f.e - f.s) ? 'Saved. It doesn\'t count towards your goals.' : (wasRun ? 'Fast saved: ' : fresh ? 'Fast added: ' : 'Fast changed: ') + hrs(f.e - f.s), { undo: function () {
+      if (fresh) S.fasts = S.fasts.filter(function (x) { return x !== f; }); else { f.s = old.s; f.e = old.e; f.feel = old.feel; f.note = old.note; }
+      if (wasRun) S.run = run; draw();
+    } });
   };
-  $('#en-del').onclick = function () { var f = EN.f; UI.close('sh-end'); removeFast(f.id); };
+  $('#en-del').onclick = function () { var f = EN.f; dropDraft(); UI.close('sh-end'); removeFast(f.id); };
   function removeFast(id) {
     var i = S.fasts.findIndex(function (x) { return x.id === id; }); if (i < 0) return; var f = S.fasts[i];
     S.fasts.splice(i, 1); save(); renderHome(); if (UI.top() === 'hist') renderHist();
@@ -3230,9 +3443,9 @@ html[data-kit] .fs-top h1.ui-largetitle { font: 600 28px/36px var(--ui-display);
     return best;
   }
   function renderHistFigs() {
-    var list = S.fasts, n = list.length, tot = list.reduce(function (s, f) { return s + f.e - f.s; }, 0), longest = list.reduce(function (m, f) { return Math.max(m, f.e - f.s); }, 0);
+    var list = counted(), n = list.length, tot = list.reduce(function (s, f) { return s + f.e - f.s; }, 0), longest = list.reduce(function (m, f) { return Math.max(m, f.e - f.s); }, 0);
     var wg = weekGoal(); $('#h-figs').hidden = !n;
-    $('#h-figs').innerHTML = [[n, 'fasts'], [Math.round(tot / HR) + 'h', 'fasted in all'], [n ? hrs(tot / n) : '–', 'average'], [n ? hrs(longest) : '–', 'longest'], [(goalWeeks()[monday(Date.now())] || 0) + ' of ' + S.weekly, 'this week'], [wg, (wg === 1 ? 'week' : 'weeks') + ' at goal']].map(function (x) { return '<div class="fs-fig"><b>' + x[0] + '</b><span>' + x[1] + '</span></div>'; }).join('');
+    $('#h-figs').innerHTML = [[n, n === 1 ? 'fast' : 'fasts'], [Math.round(tot / HR) + 'h', 'fasted in all'], [n ? hrs(tot / n) : '–', 'average'], [n ? hrs(longest) : '–', 'longest'], [(goalWeeks()[weekOf(Date.now())] || 0) + ' of ' + S.weekly, 'this week'], [wg, (wg === 1 ? 'week' : 'weeks') + ' at goal']].map(function (x) { return '<div class="fs-fig"><b>' + x[0] + '</b><span>' + x[1] + '</span></div>'; }).join('');
     var now = new Date(), m0 = new Date(now.getFullYear(), now.getMonth(), 1).getTime(), m1 = new Date(now.getFullYear(), now.getMonth() - 1, 1).getTime();
     var a = list.filter(function (f) { return f.e >= m0; }), b = list.filter(function (f) { return f.e >= m1 && f.e < m0; });
     var avg = function (l) { return l.reduce(function (s, f) { return s + f.e - f.s; }, 0) / l.length; };
@@ -3241,34 +3454,36 @@ html[data-kit] .fs-top h1.ui-largetitle { font: 600 28px/36px var(--ui-display);
   // when you fasted, day by day on a 24-hour clock
   function renderWhen() {
     var W = 330, Hh = 200, L = 34, T = 6, B = 20, n = 14, cw = (W - L - 4) / n, y = function (m) { return T + m / 1440 * (Hh - T - B); }, now = Date.now();
+    var first = Math.min.apply(null, S.fasts.map(function (f) { return f.s; }).concat(S.run ? S.run.s : now)); // nothing is known from before it, nor of a day with no fast
     var all = S.fasts.slice(); if (S.run) all.push({ s: S.run.s, e: now, run: 1 });
     var svg = '<svg viewBox="0 0 ' + W + ' ' + Hh + '" role="img" aria-label="When you fasted over the last 14 days">';
-    [0, 360, 720, 1080, 1440].forEach(function (m) { svg += '<line x1="' + L + '" x2="' + W + '" y1="' + y(m).toFixed(1) + '" y2="' + y(m).toFixed(1) + '" style="stroke:var(--line)"/><text x="' + (L - 6) + '" y="' + (y(m) + 3.5).toFixed(1) + '" text-anchor="end" style="fill:var(--ink3);font:500 10px var(--ui-font)">' + pad(m / 60) + ':00</text>'; });
+    [0, 360, 720, 1080, 1440].forEach(function (m) { svg += '<line x1="' + L + '" x2="' + W + '" y1="' + y(m).toFixed(1) + '" y2="' + y(m).toFixed(1) + '" style="stroke:var(--line)"/><text x="' + (L - 6) + '" y="' + (y(m) + 3.5).toFixed(1) + '" text-anchor="end" style="fill:var(--ink3);font:500 10px var(--ui-font)">' + (US ? (m / 60 % 12 || 12) + (m % 1440 < 720 ? ' am' : ' pm') : pad(m / 60) + ':00') + '</text>'; });
     for (var i = 0; i < n; i++) {
-      var d = new Date(now - (n - 1 - i) * DAY); d.setHours(0, 0, 0, 0); var a = d.getTime(), b = a + DAY, x = L + i * cw + cw * .2, bw = cw * .6;
-      svg += '<rect x="' + x.toFixed(1) + '" y="' + y(0).toFixed(1) + '" width="' + bw.toFixed(1) + '" height="' + (y(1440) - y(0)).toFixed(1) + '" rx="' + (bw / 2).toFixed(1) + '" style="fill:color-mix(in srgb, var(--eat) 22%, transparent)"/>';
+      var d = back(n - 1 - i); d.setHours(0, 0, 0, 0); var a = d.getTime(), b = a + DAY, x = L + i * cw + cw * .2, bw = cw * .6;
+      svg += '<rect x="' + x.toFixed(1) + '" y="' + y(0).toFixed(1) + '" width="' + bw.toFixed(1) + '" height="' + (y(1440) - y(0)).toFixed(1) + '" rx="' + (bw / 2).toFixed(1) + '" style="fill:var(--fill);opacity:.5"/>';
+      var g0 = Math.max(a, first), g1 = Math.min(b, now); if (g1 > g0 && all.some(function (f) { return f.s < b && f.e > a; })) svg += '<rect class="eat" x="' + x.toFixed(1) + '" y="' + y((g0 - a) / MIN).toFixed(1) + '" width="' + bw.toFixed(1) + '" height="' + Math.max(2, y((g1 - a) / MIN) - y((g0 - a) / MIN)).toFixed(1) + '" rx="' + (bw / 2).toFixed(1) + '" style="fill:color-mix(in srgb, var(--eat) 22%, transparent)"/>';
       all.forEach(function (f) { var s1 = Math.max(f.s, a), e1 = Math.min(f.e, b); if (e1 <= s1) return; svg += '<rect x="' + x.toFixed(1) + '" y="' + y((s1 - a) / MIN).toFixed(1) + '" width="' + bw.toFixed(1) + '" height="' + Math.max(2, y((e1 - a) / MIN) - y((s1 - a) / MIN)).toFixed(1) + '" rx="' + Math.min(bw / 2, 8).toFixed(1) + '" style="fill:var(--ember)"' + (f.run ? ' opacity=".7"' : '') + '/>'; });
       svg += '<text x="' + (x + bw / 2).toFixed(1) + '" y="' + (Hh - 4) + '" text-anchor="middle" style="fill:' + (i === n - 1 ? 'var(--accent)' : 'var(--ink3)') + ';font:600 10px var(--ui-font)">' + d.toLocaleDateString('en-GB', { weekday: 'narrow' }) + '</text>';
     }
     $('#h-when').innerHTML = svg + '</svg><div class="fs-lg"><span><i style="background:var(--ember)"></i>Fasting</span><span><i style="background:color-mix(in srgb, var(--eat) 40%, transparent)"></i>Eating</span></div>';
   }
   // milestones, each with our own badge
-  var BADGES = [['n1', 'First fast', 1, 'n'], ['n5', '5 fasts', 5, 'n'], ['n10', '10 fasts', 10, 'n'], ['n25', '25 fasts', 25, 'n'], ['n50', '50 fasts', 50, 'n'], ['n100', '100 fasts', 100, 'n'], ['w1', 'A week at your goal', 1, 'w'], ['w4', '4 weeks at your goal', 4, 'w'], ['h18', 'An 18-hour fast', 18, 'l'], ['h24', 'A 24-hour fast', 24, 'l'], ['t100', '100 hours in all', 100, 't'], ['t500', '500 hours in all', 500, 't']];
+  var BADGES = [['n1', 'First fast', 1, 'n'], ['n5', '5 fasts', 5, 'n'], ['n10', '10 fasts', 10, 'n'], ['n25', '25 fasts', 25, 'n'], ['n50', '50 fasts', 50, 'n'], ['n100', '100 fasts', 100, 'n'], ['w1', 'A week at your goal', 1, 'w'], ['w4', '4 weeks at your goal', 4, 'w'], ['h18', 'An 18-hour fast', 18, 'l'], ['t100', '100 hours in all', 100, 't'], ['t500', '500 hours in all', 500, 't']];
   function badgeArt(id, on) {
     var col = { n: '#ff6b3d', w: '#ffb347', l: '#e2492a', t: '#4cc38a' }[id[0] === 'h' ? 'l' : id[0]] || '#ff6b3d', num = id.replace(/\D/g, '');
     return '<svg viewBox="0 0 48 48" aria-hidden="true">' + UI.obj3('medal', 48, 48, 1, !on) + '</svg>';
   }
   function renderBadges() {
-    var n = S.fasts.length, best = Math.max(weekGoal(), Math.floor(longestRun() / 7)), longest = S.fasts.reduce(function (m, f) { return Math.max(m, f.e - f.s); }, 0) / HR, tot = S.fasts.reduce(function (s, f) { return s + f.e - f.s; }, 0) / HR, got = 0;
-    var shown = BADGES.filter(function (b) { return b[0] !== 'h24' || longest >= 24; }); // not something to aim for: only for whoever has it
-    $('#h-bd').innerHTML = shown.map(function (b) {
+    var list = counted(), n = list.length, best = Math.max(weekGoal(), Math.floor(longestRun() / 7)), longest = list.reduce(function (m, f) { return Math.max(m, f.e - f.s); }, 0) / HR, tot = list.reduce(function (s, f) { return s + f.e - f.s; }, 0) / HR, got = 0;
+    $('#h-bd').innerHTML = BADGES.map(function (b) {
       var v = b[3] === 'n' ? n : b[3] === 'w' ? best : b[3] === 'l' ? longest : tot, on = v >= b[2]; if (on) got++;
       return '<div class="fs-bd' + (on ? '' : ' no') + '">' + badgeArt(b[0], on) + '<b>' + esc(b[1]) + '</b><small>' + (on ? 'Done' : (b[3] === 'l' ? 'Longest ' + Math.floor(v) + 'h' : Math.floor(v) + ' of ' + b[2])) + '</small></div>';
     }).join('');
-    $('#h-bd-s').textContent = got + ' of ' + shown.length;
+    $('#h-bd-s').textContent = got + ' of ' + BADGES.length;
   }
   // weight alongside the fasts
-  var wtText = function (kg) { if (S.unit === 'lb') return (Math.round(kg * 2.20462 * 10) / 10) + ' lb'; if (S.unit === 'st') { var lb = Math.round(kg * 2.20462); return Math.floor(lb / 14) + ' st ' + (lb % 14) + ' lb'; } return (Math.round(kg * 10) / 10) + ' kg'; };
+  var halfLb = function (kg) { return Math.round(kg * 2.20462 * 2) / 2; }; // stones and pounds, to the half pound
+  var wtText = function (kg) { if (S.unit === 'lb') return (Math.round(kg * 2.20462 * 10) / 10) + ' lb'; if (S.unit === 'st') { var lb = halfLb(kg); return Math.floor(lb / 14) + ' st ' + (lb % 14) + ' lb'; } return (Math.round(kg * 10) / 10) + ' kg'; };
   function renderWeight() {
     var el = $('#wt'); if (!el) return;
     var list = S.weights.slice().sort(function (a, b) { return a.t - b.t; });
@@ -3276,7 +3491,7 @@ html[data-kit] .fs-top h1.ui-largetitle { font: 600 28px/36px var(--ui-display);
     var last = list[list.length - 1], first = list[0], ch = last.kg - first.kg;
     el.innerHTML = '<div class="fs-wtop"><b>' + wtText(last.kg) + '</b><span class="' + (ch < 0 ? 'dn' : '') + '">' + (list.length > 1 ? (ch < 0 ? '−' : ch > 0 ? '+' : '') + wtText(Math.abs(ch)).replace(/^0 st /, '') + ' since ' + new Date(first.t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) : 'Your first weight') + '</span></div><div id="wt-line"></div>' +
       '<div class="fs-wlist">' + list.slice(-4).reverse().map(function (w) { return '<button type="button" class="fs-wrow" data-w="' + w.id + '"><b>' + wtText(w.kg) + '</b><span>' + dayName(w.t) + '</span></button>'; }).join('') + '</div>';
-    if (list.length > 1) UI.line($('#wt-line'), { points: list.map(function (w) { return { t: w.t, v: S.unit === 'kg' ? w.kg : w.kg * 2.20462 }; }), height: 110, fmt: function (v) { return S.unit === 'kg' ? Math.round(v * 10) / 10 + ' kg' : Math.round(v) + ' lb'; } });
+    if (list.length > 1) UI.line($('#wt-line'), { points: list.map(function (w) { return { t: w.t, v: S.unit === 'kg' ? w.kg : w.kg * 2.20462 }; }), height: 110, fmt: function (v) { return S.unit === 'kg' ? Math.round(v * 10) / 10 + ' kg' : S.unit === 'st' ? wtText(v / 2.20462) : Math.round(v) + ' lb'; } });
     $$('#wt [data-w]').forEach(function (b) { b.onclick = function () { openWeight(S.weights.filter(function (x) { return x.id === b.getAttribute('data-w'); })[0]); }; });
   }
   var WT = null;
@@ -3285,7 +3500,7 @@ html[data-kit] .fs-top h1.ui-largetitle { font: 600 28px/36px var(--ui-display);
     WT = w || null; var kg = typed ? typed : w ? w.kg : (S.weights.slice().sort(function (a, b) { return b.t - a.t; })[0] || {}).kg || '';
     $('#wt-t').textContent = w ? 'Edit weight' : 'Log weight';
     var lb = kg ? Math.round(kg * 2.20462 * 10) / 10 : '';
-    $('#wt-in').innerHTML = S.unit === 'st' ? '<input enterkeyhint="done" class="small" id="wt-a" type="number" inputmode="numeric" min="3" max="50" value="' + (kg ? Math.floor(Math.round(lb) / 14) : '') + '"><span>st</span><input enterkeyhint="done" class="small" id="wt-b" type="text" inputmode="decimal" min="0" max="13.9" step="0.1" value="' + (kg ? Math.round(lb) % 14 : '') + '"><span>lb</span>'
+    $('#wt-in').innerHTML = S.unit === 'st' ? '<input enterkeyhint="done" class="small" id="wt-a" type="number" inputmode="numeric" min="3" max="50" value="' + (kg ? Math.floor(halfLb(kg) / 14) : '') + '"><span>st</span><input enterkeyhint="done" class="small" id="wt-b" type="text" inputmode="decimal" min="0" max="13.9" step="0.1" value="' + (kg ? halfLb(kg) % 14 : '') + '"><span>lb</span>'
       : '<input enterkeyhint="done" id="wt-a" type="text" inputmode="decimal" step="0.1" min="20" max="' + (S.unit === 'lb' ? 700 : 320) + '" value="' + (kg ? (S.unit === 'lb' ? lb : Math.round(kg * 10) / 10) : '') + '"><span>' + S.unit + '</span>';
     UI.units.choose('wt-u', [['kg', 'kg'], ['lb', 'lb'], ['st', 'st, lb']], S.unit, function (v) { var had = wtRead(), on = $('#wt-when').value; S.unit = v; save(); renderWeight(); openWeight(WT, had); $('#wt-when').value = on; });
     $('#wt-when').value = ymd(w ? new Date(w.t) : new Date()); $('#wt-when').max = ymd(); $('#wt-del-w').hidden = !w;
@@ -3306,19 +3521,21 @@ html[data-kit] .fs-top h1.ui-largetitle { font: 600 28px/36px var(--ui-display);
     $('#h-sub').textContent = list.length ? 'Since ' + new Date(list[list.length - 1].s).toLocaleDateString('en-GB', { day: 'numeric', month: 'long' }) : 'Your fasts show here';
     renderHistFigs(); renderWhen(); renderBadges(); renderWeight();
     var items = [], hit = 0, days = 0;
-    for (var i = 29; i >= 0; i--) { var d = new Date(Date.now() - i * DAY), k = ymd(d), f = fastOn(k), len = f ? (f.e - f.s) / HR : 0; if (f) { days++; if (len >= f.goal) hit++; } items.push({ label: d.toLocaleDateString('en-GB', { day: 'numeric' }), v: len, parts: [{ v: 1, color: f && len < f.goal ? 'color-mix(in srgb, var(--ink) 30%, transparent)' : 'var(--ember)' }] }); }
+    for (var i = 29; i >= 0; i--) { var d = back(i), k = ymd(d), f = fastOn(k), len = f ? (f.e - f.s) / HR : 0; if (f) { days++; if (len >= f.goal) hit++; } items.push({ label: d.toLocaleDateString('en-GB', { day: 'numeric' }), v: len, parts: [{ v: 1, color: f && len < f.goal ? 'color-mix(in srgb, var(--ink) 30%, transparent)' : 'var(--ember)' }] }); }
     UI.bars($('#h30'), { items: items, goal: S.plan, goalLabel: planName(S.plan), fmt: function (v) { return Math.round(v * 10) / 10 + 'h'; }, height: 130, every: 5 });
     $('#h30-s').textContent = days ? hit + ' of ' + days + ' reached the goal' : '';
     if (!list.length) { $('#h-list').innerHTML = '<div class="fs-none">Nothing yet. Start a fast from the timer, or add one you did with +.</div>'; return; }
     $('#h-list').innerHTML = list.map(function (f) {
-      var len = f.e - f.s, fr = Math.min(1, len / (f.goal * HR)), C = 2 * Math.PI * 15;
-      return '<div class="ui-swipe fs-sw" data-id="' + f.id + '"><button class="ui-swipe-act" type="button">Delete</button><button class="ui-swipe-row fs-row" type="button" data-f="' + f.id + '"><svg class="mini" viewBox="0 0 38 38" aria-hidden="true"><circle cx="19" cy="19" r="15" fill="none" stroke="var(--fill)" stroke-width="4"/><circle cx="19" cy="19" r="15" fill="none" stroke="' + (fr >= 1 ? 'var(--ember)' : 'var(--ink3)') + '" stroke-width="4" stroke-linecap="round" stroke-dasharray="' + (C * fr).toFixed(1) + ' ' + C.toFixed(1) + '" transform="rotate(-90 19 19)"/></svg><span class="m"><b>' + dayName(f.e) + '</b><small>' + hm(f.s) + ' to ' + hm(f.e) + ', goal ' + esc(planName(f.goal)) + (f.feel ? ', felt ' + f.feel : '') + '</small></span><span class="d">' + hrs(len) + '</span></button></div>';
+      var len = f.e - f.s, long = tooLong(len), fr = long ? 0 : Math.min(1, len / (f.goal * HR)), C = 2 * Math.PI * 15;
+      return '<div class="ui-swipe fs-sw" data-id="' + f.id + '"><button class="ui-swipe-act" type="button">Delete</button><button class="ui-swipe-row fs-row" type="button" data-f="' + f.id + '"><svg class="mini" viewBox="0 0 38 38" aria-hidden="true"><circle cx="19" cy="19" r="15" fill="none" stroke="var(--fill)" stroke-width="4"/><circle cx="19" cy="19" r="15" fill="none"' + (long ? ' visibility="hidden"' : '') + ' stroke="' + (fr >= 1 ? 'var(--ember)' : 'var(--ink3)') + '" stroke-width="4" stroke-linecap="round" stroke-dasharray="' + (C * fr).toFixed(1) + ' ' + C.toFixed(1) + '" transform="rotate(-90 19 19)"/></svg><span class="m"><b>' + dayName(f.e) + '</b><small>' + (long ? 'Since ' + when(f.s) + '. Over 24 hours, not counted' : hm(f.s) + ' to ' + hm(f.e) + ', goal ' + esc(planName(f.goal))) + (f.feel ? ', felt ' + f.feel : '') + '</small>' + (f.note ? '<small class="nt">' + esc(f.note) + '</small>' : '') + '</span><span class="d">' + hrs(len) + '</span></button></div>';
     }).join('');
     $$('#h-list [data-f]').forEach(function (b) { b.onclick = function () { openEnd(S.fasts.filter(function (x) { return x.id === b.getAttribute('data-f'); })[0]); }; });
     $$('#h-list .fs-sw').forEach(function (w) { UI.swipeRow(w, function () { removeFast(w.getAttribute('data-id')); }); });
   }
   $('#h-add').innerHTML = icon('add');
-  $('#h-add').onclick = function () { var e = new Date(); e.setHours(12, 0, 0, 0); if (e > Date.now()) e.setDate(e.getDate() - 1); openEnd({ id: 'new', s: e.getTime() - S.plan * HR, e: e.getTime(), goal: S.plan }); };
+  $('#h-add').onclick = function () { var e, i = new Date().getHours() < 12 ? 1 : 0, day = i, free = function (d) { var b = d.getTime(), a = b - S.plan * HR; return !clash(a, b) && !(S.run && b - S.run.s >= MIN); };
+    while (i < 60 && !free(back(i))) i++; // the last day with no fast on it
+    e = back(i < 60 ? i : day); openEnd({ id: 'new', s: e.getTime() - S.plan * HR, e: e.getTime(), goal: S.plan }); };
 
   /* ---------- settings ---------- */
   function renderSet() {
@@ -3328,12 +3545,12 @@ html[data-kit] .fs-top h1.ui-largetitle { font: 600 28px/36px var(--ui-display);
   }
   $('#s-plan').onclick = openPlan;
   $('#s-wk-m').innerHTML = icon('minus'); $('#s-wk-p').innerHTML = icon('add');
-  $('#s-wk-m').onclick = function () { S.weekly = Math.max(1, S.weekly - 1); save(); renderSet(); };
-  $('#s-wk-p').onclick = function () { S.weekly = Math.min(7, S.weekly + 1); save(); renderSet(); };
+  $('#s-wk-m').onclick = function () { setWeekly(Math.max(1, S.weekly - 1)); };
+  $('#s-wk-p').onclick = function () { setWeekly(Math.min(7, S.weekly + 1)); };
   $('#s-sound').onclick = function () { S.sound = !S.sound; save(); renderSet(); };
   $('#s-copy').onclick = function () {
     var rows = ['Started,Ended,Hours,Goal,Felt,Note'].concat(S.fasts.slice().sort(function (a, b) { return a.s - b.s; }).map(function (f) { return local(f.s).replace('T', ' ') + ',' + local(f.e).replace('T', ' ') + ',' + (Math.round((f.e - f.s) / HR * 10) / 10) + ',' + f.goal + ',' + (f.feel || '') + ',"' + (f.note || '').replace(/"/g, "'") + '"'; }));
-    UI.copy(rows.join('\n'), 'Copied ' + S.fasts.length + ' fasts');
+    UI.copy(rows.join('\n'), 'Copied ' + S.fasts.length + (S.fasts.length === 1 ? ' fast' : ' fasts'));
   };
   $('#s-wipe').onclick = function () {
     var old = JSON.parse(JSON.stringify(S)); S.fasts = []; S.run = null; S.water = {}; S.weights = []; save(); renderSet(); renderHome();
@@ -3343,7 +3560,7 @@ html[data-kit] .fs-top h1.ui-largetitle { font: 600 28px/36px var(--ui-display);
 
   /* ---------- Sources: the pages the health facts here come from, each opened by our own page (host.open) ---------- */
   function openSources() {
-    var H = window.host, go = !!(H && typeof H.open === 'function'), list = JSON.parse($('#ui-sources').textContent);
+    var H = window.host, go = !!(H && typeof H.open === 'function'), list = JSON.parse($('#ui-sources').textContent).filter(function (s) { return !US || s.id !== 'beat-helpline'; }); // its numbers only work in the UK
     $('#src-say').textContent = "The health facts here come from these pages, in our own shorter words. The rest is worked out from the times you put in. Checked in December 2026.";
     $('#src-list').innerHTML = list.map(function (s) {
       var row = '<span class="ui-row-main"><span class="ui-row-title">' + esc(s.title) + '</span><span class="ui-row-sub">' + esc(s.by + '. ' + s.for) + '</span></span>';
@@ -3360,8 +3577,12 @@ html[data-kit] .fs-top h1.ui-largetitle { font: 600 28px/36px var(--ui-display);
   $$('[data-back]').forEach(function (b) { b.insertAdjacentHTML('afterbegin', icon('back') + '<span>Back</span>'); b.onclick = function () { UI.pop(); renderHome(); }; });
   $$('[data-close]').forEach(function (b) { b.onclick = function () { UI.close(b.getAttribute('data-close')); }; });
   document.addEventListener('visibilitychange', function () { if (!document.hidden && UI.top() === 'home') renderHome(); });
-  UI.bell(function () { return S.run ? { at: S.run.s + S.run.goal * HR, say: 'You reached your ' + S.run.goal + ' hours.' } : null; });
+  UI.bell(function () {
+    if (S.run) return { at: S.run.s + S.run.goal * HR, say: 'You reached your ' + S.run.goal + ' hours.' };
+    var win = windowOf(S.fasts.slice().sort(function (x, y) { return y.e - x.e; })[0]); return win ? { at: win, say: 'Your eating window has closed.' } : null; // the kit leaves out a time that has gone by
+  });
   renderTips(); renderHome(); UI.show('home');
+  if (DR) { var half = DR.key === 'run' || DR.key === 'new' ? null : S.fasts.filter(function (f) { return f.id === DR.key; })[0]; if (DR.key === 'new') $('#h-add').onclick(); else if (half || (DR.key === 'run' && S.run)) openEnd(half || null); }
 })();
 </script>
 </body>

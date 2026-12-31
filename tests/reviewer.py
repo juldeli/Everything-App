@@ -504,7 +504,7 @@ def walk1(w):
     n = len(w.log)
     w.write('oat milk', '#find-q')
     w.stop('calories-needs-ok', 1700)
-    asked = 'Can this app look things up?' in w.text()  # at once, when it was looked up within a moment of a tap; the note first when it was typed (23 December 2026)
+    asked = 'Can apps here look things up?' in w.text()  # at once, when it was looked up within a moment of a tap; the note first when it was typed (23 December 2026)
     w.must(asked or w.there('Review'), 'a look-up before the yes to AI does not ask for it')
     w.must(not w.sent(n), 'a look-up was sent before the yes to AI', 'sent')
     w.tap('Not now' if asked else 'Close', 900)
@@ -620,7 +620,7 @@ def walk2(w):
 
     # a change, and back
     server({'texts': {'edit': '<<<<<<< SEARCH\nWho are you buying for?\n=======\nWho gets a present this year?\n>>>>>>> REPLACE\n'}, 'takes': 2500})
-    w.tap('Customise', 1000)
+    w.tap('Customize', 1000)
     w.stop('customise')
     w.page.locator('.cu-box textarea').fill('ask who gets a present this year')
     w.tap('Make this change', 1200)
@@ -632,13 +632,13 @@ def walk2(w):
         heads.append(looks.heading(w.page))
         w.wait(250)
     w.must(not still, 'while a change is made it says "Reading your app and what you asked for", "Checking every button works" and "Starting" at once, and its bar never moves', 'untrue')
-    w.must('Making the change' in heads and set(heads) <= {'Making the change', 'Customise'}, f'while a change is made the sheet says {sorted(set(heads))}', 'untrue')
+    w.must('Making the change' in heads and set(heads) <= {'Making the change', 'Customize'}, f'while a change is made the sheet says {sorted(set(heads))}', 'untrue')
     w.app(900)
     w.stop('changed')
     w.tap('Close', 900)
     w.must(w.reads('Who gets a present this year?'), 'the change is not in the app')
 
-    w.tap('Customise', 1000)
+    w.tap('Customize', 1000)
     w.stop('customise-undo')
     looks.undo(w.page)
     w.must(w.reads('Who are you buying for?'), 'Undo does not bring the app back')
@@ -766,6 +766,7 @@ def walk3(w):
     w.stop('french-question', 1000)
 
     w.tap('Stop', 700)
+    w.tap('Stop making it', 700)
     w.home()
     long = 'an app for my family of five that keeps a shopping list for each shop we go to, sorted by aisle, and a meal plan for the week with what is in the cupboard already, ' * 9
     w.page.locator('.h-start .h-box').fill(long)
@@ -815,7 +816,7 @@ def walk4(w, age):
         # Planner and Flashcards have parts that are the AI's: no switch for them, and nothing of ours says that they can use Claude (24 December 2026).
         for model, name in (('planner', 'Planner'), ('flashcards', 'Flashcards')):
             w.tap_ready(model)
-            w.tap('Customise', 1000)
+            w.tap('Customize', 1000)
             w.must(not re.search(r'\bAI\b|Claude|Cards from your notes|From notes', w.stop(f'{model}-customise')), f'13 to 17: {name} offers a part that needs the AI')
             w.tap('Close', 700)
             w.tap('Home', 1300)
@@ -999,9 +1000,7 @@ def hand(w):
 # ---------- all of it ----------
 
 # What was there on 22 December 2026 (reports/walker-a.md): a word of each fault. Take a line out when it is put right; then it may not come back.
-KNOWN = [
-    'The list of apps has no way back',  # "Describe my own tool" is the way; a Back button comes with the next version
-]
+KNOWN = []
 
 
 def sheets():

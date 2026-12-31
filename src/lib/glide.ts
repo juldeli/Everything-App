@@ -19,7 +19,7 @@ const DURATION = 0.5;
 const W = (2 * Math.PI) / DURATION;
 /** From `from` to nothing, starting at `speed` (of the same measure, a second). With no bounce it is critically damped: this is its formula.
  *  Run until less than `least` is left, which nobody can see. */
-function spring(from: number, speed: number, least: number, frame: (x: number) => Keyframe): { frames: Keyframe[]; ms: number } {
+export function spring(from: number, speed: number, least: number, frame: (x: number) => Keyframe): { frames: Keyframe[]; ms: number } {
   const x = (t: number) => (from + (speed + W * from) * t) * Math.exp(-W * t);
   let end = 0.1;
   while ((Math.abs(x(end)) > least || Math.abs(x(end + 0.05)) > least) && end < 1.5) end += 1 / 60;
@@ -97,9 +97,9 @@ export function usePull(list: RefObject<HTMLElement | null>, sheet: RefObject<HT
 /* ---------- the page inside ---------- */
 
 // How far the screen behind goes, and how dark it gets: as when the app's own screens change (vt-out-left in styles.css).
-const BEHIND = 0.28;
+export const BEHIND = 0.28;
 const DARK = 0.18;
-const COAST = 0.998 / (1 - 0.998) / 1000; // seconds: how far a speed carries at a scroll view's normal rate
+export const COAST = 0.998 / (1 - 0.998) / 1000; // seconds: how far a speed carries at a scroll view's normal rate
 
 /**
  * `id` is the page the address asks for, or null. What comes back is the page to draw, which stays while it slides away, and three refs:

@@ -138,3 +138,60 @@ def ending_over_the_last_fast_says_what_to_pick(a):
 def a_canadian_phone_reads_no_number_that_only_works_in_the_usa(a):
     "ANAD's line works in the United States alone, and a phone in Canada was shown it."
     a.open(us=True); a.tap(css='#tips [data-tip="4"]'); s = _w(a, '#tp-body'); a.yes('ANAD' not in s and '888' not in s and '988' in s and '911' in s and '0808' not in s, s); a.tap('Done'); _set(a); s = a.text(); a.yes('ANAD' not in s and '988' in s and '911' in s and 'GP' not in s, 'Settings: ' + s[-400:])
+
+LONG = _f('2026-12-11T01:00', '2026-12-14T00:00')  # 71 hours, ended on Monday
+
+def a_fast_over_a_day_earns_nothing(a):
+    "71 hours gave two gold medals, '71h longest', '71h average', '1 of 5 this week' and '1 of 1 reached the goal'."
+    a.open(_data([LONG])); s = a.text(); a.yes('1 of' not in _w(a, '#wk-s') and a.count('#week i') == 0, 'it counts in the week'); a.yes(a.count('#figs') == 0, 'it is in the averages: ' + _w(a, '#figs'))
+    _hist(a); s = a.text(); a.yes('Done' not in _w(a, '#h-bd') and '24-hour' not in s, 'a medal: ' + _w(a, '#h-bd')[:80]); a.yes('reached the goal' not in s and 'longest' not in s.lower().split('milestones')[0], 'a goal or a longest'); a.yes(_w(a, '#h-bd-s') == '0 of 11', _w(a, '#h-bd-s'))
+    a.yes('71h' in _w(a, '#h-list') and 'not counted' in _w(a, '#h-list'), 'the fast they saved cannot be read any more: ' + _w(a, '#h-list'))
+
+def a_fast_over_a_day_leaves_the_others_as_they_were(a):
+    "The average and the total beside a long one were pulled up by it."
+    a.open(_data([LONG, _f('2026-12-14T16:00', '2026-12-15T08:00')])); _hist(a); s = _w(a, '#h-figs'); a.yes(s.startswith('1 fast 16h fasted in all 16h average 16h longest 1 of 5 this week'), s)
+
+def a_day_exactly_still_counts(a):
+    "Guards the ones above: 24 hours is not over 24 hours."
+    a.open(_data([_f('2026-12-13T08:00', '2026-12-14T08:00')])); _hist(a); a.yes('24h longest' in _w(a, '#h-figs') and 'not counted' not in _w(a, '#h-list'), _w(a, '#h-figs'))
+
+def saving_over_a_day_says_what_it_can_do_and_to_ask_a_doctor(a):
+    "Adding 71 hours said only 'That is over a day. Check the times.' and then 'Fast added: 71h'."
+    for us, who in ((False, 'your GP'), (True, 'your doctor')):
+        a.open(us=us); _hist(a); a.tap(css='#h-add'); a.yes('headaches' not in a.text(), 'the warning is there for 16 hours'); _put(a, '#en-st', '2026-12-11T01:00'); _put(a, '#en-en', '2026-12-14T00:00'); s = _w(a, '#sh-end')
+        a.yes('That is over 24 hours. Check the times.' in s and 'Fasting can cause headaches, fainting, weakness and dehydration. Talk to ' + who + ' before you fast this long.' in s, s[:300])
+        a.tap(css='#en-save'); a.yes("Saved. It doesn't count towards your goals." in a.text(), 'it does not say so'); a.yes(len(_s(a)['fasts']) == 1, 'not saved'); a.tap('Undo'); a.yes(_s(a)['fasts'] == [], 'undo left it')
+
+def running_over_a_day_says_stop_and_doctor(a):
+    "A fast running for over a day asked when they ate, and had no word for somebody who had not."
+    a.open(_data(run='2026-12-14T08:00')); a.yes(_w(a, '#home-sub') == "Over a day. When did you eat? If you haven't, stop fasting now. If you feel unwell, talk to your GP.", _w(a, '#home-sub')); a.yes(a.count('#week i') == 0, 'a bar in the week')
+
+def after_a_long_fast_the_next_is_not_asked_for(a):
+    "Straight after 71 hours it counted down to the next fast."
+    a.open(_data([_f('2026-12-12T09:00', '2026-12-15T08:00')])); s = _w(a, '#home'); a.yes('Closes at' not in s and "When you're ready" in s and 'talk to your GP' in _w(a, '#home-sub'), s[:200]); a.wait(2500); a.yes(not a.saved.get('bell'), f"{a.saved.get('bell')}")
+
+def a_source_is_named_for_what_a_long_fast_can_cause(a):
+    "The new health line had no page behind it."
+    a.open(); _set(a); a.tap(css='#s-src'); a.yes('NCCIH' in _w(a, '#sh-src'), 'no source')
+
+def what_is_half_typed_is_there_after_a_phone_call(a):
+    "Leaving with E. while writing the note of a fast lost the note, the face and the time."
+    a.open(_data(run='2026-12-14T17:00')); a.tap(css='#go'); a.tap(css='#en-feel [data-f="good"]'); a.type('Slept bad', '#en-note'); a.reopen()
+    a.yes(a.count('#sh-end') == 1 and a.js("document.querySelector('#en-note').value") == 'Slept bad' and a.count('#en-feel .on') == 1, 'it is gone')
+    a.tap(css='#en-save'); f = _s(a)['fasts']; a.yes(len(f) == 1 and f[0]['note'] == 'Slept bad' and f[0]['feel'] == 'good', f'{f}'); a.reopen(); a.yes(a.count('#sh-end') == 0, 'the sheet came back after it was saved')
+
+def keep_going_does_not_bring_the_sheet_back(a):
+    "Guards the one above."
+    a.open(_data(run='2026-12-14T17:00')); a.tap(css='#go'); a.type('No', '#en-note'); a.tap('Keep going'); a.reopen(); a.yes(a.count('#sh-end') == 0, 'it opened by itself'); a.tap(css='#go'); a.yes(a.js("document.querySelector('#en-note').value") == '', 'an old note is back')
+
+def adding_a_past_fast_shows_no_trophy_yet(a):
+    "The + opened with a trophy over a fast nobody had put in."
+    a.open(); _hist(a); a.tap(css='#h-add'); a.yes(a.count('#en-art svg') == 0, 'a trophy')
+
+def the_buttons_stay_while_the_dial_moves_on(a):
+    "Every half minute the whole screen was written anew, and a finger on the water button lost its tap."
+    a.open(_data(run='2026-12-15T06:00')); a.js("window.__p = document.querySelector('#w-p'), 1"); a.wait(61000); a.yes(a.js("window.__p === document.querySelector('#w-p')"), 'the water button is another one')
+
+def past_midnight_the_water_starts_again(a):
+    "Left open over midnight with no fast running, a glass went to the day before."
+    a.open(at='2026-12-15T23:58'); a.tap(css='#w-p'); a.hours(.1); a.wait(1500); a.tap(css='#w-p'); a.yes(_s(a)['water'] == {'2026-12-15': 1, '2026-12-16': 1}, f"{_s(a)['water']}")

@@ -163,3 +163,65 @@ def a_christmas_on_the_guessed_day_is_put_right(a):
 def after_midnight_it_is_on_now(a):
     "At half past midnight something from 23:00 said Today over Yesterday, 23:00."
     a.open(_box(_it('Night feed', '2026-12-14T23:00', rep='w')), at='2026-12-15T00:30'); a.yes('Yesterday, 23:00' in a.text() and 'Now' in a.text() and 'Today' not in a.text(), 'it says today and yesterday at once')
+
+
+def _add(a, name, day):
+    a.tap(css='#d-add'); a.page.locator('#e-name').fill(name); a.wait(100); _date(a, day); a.tap(css='#e-save', wait=1500)
+
+
+def a_half_typed_one_waits(a):
+    "A countdown half typed when the phone rang was gone on coming back."
+    a.open(); a.tap(css='#d-add'); a.type('School play', css='#e-name'); _date(a, '2027-01-04'); a.reopen()
+    a.yes(a.count('#sh-ed') and a.js("document.querySelector('#e-name').value + document.querySelector('#e-date').value") == 'School play2027-01-04', 'what was typed is not there any more')
+    a.tap(css='#e-save'); a.yes('4 Jan 2027' in a.text(), 'it cannot be saved then'); a.reopen(); a.yes(not a.count('#sh-ed') and len(a.saved['countdown:v1']['items']) == 1, 'the sheet comes back after it was saved')
+    a.tap(css='#d-add'); a.type('Never mind', css='#e-name'); a.tap(css='#e-cancel'); a.reopen(); a.yes(not a.count('#sh-ed'), 'the sheet comes back after Cancel')
+    _open(a, 'School play'); a.tap('Edit'); a.type(' two', css='#e-name'); a.reopen(); a.yes(a.count('#sh-ed') and a.js("document.querySelector('#e-t').textContent") == 'Edit', 'a change half made is lost')
+    a.tap(css='#e-save'); a.yes(len(a.saved['countdown:v1']['items']) == 1 and 'two' in a.saved['countdown:v1']['items'][0]['n'], 'the change was saved as a second one')
+
+
+def the_name_picks_the_picture(a):
+    "Everything typed by hand got the same calendar for a picture, and a birthday typed out did not come round again."
+    a.open(); _add(a, 'Mum’s birthday', '2027-03-04'); _add(a, 'Dentist', '2027-01-02'); _add(a, 'Flight to Rome', '2027-01-09'); _add(a, 'Birthday party', '2027-01-10')
+    got = {i['n']: (i['ic'], i['rep']) for i in a.saved['countdown:v1']['items']}
+    a.yes(got == {'Mum’s birthday': ('gift', 'y'), 'Dentist': ('calendar', ''), 'Flight to Rome': ('luggage', ''), 'Birthday party': ('gift', '')}, f'they were saved as {got}')
+    a.tap(css='#d-add'); a.tap(css='#e-ic [data-i="heart"]'); a.tap(css='#e-rep [data-v="m"]'); a.type('Dad’s birthday', css='#e-name'); _date(a, '2027-02-02'); a.tap(css='#e-save')
+    i = a.saved['countdown:v1']['items'][-1]; a.yes((i['ic'], i['rep']) == ('heart', 'm'), 'the name changed what was picked by hand')
+
+
+def a_new_one_is_shown_and_the_plus_stays_free(a):
+    "A message lay over the + button after each save, and one added while on Gone was nowhere to be seen."
+    a.open(_box(_it('Old', '2026-12-01'), _it('Zoo', '2026-12-20'))); a.tap(css='#d-seg [data-v="past"]'); _add(a, 'Rome', '2027-01-09')
+    a.yes('Rome' in a.js("document.querySelector('#list').innerText"), 'the new one is not on the screen'); a.yes(a.js("(() => { const r = document.querySelector('#d-add').getBoundingClientRect(); return !!document.elementFromPoint(r.x + 26, r.y + 26).closest('#d-add'); })()"), 'something lies over the + button')
+
+
+def the_minute_does_not_draw_the_list_again(a):
+    "Every minute the whole list was drawn again: the pictures blinked and a row pulled aside shut."
+    a.open(_box(_it('Zoo', '2026-12-26'), _it('Rome', '2027-01-09'))); a.js("(window.__row = document.querySelector('#list .cd-row'), window.__art = document.querySelector('#next .art svg'), 1)"); a.wait(61000)
+    a.yes(a.js("__row.isConnected && __art.isConnected"), 'the rows were drawn anew')
+
+
+def the_calendar_counts_to_the_day_tapped(a):
+    "Tapping a later bin day in the calendar said the days to the next one."
+    a.open(_box(_it('Bins', '2026-12-17', rep='w'))); a.tap(css='#h-cal'); a.tap(css='[data-day="2026-12-31"]'); t = a.js("document.querySelector('#c-list').innerText")
+    a.yes('16' in t and '31 Dec' in t, 'it says ' + t.replace('\n', ' ')); a.tap(css='#c-next'); a.tap(css='[data-day="2027-01-07"]'); a.yes('23' in a.js("document.querySelector('#c-list').innerText"), 'the next month is wrong')
+
+
+def the_day_itself_says_what_comes_after(a):
+    "On the day the page was one word on an empty screen, with paper falling each time it was opened."
+    a.open(_box(_it('Ella', '2019-12-15', rep='y', born=2019), _it('Show', '2026-12-15'))); _open(a, 'Ella'); a.yes('Next time: 15 December 2027, in 365 days.' in a.text(), 'it does not say when it comes round again')
+    a.yes('Turns 7' in a.text(), 'it says Today twice'); a.yes(not a.count('canvas'), 'paper falls'); a.tap(css='#o-back'); _open(a, 'Show'); a.yes('You counted down 14 days to this.' in a.text(), 'it does not say how long the wait was')
+
+
+def a_far_day_fits(a):
+    "A day in 2999 ran off the big card and out of its box."
+    a.open(_box(_it('Far', '2999-01-01')), w=375, h=667)
+    a.yes(a.js("Math.max(...[...document.querySelectorAll('#next-dig *')].map((e) => e.getBoundingClientRect().right)) <= innerWidth - 12"), 'it runs off the card')
+    a.yes(a.js("(() => { const d = document.querySelector('#next-dig small').getBoundingClientRect(), p = document.querySelector('.cd-next .art svg').getBoundingClientRect(); return d.top >= p.bottom || d.left >= p.right || d.right <= p.left; })()"), 'its words lie on the drawing'); _open(a, 'Far'); a.wait(3000)
+    a.yes(a.js("document.querySelector('#o-ic').offsetWidth") < 120, 'it is drawn as if the day were here')
+    a.yes(a.js("(() => { const b = document.querySelector('#o-tick b'), r = document.createRange(); r.selectNodeContents(b); return r.getBoundingClientRect().width <= b.parentNode.getBoundingClientRect().width; })()"), 'the days run out of their box')
+
+
+def counting_up_asks_what_from(a):
+    "Days since still asked what you are counting down to, and its boxes had no names for VoiceOver."
+    a.open(); a.tap(css='[data-qup]'); t = a.text(); a.yes('What are you counting from?' in t and 'counting down to?' not in t and 'smoking' not in a.js("document.querySelector('#e-name').placeholder"), 'it asks the wrong thing')
+    a.yes(a.js("['#e-date', '#e-time', '#e-born', '#e-note'].every((s) => document.querySelector(s).getAttribute('aria-label'))"), 'a box has no name')

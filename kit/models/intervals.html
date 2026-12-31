@@ -403,6 +403,20 @@ html[data-dark] { --mixk: #fff; --deep: 72%; }
 @media (max-height: 640px) { .iv-qlab { display: none; } .iv-qband { padding-top: 2px; } .iv-qtot { font-size: 88px; } .iv-qtot.long { font-size: 76px; } .iv-qseg { margin: 8px 0; } .iv-qseg i { height: 8px; } .iv-qgrid { gap: 5px; } .iv-qtile, .iv-qtile:active { min-height: 46px; border-radius: 16px; } .iv-qtile button { height: 46px; } .iv-qplay, .iv-qplay:active { height: 54px; margin-top: 8px; } }
 #home .iv-sh h2 { font: 650 20px/26px var(--ui-display); } #home .iv-sh span { font: 400 17px/22px var(--ui-font); } .iv-wods { grid-template-columns: minmax(0, 1fr); gap: 0; } .iv-wod { display: grid; grid-template-columns: minmax(0, 1fr) auto; min-height: 64px; padding: 10px 0; border-radius: 0; background: none; color: var(--ink); overflow: visible; column-gap: 12px; row-gap: 0; align-content: center; } .iv-wod + .iv-wod { border-top: .5px solid var(--line); } .iv-wod b { font: 600 17px/22px var(--ui-font); } .iv-wod small { grid-column: 1; font: 400 17px/22px var(--ui-font); color: var(--ink2); opacity: 1; } .iv-wod em { grid-column: 2; grid-row: 1 / 3; align-self: center; margin: 0; padding: 0; background: none; font: 600 17px/22px var(--ui-font); color: var(--accent); } .iv-wod svg.deco { display: none; }
 
+/* a workout that was stopped can be carried on beside Start, not over it (30 December 2026) */
+.iv-qgo { position: sticky; bottom: 10px; z-index: 2; display: flex; gap: 8px; margin-top: 10px; } .iv-qgo .iv-qplay, .iv-qgo .iv-qplay:active { position: relative; bottom: auto; flex: 1 1 0; width: auto; min-width: 0; margin: 0; }
+.iv-qcont { flex: 1 1 0; min-width: 0; padding: 0 14px; border-radius: 32px; background: color-mix(in srgb, var(--hot) 74%, #000); color: #fff; text-align: center; } .iv-qcont:active { transform: scale(.98); } .iv-qcont[hidden] { display: none; }
+.iv-qcont b, .iv-qcont small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .iv-qcont b { font: 600 20px/24px var(--ui-font); } .iv-qcont small { font: 500 15px/19px var(--ui-font); font-variant-numeric: tabular-nums; }
+@media (max-height: 640px) { .iv-qgo { margin-top: 8px; } .iv-done h2 { font-size: 28px; } .iv-dfigs.iv-dfigs { gap: 8px 34px; margin-top: 4px; } .iv-dfigs .iv-dtime.iv-dtime b { font-size: 72px; } .iv-dweek.iv-dweek { margin-top: 12px; } .iv-dfeel.iv-dfeel { margin-top: 12px; } }
+/* words on the running screen are read from across a room: white and big, like the number */
+.iv-run-top span { font-size: 20px; line-height: 24px; opacity: 1; } .iv-round, .iv-last { font: 700 22px/28px var(--ui-font); opacity: 1; } .iv-up small { font: 700 20px/25px var(--ui-font); letter-spacing: 0; opacity: 1; } .iv-up span { font-size: 20px; }
+/* the end: the time in the big number's letters, and the week's next piece fills in the same instant */
+.iv-dfigs { flex-wrap: wrap; gap: 18px 34px; margin-top: 10px; } .iv-dtime { flex: 0 0 100%; } .iv-dfigs .iv-dtime b { font: 600 min(112px, 29vw, 17vh)/1.02 var(--ui-display); letter-spacing: -.06em; } .iv-dfigs .iv-dtime.long b { font-size: min(84px, 22vw, 14vh); }
+#r-note { scroll-margin-bottom: 12px; }
+.iv-dweek { display: flex; gap: 5px; width: 100%; max-width: 420px; margin-top: 20px; } .iv-dweek i { flex: 1; min-width: 2px; height: 12px; border-radius: 6px; background: rgba(255, 255, 255, .28); overflow: hidden; } .iv-dweek i b { display: block; height: 100%; border-radius: 6px; background: #fff; }
+.iv-dhit { animation: iv-hit var(--m-snappy) .32s both; } .iv-dweek i.new b { transform-origin: 0 50%; animation: iv-fill var(--m-snappy) .32s both; }
+@keyframes iv-hit { from { opacity: 0; transform: scale(.94); } } @keyframes iv-fill { from { transform: scaleX(0); } }
+@media (prefers-reduced-motion: reduce) { .iv-dhit, .iv-dweek i.new b { animation: none; } }
 :root[data-dark] { --hot: color-mix(in srgb, var(--accent) 52%, #1a0d0b); }
 .iv-qdesc { font-size: 17px; } .iv-pill, .iv-more { font-size: 15px; } .iv-card .ds b { font-size: 15px; } #y-ring small, .iv-lap small { font-weight: 500; } .iv-qtile .vl { font-size: 22px; } #y-figs b, #y-ring b { font-size: 22px; }
 </style>
@@ -419,7 +433,7 @@ html[data-dark] { --mixk: #fff; --deep: 72%; }
         <div class="iv-qbody">
           <div class="iv-qseg" id="q-seg" aria-hidden="true"></div>
           <div class="iv-qgrid" id="q-rows"></div>
-          <button class="iv-qplay" type="button" id="q-play">Start</button>
+          <div class="iv-qgo"><button class="iv-qcont" type="button" id="q-cont" hidden><b>Carry on</b><small id="q-cont-s"></small></button><button class="iv-qplay" type="button" id="q-play">Start</button></div>
           <div class="iv-qmore"><span id="q-more" style="display:contents"></span><button type="button" class="iv-qsave" id="q-save" aria-label="Save the quick timer as one of your timers"></button></div>
         </div>
       </div>
@@ -443,6 +457,7 @@ html[data-dark] { --mixk: #fff; --deep: 72%; }
       <div class="ui-head"><h1 class="ui-largetitle">Ready-made</h1></div>
       <div class="ui-pad" style="margin-top:6px"><div class="ui-chips scroll" id="l-chips"></div></div>
       <div id="l-list"></div>
+      <p class="ui-footnote" style="padding:18px var(--side) 0">This is a timer, not medical advice: stop if something hurts.</p>
       <div style="height:30px"></div>
     </div></div>
   </section>
@@ -525,6 +540,7 @@ html[data-dark] { --mixk: #fff; --deep: 72%; }
         <button class="ui-row" type="button" id="st-wipe" data-confirm="Every timer you made and your history. You can undo it straight after."><span class="ui-row-main"><span class="ui-row-title" style="color:var(--bad)">Delete everything</span></span></button>
       </div></div>
       <p class="ui-footnote" style="padding:14px var(--side) 0">A timer keeps its place if you leave the app, but sounds can only play while it is open. Turn the phone's sound up and the silent switch off to hear them.</p>
+      <p class="ui-footnote" style="padding:10px var(--side) 0">This is a timer, not medical advice: stop if something hurts.</p>
       <div style="height:40px"></div>
     </div></div>
   </section>
@@ -533,7 +549,7 @@ html[data-dark] { --mixk: #fff; --deep: 72%; }
 <!-- the timer, running -->
 <div class="iv-run" id="run" hidden>
   <i class="iv-runtop" data-top aria-hidden="true"></i>
-  <div class="iv-run-top"><button type="button" id="r-x" aria-label="Stop"></button><span id="r-left"></span><button type="button" id="r-mute" aria-label="Sound off"></button></div>
+  <div class="iv-run-top"><button type="button" id="r-x" aria-label="Stop"></button><span id="r-left" data-rd-off></span><button type="button" id="r-mute" aria-label="Sound off"></button></div>
   <div class="iv-run-mid" id="r-mid"></div>
   <div id="r-up"></div>
   <div class="iv-bar" id="r-bar"></div>
@@ -870,18 +886,21 @@ html[data-dark] { --mixk: #fff; --deep: 72%; }
     renderQuick(); renderWods(); renderMine(); renderPop();
     var wk = thisWeek(), on = UI.on('hist');
     var n = wk.length;
-    $('#h-sub').textContent = on && n ? (S.goal && n < S.goal ? n + ' of ' + S.goal + ' workouts this week' : n + (n === 1 ? ' workout' : ' workouts') + ' this week') : 'Set it, then press play';
+    var sp = stopNow(); $('#q-cont').hidden = !sp; if (sp) { $('#q-cont-s').textContent = sp.say; $('#q-cont').setAttribute('aria-label', 'Carry on' + (sp.nm ? ' with ' + sp.nm : '') + ', ' + sp.say); }
+    $('#h-sub').textContent = sp ? (sp.h ? 'Saved, stopped at ' : 'Stopped at ') + mmss(sp.took) : on && n ? (S.goal && n < S.goal ? n + ' of ' + S.goal + ' workouts this week' : n + (n === 1 ? ' workout' : ' workouts') + ' this week') : 'Set it, then press play';
   }
   function renderQuick() {
     var q = S.quick, t = quickT();
     $('#q-tot').textContent = mmss(total(t)); $('#q-tot').classList.toggle('long', mmss(total(t)).length > 4);
-    $('#q-seg').innerHTML = new Array(Math.min(24, q.rounds) + 1).join('<i></i>');
+    var nseg = Math.min(24, q.rounds); if ($('#q-seg').children.length !== nseg) $('#q-seg').innerHTML = new Array(nseg + 1).join('<i></i>');
     $('#q-desc').textContent = quickDesc();
-    $('#q-rows').innerHTML = QK.map(function (x) { var v = q[x.k], off = x.off && !v, lo = x.off ? 0 : x.time ? 5 : 1; return '<div class="iv-qtile"><button class="lb" type="button" data-qk="' + x.k + '">' + x.label + '</button><button type="button" data-qd="-1" data-qn="' + x.k + '" aria-label="Less, ' + x.label + '"' + (v <= lo ? ' disabled' : '') + '>' + icon('minus') + '</button><button class="vl" type="button" data-qk="' + x.k + '">' + (x.time ? (off ? 'Off' : mmss(v)) : v) + '</button><button type="button" data-qd="1" data-qn="' + x.k + '" aria-label="More, ' + x.label + '">' + icon('add') + '</button></div>'; }).join('');
-    $$('#q-rows [data-qd]').forEach(function (b) { b.onclick = function () { var x = QK.filter(function (y) { return y.k === b.getAttribute('data-qn'); })[0], by = x.time ? 5 : 1, v = (q[x.k] || 0) + by * b.getAttribute('data-qd'); q[x.k] = Math.max(x.off ? 0 : by, Math.min(x.time ? 3600 : x.k === 'ex' ? 30 : 99, x.time ? Math.round(v / 5) * 5 : v)); save(); renderQuick(); }; });
+    // drawn once, then only the figures change, so a button keeps its press and its picture
+    if (!$('#q-rows').firstChild) { $('#q-rows').innerHTML = QK.map(function (x) { var v = q[x.k], off = x.off && !v, lo = x.off ? 0 : x.time ? 5 : 1; return '<div class="iv-qtile"><button class="lb" type="button" data-qk="' + x.k + '">' + x.label + '</button><button type="button" data-qd="-1" data-qn="' + x.k + '" aria-label="Less, ' + x.label + '"' + (v <= lo ? ' disabled' : '') + '>' + icon('minus') + '</button><button class="vl" type="button" data-qk="' + x.k + '">' + (x.time ? (off ? 'Off' : mmss(v)) : v) + '</button><button type="button" data-qd="1" data-qn="' + x.k + '" aria-label="More, ' + x.label + '">' + icon('add') + '</button></div>'; }).join('');
+    $$('#q-rows [data-qd]').forEach(function (b) { b.onclick = function () { var x = QK.filter(function (y) { return y.k === b.getAttribute('data-qn'); })[0], by = x.time ? 5 : 1, v = (q[x.k] || 0) + by * b.getAttribute('data-qd'); q[x.k] = Math.max(x.off ? 0 : by, Math.min(x.time ? 3600 : x.k === 'ex' ? 30 : 99, x.time ? Math.round(v / 5) * 5 : v)); save(); renderQuick(); }; }); }
+    QK.forEach(function (x) { var v = q[x.k]; $('#q-rows .vl[data-qk="' + x.k + '"]').textContent = x.time ? (x.off && !v ? 'Off' : mmss(v)) : v; $('#q-rows [data-qd="-1"][data-qn="' + x.k + '"]').disabled = v <= (x.off ? 0 : x.time ? 5 : 1); });
     var more = '<button class="iv-pill" type="button" data-qk="prep"><i style="background:' + COL.prep + '"></i>Get ready <b>' + (q.prep ? mmss(q.prep) : 'Off') + '</b></button>';
     if (q.ex > 1) more += '<button class="iv-pill" type="button" data-qk="reset"><i style="background:' + COL.setrest + '"></i>Between rounds <b>' + (q.reset ? mmss(q.reset) : 'Off') + '</b></button>';
-    $('#q-more').innerHTML = more;
+    if (renderQuick.more !== more) { renderQuick.more = more; $('#q-more').innerHTML = more; }
     $$('#q [data-qk]').forEach(function (b) { b.onclick = function () { pickQuick(b.getAttribute('data-qk')); }; });
   }
   function pickQuick(k) {
@@ -892,6 +911,7 @@ html[data-dark] { --mixk: #fff; --deep: 72%; }
   }
   function bump(sel) { var el = $(sel); if (!el || still() || !el.animate) return; el.animate([{ transform: 'scale(1.06)' }, { transform: 'scale(1)' }], { duration: 260, easing: 'cubic-bezier(.2,.8,.2,1)' }); }
   $('#q-play').onclick = function () { start(quickT(), { kind: 'quick', c: TCOL[0] }); };
+  $('#q-cont').onclick = function () { carryOn(); };
   $('#q-save').innerHTML = icon('add') + 'Save';
   $('#q-save').onclick = function () { var t = quickT(); t = copyT(t); t.id = null; t.kind = ''; t.name = ''; openEdit(t, false, false, 'Save the quick timer'); };
 
@@ -916,6 +936,8 @@ html[data-dark] { --mixk: #fff; --deep: 72%; }
       '<button class="iv-cplay" type="button" data-play="' + t.id + '" aria-label="Start ' + esc(t.name) + '">' + icon('play') + '</button>' + strip(t) + '</div>';
   }
   function renderMine() {
+    // once somebody has timers of their own, those stand first under Start
+    var ms = $('#h-mine').parentNode, wd = $('#h-wodw'); if (S.timers.length) { if (ms.nextElementSibling !== wd) wd.parentNode.insertBefore(ms, wd); } else if (wd.nextElementSibling !== ms) wd.parentNode.insertBefore(ms, wd.nextSibling);
     $('#h-mine-n').textContent = S.timers.length > 1 ? S.timers.length + ' timers' : '';
     if (!S.timers.length) {
       $('#h-mine').innerHTML = '<div class="iv-none"><svg viewBox="0 0 256 256" style="fill:var(--accent)" aria-hidden="true"><path d="M224,104v48H48V104Z" opacity="0.2"/><path d="M224,96H184V56a8,8,0,0,0-8-8H56V40a8,8,0,0,0-16,0V216a8,8,0,0,0,16,0v-8h88a8,8,0,0,0,8-8V160h72a8,8,0,0,0,8-8V104A8,8,0,0,0,224,96ZM168,64V96H56V64ZM136,192H56V160h80Zm80-48H56V112H216Z"/></svg><div><p><b>Your own timers</b>Name each step and give it any length: a circuit, a stretch or your morning routine.</p><button class="ui-btn sm" type="button" id="h-first">Make one</button></div></div>';
@@ -1076,6 +1098,7 @@ html[data-dark] { --mixk: #fff; --deep: 72%; }
   }
   var nSteps = function () { return EF.secs.reduce(function (a, s) { return a + s.steps.length; }, 0); };
   function paintTotals() {
+    draftSoon();
     $$('#e-secs [data-count]').forEach(function (el) { var s = secOf(el); if (s) el.textContent = s.steps.length + (s.steps.length === 1 ? ' step' : ' steps'); });
     $('#e-total').textContent = mmss(total(EF));
   }
@@ -1184,14 +1207,29 @@ html[data-dark] { --mixk: #fff; --deep: 72%; }
     };
     g.addEventListener('pointerup', end); g.addEventListener('pointercancel', end);
   }
+  // A half made timer is kept while it is typed, so a phone call loses nothing
+  var DKEY = 'intervals:draft', draftT = 0;
+  function dropDraft() { clearTimeout(draftT); UI.store.set(DKEY, null); }
+  function draftSoon() { clearTimeout(draftT); draftT = setTimeout(keepDraft, 250); }
+  function keepDraft() { clearTimeout(draftT); if (EF) UI.store.set(DKEY, !$('#sh-edit').classList.contains('is-open') || sigE() === SIG ? null : { at: Date.now(), ed: ED ? ED.id : '', ef: EF, q: FROM_Q, sig: SIG, t: $('#e-t').textContent, name: $('#e-name').value, say: $('#e-say').value }); }
+  function reopen(was) {
+    openEdit(was.ed, !!was.ed, was.q, was.t); EF = was.ef; SIG = was.sig; $('#e-name').value = was.name; $('#e-say').value = was.say; paintCols(); paintEdit(); keepDraft();
+  }
+  async function draftBack() {
+    var d = null; try { d = await UI.store.get(DKEY); } catch (e) { /* none */ }
+    if (!d || !d.ef || !Array.isArray(d.ef.secs) || R || $('#sh-edit').classList.contains('is-open')) return;
+    d.ed = d.ed ? tById(d.ed) : null;
+    if (Date.now() - d.at < 12 * 3600e3) reopen(d); else UI.toast((d.name || 'A timer') + ' was not saved yet', { label: 'Open', ms: 8000, undo: function () { reopen(d); } });
+  }
+  $('#sh-edit').addEventListener('input', draftSoon); $('#sh-edit').addEventListener('click', draftSoon); $('#sh-edit').addEventListener('pointerup', draftSoon);
+  document.addEventListener('visibilitychange', function () { if (document.hidden) keepDraft(); else if (UI.top() === 'home' && !R) render(); });
   $('#e-cancel').onclick = function () {
     var was = sigE() !== SIG && { ed: ED, ef: EF, q: FROM_Q, sig: SIG, t: $('#e-t').textContent, name: $('#e-name').value, say: $('#e-say').value };
-    UI.close('sh-edit');
-    if (was) UI.toast('Closed without saving', { label: 'Open again', ms: 8000, undo: function () {
-      openEdit(was.ed, !!was.ed, was.q, was.t); EF = was.ef; SIG = was.sig; $('#e-name').value = was.name; $('#e-say').value = was.say; paintCols(); paintEdit();
-    } });
+    dropDraft(); UI.close('sh-edit');
+    if (was) UI.toast('Closed without saving', { label: 'Open again', ms: 8000, undo: function () { reopen(was); } });
   };
   function keep() {
+    dropDraft();
     var n = nSteps(), name = $('#e-name').value.trim() || EF.name || (n > 1 ? 'My routine' : 'My timer');
     EF.name = name.slice(0, 30);
     EF.secs.forEach(function (s) { s.name = String(s.name || '').trim().slice(0, 24); s.steps = s.steps.map(function (x, i) { return Object.assign(x, { name: String(x.name || '').trim().slice(0, 30) || ('Step ' + (i + 1)) }); }); });
@@ -1210,7 +1248,7 @@ html[data-dark] { --mixk: #fff; --deep: 72%; }
     }
     UI.close('sh-edit'); render(); setTimeout(function () { start(t, { kind: how, c: TCOL[t.col || 0] }); }, 260);
   };
-  $('#e-del').onclick = function () { var t = ED, i = S.timers.indexOf(t); if (i < 0) return; S.timers.splice(i, 1); save(); UI.close('sh-edit'); render(); UI.toast(t.name + ' deleted', { undo: function () { S.timers.splice(i, 0, t); save(); render(); } }); };
+  $('#e-del').onclick = function () { var t = ED, i = S.timers.indexOf(t); if (i < 0) return; dropDraft(); S.timers.splice(i, 1); save(); UI.close('sh-edit'); render(); UI.toast(t.name + ' deleted', { undo: function () { S.timers.splice(i, 0, t); save(); render(); } }); };
 
   /* ---------- say it in their own words ---------- */
   // Read on the phone first (free and instant); when that finds no clear steps, the AI reads it.
@@ -1325,6 +1363,7 @@ html[data-dark] { --mixk: #fff; --deep: 72%; }
   function topLine() { var e = elapsed(); return R.mode === 'steps' ? mmss(e) + ' · ' + mmss(Math.max(0, R.total - e)) + ' left' : R.mode === 'amrap' ? R.title : 'For time' + (R.goal ? ' · ' + R.goal + ' rounds' : '') + (R.cap ? ' · cap ' + (R.cap / 60) + ' min' : ''); }
   function paintMute() { $('#r-mute').innerHTML = icon(muted ? 'x' : 'speaker'); $('#r-mute').setAttribute('aria-label', muted ? 'Sound on' : 'Sound off'); }
   function openRun() {
+    $('#home .ui-scroll').scrollTop = 0; // behind the timer, so Carry on is in view after it, and the strip above takes the page's colour again
     $('#run').hidden = false; $('#r-x').innerHTML = icon('close'); paintMute();
     if (!still() && $('#run').animate) $('#run').animate([{ opacity: 0, transform: 'scale(1.04)' }, { opacity: 1, transform: 'none' }], { duration: 280, easing: 'cubic-bezier(.2,.8,.2,1)' });
   }
@@ -1336,9 +1375,12 @@ html[data-dark] { --mixk: #fff; --deep: 72%; }
     showSteps(); keepRun();
   }
   // What is running is kept from its first second, so leaving the app (or the phone closing it) never loses a workout.
-  function keepRun() { S.run = R && !R.done ? { mode: R.mode, t: R.t, kind: R.kind, c: R.c, t0: R.t0, paused: R.paused, pausedFor: R.pausedFor, segs: R.segs, from: R.from, note: R.note, cfg: R.cfg, title: R.title, prep: R.prep, cap: R.cap, goal: R.goal, splits: R.splits } : null; save(); }
+  function keepRun() { S.run = packed(); if (S.run) S.stop = null; save(); }
+  function packed() { return R && !R.done ? { mode: R.mode, t: R.t, kind: R.kind, c: R.c, t0: R.t0, paused: R.paused, pausedFor: R.pausedFor, segs: R.segs, from: R.from, note: R.note, cfg: R.cfg, title: R.title, prep: R.prep, cap: R.cap, goal: R.goal, splits: R.splits } : null; }
   function showRun() { if (R.mode === 'steps') showSteps(); else showWod(); }
-  function setPc(c) { $('#run').style.setProperty('--pc', c); UI.look(); }
+  // a tenth deeper than the part's own colour, so that white words on it can be read
+  function deep(c) { return /^#[0-9a-f]{6}$/i.test(c) ? '#' + [1, 3, 5].map(function (i) { return ('0' + Math.round(parseInt(c.substr(i, 2), 16) * .9).toString(16)).slice(-2); }).join('') : c; }
+  function setPc(c) { $('#run').style.setProperty('--pc', deep(c)); UI.look(); }
   function showSteps() {
     var ps = R.ps = parts(R.t); R.total = total(R.t); R.idx = R.last = R.half = R.ten = -1;
     openRun(); $('#r-up').innerHTML = '';
@@ -1364,9 +1406,9 @@ html[data-dark] { --mixk: #fff; --deep: 72%; }
     if (w.i !== R.idx) {
       R.idx = w.i; R.last = -1; var c = colOf(p); setPc(c);
       var nx = R.ps[w.i + 1], works = R.ps.filter(function (x) { return x.kind === 'work' && !x.rest; }), wi = works.indexOf(p);
-      $('#r-mid').innerHTML = (p.kind === 'work' && p.nsec > 1 ? '<span class="iv-chip">' + esc(p.secName) + '</span>' : '') + '<div class="iv-ph">' + esc(p.name) + '</div><div class="iv-dial" id="r-dial" role="button" tabindex="0" aria-label="Pause or carry on"><svg viewBox="0 0 220 220" aria-hidden="true"><circle class="tr" cx="110" cy="110" r="100"/><circle class="br" id="r-ring" cx="110" cy="110" r="100" stroke-dasharray="628.3" stroke-dashoffset="0"/></svg><div class="iv-dialin"><div class="iv-big" id="r-big"></div><div class="iv-tap" id="r-tap"></div></div></div><div class="iv-round">' + esc(roundLine(p)) + '</div>';
+      $('#r-mid').innerHTML = (p.kind === 'work' && p.nsec > 1 ? '<span class="iv-chip">' + esc(p.secName) + '</span>' : '') + '<div class="iv-ph">' + esc(p.name) + '</div><div class="iv-dial" id="r-dial" role="button" tabindex="0" aria-label="Pause or carry on"><svg viewBox="0 0 220 220" aria-hidden="true"><circle class="tr" cx="110" cy="110" r="100"/><circle class="br" id="r-ring" cx="110" cy="110" r="100" stroke-dasharray="628.3" stroke-dashoffset="0"/></svg><div class="iv-dialin"><div class="iv-big" id="r-big"></div><div class="iv-tap" id="r-tap"></div></div></div><div class="iv-round" data-rd-off>' + esc(roundLine(p)) + '</div>';
       $('#r-dial').onclick = togglePause;
-      $('#r-up').innerHTML = nx ? '<div class="iv-up" style="--nc:' + colOf(nx) + '"><small>UP NEXT</small><b>' + esc(nx.name) + '</b><span>' + mmss(nx.secs) + '</span></div>' : '<div class="iv-up last"><small>LAST ONE</small><b>' + esc(p.kind === 'cool' ? 'Cool down' : 'Then you are done') + '</b><span></span></div>';
+      $('#r-up').innerHTML = nx ? '<div class="iv-up" data-rd-off style="--nc:' + deep(colOf(nx)) + '"><small>Next</small><b>' + esc(nx.name) + '</b><span>' + mmss(nx.secs) + '</span></div>' : '<div class="iv-up last" data-rd-off><small>Last one</small><b>then you are done</b><span></span></div>';
       paintTap();
       if (R.idx > 0) { play('go'); buzz(p.kind === 'work' ? [60, 40, 60] : 120); }
       var isLast = p.kind === 'work' && !p.rest && wi === works.length - 1;
@@ -1432,16 +1474,16 @@ html[data-dark] { --mixk: #fff; --deep: 72%; }
     if (full && !h && steps && part < .5) { R = null; closeRun(); render(); UI.toast('Skipped to the end, so nothing was saved'); return h; }
     if (!full) {
       var was = R, took = secs; if (!was.paused) was.paused = Date.now();
+      if (elapsedOf(was) > 3) { was.keep = packed(); var el = elapsedOf(was); was.nm = was.kind === 'quick' ? '' : steps ? was.t.name || 'Timer' : was.title; was.say = (was.mode === 'fortime' ? mmss(el - was.prep) + ' so far' : mmss(Math.max(0, was.total - el)) + ' left'); }
       R = null; closeRun(); render();
       // a stray tap ends nothing: it can be carried on from where it was
-      if (elapsedOf(was) > 3) UI.toast((h ? 'Saved, stopped at ' : 'Stopped at ') + mmss(took), { label: 'Carry on', ms: 8000, undo: function () {
-        S.hist = S.hist.filter(function (x) { return x !== h; }); R = was; keepRun(); render(); showRun();
-      } });
+      if (was.keep) { S.stop = { at: Date.now(), h: h ? h.id : '', took: took, r: was.keep, say: was.say, nm: was.nm }; save(); render(); if (UI.top() !== 'home') UI.toast((h ? 'Saved, stopped at ' : 'Stopped at ') + mmss(took), { label: 'Carry on', ms: 8000, undo: carryOn }); }
       return h;
     }
     if (quiet) { R = null; render(); return h; }
-    play('end', false); buzz([80, 60, 80, 60, 200]); say(R.mode === 'amrap' ? R.splits.length + (R.splits.length === 1 ? ' round' : ' rounds') + '. Workout complete.' : R.t && R.t.rout ? 'All done.' : 'Workout complete.');
-    showDone(h, secs, dp);
+    // the colour changes, a tenth of a second of nothing, then the time, the week, the sound and the buzz together
+    var end = R.mode === 'amrap' ? R.splits.length + (R.splits.length === 1 ? ' round' : ' rounds') + '. Workout complete.' : R.t && R.t.rout ? 'All done.' : 'Workout complete.', mine = R;
+    showDone(h, secs, dp); setTimeout(function () { if (R !== mine) return; play('end', false); buzz([80, 60, 80, 60, 200]); say(end); }, still() ? 0 : 320);
   }
   function oneStep(t) { return (t.secs || []).length === 1 && t.secs[0].steps.length === 1; }
   // A clock with no end, left running for hours: it waits, paused, where the last round was tapped
@@ -1452,14 +1494,26 @@ html[data-dark] { --mixk: #fff; --deep: 72%; }
     UI.toast(done ? 'Left running, so it is paused at your last round' : 'Left running, so it is back at the start');
     return true;
   }
-  // The app was left in the middle of one: carry on where the clock is now, or say that it ran out.
-  function comeBack() {
-    var o = S.run; if (!o || typeof o !== 'object') return;
+  // The one stopped last can be carried on for an hour, from the first screen, until another is started
+  function stopNow() { var o = S.stop; return o && typeof o === 'object' && o.r && Date.now() - o.at < 3600e3 ? o : null; }
+  function carryOn() {
+    var o = S.stop; if (!o) return; S.stop = null; audio();
+    if (!revive(o.r)) { save(); render(); return; }
+    S.hist = S.hist.filter(function (x) { return x.id !== o.h; });
+    if (R.paused) { R.pausedFor += Date.now() - R.paused; R.paused = 0; }
+    keepRun(); render(); if (UI.top() === 'hist') renderHist(); showRun();
+  }
+  function revive(o) {
     try {
       R = Object.assign({ segs: [], from: 0, splits: [] }, o); R.segs = R.segs || []; R.splits = R.splits || []; R.from = R.from || 0;
       if (R.mode === 'steps') { R.ps = parts(R.t); R.total = total(R.t); if (!R.ps.length) throw 0; } else R.total = R.prep + R.cap;
-      if (!isFinite(elapsed())) throw 0;
-    } catch (e) { R = null; S.run = null; save(); return; }
+      if (!isFinite(elapsed())) throw 0; return true;
+    } catch (e) { R = null; return false; }
+  }
+  // The app was left in the middle of one: carry on where the clock is now, or say that it ran out.
+  function comeBack() {
+    var o = S.run; if (!o || typeof o !== 'object') return;
+    if (!revive(o)) { S.run = null; save(); return; }
     if (R.paused && Date.now() - R.paused > 12 * 3600e3) { finish(false); return; }
     var over = (R.mode === 'steps' || R.cap) && elapsed() >= R.total, ago = Date.now() - endedAt();
     if (over && ago > 30 * 60e3) { var name = R.mode === 'steps' ? R.t.name || 'Your timer' : R.title, h = finish(true, true); if (h) UI.toast(name + ' ran to the end, so it is in your history', { label: 'Remove', ms: 8000, undo: function () { S.hist = S.hist.filter(function (x) { return x !== h; }); save(); render(); if (UI.top() === 'hist') renderHist(); } }); return; }
@@ -1470,20 +1524,17 @@ html[data-dark] { --mixk: #fff; --deep: 72%; }
     var run = $('#run'); if (still() || !run.animate) { run.hidden = true; UI.look(); return; }
     var a = run.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'scale(.97)' }], { duration: 200, easing: 'ease-in' }); a.onfinish = function () { if (!R) run.hidden = true; UI.look(); };
   }
-  // the end: confetti, what was done, the week so far, and how it felt
+  // the end: what was done, the week so far, and how it felt
   function showDone(h, secs, dp) {
-    R.done = true; setPc(COL.rest);
-    var on = UI.on('hist'), wk = thisWeek().length;
-    var wodm = R.mode !== 'steps';
-    var figs = wodm
-      ? (R.mode === 'amrap' ? '<div><b>' + R.splits.length + '</b><small>' + (R.splits.length === 1 ? 'round' : 'rounds') + '</small></div><div><b>' + mmss(secs) + '</b><small>time</small></div>' : '<div><b>' + mmss(secs) + '</b><small>your time</small></div><div><b>' + R.splits.length + '</b><small>' + (R.splits.length === 1 ? 'round' : 'rounds') + '</small></div>')
-      : '<div><b>' + mmss(secs) + '</b><small>time</small></div><div><b>' + dp.n + '</b><small>' + (!oneStep(R.t) ? (dp.n === 1 ? 'step' : 'steps') : (dp.n === 1 ? 'round' : 'rounds')) + '</small></div>';
-    figs += '<div><b>' + wk + (on && S.goal ? ' of ' + S.goal : '') + '</b><small>this week</small></div>';
+    R.done = true; setPc('#0f7a58');
+    var on = UI.on('hist'), wk = thisWeek().length, wodm = R.mode !== 'steps', plus = h && isWo(h), g = on ? S.goal : 0;
+    var round = wodm || oneStep(R.t), nn = wodm ? R.splits.length : dp.n;
+    var figs = '<div class="iv-dtime' + (mmss(secs).length > 5 ? ' long' : '') + '"><b>' + mmss(secs) + '</b></div><div><b>' + nn + '</b><small>' + (round ? 'round' : 'step') + (nn === 1 ? '' : 's') + '</small></div><div><b>' + wk + (g ? ' of ' + g : '') + '</b><small>this week</small></div>';
+    var week = g && plus ? '<div class="iv-dweek" aria-hidden="true">' + new Array(g + 1).join('0').split('').map(function (x, i) { return '<i' + (i === wk - 1 ? ' class="new"' : '') + '>' + (i < wk ? '<b></b>' : '') + '</i>'; }).join('') + '</div>' : '';
     var splits = wodm && R.splits.length ? '<div class="iv-dsplits">' + splitRows(R.splits) + '</div>' : '';
     $('#r-up').innerHTML = ''; $('#r-bar').hidden = true; $('#r-left').textContent = '';
-    $('#r-mid').innerHTML = '<div class="iv-done"><svg viewBox="0 0 120 120" style="width:min(30vw,14vh,120px);height:auto;margin:0 auto 12px;display:block" aria-hidden="true">' + UI.obj3('trophy', 120, 120, 1) + '</svg><h2>' + (wodm ? 'Workout done' : 'Done') + '</h2><p>' + esc(h ? h.name : (R.t && R.t.name) || '') + '</p><div class="iv-dfigs">' + figs + '</div>' + splits +
+    $('#r-mid').innerHTML = '<div class="iv-done"><div class="iv-dhit"><h2>' + (g && plus && wk === g ? 'Weekly goal done' : wodm ? 'Workout done' : 'Done') + '</h2><p>' + esc(h ? h.name : (R.t && R.t.name) || '') + '</p><div class="iv-dfigs">' + figs + '</div></div>' + week + splits +
       (on && h ? '<div class="iv-dfeel"><p>How did it feel?</p><div class="iv-feel" id="r-feel"></div><input enterkeyhint="done" type="text" id="r-note" maxlength="200" placeholder="Add a note" value="' + esc(h.note || '') + '"></div>' : '') + '</div>';
-    if (UI.confetti) UI.confetti();
     if (on && h) {
       feelRow('#r-feel', h.feel || 0, function (v) { if (v) h.feel = v; else delete h.feel; save(); });
       $('#r-note').oninput = function () { var v = this.value.trim(); if (v) h.note = v; else delete h.note; save(); };
@@ -1536,7 +1587,7 @@ html[data-dark] { --mixk: #fff; --deep: 72%; }
   function showWod() {
     R.phase = R.last = -1; R.sure = false; R.total = R.prep + R.cap;
     openRun(); $('#r-bar').hidden = true; $('#r-up').innerHTML = ''; setPc(R.c);
-    $('#r-mid').innerHTML = '<div class="iv-ph" id="w-ph"></div><div class="iv-dial" id="r-dial" role="button" tabindex="0" aria-label="Pause or carry on"><svg viewBox="0 0 220 220" aria-hidden="true"><circle class="tr" cx="110" cy="110" r="100"/><circle class="br" id="r-ring" cx="110" cy="110" r="100" stroke-dasharray="628.3" stroke-dashoffset="628.3"/></svg><div class="iv-dialin"><div class="iv-big" id="r-big"></div><div class="iv-tap" id="r-tap"></div></div></div><div class="iv-last" id="w-last"></div>' + (R.note ? '<div class="iv-wnote">' + esc(R.note) + '</div>' : '');
+    $('#r-mid').innerHTML = '<div class="iv-ph" id="w-ph"></div><div class="iv-dial" id="r-dial" role="button" tabindex="0" aria-label="Pause or carry on"><svg viewBox="0 0 220 220" aria-hidden="true"><circle class="tr" cx="110" cy="110" r="100"/><circle class="br" id="r-ring" cx="110" cy="110" r="100" stroke-dasharray="628.3" stroke-dashoffset="628.3"/></svg><div class="iv-dialin"><div class="iv-big" id="r-big"></div><div class="iv-tap" id="r-tap"></div></div></div><div class="iv-last" id="w-last" data-rd-off></div>' + (R.note ? '<div class="iv-wnote">' + esc(R.note) + '</div>' : '');
     $('#r-dial').onclick = togglePause;
     keepAwake(true); paintCtl(); paintTap(); clearInterval(tick); tick = setInterval(wodStep, 200); wodStep();
   }
@@ -1673,7 +1724,9 @@ html[data-dark] { --mixk: #fff; --deep: 72%; }
   /* ---------- history ---------- */
   var YR = 'w', YM = (function () { var d = new Date(); return new Date(d.getFullYear(), d.getMonth(), 1); })(), YD = null;
   var DOW = W1 ? ['M', 'T', 'W', 'T', 'F', 'S', 'S'] : ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
+  var YM0 = +YM; // the month it was when this was last drawn: past midnight on the 31st the page goes on to the new one
   function renderHist() {
+    var m1 = new Date(); m1 = new Date(m1.getFullYear(), m1.getMonth(), 1); if (+m1 !== YM0) { if (+YM === YM0) { YM = m1; YD = null; } YM0 = +m1; }
     var hs = S.hist.slice().sort(function (a, b) { return b.at - a.at; });
     $('#y-empty').innerHTML = hs.length ? '' : '<div class="ui-empty"><svg viewBox="0 0 120 100" width="150" height="125" aria-hidden="true">' + UI.obj3('calendar', 120, 100, .9) + '</svg><h2 class="ui-title" style="margin:6px 0 0">Every workout lands here</h2><p class="ui-muted" style="margin:0;max-width:290px">Finish a timer and it goes on the calendar, with how it felt.</p></div>';
     $('#y-body').hidden = !hs.length;
@@ -1759,7 +1812,7 @@ html[data-dark] { --mixk: #fff; --deep: 72%; }
   function unitOf(h, n) { return ' ' + (h.rounds != null || h.by === 'round' || h.kind === 'emom' ? 'round' : 'step') + ((n == null ? h.n || 0 : n) === 1 ? '' : 's'); }
   function delHist(id) {
     var i = S.hist.findIndex(function (h) { return h.id === id; }); if (i < 0) return;
-    var x = S.hist.splice(i, 1)[0]; save(); renderHist(); render();
+    var x = S.hist.splice(i, 1)[0]; if (S.stop && S.stop.h === id) S.stop = null; save(); renderHist(); render();
     UI.toast('Workout deleted', { undo: function () { S.hist.splice(i, 0, x); save(); renderHist(); render(); } });
   }
   // one workout: its figures, rounds, how it felt and a note
@@ -1814,7 +1867,7 @@ html[data-dark] { --mixk: #fff; --deep: 72%; }
     var rows = ['Date,Time,Timer,Minutes,Minutes working,Rounds or steps,Finished,Felt,Note'].concat(S.hist.slice().sort(function (a, b) { return a.at - b.at; }).map(function (h) { var d = new Date(h.at); return ymd(d) + ',' + d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }) + ',' + q(h.name) + ',' + (Math.round(h.secs / 6) / 10) + ',' + (Math.round((h.work || 0) / 6) / 10) + ',' + (h.rounds != null ? h.rounds : h.n || '') + ',' + (h.full ? 'yes' : 'no') + ',' + (h.feel ? FEEL[h.feel] : '') + ',' + q(h.note); }));
     try { navigator.clipboard.writeText(rows.join('\n')).then(function () { UI.toast(S.hist.length + (S.hist.length === 1 ? ' workout' : ' workouts') + ' copied'); }, function () { UI.toast('Couldn’t copy'); }); } catch (e) { UI.toast('Couldn’t copy'); }
   };
-  $('#st-wipe').onclick = function () { var was = JSON.stringify({ t: S.timers, h: S.hist }); S.timers = []; S.hist = []; save(); render(); UI.toast('Everything deleted', { undo: function () { var o = JSON.parse(was); S.timers = o.t; S.hist = o.h; save(); render(); } }); };
+  $('#st-wipe').onclick = function () { var was = JSON.stringify({ t: S.timers, h: S.hist }); S.timers = []; S.hist = []; S.stop = null; dropDraft(); save(); render(); UI.toast('Everything deleted', { undo: function () { var o = JSON.parse(was); S.timers = o.t; S.hist = o.h; save(); render(); } }); };
 
   /* ---------- moving around ---------- */
   $('#h-new').innerHTML = icon('add'); $('#h-new').onclick = function () { openEdit(null, false); };
@@ -1835,7 +1888,7 @@ html[data-dark] { --mixk: #fff; --deep: 72%; }
   UI.onDay(function () { if (UI.top() === 'home') render(); });
   try { render(); } catch (e) { console.error(e); }
   UI.show('home');
-  comeBack();
+  comeBack(); draftBack();
 })();
 </script>
 </body>

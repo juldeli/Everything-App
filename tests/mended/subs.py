@@ -118,3 +118,50 @@ def weekly_made_monthly_keeps_the_day_of_its_next_payment(a):
 def cancelled_by_mistake_on_payment_day_keeps_its_date(a):
     "Cancelled on the day it is paid and started again at once: the date was asked for."
     _open(a, _s(name='Film club', next='2026-12-15')); _page(a, 'Film club'); a.tap(css='#s-cancel'); a.tap(css='#s-again'); a.yes(a.js("document.querySelector('#a-next').value") == '2026-12-15', 'its date is asked for'); a.tap(css='#a-save'); a.yes(not _of(a)['off'] and _of(a)['next'] == '2026-12-15', 'it did not start again')
+
+
+def left_open_over_a_months_end_it_shows_what_is_due(a):
+    "Left open over New Year it stayed in December: nothing to pay, though something was due that morning."
+    _open(a, _s(name='Tunes', price=9.99, next='2027-01-01'), at='2026-12-31T23:30'); a.hours(9.5)
+    a.yes('January 2027' in a.text() and '£9.99 in all' in a.text(), 'the calendar is still in December'); a.yes('Today' in a.text(), 'it does not say it is due today')
+    _open(a, _s(name='Tunes', price=9.99, next='2027-01-01'), at='2026-12-31T23:30'); a.tap(css='[data-m="1"]'); a.tap(css='[data-m="1"]'); a.hours(9.5); a.yes('February 2027' in a.text(), 'a month they had turned to was turned away')
+
+def half_typed_is_there_after_a_phone_call(a):
+    "Going home in the middle of typing lost the name and the price."
+    a.open(); a.tap(css='#e-add'); a.type('Film club', '#a-name'); a.type('10.99', '#a-price'); a.tap('Tomorrow', wait=200); a.reopen(); a.wait(900)
+    a.yes(a.count('#sh-add') == 1 and a.js("document.querySelector('#a-name').value + document.querySelector('#a-price').value") == 'Film club10.99', 'it is gone'); a.tap(css='#a-save'); a.yes(_of(a)['next'] == '2026-12-16' and _of(a)['price'] == 10.99, 'it was not added as typed'); a.reopen(); a.yes(not a.count('#sh-add') and len(a.saved['subs:v1']['subs']) == 1, 'it came back once more')
+
+def a_half_done_edit_is_there_too(a):
+    "The same with a change; and Cancel means it."
+    _open(a, _s(name='Film club', price=10, next='2026-12-20')); _page(a, 'Film club'); a.tap(css='#s-edit'); _put(a, '#a-price', '12'); a.reopen(); a.wait(900); a.yes(a.count('#sh-add') == 1 and a.js("document.querySelector('#a-price').value") == '12', 'the new price is gone')
+    a.tap(css='#a-cancel'); a.reopen(); a.wait(900); a.yes(not a.count('#sh-add') and _of(a)['price'] == 10, 'a cancelled change came back')
+
+def the_soonest_is_shown_when_nothing_is_due_this_month(a):
+    "With only a yearly one the first screen said Nothing to pay, and the thing just added was nowhere."
+    _open(a, _s(name='Car cover', price=300, unit='y', next='2027-06-04')); a.yes('Car cover' in a.text() and 'Nothing to pay' not in a.text(), 'it is not on the first screen')
+
+def twelve_days_is_not_a_week(a):
+    "Anything 7 to 13 days off was due in a week."
+    _open(a, _s(name='Phone', next='2026-12-27'), _s(name='Rent', next='2026-12-22')); a.yes('in 12 days' in a.text() and a.text().count('in a week') == 1, 'twelve days off is in a week')
+
+def a_double_tap_answers_for_one(a):
+    "In Keep or cancel a quick second tap also skipped the next one."
+    _open(a, _s(name='Film club', price=30, next='2026-12-20'), _s(name='Rent', price=20, next='2026-12-21'), _s(name='Phone', next='2026-12-22')); a.tap(css='[data-v="up"]'); a.tap(css='#h-rev'); a.js("(() => { const b = document.querySelector('#r-keep'); b.click(); b.click(); })()"); a.wait(700); a.yes('2 of 3' in a.text(), 'it went on by two')
+
+def cancel_it_can_be_undone(a):
+    "Cancel it had no Undo in Keep or cancel."
+    _open(a, _s(name='Film club', price=30, next='2026-12-20'), _s(name='Rent', price=20, next='2026-12-21'), _s(name='Phone', next='2026-12-22')); a.tap(css='[data-v="up"]'); a.tap(css='#h-rev'); a.tap(css='#r-cut'); a.yes(_of(a)['off'] == '2026-12-15', 'not cancelled'); a.tap('Undo'); a.yes(not _of(a)['off'] and '1 of 3' in a.text(), 'it is not asked again')
+    for _ in range(3): a.tap(css='#r-keep')
+    a.yes('You kept 3 and cancelled 0' in a.text(), 'the count at the end is wrong')
+
+def price_rises_leave_out_what_is_cancelled(a):
+    "A cancelled one still cost more each year from price rises."
+    h = lambda: [{'at': '2026-06-01', 'from': 10, 'to': 12}]
+    _open(a, _s(name='Film club', price=12, next='2026-12-20', hist=h()), _s(name='Rent', price=12, next='2026-10-20', off='2026-11-01', hist=h())); a.tap(css='[data-v="spend"]'); a.yes('+£24' in a.text() and '+£48' not in a.text(), 'the cancelled one is counted')
+
+def with_no_kind_picked_each_has_a_colour(a):
+    "Added by name, price and day alone, everything was grey and of the kind Other."
+    a.open()
+    for i, (name, kind) in enumerate((('Broadband', 'home'), ('Chess club', 'other'), ('Ada and Bo', 'other'), ('Phone insurance', 'cover'))):
+        a.tap(css='#h-add' if i else '#e-add'); a.type(name, '#a-name'); a.type('10', '#a-price'); a.tap('Tomorrow', wait=200); a.tap(css='#a-save'); a.yes(_of(a, i)['cat'] == kind, f"{name} is {_of(a, i)['cat']}")
+    c = [_of(a, i)['col'] for i in range(4)]; a.yes(9 not in c and c[1] != c[2], f'colours {c}')

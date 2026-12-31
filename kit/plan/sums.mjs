@@ -79,7 +79,7 @@ is('{made} {run1}', '+£50 +£50', null, '2026-12-10'); is('{made} {run1}', '£0
 // kit's own lines are run here on the same 500 diaries, with a missed day a week forgiven, and the two must give one answer.
 const kit = readFileSync(new URL('../v1/kit.js', import.meta.url), 'utf8');
 const lines = kit.slice(kit.indexOf('function dayNo('), kit.indexOf('// UI.dots(el, run, o) draws'));
-const streak = new Function('ymd', 'toDate', 'dayKey', lines + '; return streak;')(() => '2026-12-15', (x) => new Date(x), (k) => k);
+const streak = new Function('ymd', 'toDate', 'dayKey', 'FIRST', lines + '; return streak;')(() => '2026-12-15', (x) => new Date(x), (k) => k, 1);
 let seed = 7;
 const dice = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
 let two = 0;

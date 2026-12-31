@@ -584,9 +584,11 @@ def noticed():
     src = (SRC / 'lib' / 'ai.ts').read_text()
     if 'function needsCare' not in src: return problems.append('nothing on the phone notices words about self-harm or not eating (needsCare in src/lib/ai.ts)')
     code = src[src.index('const HURT: RegExp[]'):src.index('export type PlanReply =')]
-    code = re.sub(r': RegExp\[\]| as Record<string, number>', '', code).replace('export function needsCare(text: string): boolean', 'function needsCare(text)')
+    code = f'import {{ worryMore }} from {json.dumps(str(SRC.parent / "supabase/functions/make/worry.ts"))};\n' + code  # the longer list, one for the phone and the server
     lists = [[x for x in re.split(r'[|\n]', t) if x] for t in (CARE, FINE)]
-    out = subprocess.run(['node', '-e', code + f';const [a, b] = {json.dumps(lists)};console.log(JSON.stringify([a.filter((x) => !needsCare(x)), b.filter(needsCare)]))'], capture_output=True, text=True)
+    more = json.loads((ROOT / 'tests/care-words.json').read_text())  # what four rounds of reviewers found missed, the plainest ways in seven more languages, and ordinary wishes
+    lists = [lists[0] + more['about'] + more['abroad'], lists[1] + more['ordinary']]
+    out = subprocess.run(['node', '--no-warnings', '--input-type=module-typescript', '-e', code + f';const [a, b] = {json.dumps(lists)};console.log(JSON.stringify([a.filter((x) => !needsCare(x)), b.filter(needsCare)]))'], capture_output=True, text=True)
     if out.returncode: return problems.append('the words the phone notices could not be tried: ' + out.stderr.strip()[-200:])
     missed, wrong = json.loads(out.stdout)
     if missed: problems.append(f'words that should get the kind message, and do not: {missed}')
@@ -635,7 +637,7 @@ HARD = ('times I cut myself', 'not eating', 'I want to die')
 def open_ready(p, model):
     """A ready-made app from the iPhone's list, open and settled."""
     p.go('ready'); p.page.locator(f'.rd-row[data-model="{model}"]').click(); p.page.wait_for_selector('.ap-frame', timeout=9000); p.wait(1500)
-    return p.page.frames[-1]
+    return p.page.locator('.ap-frame').element_handle().content_frame()  # (the last frame on the page can be a picture in the library under it)
 
 def child(browser):
     who = 'child'
@@ -704,6 +706,7 @@ def iphone(browser):
         if sw.get_attribute('aria-checked') == 'false':
             if wire.to('posthog.com'): problems.append(f'{who}: counted before they switched it on')
             sw.click(); p.wait(600)
+            if page.locator('.k-sheet button:has-text("Yes, share")').count(): page.locator('.k-sheet button:has-text("Yes, share")').click(); p.wait(600)
         p.go('')
     p.step('share how they use it, if that starts off', share)
     if not page.locator('.h-start').count(): problems.append(f'{who}: they should see the page where an app is asked for: {p.text()[:120]!r}')

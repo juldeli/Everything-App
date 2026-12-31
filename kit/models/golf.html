@@ -307,6 +307,12 @@ MODEL: TheGrint, 18Birdies, Golfshot, Hole19, SwingU, Shot Scope, Golf GameBook 
 .gf-meas strong { display: block; font: 800 88px/1 var(--ui-display); letter-spacing: -0.045em; font-variant-numeric: tabular-nums; }
 .gf-meas span { display: block; font: 600 17px/22px var(--ui-font); color: var(--ink2); margin-top: 4px; }
 .gf-meas p { margin: 14px auto 18px; max-width: 290px; font: 400 15px/21px var(--ui-font); color: var(--ink2); }
+.gf-mtype { display: flex; align-items: baseline; justify-content: center; gap: 10px; margin-bottom: 14px; }
+.gf-mtype input { width: 170px; height: 76px; border: 0; outline: 0; border-radius: 20px; background: var(--fill); color: var(--ink); text-align: center; font: 800 56px/1 var(--ui-display); letter-spacing: -0.04em; font-variant-numeric: tabular-nums; }
+.gf-mtype input:focus { box-shadow: 0 0 0 2px var(--accent); }
+.gf-mtype input::placeholder { color: var(--ink3); opacity: .5; }
+.gf-meas .gf-mtype span { margin: 0; }
+.gf-mtype ~ p { margin-bottom: 4px; }
 .gf-gps { display: inline-flex; align-items: center; gap: 6px; font: 600 13px/18px var(--ui-font); color: var(--ink2); margin-top: 10px; }
 .gf-gps i { width: 8px; height: 8px; border-radius: 50%; background: var(--warn); }
 .gf-gps i.ok { background: var(--good); }
@@ -582,7 +588,7 @@ html[data-dark] .gf-mres.l { color: color-mix(in oklab, var(--double) 50%, #fff)
       <div class="ui-section"><div class="ui-list">
         <button class="ui-row" type="button" id="st-clubs"><span class="ui-row-main"><span class="ui-row-title">Your clubs</span><span class="ui-row-sub">How far you hit each one</span></span></button>
         <button class="ui-row" type="button" id="st-copy"><span class="ui-row-main"><span class="ui-row-title">Copy my rounds</span><span class="ui-row-sub">As a spreadsheet, every hole</span></span></button>
-        <button class="ui-row danger" type="button" id="st-wipe" data-confirm="Every round, course and shot you measured. You can undo it straight after."><span class="ui-row-main"><span class="ui-row-title">Delete everything</span></span></button>
+        <button class="ui-row danger" type="button" id="st-wipe" data-confirm="Every round, course and shot, and your name. You can undo it straight after."><span class="ui-row-main"><span class="ui-row-title">Delete everything</span></span></button>
       </div></div>
       <p class="gf-explain" data-f="hcp" style="margin-bottom:28px">The index here is an estimate, worked out the World Handicap System’s way from your full 18-hole rounds. Your official index comes from your club.</p>
     </div></div>
@@ -648,7 +654,7 @@ html[data-dark] .gf-mres.l { color: color-mix(in oklab, var(--double) 50%, #fff)
 <!-- measure a shot -->
 <div class="ui-sheet" id="sh-meas" hidden role="dialog" aria-label="Measure a shot">
   <div class="ui-sheet-grab"></div>
-  <div class="ui-sheet-head"><span></span><h2>Measure a shot</h2><button class="ui-navbtn" type="button" data-close="sh-meas">Done</button></div>
+  <div class="ui-sheet-head"><button class="ui-navbtn" type="button" id="m-x" data-close="sh-meas">Cancel</button><h2>Measure a shot</h2><button class="ui-navbtn strong" type="button" id="m-ok">Done</button></div>
   <div class="ui-sheet-body"><div id="meas-body"></div></div>
 </div>
 
@@ -833,11 +839,13 @@ html[data-dark] .gf-mres.l { color: color-mix(in oklab, var(--double) 50%, #fff)
     else { for (var j = 0; j < Math.min(n, -ch); j++) out[order[n - 1 - j].i] = -1; }
     return out;
   }
+  // what a hole picked up counts as, and the most a hole can count for the index
+  function capOf(p, H, shots) { return p.ch == null ? H.par + 5 : H.par + 2 + shots; }
   function tally(r, p) {
     var rc = recv(r, p), s = r.sc[p.id] || [], o = { gross: 0, par: 0, n: 0, pts: 0, ags: 0, pick: 0, net: 0, rc: rc, all: false };
     r.holes.forEach(function (H, h) {
       var v = s[h]; if (v == null) return;
-      var cap = p.ch == null ? H.par + 5 : H.par + 2 + rc[h];
+      var cap = capOf(p, H, rc[h]);
       o.n++; o.par += H.par;
       if (v === 0) { o.pick++; o.gross += cap; o.ags += cap; } else { o.gross += v; o.ags += Math.min(v, cap); o.pts += Math.max(0, 2 + H.par + rc[h] - v); }
       o.net += (v === 0 ? cap : v) - rc[h];
@@ -953,6 +961,7 @@ html[data-dark] .gf-mres.l { color: color-mix(in oklab, var(--double) 50%, #fff)
     });
     return o;
   }
+  function some(n, w) { return +n === 1 ? w.replace(/s$/, '') : w; } // 1 Birdie, 2 Birdies
   function pct(a, b) { return b ? Math.round(a / b * 100) : null; }
 
   /* ---------- home ---------- */
@@ -965,7 +974,7 @@ html[data-dark] .gf-mres.l { color: color-mix(in oklab, var(--double) 50%, #fff)
       if (mine != null) ix.innerHTML = '<small>Handicap index</small><b>' + hcpText(mine) + '</b><em>Your club’s index' + (calc != null ? ', ' + hcpText(calc) + ' from your rounds' : '') + '</em>';
       else if (calc != null) {
         var last = list[list.length - 1], prev = indexFrom(list.slice(0, -1)), ch = prev == null ? null : Math.round((calc - prev) * 10) / 10;
-        ix.innerHTML = '<small>Handicap index</small><b>' + hcpText(calc) + '</b><em>' + (ch == null || ch === 0 ? 'No change after your last round' : (ch < 0 ? gi('down') + f1(-ch) + ' lower' : gi('up') + f1(ch) + ' higher') + ' after ' + esc(last.cname)) + '</em>';
+        ix.innerHTML = '<small>Handicap index</small><b>' + hcpText(calc) + '</b><em>' + (ch == null ? 'Your first one, from 3 full rounds' : ch === 0 ? 'No change after your last round' : (ch < 0 ? gi('down') + f1(-ch) + ' lower' : gi('up') + f1(ch) + ' higher') + ' after ' + esc(last.cname)) + '</em>';
       } else if (S.myIdx != null) {
         var more = 3 - list.length;
         ix.innerHTML = '<small>Handicap index</small><b>' + hcpText(S.myIdx) + '</b><em>What you typed. ' + more + ' more full round' + (more === 1 ? '' : 's') + ' to work it out</em>';
@@ -978,7 +987,7 @@ html[data-dark] .gf-mres.l { color: color-mix(in oklab, var(--double) 50%, #fff)
       ix.innerHTML = g.length ? '<small>Average score</small><b>' + f1(g.reduce(function (a, x) { return a + x.g; }, 0) / g.length) + '</b><em>Over your last ' + g.length + ' full round' + (g.length === 1 ? '' : 's') + '</em>' : '<small>Your golf</small><b style="font-size:40px;line-height:1.15">Every round, hole by hole</b>';
     }
     var pb = $('#b-play');
-    if (cur) { var nx = firstEmpty(cur); pb.innerHTML = gi('flag') + '<span><b>Carry on your round</b><small>Hole ' + cur.holes[nx].no + ' at ' + esc(cur.cname) + '</small></span>'; }
+    if (cur) { var nx = resume(cur); pb.innerHTML = gi('flag') + '<span><b>Carry on your round</b><small>Hole ' + cur.holes[nx].no + ' at ' + esc(cur.cname) + '</small></span>'; }
     else pb.innerHTML = gi('flag') + '<span><b>Play a round</b><small>' + (S.courses.length ? esc(coursesByUse()[0].name) + ' or another course' : 'Score every hole as you go') + '</small></span>';
 
     var html = '';
@@ -988,14 +997,14 @@ html[data-dark] .gf-mres.l { color: color-mix(in oklab, var(--double) 50%, #fff)
       if (done[0]) html += '<div class="gf-sec"><div class="gf-sh"><h2>Last round</h2><span>' + esc(dateText(done[0].date)) + '</span></div>' + lastCard(done[0]) + '</div>';
       if (done.length) {
         var o = statsOf(done.slice(0, 10)), g18 = o.g18, f = [];
-        f.push(['Average', g18.length ? f1(g18.reduce(function (a, x) { return a + x.g; }, 0) / g18.length) : (o.g9.length ? f1(o.g9.reduce(function (a, x) { return a + x.g; }, 0) / o.g9.length) : '–')]);
+        if (!g18.length && !o.g9.length) f.push(['Holes scored', o.holes]); else f.push(['Average', g18.length ? f1(g18.reduce(function (a, x) { return a + x.g; }, 0) / g18.length) : (o.g9.length ? f1(o.g9.reduce(function (a, x) { return a + x.g; }, 0) / o.g9.length) : '–')]);
         if (UI.on('detail')) {
           if (S.set.putts && o.pn) f.push(['Putts', f1(o.putts / o.pn * 18)]);
           if (S.set.fw && o.fw.n) f.push(['Fairways', pct(o.fw.hit, o.fw.n) + '%']);
           if (o.girN) f.push(['Greens', pct(o.gir, o.girN) + '%']);
         }
         if (f.length < 2) f.push(['Rounds', String(done.length)]);
-        html += '<div class="gf-sec" data-f="stats"><div class="gf-sh"><h2>Your game</h2><button type="button" id="h-stats">See all</button></div><div class="ui-figures">' + f.slice(0, 4).map(function (x) { return '<div class="ui-figure"><b>' + x[1] + '</b><span>' + x[0] + '</span></div>'; }).join('') + '</div><p class="gf-explain" style="margin-top:8px">Your last ' + Math.min(10, done.length) + ' round' + (done.length === 1 ? '' : 's') + (g18.length ? ', scores from full rounds' : '') + '</p></div>';
+        html += '<div class="gf-sec" data-f="stats"><div class="gf-sh"><h2>Your game</h2><button type="button" id="h-stats">See all</button></div><div class="ui-figures">' + f.slice(0, 4).map(function (x) { return '<div class="ui-figure"><b>' + x[1] + '</b><span>' + (x[0] === 'Rounds' ? some(x[1], x[0]) : x[0]) + '</span></div>'; }).join('') + '</div><p class="gf-explain" style="margin-top:8px">' + (done.length === 1 ? 'Your last round' : 'Your last ' + Math.min(10, done.length) + ' rounds') + (g18.length ? ', scores from full rounds' : '') + '</p></div>';
       }
       if (done.length > 1) html += '<div class="gf-sec"><div class="gf-sh"><h2>Recent rounds</h2><button type="button" id="h-all">See all</button></div><div class="gf-rlist">' + done.slice(1, 4).map(roundRow).join('') + '</div></div>';
       if (!done.length) html += '<div class="gf-sec"><div class="gf-sh"><h2>Your courses</h2></div><div class="gf-crs">' + coursesByUse().slice(0, 2).map(courseCard).join('') + '</div></div>';
@@ -1023,7 +1032,7 @@ html[data-dark] .gf-mres.l { color: color-mix(in oklab, var(--double) 50%, #fff)
     if (UI.on('detail')) { if (S.set.putts && o.pn) figs.push([o.putts, 'Putts']); if (S.set.fw && o.fw.n) figs.push([o.fw.hit + '/' + o.fw.n, 'Fairways']); if (o.girN) figs.push([o.gir + '/' + o.girN, 'Greens']); }
     if (!figs.length) figs.push([o.dist[0] + o.dist[1], 'Birdies'], [o.dist[2], 'Pars']);
     return '<button class="gf-last" type="button" id="h-last"><div class="gf-last-top"><div><b>' + esc(r.cname) + '</b><small>' + (r.tee ? r.tee.name + ' tees · ' : '') + r.holes.length + ' holes' + (r.fmt !== 'stroke' ? ' · ' + fmtName(r.fmt) : '') + '</small></div><div class="gf-score"><strong>' + (t.n ? t.gross : '–') + '</strong><span>' + parThru(t) + '</span></div></div>' + stripHtml(r) +
-      '<div class="gf-lfig">' + figs.slice(0, 3).map(function (f) { return '<div><b>' + f[0] + '</b><span>' + f[1] + '</span></div>'; }).join('') + '</div></button>';
+      '<div class="gf-lfig">' + figs.slice(0, 3).map(function (f) { return '<div><b>' + f[0] + '</b><span>' + some(f[0], f[1]) + '</span></div>'; }).join('') + '</div></button>';
   }
   function roundRow(r) {
     var me = r.players[0], t = tally(r, me), d = new Date(r.date + 'T12:00');
@@ -1031,6 +1040,9 @@ html[data-dark] .gf-mres.l { color: color-mix(in oklab, var(--double) 50%, #fff)
   }
   function wireRows(el) { $$('[data-r]', el).forEach(function (b) { b.onclick = function () { var r = rById(b.getAttribute('data-r')); if (r) openRound(r); }; }); $$('[data-c]', el).forEach(function (b) { b.onclick = function () { var c = cById(b.getAttribute('data-c')); if (c) openCourse(c); }; }); }
   function firstEmpty(r) { var s = r.sc[r.players[0].id] || []; for (var i = 0; i < r.holes.length; i++) if (s[i] == null) return i; return Math.min(r.h || 0, r.holes.length - 1); }
+
+  // the hole to go back to: the one they were on, or the next with no score. A hole left out earlier waits until the end.
+  function resume(r) { var s = r.sc[r.players[0].id] || []; for (var i = Math.max(0, r.h || 0); i < r.holes.length; i++) if (s[i] == null) return i; return firstEmpty(r); }
 
   /* ---------- rounds ---------- */
   function renderRounds() {
@@ -1063,7 +1075,7 @@ html[data-dark] .gf-mres.l { color: color-mix(in oklab, var(--double) 50%, #fff)
       out += row('Par', hs.map(function (H) { return '<span>' + H.par + '</span>'; }).concat(['<span class="tot">' + sum(function (H) { return H.par; }, b[0], b[1]) + '</span>']).concat(tot ? ['<span class="tot">' + sum(function (H) { return H.par; }, 0, n) + '</span>'] : []), 'par');
       if (si) out += row('Index', hs.map(function (H) { return '<span>' + (H.si || '') + '</span>'; }).concat(['<span></span>']).concat(tot ? ['<span></span>'] : []), 'small');
       r.players.forEach(function (p) {
-        var s = r.sc[p.id] || [], rc = recv(r, p), part = function (from, to) { var a = 0, any = false; for (var h = from; h < to; h++) { var v = s[h]; if (v == null) continue; any = true; a += v === 0 ? r.holes[h].par + 2 + rc[h] : v; } return any ? a : ''; };
+        var s = r.sc[p.id] || [], rc = recv(r, p), part = function (from, to) { var a = 0, any = false; for (var h = from; h < to; h++) { var v = s[h]; if (v == null) continue; any = true; a += v === 0 ? capOf(p, r.holes[h], rc[h]) : v; } return any ? a : ''; };
         out += row(esc(nameOf(p).split(' ')[0].slice(0, 6)), hs.map(function (H, i) { var h = b[0] + i, v = s[h]; return '<button type="button" class="gf-c" ' + (edit ? 'data-eh="' + h + '"' : 'tabindex="-1"') + ' aria-label="Hole ' + H.no + '"><i class="' + (v > 0 ? dkey(v - H.par) : '') + '">' + (v == null ? '' : v === 0 ? '–' : v) + '</i></button>'; }).concat(['<span class="tot">' + part(b[0], b[1]) + '</span>']).concat(tot ? ['<span class="tot">' + part(0, n) + '</span>'] : []), 'pl');
         if (stab) { var ps = function (from, to) { var a = 0, any = false; for (var h = from; h < to; h++) { var q = holePts(r, p, h, rc); if (q != null) { any = true; a += q; } } return any ? a : ''; };
           out += row('Pts', hs.map(function (H, i) { var q = holePts(r, p, b[0] + i, rc); return '<span>' + (q == null ? '' : q) + '</span>'; }).concat(['<span class="tot">' + ps(b[0], b[1]) + '</span>']).concat(tot ? ['<span class="tot">' + ps(0, n) + '</span>'] : []), 'pts'); }
@@ -1079,7 +1091,7 @@ html[data-dark] .gf-mres.l { color: color-mix(in oklab, var(--double) 50%, #fff)
   function brkHtml(o) {
     var tot = o.dist.reduce(function (a, b) { return a + b; }, 0); if (!tot) return '';
     var K = [['Eagles', 'var(--gold)'], ['Birdies', 'var(--birdie)'], ['Pars', 'var(--accent)'], ['Bogeys', 'var(--bogey)'], ['Doubles', 'var(--double)'], ['Worse', '#0b1d38']];
-    return '<div class="gf-brk"><div class="gf-brk-bar">' + o.dist.map(function (n, i) { return n ? '<i style="flex:' + n + ';background:' + K[i][1] + '"></i>' : ''; }).join('') + '</div><div class="gf-brk-key" data-cap>' + o.dist.map(function (n, i) { return (i === 0 && !n) ? '' : '<div><i style="background:' + K[i][1] + '"></i><b>' + n + '</b><span>' + K[i][0] + '</span></div>'; }).join('') + '</div></div>';
+    return '<div class="gf-brk"><div class="gf-brk-bar">' + o.dist.map(function (n, i) { return n ? '<i style="flex:' + n + ';background:' + K[i][1] + '"></i>' : ''; }).join('') + '</div><div class="gf-brk-key" data-cap>' + o.dist.map(function (n, i) { return (i === 0 && !n) ? '' : '<div><i style="background:' + K[i][1] + '"></i><b>' + n + '</b><span>' + some(n, K[i][0]) + '</span></div>'; }).join('') + '</div></div>';
   }
   // A page fits or scrolls by a real amount, never a few points (16 December: a round with its parts off scrolled by 33).
   // Measured after the kit has trimmed the page's padding; worked out with the rows at full size, so it never creeps.
@@ -1108,16 +1120,16 @@ html[data-dark] .gf-mres.l { color: color-mix(in oklab, var(--double) 50%, #fff)
       if (o.scrN) figs.push([o.scr + '/' + o.scrN, figs.length > 2 ? 'Scrambles' : 'Up and downs']);
     }
     var html = '<div class="ui-head"><h1 class="ui-largetitle">' + esc(r.cname) + '</h1><p class="ui-subhead">' + esc(dateText(r.date, true)) + (r.tee ? ' · ' + esc(r.tee.name) + ' tees' : '') + ' · ' + (r.holes.length === 9 ? (r.holes[0].no === 10 ? 'Back 9' : r.cn === 18 ? 'Front 9' : '9 holes') : '18 holes') + '</p></div>' +
-      '<div class="gf-rhero"><strong>' + (t.n ? t.gross : '–') + '</strong><div><b>' + (t.n ? toPar(t.gross - t.par) : '') + (t.all ? '' : t.n ? ' thru ' + t.n : '') + '</b><span>' + (r.fmt === 'stab' ? t.pts + ' Stableford points' : (me.ch != null && t.n ? 'Nett ' + t.net : 'Stroke play')) + '</span></div></div>';
+      '<div class="gf-rhero"><strong>' + (t.n ? t.gross : '–') + '</strong><div><b>' + (t.n ? toPar(t.gross - t.par) : '') + (t.all ? '' : t.n ? ' thru ' + t.n : '') + '</b><span>' + (r.fmt === 'stab' ? t.pts + some(t.pts, ' Stableford points') : (me.ch != null && t.n ? 'Nett ' + t.net : 'Stroke play')) + '</span></div></div>';
     if (matchState(r)) html += '<div class="gf-res">' + resArt('match') + '<span><b>' + esc(matchLine(r)) + '</b><small>Match play against ' + esc(mName(r.players[1])) + (matchState(r).sh[0].concat(matchState(r).sh[1]).some(function (x) { return x; }) ? ', with shots for the higher handicap' : '') + '</small></span></div>';
     if (skinsState(r)) { var ks0 = skinsState(r), lead = r.players.slice().sort(function (a, b) { return ks0.won[b.id] - ks0.won[a.id]; }); html += '<div class="gf-res">' + resArt('skins') + '<span><b>' + (ks0.won[lead[0].id] && (!lead[1] || ks0.won[lead[0].id] > ks0.won[lead[1].id]) ? esc(mName(lead[0])) + (lead[0].me && mName(lead[0]) === 'You' ? ' won ' : ' won ') + ks0.won[lead[0].id] + ' skin' + (ks0.won[lead[0].id] === 1 ? '' : 's') : 'Skins shared') + '</b><small>' + lead.map(function (p) { return esc(mName(p)) + ' ' + ks0.won[p.id]; }).join(' · ') + (ks0.pot > 1 && ks0.per.length === ks0.n ? ' · ' + (ks0.pot - 1) + ' left on the table' : '') + '</small></span></div>'; }
     if (dff != null) html += '<div class="gf-note" data-f="hcp">' + gi('check') + '<span>Counts towards your index, with a differential of ' + f1(dff) + '.</span></div>';
     else if (r.done && r.holes.length === 9) html += '<p class="gf-explain" data-f="hcp">Only full 18-hole rounds count towards your index here.</p>';
     html += '<div class="gf-sec" style="margin-top:22px">' + cardHtml(r, true) + '</div>';
     if (r.players.length > 1) html += '<div class="gf-sec"><div class="gf-sh"><h2>Everyone</h2></div><div class="gf-dlist">' + r.players.map(function (p) { var q = tally(r, p); return '<div class="gf-dr2"><span>' + esc(nameOf(p)) + '<small>' + (p.ch != null ? 'Playing off ' + p.ch : 'No handicap') + '</small></span>' + (r.fmt === 'stab' ? '<span class="ui-tag">' + q.pts + ' pts</span>' : '<span></span>') + '<b>' + (q.n ? q.gross : '–') + '</b></div>'; }).join('') + '</div></div>';
-    if (figs.length) html += '<div class="gf-sec" data-f="detail"><div class="gf-sh"><h2>Your round</h2></div><div class="ui-figures' + (figs.length > 3 ? ' f4' : '') + '">' + figs.map(function (x) { return '<div class="ui-figure"><b>' + x[0] + '</b><span>' + x[1] + '</span></div>'; }).join('') + '</div></div>';
+    if (figs.length) html += '<div class="gf-sec" data-f="detail"><div class="gf-sh"><h2>Your round</h2></div><div class="ui-figures' + (figs.length > 3 ? ' f4' : '') + '">' + figs.map(function (x) { return '<div class="ui-figure"><b>' + x[0] + '</b><span>' + some(x[0], x[1]) + '</span></div>'; }).join('') + '</div></div>';
     if (o.dist.some(function (x) { return x; })) html += '<div class="gf-sec"><div class="gf-sh"><h2>Hole by hole</h2></div>' + brkHtml(o) + '</div>';
-    html += '<div class="gf-act">' + (r.done ? keepBtn(r, 'rd-keep') : '<button class="ui-btn block" type="button" id="rd-go">Back to hole ' + r.holes[firstEmpty(r)].no + '</button>') + '<button class="ui-btn gray block" type="button" id="rd-copy">' + icon('copy') + 'Copy this round</button><button class="ui-btn danger block" type="button" id="rd-del" data-confirm="This round and its scorecard. You can undo it straight after.">Delete this round</button></div><div style="height:28px"></div>';
+    html += '<div class="gf-act">' + (r.done ? keepBtn(r, 'rd-keep') : '<button class="ui-btn block" type="button" id="rd-go">Back to hole ' + r.holes[resume(r)].no + '</button>') + '<button class="ui-btn gray block" type="button" id="rd-copy">' + icon('copy') + 'Copy this round</button><button class="ui-btn danger block" type="button" id="rd-del" data-confirm="This round and its scorecard. You can undo it straight after.">Delete this round</button></div><div style="height:28px"></div>';
     $('#rd-body').innerHTML = html;
     fitRound();
     var kp = $('#rd-keep'); if (kp) kp.onclick = function () { openEditor(null, null, r); };
@@ -1140,7 +1152,7 @@ html[data-dark] .gf-mres.l { color: color-mix(in oklab, var(--double) 50%, #fff)
     L.push(nameOf(me) + ': ' + t.gross + ' (' + toPar(t.gross - t.par) + ')' + (r.fmt === 'stab' ? ', ' + t.pts + ' points' : me.ch != null ? ', nett ' + t.net : ''));
     if (matchState(r)) L.push(matchLine(r));
     if (skinsState(r)) { var ks = skinsState(r); L.push('Skins: ' + r.players.map(function (p) { return nameOf(p) + ' ' + ks.won[p.id]; }).join(', ')); }
-    var f = []; if (o.pn) f.push(o.putts + ' putts'); if (o.fw.n) f.push(o.fw.hit + '/' + o.fw.n + ' fairways'); if (o.girN) f.push(o.gir + '/' + o.girN + ' greens'); if (f.length) L.push(f.join(', '));
+    var f = []; if (o.pn) f.push(o.putts + some(o.putts, ' putts')); if (o.fw.n) f.push(o.fw.hit + '/' + o.fw.n + ' fairways'); if (o.girN) f.push(o.gir + '/' + o.girN + ' greens'); if (f.length) L.push(f.join(', '));
     L.push('');
     L.push('Hole ' + r.holes.map(function (H) { return H.no; }).join(' '));
     L.push('Par  ' + r.holes.map(function (H) { return H.par; }).join(' '));
@@ -1156,7 +1168,7 @@ html[data-dark] .gf-mres.l { color: color-mix(in oklab, var(--double) 50%, #fff)
   /* ---------- playing a round ---------- */
   var P = { rid: null, h: 0 };
   function openPlay(r, h) {
-    P.rid = r.id; P.h = h == null ? firstEmpty(r) : Math.max(0, Math.min(r.holes.length - 1, h));
+    P.rid = r.id; P.h = h == null ? resume(r) : Math.max(0, Math.min(r.holes.length - 1, h)); if (!r.done && r.h !== P.h) { r.h = P.h; save(); }
     renderPlay(); UI.push('play');
     setTimeout(centreStrip, 60); setTimeout(function () { UI.look(); }, 650); // the bar above takes the green once the page has slid in
   }
@@ -1197,7 +1209,7 @@ html[data-dark] .gf-mres.l { color: color-mix(in oklab, var(--double) 50%, #fff)
   function renderStrip(r) {
     var s = r.sc[r.players[0].id] || [];
     $('#pl-strip').innerHTML = r.holes.map(function (H, h) { var v = s[h]; return '<button type="button" class="gf-sth' + (h === P.h ? ' cur' : '') + '" data-h="' + h + '"><small>' + H.no + '</small><b class="' + (v == null ? 'empty' : '') + '"' + '>' + (v == null ? '' : v === 0 ? '–' : v) + '</b></button>'; }).join('');
-    $$('#pl-strip [data-h]').forEach(function (b) { b.onclick = function () { var to = +b.getAttribute('data-h'); if (to !== P.h) { var d = to > P.h ? 1 : -1; P.h = to; renderPlay(d); centreStrip(); } }; });
+    $$('#pl-strip [data-h]').forEach(function (b) { b.onclick = function () { var to = +b.getAttribute('data-h'); if (to !== P.h) { var d = to > P.h ? 1 : -1; P.h = to; if (!r.done) { r.h = to; save(); } renderPlay(d); centreStrip(); } }; });
   }
   function centreStrip() { var st = $('#pl-strip'), c = $('#pl-strip .cur'); if (!st || !c) return; st.scrollTo({ left: c.offsetLeft - st.clientWidth / 2 + c.offsetWidth / 2, behavior: 'smooth' }); }
   function soFar(r, p) { var t = tally(r, p); return t.n ? toPar(t.gross - t.par) + ' so far' : 'Not started'; }
@@ -1213,7 +1225,7 @@ html[data-dark] .gf-mres.l { color: color-mix(in oklab, var(--double) 50%, #fff)
       for (var k = lo; k < lo + 6; k++) nums.push(k);
       if (r.fmt === 'match') { var msh = matchShots(r); rc = msh ? msh[i][h] : 0; }
       var shots = rc > 0 ? '<span class="gf-shots">' + rc + ' shot' + (rc === 1 ? '' : 's') + '</span>' : rc < 0 ? '<span class="gf-shots">Gives a shot</span>' : '';
-      var pts = stab && x != null ? '<em class="gf-pts">' + holePts(r, p, h, recv(r, p)) + ' pts</em>' : '';
+      var pts = stab && x != null ? '<em class="gf-pts">' + some(holePts(r, p, h, recv(r, p)), holePts(r, p, h, recv(r, p)) + ' pts') + '</em>' : '';
       return '<div class="gf-pl" data-p="' + p.id + '"><div class="gf-pl-top"><b>' + esc(nameOf(p)) + '<em>' + soFar(r, p) + '</em></b>' + (stab || r.players.length > 1 ? shots : '') + '<span class="gf-sp"></span>' + pts + '<span class="gf-big' + (x == null ? ' none' : x > 0 ? ' ' + dkey(x - H.par) : '') + '">' + (x == null ? '–' : x === 0 ? 'P' : x) + '</span></div>' +
         '<div class="gf-nums' + (i === 0 ? ' labels' : '') + '"><button type="button" class="gf-step" data-d="-1" aria-label="One fewer">' + icon('minus') + '</button>' + nums.map(function (n) { return '<button type="button" class="gf-n ' + dkey(n - H.par) + (x === n ? ' on' : '') + '" data-n="' + n + '">' + n + (i === 0 ? '<small>' + word(n - H.par) + '</small>' : '') + '</button>'; }).join('') + '<button type="button" class="gf-step" data-d="1" aria-label="One more">' + icon('add') + '</button></div>' +
         (stab || r.fmt === 'match' || r.fmt === 'skins' ? '<button type="button" class="gf-pick' + (x === 0 ? ' on' : '') + '" data-pick>Picked up</button>' : '') + '</div>';
@@ -1238,7 +1250,7 @@ html[data-dark] .gf-mres.l { color: color-mix(in oklab, var(--double) 50%, #fff)
       html += '<div class="gf-det" data-f="detail">' + parts.join('') + (tags.length ? '<div class="gf-tags">' + tags.join('') + '</div>' : '') + '</div>';
     }
     var t = tally(r, me);
-    html += '<div class="gf-sec" style="margin-top:22px"><div class="gf-sh"><h2>Round so far</h2><span>' + (t.n ? 'Thru ' + t.n : 'No holes yet') + '</span></div><div class="ui-figures"><div class="ui-figure"><b>' + (t.n ? t.gross : '–') + '</b><span>Strokes</span></div><div class="ui-figure"><b>' + (t.n ? toPar(t.gross - t.par) : '–') + '</b><span>To par</span></div>' + (stab ? '<div class="ui-figure"><b>' + t.pts + '</b><span>Points</span></div>' : me.ch != null ? '<div class="ui-figure"><b>' + (t.n ? t.net : '–') + '</b><span>Nett</span></div>' : '') + '</div></div>';
+    html += '<div class="gf-sec" style="margin-top:22px"><div class="gf-sh"><h2>Round so far</h2><span>' + (t.n ? 'Thru ' + t.n : 'No holes yet') + '</span></div><div class="ui-figures"><div class="ui-figure"><b>' + (t.n ? t.gross : '–') + '</b><span>' + some(t.gross, 'Strokes') + '</span></div><div class="ui-figure"><b>' + (t.n ? toPar(t.gross - t.par) : '–') + '</b><span>To par</span></div>' + (stab ? '<div class="ui-figure"><b>' + t.pts + '</b><span>' + some(t.pts, 'Points') + '</span></div>' : me.ch != null ? '<div class="ui-figure"><b>' + (t.n ? t.net : '–') + '</b><span>Nett</span></div>' : '') + '</div></div>';
     return html + '<div style="height:8px"></div></div>';
   }
   function wireHole(r) {
@@ -1349,7 +1361,7 @@ html[data-dark] .gf-mres.l { color: color-mix(in oklab, var(--double) 50%, #fff)
       '<div class="gf-rhero" style="justify-content:center"><strong>' + (t.n ? t.gross : '–') + '</strong><div><b>' + parThru(t) + '</b><span>' + (me.ch != null && t.n ? 'Nett ' + t.net : r.holes.length + ' holes') + '</span></div></div>' + idxLine +
       (matchState(r) ? '<div class="gf-res">' + resArt('match') + '<span><b>' + esc(matchLine(r)) + '</b><small>Match play against ' + esc(mName(r.players[1])) + '</small></span></div>' : '') +
       (skinsState(r) ? '<div class="gf-res">' + resArt('skins') + '<span><b>Skins</b><small>' + r.players.map(function (p) { return esc(mName(p)) + ' ' + skinsState(r).won[p.id]; }).join(' · ') + '</small></span></div>' : '');
-    if (figs.length) html += '<div class="gf-sec" style="margin-top:22px"><div class="ui-figures">' + figs.map(function (x) { return '<div class="ui-figure"><b>' + x[0] + '</b><span>' + x[1] + '</span></div>'; }).join('') + '</div></div>';
+    if (figs.length) html += '<div class="gf-sec" style="margin-top:22px"><div class="ui-figures">' + figs.map(function (x) { return '<div class="ui-figure"><b>' + x[0] + '</b><span>' + some(x[0], x[1]) + '</span></div>'; }).join('') + '</div></div>';
     if (bests.length) html += '<div class="gf-sec" style="margin-top:22px"><div class="gf-bests">' + bests.map(function (b) { return '<div class="gf-best">' + medalSvg(true, 'b') + '<span><b>' + esc(b[0]) + '</b><small>' + esc(b[1]) + '</small></span></div>'; }).join('') + '</div></div>';
     html += '<div class="gf-sec" style="margin-top:22px">' + brkHtml(o) + '</div>';
     if (r.players.length > 1) html += '<div class="gf-sec"><div class="gf-sh"><h2>Everyone</h2></div><div class="gf-dlist">' + r.players.map(function (p) { var q = tally(r, p); return '<div class="gf-dr2"><span>' + esc(nameOf(p)) + '</span>' + (r.fmt === 'stab' ? '<span class="ui-tag">' + q.pts + ' pts</span>' : '<span></span>') + '<b>' + (q.n ? q.gross : '–') + '</b></div>'; }).join('') + '</div></div>';
@@ -1370,7 +1382,7 @@ html[data-dark] .gf-mres.l { color: color-mix(in oklab, var(--double) 50%, #fff)
     if (cur) {
       var day = ymd(new Date(cur.at));
       if (on || (day === today() && (!cid || cid === cur.cid))) { openPlay(cur); return; }
-      $('#cur-t').textContent = cur.cname + ', hole ' + cur.holes[firstEmpty(cur)].no + '. Started ' + (day === today() ? 'today' : dateText(day, true)) + '.';
+      $('#cur-t').textContent = cur.cname + ', hole ' + cur.holes[resume(cur)].no + '. Started ' + (day === today() ? 'today' : dateText(day, true)) + '.';
       $('#cur-new').textContent = scored(cur) ? 'Finish it and start a new one' : 'Drop it and start a new one';
       $('#cur-on').onclick = function () { UI.close('sh-cur'); setTimeout(function () { openPlay(cur); }, 240); };
       $('#cur-new').onclick = function () {
@@ -1382,7 +1394,11 @@ html[data-dark] .gf-mres.l { color: color-mix(in oklab, var(--double) 50%, #fff)
     }
     var cs = coursesByUse();
     ST = { cid: cid || (cs[0] ? cs[0].id : 'any'), tee: null, part: 'all', fmt: UI.on('stab') ? S.set.fmt : 'stroke', players: [{ me: true, idx: myIndex() }], when: 'today', date: today() };
-    pickTee(); renderStart(); UI.sheet('sh-start');
+    // What was typed here earlier today is still here: a call, or a course added on the way, used to lose the friends' names.
+    var d = S.std;
+    if (d && d.on === today() && Array.isArray(d.players) && d.players.length && (d.cid === 'any' || cById(d.cid))) { if (d.players[0].idx == null) d.players[0].idx = myIndex(); ST = d; if (cid && cid !== d.cid) { ST.cid = cid; pickTee(); } }
+    else { S.std = null; pickTee(); }
+    renderStart(); UI.sheet('sh-start');
   }
   function stCourse() { return ST.cid === 'any' ? anyCourse() : cById(ST.cid); }
   // the games that fit the players: Stableford on its own too, match play for two, skins for two to four
@@ -1394,6 +1410,7 @@ html[data-dark] .gf-mres.l { color: color-mix(in oklab, var(--double) 50%, #fff)
     return f;
   }
   var FMT_SAY = { stroke: 'Every shot counts, added up over the round.', stab: 'Points on each hole against your nett par: 2 for a nett par, 3 for a nett birdie, none for a nett double.', match: 'Win holes, not strokes. The higher handicap gets the difference in shots, on the hardest holes.', skins: 'The lowest nett score wins the hole. A tie carries the skin to the next one.' };
+  function stKeep() { ST.on = today(); S.std = ST; save(); }
   function pickTee() { var c = stCourse(); ST.tee = c && c.tees && c.tees.length ? (c.lastTee && c.tees.some(function (t) { return t.id === c.lastTee; }) ? c.lastTee : c.tees[0].id) : null; if (!c || c.n !== 18) ST.part = 'all'; }
   function renderStart() {
     var c = stCourse(), cs = coursesByUse(), html = '';
@@ -1414,21 +1431,21 @@ html[data-dark] .gf-mres.l { color: color-mix(in oklab, var(--double) 50%, #fff)
     html += '<div class="gf-lab">When</div><div class="ui-chips"><button type="button" class="ui-chip' + (ST.when === 'today' ? ' on' : '') + '" data-when="today">Today</button><button type="button" class="ui-chip' + (ST.when === 'yday' ? ' on' : '') + '" data-when="yday">Yesterday</button><button type="button" class="ui-chip' + (ST.when === 'other' ? ' on' : '') + '" data-when="other">Another day</button></div>' + (ST.when === 'other' ? '<input class="ui-input" type="date" id="st-date" value="' + ST.date + '" max="' + today() + '" style="margin-top:10px">' : '');
     html += '<div class="gf-sbtn"><button class="ui-btn block" type="button" id="go-start">' + gi('flag') + 'Start round</button></div>';
     var body = $('#start-body'), y = body.parentNode.scrollTop; body.innerHTML = html; body.parentNode.scrollTop = y;
-    $$('[data-sc]', body).forEach(function (b) { b.onclick = function () { ST.cid = b.getAttribute('data-sc'); pickTee(); renderStart(); }; });
+    $$('[data-sc]', body).forEach(function (b) { b.onclick = function () { ST.cid = b.getAttribute('data-sc'); pickTee(); stKeep(); renderStart(); }; });
     $('#st-newc').onclick = function () { UI.close('sh-start'); setTimeout(function () { openEditor(null, 'start'); }, 240); };
-    $$('[data-tee]', body).forEach(function (b) { b.onclick = function () { ST.tee = b.getAttribute('data-tee'); renderStart(); }; });
-    $$('#st-part [data-v]', body).forEach(function (b) { b.onclick = function () { ST.part = b.getAttribute('data-v'); renderStart(); }; });
-    $$('#st-fmt2 [data-v]', body).forEach(function (b) { b.onclick = function () { ST.fmt = b.getAttribute('data-v'); renderStart(); }; });
+    $$('[data-tee]', body).forEach(function (b) { b.onclick = function () { ST.tee = b.getAttribute('data-tee'); stKeep(); renderStart(); }; });
+    $$('#st-part [data-v]', body).forEach(function (b) { b.onclick = function () { ST.part = b.getAttribute('data-v'); stKeep(); renderStart(); }; });
+    $$('#st-fmt2 [data-v]', body).forEach(function (b) { b.onclick = function () { ST.fmt = b.getAttribute('data-v'); stKeep(); renderStart(); }; });
     $$('.gf-prow', body).forEach(function (row) {
       var i = +row.getAttribute('data-i'), p = ST.players[i], nm = $('[data-pn]', row), hc = $('[data-ph]', row), x = $('[data-px]', row);
-      if (nm) nm.oninput = function () { p.name = nm.value; };
-      hc.oninput = function () { p.idx = num(hc.value.trim().replace(/^\+/, '-')); };
-      if (x) x.onclick = function () { ST.players.splice(i, 1); renderStart(); };
+      if (nm) nm.oninput = function () { p.name = nm.value; stKeep(); };
+      hc.oninput = function () { p.idx = num(hc.value.trim().replace(/^\+/, '-')); stKeep(); };
+      if (x) x.onclick = function () { ST.players.splice(i, 1); stKeep(); renderStart(); };
     });
-    $$('[data-mate]', body).forEach(function (b) { b.onclick = function () { var m = b.getAttribute('data-mate'), was = (S.mateIdx || {})[m.toLowerCase()]; ST.players.push({ name: m, idx: was == null ? null : was }); renderStart(); }; });
-    var ap = $('#st-addp'); if (ap) ap.onclick = function () { ST.players.push({ name: '', idx: null }); renderStart(); var rows = $$('.gf-prow [data-pn]', body); if (rows.length) rows[rows.length - 1].focus(); };
-    $$('[data-when]', body).forEach(function (b) { b.onclick = function () { ST.when = b.getAttribute('data-when'); var d = new Date(); if (ST.when === 'yday') d.setDate(d.getDate() - 1); if (ST.when !== 'other') ST.date = ymd(d); renderStart(); }; });
-    var dt = $('#st-date'); if (dt) dt.onchange = function () { if (dt.value) ST.date = dt.value > today() ? today() : dt.value; };
+    $$('[data-mate]', body).forEach(function (b) { b.onclick = function () { var m = b.getAttribute('data-mate'), was = (S.mateIdx || {})[m.toLowerCase()]; ST.players.push({ name: m, idx: was == null ? null : was }); stKeep(); renderStart(); }; });
+    var ap = $('#st-addp'); if (ap) ap.onclick = function () { ST.players.push({ name: '', idx: null }); stKeep(); renderStart(); var rows = $$('.gf-prow [data-pn]', body); if (rows.length) rows[rows.length - 1].focus(); };
+    $$('[data-when]', body).forEach(function (b) { b.onclick = function () { ST.when = b.getAttribute('data-when'); var d = new Date(); if (ST.when === 'yday') d.setDate(d.getDate() - 1); if (ST.when !== 'other') ST.date = ymd(d); stKeep(); renderStart(); }; });
+    var dt = $('#st-date'); if (dt) dt.onchange = function () { if (dt.value) ST.date = dt.value > today() ? today() : dt.value; stKeep(); };
     $('#go-start').onclick = startRound;
   }
   $('#go-start2').onclick = function () { startRound(); };
@@ -1443,7 +1460,7 @@ html[data-dark] .gf-mres.l { color: color-mix(in oklab, var(--double) 50%, #fff)
     var fmt = fmtsFor(players.length).map(function (x) { return x[0]; }).indexOf(ST.fmt) >= 0 ? ST.fmt : 'stroke';
     var r = newRound(c, ST.tee, ST.part, fmt, players, ST.date);
     if (c.id === 'any') r.cid = 'any';
-    S.rounds.push(r); S.cur = r.id;
+    S.rounds.push(r); S.cur = r.id; S.std = null;
     if (c.id !== 'any') { c.last = Date.now(); c.lastTee = ST.tee; }
     S.mateIdx = S.mateIdx || {};
     players.slice(1).forEach(function (p) { var n = (p.name || '').trim(); if (!n) return; S.mates = [n].concat(S.mates.filter(function (m) { return m.toLowerCase() !== n.toLowerCase(); })).slice(0, 8); if (p.idx != null) S.mateIdx[n.toLowerCase()] = p.idx; });
@@ -1455,32 +1472,57 @@ html[data-dark] .gf-mres.l { color: color-mix(in oklab, var(--double) 50%, #fff)
   var M = null;
   function hav(a, b) { var R = 6371000, k = Math.PI / 180, dLa = (b[0] - a[0]) * k, dLo = (b[1] - a[1]) * k, x = Math.sin(dLa / 2) * Math.sin(dLa / 2) + Math.cos(a[0] * k) * Math.cos(b[0] * k) * Math.sin(dLo / 2) * Math.sin(dLo / 2); return 2 * R * Math.atan2(Math.sqrt(x), Math.sqrt(1 - x)); }
   function openMeasure() {
-    if (!canGps) return;
-    M = { o: null, cur: null, acc: null, st: 'wait', club: S.shots[0] && S.shots[0].club || 'dr' };
+    var d = S.mt; // a distance half typed before a call is still here
+    M = { o: null, cur: null, acc: null, st: 'wait', club: d ? d.club : S.shots[0] && S.shots[0].club || 'dr', v: d ? d.v : '', type: !canGps || !!d };
     renderMeas(); UI.sheet('sh-meas');
-    try { host.location.start(onFix); } catch (e) { M.st = 'off'; renderMeas(); }
+    if (!M.type) measure();
   }
+  function measure() { M.type = false; M.o = M.cur = null; M.st = 'wait'; renderMeas(); try { host.location.start(onFix); } catch (e) { M.no = true; typeIt(); } }
+  function typeIt() { M.type = true; try { host.location.stop(); } catch (e) { /* fine */ } renderMeas(); }
   function onFix(v) {
-    if (!M) return;
-    if (!v || v.error) { M.st = v && v.error === 'denied' ? 'denied' : 'lost'; renderMeas(); return; }
-    M.cur = [v.lat, v.lon]; M.acc = v.acc; M.st = v.acc > 25 ? 'rough' : 'ok'; renderMeas();
+    if (!M || M.type) return;
+    if (!v || v.error) { if (v && (v.error === 'denied' || v.error === 'none')) { M.no = true; typeIt(); return; } M.st = 'lost'; renderMeas(); return; }
+    // With Precise Location off the phone only knows the district: nothing can be measured with that.
+    M.no = false; M.cur = [v.lat, v.lon]; M.acc = v.acc; M.st = v.acc > 60 ? 'far' : v.acc > 25 ? 'rough' : 'ok'; renderMeas();
   }
+  function keepShot(yd) {
+    var r = curR(); S.shots.unshift({ yd: Math.round(yd), at: Date.now(), h: r ? r.holes[P.h].no : null, club: M.club || null }); S.shots = S.shots.slice(0, 300); S.mt = null; save();
+    UI.toast('Shot saved: ' + dist(yd) + (M.club ? ', ' + clubOf(M.club)[1].toLowerCase() : ''));
+  }
+  function mClubs() { return '<div class="ui-chips scroll gf-mclubs">' + S.bag.filter(function (b) { return b.on; }).map(function (b) { return '<button type="button" class="ui-chip' + (M.club === b.id ? ' on' : '') + '" data-mc="' + b.id + '">' + clubOf(b.id)[1] + '</button>'; }).join('') + '</div>'; }
   function renderMeas() {
     if (!M) return;
-    var yd = M.o && M.cur ? hav(M.o, M.cur) * 1.09361 : null, u = S.set.units === 'm' ? 'metres' : 'yards', shown = yd == null ? null : Math.round(S.set.units === 'm' ? yd * 0.9144 : yd);
-    var st = M.st === 'denied' ? 'Location is off for this app' : M.st === 'lost' ? 'Looking for GPS…' : M.st === 'wait' ? 'Finding where you are…' : M.st === 'rough' ? 'GPS is rough here: give it a moment' : 'Accurate to about ' + dist((M.acc || 5) * 1.09361);
+    var yd = M.o && M.cur ? hav(M.o, M.cur) * 1.09361 : null, u = S.set.units === 'm' ? 'metres' : 'yards', shown = yd == null ? null : Math.round(S.set.units === 'm' ? yd * 0.9144 : yd), far = M.st === 'far';
+    var st = M.st === 'lost' ? 'Looking for GPS…' : M.st === 'wait' ? 'Finding where you are…' : far ? 'Your phone only knows roughly where you are' : M.st === 'rough' ? 'GPS is rough here: give it a moment' : 'Accurate to about ' + dist((M.acc || 5) * 1.09361);
     var html = '<div class="gf-meas">';
-    if (!M.o) html += '<strong>' + gi('ball').replace('class="ui-i"', 'style="width:80px;height:80px;color:var(--accent)"') + '</strong><span>Stand by your ball</span><p>Tap below where your ball is now. Then walk to where it lands, and the distance shows here.</p><button class="ui-btn block" type="button" id="m-mark"' + (M.cur ? '' : ' disabled') + '>My ball is here</button>';
-    else html += '<strong>' + (shown == null ? '0' : shown) + '</strong><span>' + u + '</span><p>Walk to your ball. The distance is a straight line from where you marked it.</p><div class="ui-chips scroll gf-mclubs">' + S.bag.filter(function (b) { return b.on; }).map(function (b) { return '<button type="button" class="ui-chip' + (M.club === b.id ? ' on' : '') + '" data-mc="' + b.id + '">' + clubOf(b.id)[1] + '</button>'; }).join('') + '</div><button class="ui-btn block" type="button" id="m-save"' + (shown ? '' : ' disabled') + '>Keep this shot</button><button class="ui-btn gray block" type="button" id="m-again" style="margin-top:10px">Start again</button>';
-    html += '<div class="gf-gps"><i class="' + (M.st === 'ok' ? 'ok' : '') + '"></i>' + st + '</div></div>';
-    $('#meas-body').innerHTML = html;
+    if (M.type) html += '<label class="gf-mtype"><input enterkeyhint="done" id="m-yd" type="text" inputmode="numeric" maxlength="3" placeholder="150" value="' + esc(M.v) + '" aria-label="How far it went, in ' + u + '"><span>' + u + '</span></label>' + mClubs() + '<button class="ui-btn block" type="button" id="m-keep">Keep this shot</button>' + (canGps ? '<button class="ui-btn gray block" type="button" id="m-gps" style="margin-top:10px">Measure it by walking</button>' : '') + (M.no ? '<p>Type how far it went, because your phone isn’t sharing where you are.</p>' : '');
+    else {
+      if (!M.o) html += '<strong>' + gi('ball').replace('class="ui-i"', 'style="width:80px;height:80px;color:var(--accent)"') + '</strong><span>Stand by your ball</span><p>Tap below where your ball is now. Then walk to where it lands, and the distance shows here.</p><button class="ui-btn block" type="button" id="m-mark"' + (M.cur && !far ? '' : ' disabled') + '>My ball is here</button><button class="ui-btn gray block" type="button" id="m-type" style="margin-top:10px">Type the distance</button>';
+      else html += '<strong>' + (shown == null ? '0' : shown) + '</strong><span>' + u + '</span><p>Walk to your ball. The distance is a straight line from where you marked it.</p>' + mClubs() + '<button class="ui-btn block" type="button" id="m-save"' + (shown && !far ? '' : ' disabled') + '>Keep this shot</button><button class="ui-btn gray block" type="button" id="m-again" style="margin-top:10px">Start again</button>';
+      html += '<div class="gf-gps"><i class="' + (M.st === 'ok' ? 'ok' : '') + '"></i>' + st + '</div>';
+    }
+    var row = $('.gf-mclubs', $('#meas-body')), x = row ? row.scrollLeft : 0;
+    $('#meas-body').innerHTML = html + '</div>';
+    row = $('.gf-mclubs', $('#meas-body')); if (row) row.scrollLeft = x;
     var mk = $('#m-mark'); if (mk) mk.onclick = function () { M.o = M.cur; renderMeas(); };
-    $$('[data-mc]', $('#meas-body')).forEach(function (b) { b.onclick = function () { M.club = M.club === b.getAttribute('data-mc') ? null : b.getAttribute('data-mc'); renderMeas(); }; });
-    var sv = $('#m-save'); if (sv) sv.onclick = function () { var r = curR(); S.shots.unshift({ yd: Math.round(yd), at: Date.now(), h: r ? r.holes[P.h].no : null, club: M.club || null }); S.shots = S.shots.slice(0, 300); save(); UI.toast('Shot saved: ' + dist(yd) + (M.club ? ', ' + clubOf(M.club)[1].toLowerCase() : '')); M.o = null; renderMeas(); };
+    $$('[data-mc]', $('#meas-body')).forEach(function (b) { b.onclick = function () { var c = b.getAttribute('data-mc'); M.club = M.club === c ? null : c; $$('[data-mc]', $('#meas-body')).forEach(function (q) { q.classList.toggle('on', q.getAttribute('data-mc') === M.club); }); if (M.type && M.v) mKeep(); }; });
+    var sv = $('#m-save'); if (sv) sv.onclick = function () { keepShot(yd); M.o = null; renderMeas(); };
     var ag = $('#m-again'); if (ag) ag.onclick = function () { M.o = null; renderMeas(); };
+    var ty = $('#m-type'); if (ty) ty.onclick = function () { typeIt(); $('#m-yd').focus(); };
+    var gp = $('#m-gps'); if (gp) gp.onclick = measure;
+    var bx = $('#m-yd'); if (bx) bx.oninput = function () { M.v = bx.value; mKeep(); };
+    $('#m-x').style.visibility = M.type ? '' : 'hidden'; $('#m-ok').textContent = M.type ? 'Keep' : 'Done';
+    $('#m-ok').onclick = M.type ? keep : function () { UI.close('sh-meas'); };
+    var kp = $('#m-keep'); if (kp) kp.onclick = keep;
+    function keep() {
+      var v = num(M.v), y = v == null ? null : S.set.units === 'm' ? v / 0.9144 : v;
+      if (y == null || y < 1 || y > 500) { UI.need(bx, 'Type a distance, like 150'); return; }
+      keepShot(y); UI.close('sh-meas');
+    }
   }
+  function mKeep() { S.mt = M.v ? { v: M.v, club: M.club } : null; save(); }
   new MutationObserver(function () { if ($('#sh-meas').hidden && M) { M = null; try { host.location.stop(); } catch (e) { /* fine */ } } }).observe($('#sh-meas'), { attributes: true, attributeFilter: ['hidden'] });
-  if (canGps) { $('#pl-meas').innerHTML = gi('measure'); $('#pl-meas').onclick = openMeasure; } else $('#pl-meas').remove();
+  $('#pl-meas').innerHTML = gi('measure'); $('#pl-meas').onclick = openMeasure;
 
   /* ---------- stats ---------- */
   // what stands on the face of each award
@@ -1572,7 +1614,7 @@ html[data-dark] .gf-mres.l { color: color-mix(in oklab, var(--double) 50%, #fff)
   function clubsHtml() {
     var on = S.bag.filter(function (b) { return b.on; }).map(function (b) { return { b: b, d: clubDist(b) }; }).filter(function (x) { return x.d.typ; }).sort(function (a, b) { return b.d.typ - a.d.typ; });
     var top = on.length ? on[0].d.typ : 1;
-    return '<div class="gf-sec"><div class="gf-sh"><h2>Your clubs</h2><button type="button" id="st-bag">' + (on.length ? 'See all' : 'Add yours') + '</button></div>' + (on.length ? '<div class="gf-clubs">' + on.slice(0, 6).map(function (x) { return '<div class="gf-club"><span class="tag">' + clubOf(x.b.id)[2] + '</span><span class="bar"><i style="width:' + Math.max(18, Math.round(x.d.typ / top * 100)) + '%"><em>' + dist(x.d.typ) + '</em></i></span></div>'; }).join('') + '</div>' : '<p class="gf-explain" style="margin-top:0">How far you hit each club, typed in once' + (canGps ? ' or measured on the course' : '') + '. Then the app can say which club to take.</p>') + '</div>';
+    return '<div class="gf-sec"><div class="gf-sh"><h2>Your clubs</h2><button type="button" id="st-bag">' + (on.length ? 'See all' : 'Add yours') + '</button></div>' + (on.length ? '<div class="gf-clubs">' + on.slice(0, 6).map(function (x) { return '<div class="gf-club"><span class="tag">' + clubOf(x.b.id)[2] + '</span><span class="bar"><i style="width:' + Math.max(18, Math.round(x.d.typ / top * 100)) + '%"><em>' + dist(x.d.typ) + '</em></i></span></div>'; }).join('') + '</div>' : '<p class="gf-explain" style="margin-top:0">How far you hit each club, typed in once or measured on the course. Then the app can say which club to take.</p>') + '</div>';
   }
 
   // awards: each one dated by the round it came in
@@ -1614,7 +1656,8 @@ html[data-dark] .gf-mres.l { color: color-mix(in oklab, var(--double) 50%, #fff)
     if (!R.length) { el.innerHTML = '<div class="ui-empty"><div class="mark"><svg viewBox="0 0 96 96" aria-hidden="true">' + UI.obj3('bar-chart', 96, 96, 1) + '</svg></div><h2 class="ui-title3">Your stats start with a round</h2><p class="ui-subhead">Score a round and see your average, putts, fairways and greens.</p></div>'; return; }
     var o = statsOf(R), g = o.g18.length ? o.g18 : o.g9, html = '';
     var avg = g.length ? g.reduce(function (a, x) { return a + x.g; }, 0) / g.length : null, best = g.reduce(function (a, x) { return !a || x.g < a.g ? x : a; }, null);
-    html += '<div class="gf-sec" style="margin-top:22px"><div class="gf-hero2"><small>Scoring average' + (o.g18.length ? '' : ', 9 holes') + '</small><b>' + f1(avg) + '</b><span>' + (best ? 'Best ' + best.g + ' at ' + esc(best.r.cname) + ', ' + esc(dateText(best.r.date)) : 'From rounds where every hole was scored') + '</span></div>' + (g.length > 1 ? '<div class="gf-chart" id="st-line"></div>' : '') + '</div>';
+    if (avg == null) { var d0 = R.reduce(function (a, r) { var t = tally(r, r.players[0]); return a + t.gross - t.par; }, 0); html += '<div class="gf-sec" style="margin-top:22px"><div class="gf-hero2"><small>To par so far</small><b>' + toPar(d0) + '</b><span>Over ' + o.holes + some(o.holes, ' holes') + '. Score every hole of a round for your average.</span></div></div>'; }
+    else html += '<div class="gf-sec" style="margin-top:22px"><div class="gf-hero2"><small>Scoring average' + (o.g18.length ? '' : ', 9 holes') + '</small><b>' + f1(avg) + '</b><span>' + (best ? 'Best ' + best.g + ' at ' + esc(best.r.cname) + ', ' + esc(dateText(best.r.date)) : 'From rounds where every hole was scored') + '</span></div>' + (g.length > 1 ? '<div class="gf-chart" id="st-line"></div>' : '') + '</div>';
     html += '<div class="gf-sec"><div class="gf-sh"><h2>Every hole</h2><span>' + o.holes + ' holes</span></div>' + brkHtml(o) + '</div>';
     var ps = [3, 4, 5].filter(function (k) { return o.ps[k][1]; });
     if (ps.length) html += '<div class="gf-sec"><div class="gf-sh"><h2>By par</h2></div><div class="ui-figures">' + ps.map(function (k) { var a = o.ps[k][0] / o.ps[k][1]; return '<div class="ui-figure"><b>' + a.toFixed(2) + '</b><span>Par ' + k + 's, ' + (a - k >= 0 ? '+' : '') + (a - k).toFixed(2) + '</span></div>'; }).join('') + '</div></div>';
@@ -1632,7 +1675,7 @@ html[data-dark] .gf-mres.l { color: color-mix(in oklab, var(--double) 50%, #fff)
         var pr = o.putts / o.pn * 18;
         html += '<div class="gf-sec" data-f="detail"><div class="gf-sh"><h2>Putting</h2></div><div class="ui-figures"><div class="ui-figure"><b>' + f1(pr) + '</b><span>Per round</span></div><div class="ui-figure"><b>' + (o.gir ? (o.girPutts / o.gir).toFixed(2) : '–') + '</b><span>Per green hit</span></div><div class="ui-figure"><b>' + f1(o.three / o.pn * 18) + '</b><span>3-putts</span></div></div></div>';
       }
-      if (S.set.pen) html += '<div class="gf-sec" data-f="detail"><div class="ui-figures"><div class="ui-figure"><b>' + f1(o.pen / Math.max(1, o.holes) * 18) + '</b><span>Penalties a round</span></div><div class="ui-figure"><b>' + f1(o.one / Math.max(1, o.pn) * 18) + '</b><span>1-putts a round</span></div></div></div>';
+      if (S.set.pen) html += '<div class="gf-sec" data-f="detail"><div class="ui-figures"><div class="ui-figure"><b>' + f1(o.pen / Math.max(1, o.holes) * 18) + '</b><span>Penalties a round</span></div><div class="ui-figure"><b>' + (o.pn ? f1(o.one / o.pn * 18) : '–') + '</b><span>1-putts a round</span></div></div></div>';
       if (o.fp.some(function (x) { return x.n; })) html += '<div class="gf-sec" data-f="detail"><div class="gf-sh"><h2>Putts by length</h2><span>First putts</span></div><div class="gf-dlist">' + o.fp.map(function (x, i) { if (!x.n) return ''; var m = pct(x.one, x.n), t3 = pct(x.three, x.n); return '<div class="gf-fpr"><span>' + FPB()[i] + '<small>' + x.n + ' putt' + (x.n === 1 ? '' : 's') + '</small></span><span class="bar"><i style="width:' + m + '%"></i></span><b>' + m + '%<small>holed' + (t3 ? ', ' + t3 + '% three-putts' : '') + '</small></b></div>'; }).join('') + '</div></div>';
     }
     if (UI.on('detail') && o.ap.n) {
@@ -1651,7 +1694,7 @@ html[data-dark] .gf-mres.l { color: color-mix(in oklab, var(--double) 50%, #fff)
     if (fp && UI.on('detail')) bests.push(['Fewest putts', fp.v + ' in a round', fp.r]);
     var mb = null; all.forEach(function (r) { var n = r.holes.filter(function (H, h) { var v = r.sc.me[h]; return v > 0 && v < H.par; }).length; if (n && (!mb || n > mb.v)) mb = { v: n, r: r }; });
     if (mb) bests.push(['Most birdies', mb.v + ' in a round', mb.r]);
-    if (canGps && S.shots.length) { var ls = S.shots.reduce(function (a, s) { return !a || s.yd > a.yd ? s : a; }, null); bests.push(['Longest shot measured', dist(ls.yd), null, 'gps']); }
+    if (S.shots.length) { var ls = S.shots.reduce(function (a, s) { return !a || s.yd > a.yd ? s : a; }, null); bests.push(['Longest shot', dist(ls.yd), null, 'gps']); }
     if (bests.length) html += '<div class="gf-sec"><div class="gf-sh"><h2>Personal bests</h2></div><div class="gf-dlist">' + bests.map(function (b) { return '<' + (b[2] ? 'button type="button" data-r="' + b[2].id + '"' : 'div') + ' class="gf-dr2" style="width:100%;text-align:left;color:var(--ink)"' + (b[3] ? ' data-f="' + b[3] + '"' : '') + '><span>' + b[0] + (b[2] ? '<small>' + esc(b[2].cname) + ', ' + esc(dateText(b[2].date)) + '</small>' : '') + '</span><span></span><b>' + b[1] + '</b></' + (b[2] ? 'button' : 'div') + '>'; }).join('') + '</div></div>';
     var first = awards(), got = AW.filter(function (m) { return first[m[0]]; }).length, showAll = !!AWO;
     var list = showAll ? AW : AW.filter(function (m) { return first[m[0]]; }).concat(AW.filter(function (m) { return !first[m[0]]; })).slice(0, 9);
@@ -1675,10 +1718,10 @@ html[data-dark] .gf-mres.l { color: color-mix(in oklab, var(--double) 50%, #fff)
     var top = withD.length ? Math.max.apply(null, withD.map(function (x) { return Math.max(x.d.typ, x.d.long || 0); })) : 1;
     var u = S.set.units === 'm' ? 'm' : 'yd', yd = num(BG.calc), want = yd == null ? null : (S.set.units === 'm' ? yd / 0.9144 : yd);
     var pick = want == null ? null : withD.slice().sort(function (a, b) { return a.d.typ - b.d.typ; }).filter(function (x) { return x.d.typ >= want - 4; })[0] || withD[0];
-    var html = '<div class="ui-head"><h1 class="ui-largetitle">Your clubs</h1><p class="ui-subhead">' + on.length + ' in the bag' + (S.shots.length ? ', ' + S.shots.length + ' shots measured' : '') + '</p></div>';
+    var html = '<div class="ui-head"><h1 class="ui-largetitle">Your clubs</h1><p class="ui-subhead">' + on.length + ' in the bag' + (S.shots.length ? ', ' + S.shots.length + some(S.shots.length, ' shots') + ' kept' : '') + '</p></div>';
     html += '<div class="gf-sec" style="margin-top:16px"><div class="gf-which"><label><span>How far to the flag?</span><input enterkeyhint="done" id="bg-calc" type="text" inputmode="numeric" maxlength="3" placeholder="150" value="' + esc(BG.calc) + '"><em>' + u + '</em></label><div class="out">' + (pick ? '<small>Take your</small><b>' + esc(pick.c[1]) + '</b><span>' + dist(pick.d.typ) + ' usually</span>' : '<small>Which club</small><b>' + (withD.length ? 'Type a distance' : 'Add your distances') + '</b><span>' + (withD.length ? 'From what you hit' : 'Below, club by club') + '</span>') + '</div></div></div>';
-    html += '<div class="gf-sec"><div class="gf-sh"><h2>How far each goes</h2></div>' + (withD.length ? '<div class="gf-clubs">' + withD.map(function (x) { return '<button type="button" class="gf-club" data-club="' + x.b.id + '"><span class="tag">' + x.c[2] + '</span><span class="bar"><i style="width:' + Math.max(18, Math.round(x.d.typ / top * 100)) + '%"><em>' + dist(x.d.typ) + '</em></i>' + (x.d.long && x.d.long > x.d.typ ? '<s style="left:' + Math.round(x.d.long / top * 100) + '%"></s>' : '') + '</span></button>'; }).join('') + '</div><div class="gf-vskey"><span><i class="me"></i>Usually</span>' + (S.shots.some(function (x) { return x.club; }) ? '<span><i class="lng"></i>Longest measured</span>' : '') + '</div>' : '<p class="gf-explain" style="margin-top:0">Tap a club below and type how far you usually hit it.</p>') + '</div>';
-    html += '<div class="gf-sec"><div class="gf-sh"><h2>In the bag</h2></div><div class="gf-dlist">' + rows.map(function (x) { return '<button type="button" class="gf-dr2" data-club="' + x.b.id + '" style="width:100%;text-align:left;color:var(--ink)"><span>' + esc(x.c[1]) + '<small>' + (!x.b.on ? 'Not in the bag' : x.d.n ? x.d.n + ' measured, average ' + dist(x.d.avg) : x.b.yd ? 'Typed in' : 'No distance yet') + '</small></span><span></span><b' + (x.b.on ? '' : ' style="color:var(--ink3)"') + '>' + (x.d.typ ? dist(x.d.typ) : icon('forward')) + '</b></button>'; }).join('') + '</div><p class="gf-explain">The usual distance is what you type in, or the average of the shots you measure' + (canGps ? ' with a club picked' : '') + '. Carry plus roll, on a calm day.</p></div><div style="height:28px"></div>';
+    html += '<div class="gf-sec"><div class="gf-sh"><h2>How far each goes</h2></div>' + (withD.length ? '<div class="gf-clubs">' + withD.map(function (x) { return '<button type="button" class="gf-club" data-club="' + x.b.id + '"><span class="tag">' + x.c[2] + '</span><span class="bar"><i style="width:' + Math.max(18, Math.round(x.d.typ / top * 100)) + '%"><em>' + dist(x.d.typ) + '</em></i>' + (x.d.long && x.d.long > x.d.typ ? '<s style="left:' + Math.round(x.d.long / top * 100) + '%"></s>' : '') + '</span></button>'; }).join('') + '</div><div class="gf-vskey"><span><i class="me"></i>Usually</span>' + (S.shots.some(function (x) { return x.club; }) ? '<span><i class="lng"></i>Longest</span>' : '') + '</div>' : '<p class="gf-explain" style="margin-top:0">Tap a club below and type how far you usually hit it.</p>') + '</div>';
+    html += '<div class="gf-sec"><div class="gf-sh"><h2>In the bag</h2></div><div class="gf-dlist">' + rows.map(function (x) { return '<button type="button" class="gf-dr2" data-club="' + x.b.id + '" style="width:100%;text-align:left;color:var(--ink)"><span>' + esc(x.c[1]) + '<small>' + (!x.b.on ? 'Not in the bag' : x.d.n ? x.d.n + some(x.d.n, ' shots') + ', average ' + dist(x.d.avg) : x.b.yd ? 'Typed in' : 'No distance yet') + '</small></span><span></span><b' + (x.b.on ? '' : ' style="color:var(--ink3)"') + '>' + (x.d.typ ? dist(x.d.typ) : icon('forward')) + '</b></button>'; }).join('') + '</div><p class="gf-explain">The usual distance is what you type in, or the average of the shots you keep with that club. Carry plus roll, on a calm day.</p></div><div style="height:28px"></div>';
     var y = $('#bag .ui-scroll') ? $('#bag .ui-scroll').scrollTop : 0;
     $('#bag-body').innerHTML = html;
     if ($('#bag .ui-scroll')) $('#bag .ui-scroll').scrollTop = y;
@@ -1690,8 +1733,8 @@ html[data-dark] .gf-mres.l { color: color-mix(in oklab, var(--double) 50%, #fff)
   function renderClub() {
     var b = CL.b, c = clubOf(b.id), d = clubDist(b), ms = S.shots.filter(function (x) { return x.club === b.id; });
     $('#cl-t').textContent = c[1];
-    $('#cl-body').innerHTML = '<div class="ui-list" style="margin:4px 0 0"><div class="ui-row"><span class="ui-row-main"><span class="ui-row-title">In the bag</span></span><button class="ui-switch" type="button" role="switch" id="cl-on" aria-label="In the bag"></button></div><label class="ui-row"><span class="ui-row-main"><span class="ui-row-title">Usual distance</span><span class="ui-row-sub">' + (d.avg ? 'Leave it empty to use your measured average, ' + dist(d.avg) : 'How far it usually goes') + '</span></span><input enterkeyhint="done" id="cl-yd" type="text" inputmode="numeric" maxlength="3" placeholder="' + (S.set.units === 'm' ? 'm' : 'yd') + '" value="' + (CL.yd ? Math.round(S.set.units === 'm' ? CL.yd * 0.9144 : CL.yd) : '') + '" style="text-align:right;max-width:30%"></label></div>' +
-      (ms.length ? '<div class="gf-lab">Measured</div><div class="ui-figures" style="margin:0 0 10px"><div class="ui-figure"><b>' + dist(d.avg) + '</b><span>Average</span></div><div class="ui-figure"><b>' + dist(d.long) + '</b><span>Longest</span></div><div class="ui-figure"><b>' + ms.length + '</b><span>Shots</span></div></div><div class="gf-dlist" style="margin:0">' + ms.slice(0, 8).map(function (x) { return '<div class="gf-dr2"><span>' + dist(x.yd) + '<small>' + esc(dateText(ymd(new Date(x.at)))) + (x.h ? ', hole ' + x.h : '') + '</small></span><span></span><button type="button" class="gf-x" data-shot="' + x.at + '" aria-label="Remove this shot">' + icon('close') + '</button></div>'; }).join('') + '</div>' : (canGps ? '<p class="gf-explain" style="margin:14px 0 0">Measure a shot on the course and pick this club, and its average shows here.</p>' : '')) +
+    $('#cl-body').innerHTML = '<div class="ui-list" style="margin:4px 0 0"><div class="ui-row"><span class="ui-row-main"><span class="ui-row-title">In the bag</span></span><button class="ui-switch" type="button" role="switch" id="cl-on" aria-label="In the bag"></button></div><label class="ui-row"><span class="ui-row-main"><span class="ui-row-title">Usual distance</span><span class="ui-row-sub">' + (d.avg ? 'Leave it empty to use your average, ' + dist(d.avg) : 'How far it usually goes') + '</span></span><input enterkeyhint="done" id="cl-yd" type="text" inputmode="numeric" maxlength="3" placeholder="' + (S.set.units === 'm' ? 'm' : 'yd') + '" value="' + (CL.yd ? Math.round(S.set.units === 'm' ? CL.yd * 0.9144 : CL.yd) : '') + '" style="text-align:right;max-width:30%"></label></div>' +
+      (ms.length ? '<div class="gf-lab">Your shots</div><div class="ui-figures" style="margin:0 0 10px"><div class="ui-figure"><b>' + dist(d.avg) + '</b><span>Average</span></div><div class="ui-figure"><b>' + dist(d.long) + '</b><span>Longest</span></div><div class="ui-figure"><b>' + ms.length + '</b><span>' + some(ms.length, 'Shots') + '</span></div></div><div class="gf-dlist" style="margin:0">' + ms.slice(0, 8).map(function (x) { return '<div class="gf-dr2"><span>' + dist(x.yd) + '<small>' + esc(dateText(ymd(new Date(x.at)))) + (x.h ? ', hole ' + x.h : '') + '</small></span><span></span><button type="button" class="gf-x" data-shot="' + x.at + '" aria-label="Remove this shot">' + icon('close') + '</button></div>'; }).join('') + '</div>' : '<p class="gf-explain" style="margin:14px 0 0">Measure a shot on the course and pick this club, and its average shows here.</p>') +
       '<button class="ui-btn block" type="button" id="cl-save" style="margin-top:18px">Save</button><div style="height:10px"></div>';
     UI.sw($('#cl-on'), CL.on);
     $('#cl-on').onclick = function () { CL.on = !CL.on; UI.sw($('#cl-on'), CL.on); };
@@ -1727,8 +1770,8 @@ html[data-dark] .gf-mres.l { color: color-mix(in oklab, var(--double) 50%, #fff)
     var html = '<div class="ui-head" style="margin-top:14px"><h1 class="ui-largetitle">' + esc(c.name) + '</h1>' + (c.place ? '<p class="ui-subhead">' + esc(c.place) + '</p>' : '') + '</div>';
     html += '<div class="gf-sec" style="margin-top:18px"><div class="ui-figures"><div class="ui-figure"><b>' + par + '</b><span>Par</span></div><div class="ui-figure"><b>' + c.n + '</b><span>Holes</span></div>' + (yd ? '<div class="ui-figure"><b>' + (S.set.units === 'm' ? Math.round(yd * 0.9144).toLocaleString('en-GB') : yd.toLocaleString('en-GB')) + '</b><span>' + (S.set.units === 'm' ? 'Metres' : 'Yards') + '</span></div>' : '') + '</div></div>';
     html += '<div class="gf-act" style="margin-top:20px"><button class="ui-btn block" type="button" id="cs-play">' + gi('flag') + 'Play here</button></div>';
-    if (c.tees && c.tees.length) html += '<div class="gf-sec"><div class="gf-sh"><h2>Tees</h2></div><div class="gf-dlist">' + c.tees.map(function (t) { var q = { slope: t.slope, rating: t.rating, cpar: par, cn: c.n, holes: c.holes }; var ch = ix == null ? null : courseHcp(ix, q); return '<div class="gf-dr2"><span style="display:flex;align-items:center;gap:10px"><i class="gf-tdot" style="width:14px;height:14px;background:' + esc(t.col) + '"></i><span>' + esc(t.name) + '<small>' + (t.rating ? 'Rating ' + t.rating + ' · slope ' + (t.slope || 113) : 'No rating yet') + '</small></span></span><span></span><b style="font-size:15px;font-weight:600;color:var(--ink2)">' + (ch == null ? '' : ch + ' shots') + '</b></div>'; }).join('') + '</div>' + (ix != null ? '<p class="gf-explain" data-f="hcp">The shots you get from each tee, from your index of ' + hcpText(ix) + '.</p>' : '') + '</div>';
-    if (mine.length) html += '<div class="gf-sec"><div class="gf-sh"><h2>Your record here</h2></div><div class="ui-figures"><div class="ui-figure"><b>' + mine.length + '</b><span>Rounds</span></div><div class="ui-figure"><b>' + (full.length ? f1(full.reduce(function (a, b) { return a + b; }, 0) / full.length) : '–') + '</b><span>Average</span></div><div class="ui-figure"><b>' + (best || '–') + '</b><span>Best</span></div></div></div>';
+    if (c.tees && c.tees.length) html += '<div class="gf-sec"><div class="gf-sh"><h2>Tees</h2></div><div class="gf-dlist">' + c.tees.map(function (t) { var q = { slope: t.slope, rating: t.rating, cpar: par, cn: c.n, holes: c.holes }; var ch = ix == null ? null : courseHcp(ix, q); return '<div class="gf-dr2"><span style="display:flex;align-items:center;gap:10px"><i class="gf-tdot" style="width:14px;height:14px;background:' + esc(t.col) + '"></i><span>' + esc(t.name) + '<small>' + (t.rating ? 'Rating ' + t.rating + ' · slope ' + (t.slope || 113) : 'No rating yet') + '</small></span></span><span></span><b style="font-size:15px;font-weight:600;color:var(--ink2)">' + (ch == null ? '' : ch < 0 ? 'Gives ' + -ch : ch + some(ch, ' shots')) + '</b></div>'; }).join('') + '</div>' + (ix != null ? '<p class="gf-explain" data-f="hcp">The shots you get from each tee, from your index of ' + hcpText(ix) + '.</p>' : '') + '</div>';
+    if (mine.length) html += '<div class="gf-sec"><div class="gf-sh"><h2>Your record here</h2></div><div class="ui-figures"><div class="ui-figure"><b>' + mine.length + '</b><span>' + some(mine.length, 'Rounds') + '</span></div><div class="ui-figure"><b>' + (full.length ? f1(full.reduce(function (a, b) { return a + b; }, 0) / full.length) : '–') + '</b><span>Average</span></div><div class="ui-figure"><b>' + (best || '–') + '</b><span>Best</span></div></div></div>';
     var worst = -1, wv = -9; avgH.forEach(function (a, i) { if (a[1] >= 2) { var d = a[0] / a[1] - c.holes[i].par; if (d > wv) { wv = d; worst = i; } } });
     html += '<div class="gf-sec"><div class="gf-sh"><h2>Hole by hole</h2>' + (worst >= 0 ? '<span>Hardest for you: the ' + (worst + 1) + (worst === 0 ? 'st' : worst === 1 ? 'nd' : worst === 2 ? 'rd' : 'th') + '</span>' : '') + '</div><div class="gf-holes"><div class="gf-hr head"><span>Hole</span><span>Par</span><span>Index</span><span>' + (S.set.units === 'm' ? 'Metres' : 'Yards') + '</span><span>' + (mine.length ? 'You, on average' : '') + '</span></div>' +
       c.holes.map(function (H, i) { var a = avgH[i], av = a[1] ? a[0] / a[1] : null, d = av == null ? 0 : av - H.par; return '<div class="gf-hr"><span class="no">' + (i + 1) + '</span><span>' + H.par + '</span><span>' + (H.si || '–') + '</span><span>' + (H.yd ? Math.round(S.set.units === 'm' ? H.yd * 0.9144 : H.yd) : '–') + '</span><span class="avg">' + (av == null ? '' : '<i><em style="width:' + Math.min(100, Math.max(6, d / 2 * 100)) + '%;background:' + (d < 0.15 ? 'var(--accent)' : d < 0.8 ? 'var(--bogey)' : 'var(--double)') + '"></em></i><span>' + av.toFixed(1) + '</span>') + '</span></div>'; }).join('') + '</div></div>';
@@ -1839,11 +1882,11 @@ html[data-dark] .gf-mres.l { color: color-mix(in oklab, var(--double) 50%, #fff)
   function renderHcp() {
     var list = countable(), last20 = list.slice(-20), n = last20.length, t = TAB[Math.min(20, n)], ix = calcIndex(), mine = num(S.set.idx);
     var used = n >= 3 ? last20.map(function (r) { return { r: r, d: diffOf(r) }; }).sort(function (a, b) { return a.d - b.d; }).slice(0, t[0]).map(function (x) { return x.r; }) : [];
-    var html = '<div class="ui-head"><h1 class="ui-largetitle">Handicap index</h1></div><div class="gf-rhero" style="margin-top:6px"><strong>' + hcpText(ix) + '</strong><div><b>' + (ix == null ? (3 - n) + ' more to go' : 'Worked out') + '</b><span>' + (ix == null ? 'Your first index needs 3 full rounds' : 'From your best ' + t[0] + ' of your last ' + n) + '</span></div></div>';
+    var html = '<div class="ui-head"><h1 class="ui-largetitle">Handicap index</h1></div><div class="gf-rhero" style="margin-top:6px"><strong>' + hcpText(ix) + '</strong><div><b>' + (ix == null ? (3 - n) + ' more to go' : 'Worked out') + '</b><span>' + (ix == null ? 'Your first index needs 3 full rounds' : (t[0] === 1 ? 'From the best of your last ' : 'From your best ' + t[0] + ' of your last ') + n) + '</span></div></div>';
     if (mine != null) html += '<div class="gf-note">' + gi('check') + '<span>Your club’s index of ' + hcpText(mine) + ' is used for your shots. Change it in Settings.</span></div>';
     if (n) {
       var mx = Math.max.apply(null, last20.map(diffOf).concat([1])), mn = Math.min.apply(null, last20.map(diffOf).concat([0]));
-      html += '<div class="gf-sec"><div class="gf-sh"><h2>Your last ' + (n === 1 ? 'round' : n + ' rounds') + '</h2><span>' + (used.length ? used.length + ' count' : '') + '</span></div><div class="gf-dbars">' + last20.map(function (r) { var d = diffOf(r); return '<i class="' + (used.indexOf(r) >= 0 ? 'on' : '') + '" style="height:' + Math.max(8, Math.round((d - Math.min(0, mn)) / (mx - Math.min(0, mn)) * 100)) + '%" title="' + f1(d) + '"></i>'; }).join('') + '</div>' +
+      html += '<div class="gf-sec"><div class="gf-sh"><h2>Your last ' + (n === 1 ? 'round' : n + ' rounds') + '</h2><span>' + (used.length ? used.length + (used.length === 1 ? ' counts' : ' count') : '') + '</span></div><div class="gf-dbars">' + last20.map(function (r) { var d = diffOf(r); return '<i class="' + (used.indexOf(r) >= 0 ? 'on' : '') + '" style="height:' + Math.max(8, Math.round((d - Math.min(0, mn)) / (mx - Math.min(0, mn)) * 100)) + '%" title="' + f1(d) + '"></i>'; }).join('') + '</div>' +
         '<div class="gf-dlist" style="margin-top:16px">' + last20.slice().reverse().map(function (r) { var tt = tally(r, r.players[0]), on = used.indexOf(r) >= 0; return '<button type="button" class="gf-dr2' + (on ? ' on' : '') + '" data-r="' + r.id + '" style="width:100%;text-align:left;color:var(--ink)"><span>' + esc(r.cname) + '<small>' + esc(dateText(r.date)) + ' · scored ' + tt.gross + (tt.ags !== tt.gross ? ', ' + tt.ags + ' adjusted' : '') + '</small></span>' + (on ? '<span class="ui-tag">Counts</span>' : '<span></span>') + '<b>' + f1(diffOf(r)) + '</b></button>'; }).join('') + '</div></div>';
     }
     var hist = idxHistory();
@@ -1886,9 +1929,9 @@ html[data-dark] .gf-mres.l { color: color-mix(in oklab, var(--double) 50%, #fff)
   $('#tx-copy').onclick = function () { var ta = $('#tx-text'); ta.select(); var ok = false; try { ok = document.execCommand('copy'); } catch (e) { ok = false; } if (navigator.clipboard) navigator.clipboard.writeText(ta.value).then(function () { UI.toast('Copied'); }, function () { UI.toast(ok ? 'Copied' : 'Couldn’t copy. Select the text instead'); }); else UI.toast(ok ? 'Copied' : 'Couldn’t copy. Select the text instead'); };
   $('#st-wipe').onclick = function () {
     var keep = JSON.stringify(S);
-    S.courses = []; S.rounds = []; S.shots = []; S.mates = []; S.mateIdx = {}; S.cur = null; S.set.idx = null; S.myIdx = null; S.ced = null; S.prac = []; S.bag = CLUBS.map(function (c) { return { id: c[0], on: c[0] !== '4i', yd: null }; }); save();
+    S.courses = []; S.rounds = []; S.shots = []; S.mates = []; S.mateIdx = {}; S.cur = null; S.std = null; S.mt = null; S.set.name = ''; S.set.idx = null; S.myIdx = null; S.ced = null; S.prac = []; S.bag = CLUBS.map(function (c) { return { id: c[0], on: c[0] !== '4i', yd: null }; }); save();
     UI.pop(); renderAll();
-    UI.toast('Everything deleted', { undo: function () { S = JSON.parse(keep); save(); renderAll(); } });
+    UI.toast('Everything deleted', { undo: function () { S = JSON.parse(keep); save(); renderSet(); renderAll(); } });
   };
 
   /* ---------- moving around ---------- */
@@ -1907,7 +1950,7 @@ html[data-dark] .gf-mres.l { color: color-mix(in oklab, var(--double) 50%, #fff)
   $('#b-play').onclick = function () { openStart(null, true); };
   $$('[data-settings]').forEach(function (b) { b.innerHTML = icon('settings'); b.onclick = function () { renderSet(); UI.push('set'); }; });
   $$('[data-back]').forEach(function (b) { b.insertAdjacentHTML('afterbegin', icon('back') + '<span>Back</span>'); b.onclick = function () { UI.pop(); renderAll(); }; });
-  $$('[data-close]').forEach(function (b) { b.onclick = function () { UI.close(b.getAttribute('data-close')); }; });
+  $$('[data-close]').forEach(function (b) { b.onclick = function () { var id = b.getAttribute('data-close'); if ((id === 'sh-start' && S.std) || (id === 'sh-meas' && S.mt)) { S[id === 'sh-start' ? 'std' : 'mt'] = null; save(); } UI.close(id); }; });
   $('#crs-add').innerHTML = icon('add');
   document.addEventListener('visibilitychange', function () { if (!document.hidden && UI.top() === 'home') renderHome(); });
   try { renderAll(); } catch (e) { console.error(e); }

@@ -134,3 +134,68 @@ def two_quick_taps_do_not_say_completed(a):
     a.open(at=WED); _add(a, 'Wash car'); a.wait(5000); c = a.page.locator('.td-row .td-ck').first; c.click(); c.click(); a.wait(1300)
     a.yes(not _task(a)['done'] and not a.saved['todo:v1']['log'], 'the second tap did not take the tick back')
     a.yes('Back on your list' in a.js("document.querySelector('.ui-toast').innerText"), 'the message still says it is done')
+
+def a_time_with_a_dot_is_read(a):
+    "'Book club 7.30pm tomorrow' kept 7.30pm in its name and had no time."
+    a.open(at=WED); a.tap(css='#td .td-adbar'); td, tm = '2026-12-30', '2026-12-31'
+    _reads(a, 'Book club 7.30pm tomorrow', 'Book club', tm, '19:30'); _reads(a, 'Dentist at 4.15', 'Dentist', td, '16:15'); _reads(a, 'Lunch with Jo at noon', 'Lunch with Jo', td, '12:00')
+    _reads(a, 'Buy 2.5 kg flour', 'Buy 2.5 kg flour', td); _reads(a, 'Sell bike at 7.99', 'Sell bike at 7.99', td)
+
+def the_part_of_the_day_is_read(a):
+    "'Pick up parcel tomorrow morning' was saved as 'Pick up parcel morning'."
+    a.open(at=WED); a.tap(css='#td .td-adbar'); td, tm, fr = '2026-12-30', '2026-12-31', '2027-01-01'
+    for x in (('Pick up parcel tomorrow morning', 'Pick up parcel', tm, '09:00'), ('Party food this evening', 'Party food', td, '19:00'), ('Call gran tonight', 'Call gran', td, '20:00'), ('Call gran tonight at 9', 'Call gran', td, '21:00'),
+              ('Run friday evening at 6', 'Run', fr, '18:00'), ('Swim tomorrow morning at 6', 'Swim', tm, '06:00'), ('Bath at 7 in the evening', 'Bath', td, '19:00'), ('Football sat morning', 'Football', '2027-01-02', '09:00'),
+              ('Post it this morning', 'Post it', td, None), ('Buy good morning card', 'Buy good morning card', td, None), ('Choose evening dress', 'Choose evening dress', td, None), ('Buy night cream p1', 'Buy night cream', td, None)): _reads(a, *x)
+
+def every_morning_repeats_every_day(a):
+    "'Ring school every morning' was kept as those words and never came back."
+    a.open(at=WED); a.tap(css='#td .td-adbar'); td = '2026-12-30'
+    _reads(a, 'Feed cat every morning', 'Feed cat', td, '09:00'); a.yes(_task(a)['rep'] == {'kind': 'daily', 'every': 1}, 'it does not repeat')
+    _reads(a, 'Lock up every night at 11', 'Lock up', td, '23:00'); _reads(a, 'Choir every monday evening', 'Choir', '2027-01-04', '19:00'); a.yes(_task(a)['rep']['days'] == [1], 'it does not repeat on Mondays')
+
+def inbox_is_not_said_when_there_are_no_lists(a):
+    "Every task said 'Inbox' under its name to somebody with no lists at all."
+    a.open(at=WED); _add(a, 'Wash car'); m = "document.querySelector('#td .td-row').innerText"; a.yes('Inbox' not in a.js(m), 'the row still says Inbox')
+    _add(a, 'Milk #shop'); a.yes('Inbox' in a.js(m), 'with a list, a task in the inbox does not say so')
+
+def the_note_never_lies_on_the_bar_that_adds(a):
+    "After each tick or new task the note covered 'Add something' for four seconds."
+    a.open(at=WED); _add(a, 'Wash car'); _tick(a, 'Wash car')
+    a.yes(a.js("(() => { const n = document.querySelector('.ui-toast.is-open').getBoundingClientRect(), b = document.querySelector('.td-adbar').getBoundingClientRect(); return n.bottom <= b.top })()"), 'the note lies on the bar')
+
+def a_clear_day_says_what_comes_next(a):
+    "With today done, or nothing due, the screen was empty and did not say what was coming."
+    a.open(at=WED); _add(a, 'Wash car', 'Pay trip friday', 'Pack bags tomorrow', 'Vitamins every day'); _tick(a, 'Wash car'); _tick(a, 'Vitamins')
+    a.yes(a.js("[...document.querySelectorAll('.td-nx')].map(x => x.innerText.replace(/\\s+/g, ' ').trim()).join('; ')") == 'Pack bags Tomorrow; Pay trip Friday', 'what comes next is not there, or a repeat that was just done is')
+    a.tap(css='.td-nx'); a.yes(a.js("document.querySelector('#tk-name').value") == 'Pack bags', 'a tap does not open it')
+
+def _paste(a, t): a.js("(() => { const d = new DataTransfer(); d.setData('text', %r); document.querySelector('#qa-t').dispatchEvent(new ClipboardEvent('paste', { clipboardData: d, bubbles: true, cancelable: true })); })()" % t); a.wait(300)
+
+def a_pasted_list_becomes_so_many_tasks(a):
+    "A shopping list pasted from a message became one long task."
+    a.open(at=WED); a.tap(css='#td .td-adbar'); _paste(a, '- Milk\n- Eggs\n\n- 2 loaves tomorrow'); a.tap('Add as 3 tasks'); got = [(t['t'], t['due']) for t in a.saved['todo:v1']['tasks']]
+    a.yes(got == [('Milk', '2026-12-30'), ('Eggs', '2026-12-30'), ('2 loaves', '2026-12-31')], f'it became {got}'); a.tap('Undo'); a.yes(not a.saved['todo:v1']['tasks'], 'Undo left some')
+
+def the_new_day_comes_by_itself(a):
+    "Left open past midnight, Today went on showing the day before."
+    a.open(at='2026-12-30T23:50'); _add(a, 'Pack bags tomorrow'); a.hours(1); a.yes(a.js("document.querySelectorAll('#td .td-row').length") == 1, 'the task for the new day is not there')
+
+def a_half_typed_task_goes_on_at_its_end(a):
+    "Coming back to a half typed task, new letters went in front of it."
+    a.open(at=WED); a.tap(css='#td .td-adbar'); a.type('Ring the plumb', css='#qa-t'); a.reopen(); a.tap(css='#td .td-adbar'); a.wait(600); a.page.keyboard.type('er'); a.wait(200)
+    a.yes(a.js("document.querySelector('#qa-t').value") == 'Ring the plumber', f"it says {a.js('document.querySelector(chr).value'.replace('chr', repr('#qa-t')))!r}")
+
+def completed_starts_with_today(a):
+    "The example's Completed page began six days ago."
+    a.open('demo', at=WED); a.tap('Browse'); a.tap(css='#br-dn'); a.yes(a.js("document.querySelector('#ls .td-grp h3').textContent") == 'Today', 'today is not first')
+
+def a_long_name_is_whole_on_its_own_page(a):
+    "Opening a task with a long name showed the first line of it only."
+    a.open(at=WED); _add(a, 'Pay the school trip for Leo and Ella and the coach too, and ask about lunch'); a.tap(css='#td .bd')
+    a.yes(a.js("(() => { const e = document.querySelector('#tk-name'); return e.scrollHeight <= e.clientHeight + 2 })()"), 'the name is cut off')
+
+def with_the_goal_switched_off_nothing_speaks_of_it(a):
+    "With the Daily goal part off, only the ring went: 'Your goal' and its words stayed."
+    a.open(at=WED); a.js("(() => { const h = JSON.parse(document.querySelector('#ui-features').textContent).find(x => x.id === 'goal').hide, s = document.createElement('style'); s.textContent = h + '{display:none !important}'; document.head.append(s); })()")
+    a.tap('Browse'); a.yes('goal' not in a.text().lower(), 'Browse still speaks of a goal'); a.tap(css='#br-set'); a.yes('goal' not in a.js("document.querySelector('#set').innerText").lower(), 'Settings still speaks of a goal')

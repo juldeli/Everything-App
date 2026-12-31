@@ -18,7 +18,7 @@ DIST = ROOT / ('dist-preview' if '--preview' in sys.argv else os.environ.get('WE
 SHOTS = ROOT / 'tests' / 'shots'
 WANT_SHOTS = '--shots' in sys.argv
 # Public sources the app reads straight from the phone (the brief, food search); the walk cannot reach them.
-OUTSIDE = ('wikipedia.org', 'espn.com', 'coingecko.com', 'frankfurter', 'open-meteo.com', 'algolia.com', 'openfoodfacts.org')
+OUTSIDE = ('wikipedia.org', 'espn.com', 'frankfurter', 'open-meteo.com', 'algolia.com', 'openfoodfacts.org')
 PORT = int(os.environ.get('PORT', '8791'))  # set PORT to run parts side by side
 problems = []
 shot_n = [0]
@@ -580,7 +580,7 @@ def scenario(browser, tag, width, height, dark):
     r.home()
 
     # 11. Brief (network is blocked here, so this checks the loading and failure states).
-    r.build({**BRIEF, 'be in it': ['Weather', 'Top headlines', 'Tech', 'Football', 'Markets', 'On this day'], 'weather for': 'London', 'league': 'Premier', 'prices': ['Bitcoin', 'Pound to dollar'], 'how long': 'About a minute', 'go through': 'One at a time', 'want it': 'Morning', 'called': 'Brief', 'face': 0, 'colour': 2, 'Light or dark': 'Match'}, 'brief')
+    r.build({**BRIEF, 'be in it': ['Weather', 'Top headlines', 'Tech', 'Football', 'Markets', 'On this day'], 'weather for': 'London', 'league': 'Premier', 'prices': ['Pound to dollar'], 'how long': 'About a minute', 'go through': 'One at a time', 'want it': 'Morning', 'called': 'Brief', 'face': 0, 'colour': 2, 'Light or dark': 'Match'}, 'brief')
     page.wait_for_timeout(1500)
     r.check('brief state')
     r.home()
@@ -688,7 +688,7 @@ def scenario(browser, tag, width, height, dark):
 # This machine cannot reach other sites, so the brief and the packaged-food search are fed
 # made-up answers in the same shape as the real ones. Headlines are long on purpose: real
 # news is, and it still has to fit. Shapes were checked against the real sources on 9 Dec 2026.
-LIVE = re.compile(r'^https://(geocoding-api\.open-meteo\.com|api\.open-meteo\.com|en\.wikipedia\.org|hn\.algolia\.com|site\.api\.espn\.com|api\.coingecko\.com|api\.frankfurter\.dev|search\.openfoodfacts\.org|world\.openfoodfacts\.org)/')
+LIVE = re.compile(r'^https://(geocoding-api\.open-meteo\.com|api\.open-meteo\.com|en\.wikipedia\.org|hn\.algolia\.com|site\.api\.espn\.com|api\.frankfurter\.dev|search\.openfoodfacts\.org|world\.openfoodfacts\.org)/')
 NEWS = [
     'A magnitude 7.4 earthquake strikes off the coast of a long-named province, leaving at least 1,200 people dead, thousands injured and several coastal towns without power or clean water',
     'In association football, a club with an unusually long name wins the intercontinental final after extra time and a penalty shoot-out that went to fourteen kicks each',
@@ -731,8 +731,6 @@ def fake_live(route, calls, state):
             return {'date': '2026-12-12T15:00Z', 'status': {'type': {'state': state_, 'shortDetail': detail}}, 'links': [{'href': 'https://www.espn.com/soccer/match/_/gameId/1'}],
                     'competitions': [{'competitors': [{'homeAway': 'home', 'score': hs, 'team': {'shortDisplayName': home}}, {'homeAway': 'away', 'score': as_, 'team': {'shortDisplayName': away}}]}]}
         return js({'events': [ev('pre', 'Fulham', 'Brentford', '0', '0', '12/12 - 3:00 PM'), ev('post', "Nott'm Forest", 'Brighton & Hove Albion', '3', '3', 'FT'), ev('in', 'Wolverhampton', 'Crystal Palace', '1', '0', "67'")]})
-    if 'api.coingecko.com' in u:
-        return js({'bitcoin': {'gbp': 38848, 'gbp_24h_change': 8.36}})
     if 'api.frankfurter.dev' in u:
         return js({'amount': 1, 'base': 'GBP', 'date': '2026-12-09', 'rates': {'USD': 1.3047}})
     if 'search.openfoodfacts.org' in u:
@@ -758,7 +756,7 @@ def live_data(browser, tag, width, height, dark):
 
     # The brief. The town is typed, which is the path that has to look the place up.
     r.build({**BRIEF, 'be in it': ['Weather', 'Top headlines', 'Tech', 'Football', 'Markets', 'On this day'], 'weather for': ('other', 'Windsor'), 'league': 'Premier',
-             'prices': ['Bitcoin', 'Pound to dollar'], 'how long': 'A proper read', 'go through': 'One at a time', 'want it': 'Morning', 'called': 'Brief', 'face': 0, 'colour': 2, 'Light or dark': 'Match'}, 'live brief')
+             'prices': ['Pound to dollar'], 'how long': 'A proper read', 'go through': 'One at a time', 'want it': 'Morning', 'called': 'Brief', 'face': 0, 'colour': 2, 'Light or dark': 'Match'}, 'live brief')
     page.wait_for_selector('.br-story .br-title', timeout=8000)
     n = page.locator('.br-segs i').count()
     assert n >= 20, f'the brief should have at least 20 stories with every topic on, got {n}'
@@ -772,7 +770,7 @@ def live_data(browser, tag, width, height, dark):
     assert 'Weather, Windsor' in every and 'Canada' not in every, 'the weather should be for Windsor in the UK: ' + seen[0][:120]
     assert calls['forecast'] and all('latitude=51.48' in u for u in calls['forecast']), f'forecast asked for the wrong place: {calls["forecast"][:1]}'
     assert len(calls['geo']) == 2, f'the place should be looked up once (two requests), got {len(calls["geo"])}'
-    for want in ('thunderstorms with hail', 'In the news', 'On this day in 1882', 'Fulham v Brentford', "Nott'm Forest 3, Brighton & Hove Albion 3", 'Bitcoin is £38,848', '£1 buys $1.30', 'You are up to date'):
+    for want in ('thunderstorms with hail', 'In the news', 'On this day in 1882', 'Fulham v Brentford', "Nott'm Forest 3, Brighton & Hove Albion 3", '£1 buys $1.30', 'You are up to date'):
         assert want in every, f'missing from the brief: {want!r}'
     assert 'pictured' not in every, 'the "(pictured)" note should be cut from headlines'
     page.locator('.k-tab', has_text='All on a page').click(); page.wait_for_timeout(300)
@@ -1901,8 +1899,8 @@ def ai_builder(browser, tag, width, height, dark):
             if page.locator('.q-look[aria-pressed=true]').count(): continue  # picked, and seen in the app for a moment
             if page.locator('.q-look:not(.jn-ghost)').count():
                 page.locator('.q-look:not(.jn-ghost)').first.click(); continue
-            if page.locator('.q-none').count():
-                page.locator('.q-none').first.click(); continue
+            if page.locator('.jn:not(.jn-waiting) .q-none').count():
+                page.locator('.jn:not(.jn-waiting) .q-none').first.click(); continue
             for name in ('Not now', 'Add later', 'Done', 'Keep its own', 'Keep it'):
                 b = page.get_by_role('button', name=name, exact=True)
                 if b.count() and b.first.is_enabled():
@@ -2278,7 +2276,7 @@ def ai_builder(browser, tag, width, height, dark):
         page.wait_for_timeout(300)
         if page.locator('.q-look:not(.jn-ghost)').count(): break
     assert asked.count() == 0 and page.locator('.q-look:not(.jn-ghost)').count() and 'over-18s' not in r.text(), 'after a yes, it should carry on to the looks: ' + r.text()[:200]
-    page.get_by_role('button', name='Stop').first.click(); page.wait_for_timeout(300)
+    asking.stop(page); page.wait_for_timeout(300)
     page.get_by_role('button', name='Back', exact=True).click(); page.wait_for_timeout(300)
     assert page.locator('.h-item').count() == before + 1, 'nothing should be saved from an adults-only wish that was stopped or left'
 
@@ -2352,8 +2350,8 @@ def ai_builder(browser, tag, width, height, dark):
             b = page.get_by_role('button', name=name, exact=True)
             if b.count() and b.first.is_enabled():
                 b.first.click(); clicked = True; break
-        if not clicked and page.locator('.q-none').count():
-            page.locator('.q-none').first.click()
+        if not clicked and page.locator('.jn:not(.jn-waiting) .q-none').count():
+            page.locator('.jn:not(.jn-waiting) .q-none').first.click()
     page.wait_for_timeout(900)
     r.check('ready-made app opened', shot=True)
     assert page.locator('.ap-frame').count(), 'the ready-made app should open: ' + r.text()[:300]
@@ -2406,7 +2404,7 @@ TIP1, TIP2 = '44444444-4444-4444-8444-444444444444', '55555555-5555-4555-8555-55
 
 def first_tips(browser, tag, width, height, dark):
     """First-time tips (0.51, a friend's feedback via Julian): small pop-outs over an app that dim the rest and point at one
-    control at a time, one or two at a quiet moment, each shown once; the cross turns them off; the app's menu shows them again.
+    control at a time, one or two on the first quiet screen, once; the app's menu shows them again.
     On a look link (keeps nothing) with tours=1, as the walk turns them off everywhere else."""
     ctx = browser.new_context(viewport={'width': width, 'height': height}, has_touch=True, is_mobile=True, device_scale_factor=2, color_scheme='dark' if dark else 'light')
     page = ctx.new_page()
@@ -2443,17 +2441,9 @@ def first_tips(browser, tag, width, height, dark):
     fr.locator('.wa-cup').first.click(); page.wait_for_timeout(500)
     assert fr.locator('#num').inner_text() != before, 'the app should work as before once the tips have gone'
     r.home(); page.wait_for_timeout(500)
-    # The next visit: only the tip not seen yet, and the cross turns them all off.
-    open_app(0)
-    fr.locator('#add-other').scroll_into_view_if_needed(timeout=9000)  # on a small phone it is further down, and a tip never moves the page by itself
-    say().wait_for(timeout=9000)
-    third = say().inner_text()
-    assert third != second and third.startswith(('Had tea or juice', 'On a hot day', 'Try a challenge')), 'a tip seen once is never shown again, one left comes next time: ' + third
-    fr.locator('everything-tips .x').click(); page.wait_for_timeout(600)
-    assert fr.locator('everything-tips').count() == 0, 'the cross should take the tips away'
-    r.home(); page.wait_for_timeout(500)
+    # The next visit: the ones not shown yet stay under the menu, and none comes by itself (30 December 2026: they took the next tap of somebody using the app).
     open_app(0); page.wait_for_timeout(4500)
-    assert fr.locator('everything-tips').count() == 0, 'tips closed with the cross should not come back on their own'
+    assert fr.locator('everything-tips').count() == 0, 'a tip came up by itself on a later visit'
     # The app's menu shows them all again (it was in Customise until 23 December 2026).
     page.locator('.hb-gear').click()
     try: looks.row(page, 'Show the tips again').click(timeout=3000)
@@ -3039,7 +3029,7 @@ def start_screen_checks(browser, tag, width, height, dark):
     page.locator('.h-box').fill('planner for school '); page.wait_for_timeout(200)
     assert page.locator('.h-chips-say').inner_text().strip() == 'Tap to add', 'the buttons after words say Tap to add'
     got = [c.inner_text().strip() for c in page.locator('.h-chip').all()]
-    assert got == ['with my class schedule', 'with homework due dates', 'with exam countdowns', 'for studying'], 'planner for school gets school things: ' + str(got)
+    assert got == ['with my timetable', 'with homework due dates', 'with exam countdowns', 'for revision'], 'planner for school gets school things: ' + str(got)
     page.locator('.h-box').fill(''); page.wait_for_timeout(200)
     r.check('first screen on an iPhone', shot=True)
     ctx.close()
@@ -3072,8 +3062,8 @@ def held_until_asked(browser, tag, width, height, dark):
         if page.locator('.q-look:not(.jn-ghost)').count() and 'Pick its look' in r.text():
             if not page.locator('.q-look[aria-pressed=true]').count(): page.locator('.q-look').first.click()
             continue
-        if page.locator('.q-none').count():
-            page.locator('.q-none').first.click(); page.wait_for_timeout(120)
+        if page.locator('.jn:not(.jn-waiting) .q-none').count():
+            page.locator('.jn:not(.jn-waiting) .q-none').first.click(); page.wait_for_timeout(120)
             nx = page.locator('.q-foot').get_by_role('button', name='Next')
             if nx.count(): nx.click()
             continue
@@ -3124,7 +3114,7 @@ def kind_questions(browser, tag, width, height, dark):
             page.wait_for_timeout(260)
             h = page.locator('.q-ask').first.inner_text().strip() if page.locator('.q-ask').count() else ''
             if h and (not heads or heads[-1] != h): heads.append(h)
-            for b in page.locator('.q-none').all(): nones.add(b.inner_text().strip())
+            for b in page.locator('.jn:not(.jn-waiting) .q-none').all(): nones.add(b.inner_text().strip())
             # A choice's words are whole or not there, never cut in half (23 December 2026, six choices on a small iPhone)
             cut = page.evaluate("""() => [...document.querySelectorAll('.q-opts .q-opt')].flatMap((t) => { const r = t.getBoundingClientRect();
               return [...t.querySelectorAll('b,.jn-eg')].filter((x) => { const q = x.getBoundingClientRect(); return q.width > 2 && q.bottom > r.bottom - 5; }).map((x) => x.textContent.slice(0, 40)); })""")
@@ -3141,8 +3131,8 @@ def kind_questions(browser, tag, width, height, dark):
             if 'ick its font' in h: asking.take(page, '.q-font', 0); continue
             assert h != 'Pick its colour', 'nobody is asked for a colour any more (Julian, 24 December 2026)'
             if h == 'Name it': page.locator('.q-name').first.click(); continue
-            if page.locator('.q-none').count():
-                page.locator('.q-none').first.click(); page.wait_for_timeout(120)
+            if page.locator('.jn:not(.jn-waiting) .q-none').count():
+                page.locator('.jn:not(.jn-waiting) .q-none').first.click(); page.wait_for_timeout(120)
                 nx = page.locator('.q-foot').get_by_role('button', name='Next')
                 if nx.count(): nx.click()
                 continue
@@ -3184,6 +3174,7 @@ def kind_questions(browser, tag, width, height, dark):
     # how far it really is, a bar for each step, and what they answered. No strip above it, no game and no drawn phone.
     h, _ = journey('a tally counter, hold the code')
     page.wait_for_selector('.jn-waiting .un-n number-flow', timeout=8000)
+    page.wait_for_function("() => !document.querySelector('.jn-waiting > .aq')", timeout=8000)  # the last question has given way
     page.wait_for_function("() => { const i = document.querySelector('.un-done iframe'); return i && +getComputedStyle(i.closest('.un-page') || i).opacity > .99; }", timeout=8000)
     r.check('the wait, in the app\'s colours', shot=True)
     w = page.evaluate("""() => { const j = document.querySelector('.jn-waiting'), un = j.querySelector('.un'), of = (s) => un.querySelector(s), box = (s) => { const e = of(s); return e ? e.getBoundingClientRect() : { width: 0, height: 0 }; };
@@ -3364,7 +3355,7 @@ def phones_sizes(browser, devices=None):
                 if asking.quick(page): continue
                 if page.locator('.q-look[aria-pressed=true]').count(): continue  # picked, and seen in the app for a moment
                 if page.locator('.q-look:not(.jn-ghost)').count(): page.locator('.q-look:not(.jn-ghost)').first.click(); continue
-                if page.locator('.q-none').count(): page.locator('.q-none').first.click(); continue
+                if page.locator('.jn:not(.jn-waiting) .q-none').count(): page.locator('.jn:not(.jn-waiting) .q-none').first.click(); continue
                 for nm in ('Next', 'Not now', 'Add later', 'Done', 'Keep its own', 'Keep it'):
                     bb = page.get_by_role('button', name=nm, exact=True)
                     if bb.count() and bb.first.is_enabled(): bb.first.click(); break

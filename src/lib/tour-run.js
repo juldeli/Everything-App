@@ -6,8 +6,9 @@
  * every live app's page by frameDoc. It asks the phone for the tips not seen yet, then waits for a quiet moment
  * (nothing open over the page, nothing touched for a second and a half) when a tip's control is on screen, and points
  * at it: the rest of the screen dimmed, the control left clear with a ring round it, and one plain sentence beside it.
- * One or two tips at a time, at most two times in one visit, so a tip turns up when the thing it is about does (the
- * tick circle once there is something to tick), never as a long tour, and never moving the page to look for one.
+ * One or two tips, once, on the first quiet screen of a new app, and never moving the page to look for one. Not after the first real tap
+ * in it, nor on a later day (30 December 2026: they came up in the middle of using an app and took the next tap). The first questions of an
+ * app that has some (`wait`) are not that tap. A tap on the bar above the app, or its menu, ends the ones that are up.
  *
  * "Show the tips again" is asked for, so there all of them come, one after another, the page scrolled to a control that is
  * further down. One whose control is not there is left out.
@@ -36,14 +37,13 @@
   var BUSY = '.ui-sheet.is-open,.ui-backdrop.is-open,dialog[open],[aria-modal="true"]';
   var under = false; // one of our own sheets is open with the app above it (Customise): our page says so (ToolHost.tsx)
   var PER = 2; // tips shown together, when they come by themselves
-  var VISITS = 2; // times tips may turn up in one visit
-  var GAP = 25000; // time between those
   var plan = null;
   var seen = {};
   var since = 0;
   var quiet = Date.now();
-  var lastEnd = 0;
-  var rounds = 0;
+  var used = false; // somebody has begun to use the app: no tip comes by itself any more
+  var early = false; // a tap before the phone said which tips there are
+  var shownOnce = false;
   var open = false;
   var asked = 0; // when "Show the tips again" was tapped, until they have come
   var timer = 0;
@@ -59,6 +59,20 @@
   ['pointerdown', 'keydown', 'wheel', 'touchstart', 'scroll'].forEach(function (k) {
     addEventListener(k, touched, { capture: true, passive: true });
   });
+  function use() {
+    if (used) return;
+    used = true;
+    post({ __host: 1, op: 'tour', v: 'used' });
+    if (!open && !asked) stop();
+  }
+  // Heard before the app does anything with it, so what the app was still asking is still there.
+  function tapped(e) {
+    if (!e.isTrusted || open || used) return;
+    if (!plan) early = true;
+    else if (!(plan.wait && laid(plan.wait))) use();
+  }
+  addEventListener('click', tapped, true);
+  addEventListener('input', tapped, true);
   addEventListener('message', function (e) {
     if (e.source !== parent) return;
     var d = e.data;
@@ -66,17 +80,23 @@
     if (d.id === ASK) return take(d.v);
     if (d.op === 'under') {
       under = d.v === true;
+      touched();
       if (under && open) end(false);
       return;
+    }
+    // One of the app's own buttons, pressed from our menu: its settings are about to open.
+    if (d.op === 'tap') {
+      if (open) end(false);
+      return use();
     }
     if (d.op === 'tour' && d.v && typeof d.v === 'object') {
       // "Show the tips again": every tip, at once. One that is up goes first.
       if (open) end(false);
       seen = {};
-      rounds = 0;
-      lastEnd = 0;
+      shownOnce = false;
+      asked = Date.now();
       take(d.v);
-      if (plan) asked = Date.now();
+      if (!plan) asked = 0;
       soon();
     }
   });
@@ -99,6 +119,9 @@
     if (!tips.length) return;
     plan = { wait: typeof v.wait === 'string' ? v.wait.slice(0, 160) : '', tips: tips };
     since = Date.now();
+    if (early && !(plan.wait && laid(plan.wait))) use();
+    early = false;
+    if (used && !asked) return;
     clearInterval(timer);
     timer = setInterval(function () {
       tick();
@@ -118,11 +141,10 @@
     if (open || !plan || document.querySelector('everything-tips')) return;
     var now = Date.now();
     if (asked && now - asked > 30000) asked = 0;
-    if (rounds >= VISITS || now - since > 1800000) return stop();
+    if (shownOnce || (used && !asked) || now - since > 1800000) return stop();
     if (document.visibilityState !== 'visible') return;
     if (under) return; // Customise is open, with the app above it: a tip came up over what was being changed (23 December 2026)
     if (!atOnce && (now - quiet < 1600 || now - since < 1200)) return;
-    if (lastEnd && now - lastEnd < GAP) return;
     if (busy()) return;
     if (plan.wait && find(plan.wait)) return;
     var list = [];
@@ -296,7 +318,7 @@
   var turn = 0;
   function show(list) {
     open = true;
-    rounds++;
+    shownOnce = true;
     items = list;
     at = -1;
     cur = null;
@@ -521,7 +543,6 @@
     open = false;
     up = false;
     turn++;
-    lastEnd = Date.now();
     if (off) {
       plan = null;
       stop();

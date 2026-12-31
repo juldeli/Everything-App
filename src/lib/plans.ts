@@ -415,7 +415,7 @@ export async function clearPlan(wish: string, text: string, signal?: AbortSignal
   };
   if (!STORE || !a.fix || !a.pass) return no(a);
   const r = await send({ kind: 'replan', wish, plan: text, ask: a.fix, pass: a.pass }, () => undefined, signal);
-  if (!r.ok) return ['stopped', 'consent', 'blocked', 'network', 'budget'].includes(r.why) ? { ok: false, why: r.why } : no(a);
+  if (!r.ok) return ['stopped', 'consent', 'blocked', 'network', 'budget', 'address'].includes(r.why) ? { ok: false, why: r.why } : no(a);
   const was = planApp(text);
   const made = planApp(r.text);
   if (!was.ok || !made.ok || (held && lostNames(was.plan, made.plan, savedIn(held.id), held.ask))) return no(a);

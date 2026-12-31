@@ -1,6 +1,6 @@
 <!doctype html>
 <!-- NAME: Countdowns
-IDEA: Count down to everything coming up, from holidays and birthdays to exams, each in its own colour or behind a photo, ticking to the second and shown as a number, a ring, a dot for each day or bars, with UK holidays to add in a tap and the days counted up since things that matter.
+IDEA: Count down to everything coming up, from holidays and birthdays to exams, each in its own colour or behind a photo, ticking to the second and shown as a number, a ring, a dot for each day or bars, with holidays to add in a tap and the days counted up since things that matter.
 SHORT: Days until what is next
 PALETTE: #ffffff, #ff3b6b, #ffffff, #101820, #2a9df4
 MODEL: Countdown: Event Countdown, Countdown, Countdown Star, Days, TimeCount, Countdown Buddy, Pretty Progress -->
@@ -51,7 +51,7 @@ MODEL: Countdown: Event Countdown, Countdown, Countdown Star, Days, TimeCount, C
 {
 "id": "hols",
 "label": "Holidays",
-"say": "UK holidays and special days to add in a tap",
+"say": "Holidays and special days to add in a tap",
 "icon": "star",
 "hide": "[data-hols], #s-holw"
 }
@@ -150,6 +150,8 @@ svg.ui-i.sm { width: 18px; height: 18px; } svg.ui-i.lg { width: 28px; height: 28
 .ui-screen.is-under { transform: translateX(-28%); filter: brightness(.94); pointer-events: none; }
 .ui-screen.is-in { transform: translateX(100%); }
 :root[data-dark] .ui-screen.is-under { filter: brightness(.7); }
+/* What is on its way out takes no more taps, and lets none through to what is under it: a second tap on Save kept the thing twice (30 December 2026). */
+.ui-screen.is-in > *, .ui-sheet:not(.is-open) > * { pointer-events: none; }
 .ui-scroll { flex: 1; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; padding-bottom: calc(32px + var(--safe-bottom)); scrollbar-width: none; }
 .ui-scroll::-webkit-scrollbar { display: none; }
 .has-tabbar .ui-scroll { padding-bottom: calc(96px + var(--safe-bottom)); }
@@ -247,6 +249,8 @@ button.ui-card:active { transform: scale(.98); transition-duration: 60ms; }
 }
 .ui-btn:active { transform: scale(.97); opacity: .86; transition-duration: 60ms; }
 .ui-btn[disabled] { opacity: .38; pointer-events: none; }
+/* with the phone's larger text a button takes a second line before it leaves its card (30 December 2026: Shopping's first one left the phone). :where, so an app's own size wins */
+.ui-btn:where(:root[data-big] *):where(:not(.sm, .md)) { height: auto; min-height: 48px; max-width: 100%; padding-top: 8px; padding-bottom: 8px; white-space: normal; }
 .ui-btn.block { display: flex; width: 100%; }
 .ui-btn.md { height: 44px; padding: 0 18px; font-size: 16px; }
 .ui-btn.sm { height: 34px; padding: 0 14px; font: 600 15px/20px var(--ui-font); border-radius: min(var(--r-btn), 999px); }
@@ -336,6 +340,7 @@ textarea.ui-input { height: auto; min-height: 120px; padding: 12px 14px; resize:
 .ui-backdrop.is-open { opacity: 1; }
 /* While it fades out it no longer catches taps: a tap straight after closing a sheet reaches what is under it. */
 .ui-backdrop:not(.is-open) { pointer-events: none; }
+.ui-spot { position: fixed; z-index: 59; width: 96px; height: 96px; margin: -48px 0 0 -48px; } /* the second of two quick taps beside a sheet ends here (kit.js, backdrop) */
 .ui-sheet {
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 41; max-height: calc(100% - 44px - var(--safe-top));
   display: flex; flex-direction: column; background: var(--surface2); border-radius: 32px 32px 0 0;
@@ -509,9 +514,9 @@ html.ui-still .ui-dots .new i { animation: none; }
 /* ---------- bars by day (UI.bars) and a line over time (UI.line) ---------- */
 .ui-bars-plot { position: relative; display: flex; align-items: flex-end; gap: var(--bar-gap, 10px); border-bottom: 1px solid var(--line); }
 .ui-bars-col { position: relative; flex: 1 1 0; min-width: 0; height: 100%; display: flex; align-items: flex-end; }
-.ui-bars-col > i { display: flex; flex-direction: column-reverse; width: 100%; height: 0; max-width: 40px; margin: 0 auto; min-height: 0; border-radius: 8px 8px 0 0; background: var(--accent); overflow: hidden; transition: height 560ms var(--ease); }
+.ui-bars-col > i { display: flex; flex-direction: column-reverse; width: 100%; max-width: 40px; margin: 0 auto; min-height: 0; border-radius: 8px 8px 0 0; background: var(--accent); overflow: hidden; transform-origin: 50% 100%; }
 .ui-bars-col > i.nil, .ui-bars-col > i:has(> em) { background: none; } /* the bar's own colour never shows round the edge of its parts */
-.ui-bars.is-in .ui-bars-col > i { height: var(--h); }
+.ui-bars.is-up .ui-bars-col { overflow: hidden; } /* it comes up from under the line (UI.bars) */
 .ui-bars-col > i > em { display: block; width: 100%; min-height: 0; }
 .ui-bars-col > i > em + em { border-bottom: 1.5px solid var(--surface); }
 .ui-bars-col.over > i { background: var(--warn); }
@@ -598,14 +603,18 @@ html.ui-still .ui-dots .new i { animation: none; }
 /* Switching tabs fades the new screen in, and a pane chosen with a segmented control slides in from the side it was
    chosen on (UI.show, UI.panes): nothing snaps (Julian, 16 December: "no animations, just nothing"). */
 @keyframes ui-fade { from { opacity: 0; } }
+@keyframes ui-tab-in { from { opacity: var(--o, 0); } }
+@keyframes ui-tab-out { from { opacity: var(--o, 1); } to { opacity: 0; } }
 @keyframes ui-pane-r { from { opacity: 0; transform: translateX(28px); } }
 @keyframes ui-pane-l { from { opacity: 0; transform: translateX(-28px); } }
-.ui-screen.ui-enter { animation: ui-fade 240ms cubic-bezier(.2, .7, .3, 1) both; z-index: 1; }
-.ui-screen[hidden].ui-leaving { display: flex !important; pointer-events: none; } /* stays underneath while the next tab arrives */
+.ui-screen.ui-enter { animation: ui-tab-in 240ms cubic-bezier(.2, .7, .3, 1) both; z-index: 1; }
+.ui-screen[hidden].ui-leaving { display: flex !important; pointer-events: none; z-index: -1; } /* stays underneath while the next tab arrives */
+.ui-screen.ui-leaving.ui-enter { z-index: 0; } /* and one that was itself still coming in lies between the two */
+.ui-screen.ui-leaving.ui-out { animation: ui-tab-out 240ms cubic-bezier(.2, .7, .3, 1) both; z-index: 2; }
 .ui-pane.from-r { animation: ui-pane-r var(--m-smooth) both; }
 .ui-pane.from-l { animation: ui-pane-l var(--m-smooth) both; }
 html.ui-still .ui-screen.ui-enter, html.ui-still .ui-pane.from-r, html.ui-still .ui-pane.from-l { animation: none; }
-@media (prefers-reduced-motion: reduce) { .ui-screen.ui-enter, .ui-pane.from-r, .ui-pane.from-l { animation: ui-fade 120ms linear both; } }
+@media (prefers-reduced-motion: reduce) { .ui-screen.ui-leaving.ui-out { animation-duration: 120ms; } .ui-screen.ui-enter, .ui-pane.from-r, .ui-pane.from-l { animation: ui-fade 120ms linear both; } }
 @media (hover: hover) { button.ui-row:hover, .ui-choice:hover { background: var(--fill); } .ui-btn:hover { filter: brightness(1.04); } }
 .ui-hide { display: none !important; }
 }
@@ -679,8 +688,8 @@ html[data-setlook=cards] .ui-settings .ui-row-icon.ui-tile.is-bad { background: 
 :root[data-dark] .ui-seg-thumb { background: var(--fill2); }
 .ui-seg.has-thumb button.on { background: transparent; box-shadow: none; }
 .ui-seg button:active { transform: scale(.96); transition: transform 60ms; }
-.ui-chip.on.is-new { animation: ui-pop var(--m-bouncy); }
-html.ui-still .ui-chip.on.is-new { animation: none; } /* checks measure a chosen chip at rest (21 Dec: the walk caught it mid-pop; must sit outside the kit layer, like the pop) */
+.ui-chip.on.is-new, .ui-tick.on.is-new { animation: ui-pop var(--m-bouncy); }
+html.ui-still .ui-chip.on.is-new, html.ui-still .ui-tick.on.is-new { animation: none; } /* checks measure a chosen chip at rest (21 Dec: the walk caught it mid-pop; must sit outside the kit layer, like the pop) */
 @keyframes ui-pop { from { transform: scale(.9); } }
 .ui-rolled-up { animation: ui-roll-up var(--m-snappy); }
 .ui-rolled-down { animation: ui-roll-down var(--m-snappy); }
@@ -689,7 +698,7 @@ html.ui-still .ui-chip.on.is-new { animation: none; } /* checks measure a chosen
 .ui-switch { transition: background-color 220ms ease; }
 .ui-row-value, .ui-figure b { transition: color 200ms ease; }
 button:not(:disabled):active svg.ui-i { transition: transform 80ms; }
-@media (prefers-reduced-motion: reduce) { .ui-seg-thumb { transition: none; } .ui-chip.on.is-new, .ui-rolled-up, .ui-rolled-down { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .ui-seg-thumb, .ui-ring .bar, .ui-wring .b { transition: none; } .ui-chip.on.is-new, .ui-tick.on.is-new, .ui-rolled-up, .ui-rolled-down { animation: none; } }
 
 /* Inside Everything, the home bar floats at the top right (0.43): the nav bar leaves it room and its title sits on the
    left; nothing tall enough to reach under it. kit.js moves anything else out of its way. */
@@ -1102,7 +1111,8 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
   // decimals too. Why, and the same lines for our own pages: src/lib/num.ts.
   function num(v, measured) {
     if (typeof v === 'number') return isFinite(v) ? v : null;
-    var s = String(v == null ? '' : v).replace(/[\u2212\u2013]/g, '-'), m = /(?:\d|[.,](?=\d))(?:[\d.,]|['\u2019\s](?=\d{3}(?!\d)))*/.exec(s); if (!m) return null;
+    var s = String(v == null ? '' : v).replace(/[\u0660-\u0669\u06f0-\u06f9\u0966-\u096f\uff10-\uff19]/g, function (c) { var n = c.charCodeAt(0); return (n >> 4 === 0x96 ? n - 6 : n) & 15; }) // Arabic, Persian, Hindi and Japanese digits
+      .replace(/\u066b/g, '.').replace(/\u066c/g, '').replace(/[\u2212\u2013]/g, '-'), m = /(?:\d|[.,](?=\d))(?:[\d.,]|['\u2019\s](?=\d{3}(?!\d)))*/.exec(s); if (!m) return null;
     var t = m[0].replace(/['\u2019\s]/g, '').replace(/[.,]+$/, ''), c = t.split(',').length - 1, p = t.split('.').length - 1;
     if (c && p) t = t.lastIndexOf(',') > t.lastIndexOf('.') ? t.replace(/\./g, '').replace(',', '.') : t.replace(/,/g, '');
     else if (c > 1 && !/^\d{1,3}(,\d{2,3})*,\d{3}$/.test(t)) return null;
@@ -1158,6 +1168,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
   // An app saves every measure in kilos, grams, centimetres, metres, kilometres, millilitres or °C, and shows it the person's way: the phone's own to begin with
   // (host.units, src/lib/units.ts), then whichever they pick here, kept with the app. 26 December 2026: somebody was asked for his height in centimetres.
   var AMERICA = !!window.host && host.sos === '911'; // for clocks and calendars: somebody in Leeds who weighs in pounds still reads 14:30
+  var FIRST = AMERICA ? 0 : 1; // the day their week starts on: 0 Sunday, 1 Monday
   var WAY = window.host && /^(us|uk)$/.test(host.units) ? host.units : 'metric';
   // kind: [the metric unit, the other one, how many of it in one, its decimals, true where the UK has the other one too]
   var MEASURE = { weight: ['kg', 'lb', 2.20462, 0], food: ['g', 'oz', 1 / 28.3495, 1], height: ['cm', 'ft', 1 / 30.48, 0, true], length: ['cm', 'in', 1 / 2.54, 1], room: ['m', 'ft', 3.28084, 0], distance: ['km', 'mi', 0.621371, 1, true], drink: ['ml', 'fl oz', 1 / 29.5735, 0], heat: ['°C', '°F', 1.8, 0] };
@@ -1169,7 +1180,10 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
   // £, $ or €: the phone's own (host.money), which the person can change wherever an app lets them pick
   var money = { local: function () { return window.host && /^[$€]$/.test(host.money) ? host.money : '£'; } };
   // Who to call, in words written for the UK, for a phone from there (host.sos, src/lib/units.ts; 26 December 2026: a parent there was told to call 111)
+  // 'away' is a phone from anywhere else but the UK: no number of ours is right there, so it says who to call and never a number (30 December 2026: 111 and 999 in Australia).
   function sos(t) {
+    if (window.host && host.sos === 'away') return String(t).replace(/Samaritans(?: (?:free )?on)? 116 123/g, 'a helpline where you live').replace(/ Outside the UK, call your local emergency number\./g, '')
+      .replace(/999 or go to A&E|\b999\b/g, 'your local emergency number').replace(/your GP or NHS 111|\b(?:NHS )?111\b/g, 'your doctor').replace(/\bGP surgery\b/g, 'doctor’s surgery').replace(/\bGPs\b/g, 'doctors').replace(/\bGP\b/g, 'doctor');
     if (!window.host || host.sos !== '911') return t;
     return String(t).replace(/Samaritans(?: (?:free )?on)? 116 123/g, '988, free, any time').replace(/your GP or NHS 111|\b(NHS )?111\b/g, function (m, a, i, all) { return /or $/.test(all.slice(0, i)) || /call $/i.test(all.slice(0, i)) || /GP/.test(m) ? 'your doctor' : m; })
       .replace(/999 or go to A&E/g, '911 or go to the emergency room').replace(/\b999\b/g, '911').replace(/ Outside the UK, call your local emergency number\./g, '').replace(/\bGPs\b/g, 'doctors').replace(/\bGP\b/g, 'doctor');
@@ -1218,8 +1232,9 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
   /* ---------------- screens ---------------- */
   var stack = [];
   function $(id) { return typeof id === 'string' ? doc.getElementById(id) : id; }
+  // Only the last time it left counts: closed, opened and closed again within half a second, the first closing put the page away while it still slid (30 December 2026).
   function after(el, ms, fn) {
-    var done = false, finish = function () { if (done) return; done = true; el.removeEventListener('transitionend', onEnd); fn(); };
+    var n = el._left = (el._left || 0) + 1, done = false, finish = function () { if (done) return; done = true; el.removeEventListener('transitionend', onEnd); if (el._left === n) fn(); };
     var onEnd = function (e) { if (e.target === el) finish(); };
     el.addEventListener('transitionend', onEnd); setTimeout(finish, ms + 60);
   }
@@ -1231,17 +1246,22 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
     var s = doc.querySelector('.ui-app > .ui-screen:not([hidden])') || doc.querySelector('.ui-screen:not([hidden])');
     if (s && s.id) { stack = [s.id]; watchNav(s); }
   }
+  function gone(x) { clearTimeout(x._leave); x.classList.remove('ui-leaving', 'ui-out', 'ui-enter'); }
   function show(id) {
-    var was = stack[stack.length - 1];
+    var was = stack[stack.length - 1], see = function (x) { return x && /ui-(enter|out)/.test(x.className) ? +getComputedStyle(x).opacity : 1; };
+    var half = was && was !== id && stack.length === 1 ? see($(was)) : 1, mine = $(id).classList.contains('ui-out') ? see($(id)) : 0; // read before either is put away
     stack.forEach(function (s) { var e = $(s); if (e) { e.hidden = true; e.inert = false; e.style.zIndex = ''; e.classList.remove('is-under', 'is-in'); } });
     var old = was && was !== id && stack.length === 1 ? $(was) : null;
     stack = [id]; var el = $(id); el.hidden = false; el.inert = false; watchNav(el); told();
     // another tab: the new screen fades in rather than snapping (first open and the same tab again stay still)
     if (was && was !== id && el) {
       // The one they leave stays underneath until the new one is there: with it gone at once the page was empty for a moment (30 December 2026). It counts as hidden all the while.
-      [].forEach.call(doc.querySelectorAll('.ui-leaving'), function (x) { x.classList.remove('ui-leaving'); });
-      if (old && old !== el) { old.classList.add('ui-leaving'); clearTimeout(old._leave); old._leave = setTimeout(function () { old.classList.remove('ui-leaving'); }, 300); }
-      el.classList.remove('ui-enter'); void el.offsetWidth; el.classList.add('ui-enter'); clearTimeout(el._enter); el._enter = setTimeout(function () { el.classList.remove('ui-enter'); }, 400);
+      // Tapped again half way it goes on from there: back to the one underneath, the one on top fades out from where it is; on to a third, both stay under it (30 December 2026: the page blinked).
+      var back = half < 1 && el.classList.contains('ui-leaving') && !mine;
+      if (half === 1) [].forEach.call(doc.querySelectorAll('.ui-leaving'), function (x) { if (x !== old) gone(x); });
+      clearTimeout(el._leave); el.classList.remove('ui-leaving', 'ui-out', 'ui-enter');
+      if (old && old !== el) { old.classList.add('ui-leaving'); if (back) { old.classList.remove('ui-enter'); old.style.setProperty('--o', half); old.classList.add('ui-out'); } clearTimeout(old._leave); old._leave = setTimeout(function () { gone(old); }, back ? 250 : 300); }
+      if (!back) { el.style.setProperty('--o', mine); void el.offsetWidth; el.classList.add('ui-enter'); clearTimeout(el._enter); el._enter = setTimeout(function () { el.classList.remove('ui-enter'); }, 400); }
     }
     if (toastEl && toastEl.classList.contains('is-open')) placeToast();
     return el;
@@ -1318,14 +1338,15 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
     if (quiet) { void el.offsetWidth; el.style.transition = ''; if (prev) prev.style.transition = ''; }
     return el;
   }
-  function pop() {
+  function pop(how) {
     seed();
     if (stack.length < 2) return;
     var id = stack.pop(), el = $(id), prev = $(stack[stack.length - 1]);
-    el.style.transform = ''; prev.style.transform = ''; prev.inert = false; told();
+    if (how && how.ms) { el.style.transition = 'transform ' + how.css; prev.style.transition = 'transform ' + how.css + ', filter ' + how.css; setTimeout(function () { if (!prev._held) prev.style.transition = ''; if (!el._held) el.style.transition = ''; }, how.ms + 60); }
+    el.style.transform = ''; prev.style.transform = ''; prev.style.filter = ''; prev.inert = false; told();
     el.classList.add('is-in'); prev.classList.remove('is-under'); if (toastEl && toastEl.classList.contains('is-open')) placeToast();
     // hide it once it has slid away, unless it was opened again meanwhile
-    after(el, msOf('--t-screen'), function () { if (stack.indexOf(id) < 0) { el.hidden = true; el.style.zIndex = ''; el.classList.remove('is-in'); } });
+    after(el, msOf('--t-screen'), function () { if (stack.indexOf(id) < 0) { el.hidden = true; el.style.zIndex = ''; el.classList.remove('is-in'); } snugSoon(); /* the page beneath, once it stands still and nothing lies on it */ });
   }
   function top() { seed(); return stack[stack.length - 1]; }
   function watchNav(el) {
@@ -1338,29 +1359,44 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
       nav.classList.toggle('is-scrolled', sc.scrollTop > edge);
     }, { passive: true });
   }
+  // How fast the finger was at the end, in points a millisecond, from the last 90 of them: [[place, time], ...]
+  function speed(last, now) { var a = last[0], z = last[last.length - 1]; return a && z[1] > a[1] && now - z[1] < 90 ? (z[0] - a[0]) / (z[1] - a[1]) : 0; }
+  // The rest of the way at the speed of the finger: the start of the curve is as steep as the finger was fast, (speed x time) / way to go.
+  function carry(v, way, out) {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return null;
+    var ms = out ? 300 : 420, k = way ? Math.max(1, Math.min(6, v * ms / way)) : 1, x1 = Math.min(0.3, 0.9 / k);
+    return { ms: ms, css: ms + 'ms cubic-bezier(' + x1.toFixed(3) + ', ' + (x1 * k).toFixed(3) + ', ' + (out ? '.3, 1' : '.1, 1') + ')' };
+  }
   // swipe from the left edge to go back, following the finger
   (function () {
-    var sx = 0, sy = 0, el = null, prev = null, w = 0, on = false, t0 = 0, lastX = 0;
+    var sx = 0, sy = 0, el = null, prev = null, w = 0, on = false, had = 0, dx = 0, dim = 1, last = [];
     doc.addEventListener('touchstart', function (e) {
       if (stack.length < 2 || e.touches.length !== 1 || doc.querySelector('.ui-sheet.is-open')) return;
       var x = e.touches[0].clientX; if (x > 24) return;
       el = $(stack[stack.length - 1]); prev = $(stack[stack.length - 2]); w = el.offsetWidth;
-      sx = x; sy = e.touches[0].clientY; lastX = x; t0 = Date.now(); on = false;
+      sx = x; sy = e.touches[0].clientY; dx = 0; last = []; on = false;
     }, { passive: true });
     doc.addEventListener('touchmove', function (e) {
       if (!el) return;
-      var dx = e.touches[0].clientX - sx, dy = e.touches[0].clientY - sy;
-      if (!on) { if (Math.abs(dy) > Math.abs(dx) || dx < 6) { if (Math.abs(dy) > 10) el = null; return; } on = true; el.style.transition = prev.style.transition = 'none'; }
-      lastX = e.touches[0].clientX; var f = Math.max(0, Math.min(1, dx / w));
-      el.style.transform = 'translateX(' + (f * 100) + '%)'; prev.style.transform = 'translateX(' + (-28 + 28 * f) + '%)';
+      var x = e.touches[0].clientX, dy = e.touches[0].clientY - sy;
+      if (!on) {
+        if (Math.abs(dy) > Math.abs(x - sx) || x - sx < 6) { if (Math.abs(dy) > 10) el = null; return; }
+        // From where the page is, also when it is caught while it still slides in
+        var m = getComputedStyle(el).transform; had = m && m !== 'none' ? Math.max(0, new DOMMatrixReadOnly(m).m41) : 0;
+        on = true; sx = x; el._held = prev._held = true; el.style.transition = prev.style.transition = 'none'; dim = root.hasAttribute('data-dark') ? 0.7 : 0.94;
+      }
+      last = last.filter(function (k) { return e.timeStamp - k[1] < 90; }); last.push([x, e.timeStamp]);
+      dx = Math.max(0, Math.min(w, had + x - sx)); var f = dx / w;
+      el.style.transform = 'translateX(' + (f * 100) + '%)'; prev.style.transform = 'translateX(' + (-28 + 28 * f) + '%)'; prev.style.filter = 'brightness(' + (dim + (1 - dim) * f).toFixed(3) + ')';
     }, { passive: true });
-    var end = function () {
+    var end = function (e) {
       if (!el) return; var cur = el, pr = prev; el = null;
       if (!on) return;
-      cur.style.transition = pr.style.transition = '';
-      var dx = lastX - sx, v = dx / Math.max(1, Date.now() - t0);
-      if (dx > w * 0.35 || v > 0.6) { requestAnimationFrame(function () { pop(); }); }
-      else { cur.style.transform = ''; pr.style.transform = ''; }
+      cur._held = pr._held = false; void cur.offsetWidth; cur.style.transition = pr.style.transition = '';
+      // As a sheet: where the finger's speed would carry it says whether it goes back, and it goes on at that speed.
+      var v = speed(last, e.timeStamp), out = e.type === 'touchend' && dx + v * 499 > w / 2;
+      if (out) { var how = carry(v, w - dx, true); requestAnimationFrame(function () { pop(how); }); }
+      else { cur.style.transform = pr.style.transform = pr.style.filter = ''; }
     };
     doc.addEventListener('touchend', end); doc.addEventListener('touchcancel', end);
     window.addEventListener('blur', end);
@@ -1370,8 +1406,8 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
   var openSheets = [];
   // For VoiceOver and a keyboard: an open sheet is where they are, what is under it cannot be wandered into, and closing it
   // puts them back on the button that opened it (the last one tapped: an iPhone does not focus a button when it is tapped).
-  var tapped = null, veiled = null;
-  doc.addEventListener('click', function (e) { tapped = e.target && e.target.closest ? e.target.closest('button, a, [role="button"]') : null; }, true);
+  var tapped = null, tapAt = 0, veiled = null;
+  doc.addEventListener('click', function (e) { tapped = e.target && e.target.closest ? e.target.closest('button, a, [role="button"]') : null; tapAt = Date.now(); }, true);
   function into(el) {
     el.setAttribute('aria-modal', 'true'); if (!el.hasAttribute('tabindex')) el.tabIndex = -1;
     if (!el._from) el._from = tapped;
@@ -1386,7 +1422,11 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
   }
   function backdrop() {
     var b = doc.querySelector('.ui-backdrop');
-    if (!b) { b = doc.createElement('div'); b.className = 'ui-backdrop'; b.hidden = true; doc.body.appendChild(b); b.addEventListener('click', function () { slipped(openSheets[openSheets.length - 1]); closeSheet(); }); }
+    if (!b) { b = doc.createElement('div'); b.className = 'ui-backdrop'; b.hidden = true; doc.body.appendChild(b); b.addEventListener('click', function (e) {
+      // the second of two quick taps neither closes the sheet under this one nor lands on what is behind: for a moment that spot takes none, and any other does (30 December 2026)
+      if (e.detail) { var spot = doc.createElement('div'); spot.className = 'ui-spot'; spot.style.left = e.clientX + 'px'; spot.style.top = e.clientY + 'px'; spot.onclick = function (x) { x.stopPropagation(); }; doc.body.appendChild(spot); setTimeout(function () { spot.remove(); }, 350); }
+      slipped(openSheets[openSheets.length - 1]); closeSheet();
+    }); }
     return b;
   }
   function openSheet(id, opts) {
@@ -1442,13 +1482,11 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
       if (openSheets.length === 1) { var b = backdrop(); b.style.transition = 'none'; b.style.opacity = String(Math.max(0, 1 - dy / el.offsetHeight)); }
     };
     var end = function (e) {
-      if (!on) return; on = false; el.classList.remove('is-drag'); var b = backdrop(); b.style.transition = b.style.opacity = '';
-      var a = last[0], z = last[last.length - 1], v = z[1] > a[1] && e.timeStamp - z[1] < 90 ? (z[0] - a[0]) / (z[1] - a[1]) : 0, h = el.offsetHeight, out = dy + v * 499 > h / 2;
-      // The start of the curve is as steep as the finger was fast: (speed x time) / way to go.
-      var ms = out ? 300 : 420, way = out ? h * 1.05 - dy : -dy, k = way ? Math.max(1, Math.min(6, v * ms / way)) : 1, x1 = Math.min(0.3, 0.9 / k);
-      if (!matchMedia('(prefers-reduced-motion: reduce)').matches) el.style.transition = 'transform ' + ms + 'ms cubic-bezier(' + x1.toFixed(3) + ', ' + (x1 * k).toFixed(3) + ', ' + (out ? '.3, 1' : '.1, 1') + ')';
+      if (!on) return; on = false; el.classList.remove('is-drag'); var b = backdrop();
+      var v = speed(last, e.timeStamp), h = el.offsetHeight, out = dy + v * 499 > h / 2, how = carry(v, out ? h * 1.05 - dy : -dy, out);
+      void b.offsetWidth; el.style.transition = how ? 'transform ' + how.css : ''; b.style.transition = how ? 'opacity ' + how.css : ''; b.style.opacity = ''; // the dark goes with it, in the same time
       if (out) { slipped(el); closeSheet(el); } else el.style.transform = '';
-      setTimeout(function () { if (!on) el.style.transition = ''; }, ms + 60);
+      if (how) setTimeout(function () { if (!on) el.style.transition = b.style.transition = ''; }, how.ms + 60);
     };
     el.querySelectorAll('.ui-sheet-grab, .ui-sheet-head').forEach(function (h) {
       h.addEventListener('pointerdown', start); h.addEventListener('pointermove', move);
@@ -1495,6 +1533,17 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
   /* ---------------- toast with Undo ---------------- */
   var toastEl = null, toastTimer = 0, toastAt = 0;
   // Where the toast sits: above a tab bar, above a short open sheet (never over its buttons), and a floating button moves up out of its way.
+  // How far up the screen a bar of the app's own reaches that stands at its foot (Countdowns' dock, a rest timer): 0 without one. The tab bar and the round
+  // button are the kit's own and have their places. offsetTop, so a screen or a bar that is still sliding counts as where it is going.
+  function barTop(sc) {
+    var most = 0;
+    [].forEach.call(sc.children, function (e) {
+      if (!e.offsetHeight || e.offsetHeight > 130 || e.offsetWidth < sc.offsetWidth * 0.5 || e.matches('.ui-tabbar, .ui-tabadd, .ui-fab, .ui-toast, .ui-nav')) return;
+      var st = getComputedStyle(e); if (!/absolute|fixed/.test(st.position) || st.visibility === 'hidden' || st.pointerEvents === 'none' || +st.opacity === 0) return;
+      var up = sc.offsetHeight - e.offsetTop; if (up - e.offsetHeight < 110 && up > most) most = up;
+    });
+    return most;
+  }
   function placeToast() {
     if (!toastEl) return;
     seed();
@@ -1504,7 +1553,8 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
     toastEl.classList.toggle('up', !!(onTop && onTop.classList.contains('has-tabbar') && !onTop.classList.contains('no-tabs')) && !sh);
     toastEl.classList.toggle('over-float', !!(onTop && onTop.querySelector('.ui-tabbar.float')));
     var top = sh ? window.innerHeight - sh.offsetHeight : 0;
-    toastEl.style.bottom = sh && top > 110 ? (window.innerHeight - top + 10) + 'px' : '';
+    var bar = sh || !onTop ? 0 : barTop(onTop);
+    toastEl.style.bottom = sh && top > 110 ? (window.innerHeight - top + 10) + 'px' : bar ? (bar + 8) + 'px' : '';
     if (gone) { void toastEl.offsetWidth; toastEl.style.transition = ''; }
     var fab = on && !sh && onTop ? onTop.querySelector('.ui-fab:not(.in-bar)') : null, lift = fab ? toastEl.offsetHeight + 10 : 0;
     doc.querySelectorAll('.ui-fab').forEach(function (f) { f.style.translate = f === fab && lift ? '0 -' + lift + 'px' : ''; });
@@ -1533,13 +1583,14 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
       var gone = Math.abs(dx) > Math.min(90, el.offsetWidth * 0.3) || dy > 28;
       if (!gone) { el.style.transform = ''; el.style.opacity = ''; toastTimer = setTimeout(hideToast, 2200); return; }
       el.style.transform = axis === 'x' ? 'translate(' + (dx > 0 ? 120 : -120) + '%,0)' : 'translateY(140%)'; el.style.opacity = '0';
-      setTimeout(function () { hideToast(); el.style.transition = 'none'; el.style.transform = ''; el.style.opacity = ''; void el.offsetWidth; el.style.transition = ''; }, 260);
+      var mine = toastAt;
+      setTimeout(function () { if (mine === toastAt) hideToast(); /* a newer one is not taken along (30 December 2026) */ el.style.transition = 'none'; el.style.transform = ''; el.style.opacity = ''; void el.offsetWidth; el.style.transition = ''; }, 260);
     };
     el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end); el.addEventListener('lostpointercapture', end);
   }
   // The app has no room left and nothing was kept: whatever it was about to say ("Added") is not true, and the page round it says so instead (28 December 2026).
   var fullAt = 0;
-  addEventListener('host-full', function () { fullAt = Date.now(); if (toastEl && fullAt - toastAt < 1500) hideToast(); });
+  addEventListener('host-full', function () { fullAt = Date.now(); if (toastEl) hideToast(); /* however long the save took: a slow phone answered after 1.5 seconds and "added" stayed (30 December 2026) */ });
   function toast(text, opts) {
     opts = opts || {};
     if (Date.now() - fullAt < 1200) return;
@@ -1547,7 +1598,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
     toastEl.innerHTML = '<span></span>' + (opts.undo ? '<button type="button">' + esc(opts.label || 'Undo') + '</button>' : '');
     toastEl.firstChild.textContent = text;
     var btn = toastEl.querySelector('button');
-    if (btn) btn.addEventListener('click', function () { hideToast(); opts.undo(); });
+    var was = going; if (btn) btn.addEventListener('click', function () { hideToast(); if (was && was.sc.isConnected) make(was, -1, opts.undo); else opts.undo(); });
     clearTimeout(toastTimer); toastAt = Date.now();
     placeToast(); void toastEl.offsetWidth; toastEl.classList.add('is-open'); placeToast();
     toastTimer = setTimeout(hideToast, opts.ms || 3800);
@@ -1561,6 +1612,44 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
   }
 
   /* ---------------- rows that swipe left to delete ---------------- */
+  // What stood under a row that goes moves up into its place, and makes room again on Undo. The app draws its list afresh, so the new page is put where the old
+  // one stood and let go (FLIP, Paul Lewis; as lib/flight.ts). Only place and see-through, so the phone's graphics chip does it.
+  var going = null;
+  function foot(sc) { var a = sc.children, b = 0; for (var i = 0; i < a.length; i++) { var r = a[i].getBoundingClientRect(); if (r.height) b = Math.max(b, r.bottom); } return b + sc.scrollTop; }
+  function make(go, by, fn) {
+    var sc = go.sc, was = foot(sc), top = sc.scrollTop; fn();
+    if (!sc.isConnected || !sc.getClientRects().length || root.classList.contains('ui-still') || matchMedia('(prefers-reduced-motion: reduce)').matches || !sc.animate) return;
+    var d = was - foot(sc), up = top - sc.scrollTop, // up: a page scrolled to its end that got shorter came down by so much
+      how = { duration: 240, easing: 'cubic-bezier(.2, .8, .2, 1)' }, n = 0;
+    if (d * by <= 0 || Math.abs(d) > innerHeight || up < 0 || up > Math.max(0, d) + 1) return; // nothing went, or the page is another one
+    if (sc.getAnimations && sc.getAnimations({ subtree: true }).some(function (x) { return x.transitionProperty === 'transform' && !x.effect.target.matches('.ui-swipe-row, button'); })) return; // the app moves them itself (to-do, shopping)
+    if (by > 0) go.all.forEach(function (g) { if (g.b - g.y <= d + 3) go.at = g; }); // the row alone, or with the box and the heading that stood round it alone
+    var at = go.at.y - sc.scrollTop, tops = go.at.tops, slide = function (c, px) { if (px) { n++; c.animate({ translate: ['0 ' + px + 'px', '0 0'] }, how); } };
+    var back = function (c) { n++; c._back = true; c.animate({ opacity: [0, 1] }, how).onfinish = function () { c._back = false; }; };
+    (function walk(e, k) {
+      for (var i = 0; i < e.children.length && n < 60; i++) {
+        var c = e.children[i], r = c.getBoundingClientRect(); if (!r.height || r.top > innerHeight + Math.abs(d) || r.bottom < -Math.abs(d)) continue;
+        if (r.bottom <= at + 1) slide(c, -up); // above it
+        else if (r.top < at - 1 || k < tops.length && Math.abs(r.top + sc.scrollTop - tops[k]) < 1.5) walk(c, k + 1); // the box it stood in
+        else if (d < 0 && r.bottom <= at - d + 1) back(c); // the row that is back
+        else slide(c, d - up);
+      }
+    })(sc, 0);
+  }
+  function take(wrap, fn) {
+    var sc = wrap.closest('.ui-scroll, .ui-sheet-body'); if (!sc) return fn();
+    var tops = [], all = [], put = function (from, to, inside) { var y = from.getBoundingClientRect().top + sc.scrollTop; all.push({ y: y, b: to.getBoundingClientRect().bottom + sc.scrollTop, tops: tops.slice(0, inside) }); };
+    for (var e = wrap.parentElement; e && e !== sc; e = e.parentElement) tops.unshift(e.getBoundingClientRect().top + sc.scrollTop);
+    var el = wrap, k = tops.length; put(wrap, wrap, k);
+    while (el !== sc) {
+      var p = el.parentElement, n = [].filter.call(p.children, function (c) { return c.offsetHeight; }).length, h = el.previousElementSibling, head = h && h.offsetHeight && h.offsetHeight < 60 && !h.matches('.ui-swipe') && !h.querySelector('.ui-swipe');
+      if (head) put(h, el, k);
+      if (p === sc || n > (head ? 2 : 1)) break;
+      el = p; k--; put(el, el, k);
+    }
+    going = { sc: sc, all: all, at: all[0] };
+    try { make(going, 1, fn); } finally { going = null; }
+  }
   function swipeRow(wrap, onDelete) {
     var row = wrap.querySelector('.ui-swipe-row'), act = wrap.querySelector('.ui-swipe-act');
     var x0 = 0, y0 = 0, dx = 0, base = 0, on = false, axis = '';
@@ -1574,13 +1663,13 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
     var end = function () {
       if (!on) return; on = false; row.style.transition = '';
       if (axis !== 'x') return;
-      if (dx < -wrap.offsetWidth * 0.55) { row.style.transform = 'translateX(-100%)'; setTimeout(function () { onDelete(); }, 180); return; }
+      if (dx < -wrap.offsetWidth * 0.55) { row.style.transform = 'translateX(-100%)'; setTimeout(function () { take(wrap, onDelete); }, 180); return; }
       row._open = dx < -48; row.style.transform = row._open ? 'translateX(-96px)' : '';
       row._swiped = Date.now(); if (!row._open) shut();
     };
     row.addEventListener('pointerup', end); row.addEventListener('pointercancel', end);
     row.addEventListener('click', function (e) { if (row._swiped && Date.now() - row._swiped < 300) { e.stopPropagation(); e.preventDefault(); } else if (row._open) { e.stopPropagation(); e.preventDefault(); row._open = false; row.style.transform = ''; shut(); } }, true);
-    act.addEventListener('click', function () { onDelete(); });
+    act.addEventListener('click', function () { take(wrap, onDelete); });
   }
 
   /* ---------------- a flash card: tap to flip, swipe right for know, left for still learning ---------------- */
@@ -1643,7 +1732,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
     var mo = toDate(o.month), m = new Date(mo.getFullYear(), mo.getMonth(), 1), now = new Date(), today = ymd(now);
     if (o.sel != null) o.sel = dayKey(o.sel);
     var atNow = !o.future && m.getFullYear() === now.getFullYear() && m.getMonth() === now.getMonth();
-    var first = o.first === 0 || o.first === 1 ? o.first : AMERICA ? 0 : 1; // the day a week starts on: 0 Sunday, 1 Monday
+    var first = o.first === 0 || o.first === 1 ? o.first : FIRST; // the day a week starts on: 0 Sunday, 1 Monday
     var lead = (m.getDay() + 7 - first) % 7, n = new Date(m.getFullYear(), m.getMonth() + 1, 0).getDate(), cells = '';
     for (var i = 0; i < lead; i++) cells += '<span></span>';
     for (var d = 1; d <= n; d++) {
@@ -1666,7 +1755,15 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
     var sc = el.closest('.ui-screen, .ui-sheet') || doc.body, same = sc.getElementsByClassName(el.classList[0] || 'ui-ring');
     return kind + ' ' + sc.id + ' ' + el.className + ' ' + [].indexOf.call(same, el) + '/' + same.length;
   }
-  function seenAs(key, el, val) { if (el.isConnected && el.getClientRects().length) DRAWN[key] = val; } // one drawn on a screen nobody sees has not been seen
+  function seenAs(key, el, val, from, ms) { if (el.isConnected && el.getClientRects().length) { DRAWN[key] = val; RUNS[key] = ms ? [from, val, performance.now(), ms] : null; } } // one drawn on a screen nobody sees has not been seen
+  // Where it is now: drawn again while it still fills it goes on from there (30 December 2026: two taps within half a second, and the ring leapt to where the first one was going).
+  var RUNS = {};
+  function lastAt(key) {
+    var r = RUNS[key], k = r ? (performance.now() - r[2]) / r[3] : 1; if (k >= 1) return DRAWN[key];
+    var a = 0, b = 1, m = 0; for (var i = 0; i < 14; i++) { m = (a + b) / 2; if (0.6 * m * (1 - m) * (1 - m) + 0.6 * m * m * (1 - m) + m * m * m < k) a = m; else b = m; } // cubic-bezier(.2, .8, .2, 1), --ease
+    k = 2.4 * m * (1 - m) * (1 - m) + 3 * m * m * (1 - m) + m * m * m;
+    var mix = function (x, y) { return x + (y - x) * k; }; return r[1].map ? r[1].map(function (y, j) { return mix(r[0][j] || 0, y); }) : mix(r[0], r[1]);
+  }
   // fill(name, el, to, put): the same for a bar of an app's own. put(x) puts it at x; it starts from where it was last seen under that name.
   function fill(name, el, to, put) {
     if (!el) return;
@@ -1676,21 +1773,23 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
   function ring(el, frac, size, width, color) {
     size = size || 120; width = width || 10; var r = (size - width) / 2, c = 2 * Math.PI * r;
     frac = Math.max(0, Math.min(1, frac)) || 0;
-    var key = drawnKey('ring', el), from = DRAWN[key] || 0;
+    var key = drawnKey('ring', el), from = lastAt(key) || 0;
     var inner = el.querySelector(':scope > div');
     var label = inner ? inner.outerHTML : '';
     el.style.width = el.style.height = size + 'px';
     el.innerHTML = '<svg width="' + size + '" height="' + size + '" viewBox="0 0 ' + size + ' ' + size + '"><circle class="track" cx="' + size / 2 + '" cy="' + size / 2 + '" r="' + r + '" stroke-width="' + width + '"/><circle class="bar" cx="' + size / 2 + '" cy="' + size / 2 + '" r="' + r + '" stroke-width="' + width + '" stroke-dasharray="' + c + '" stroke-dashoffset="' + c * (1 - from) + '"' + (color ? ' style="stroke:' + color + '"' : '') + '/></svg>' + label;
     var bar = el.querySelector('.bar');
     if (from) bar.style.transitionDuration = '420ms'; // on from where it was is a short way
-    requestAnimationFrame(function () { requestAnimationFrame(function () { if (from !== frac) bar.style.strokeDashoffset = c * (1 - frac); seenAs(key, el, frac); }); });
+    requestAnimationFrame(function () { requestAnimationFrame(function () { if (from !== frac) bar.style.strokeDashoffset = c * (1 - frac); seenAs(key, el, frac, from, from ? 420 : 560); }); });
   }
   function count(el, to, ms, fmt) {
     var show = fmt || function (v) { return Math.round(v); };
-    var from = parseFloat(el.getAttribute('data-n')); if (isNaN(from)) from = parseFloat(el.textContent) || 0; to = Number(to) || 0; el.setAttribute('data-n', to);
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches || from === to) { el.textContent = show(to); return; }
-    var t0 = performance.now(), d = ms || 620;
-    var step = function (now) { var k = Math.max(0, Math.min(1, (now - t0) / d)) /* a frame may be stamped before t0: 0 to 40 showed -303 (24 December 2026) */, e = 1 - Math.pow(1 - k, 3); el.textContent = show(from + (to - from) * e); if (k < 1) requestAnimationFrame(step); };
+    // Counted on from what it says now, not from where the last tap was taking it; the kit's own watching leaves the figures in between alone (30 December 2026)
+    var run = el._count, from = run ? run.at : parseFloat(el.getAttribute('data-n')); if (isNaN(from)) from = parseFloat(el.textContent) || 0; to = Number(to) || 0; el.setAttribute('data-n', to);
+    if (run && run.to === to) { run.show = show; el.textContent = show(run.at); return; }
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches || from === to) { el._count = null; el.textContent = show(to); return; }
+    var t0 = performance.now(), d = ms || 620, me = el._count = { at: from, to: to, show: show };
+    var step = function (now) { if (el._count !== me) return; var k = Math.max(0, Math.min(1, (now - t0) / d)) /* a frame may be stamped before t0: 0 to 40 showed -303 (24 December 2026) */, e = 1 - Math.pow(1 - k, 3); me.at = from + (to - from) * e; var t = String(me.show(me.at)); if (el.textContent !== t) el.textContent = t; if (k < 1) requestAnimationFrame(step); else { setTimeout(function () { if (el._count === me) el._count = null; }, 0); snugSoon(); } };
     requestAnimationFrame(step);
   }
 
@@ -1700,7 +1799,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
   //     day its freeze covered shows a snowflake}. Days still to come cannot be tapped.
   function week(el, o) {
     var sel = dayKey(o.sel) || ymd(), p = (dayKey(o.end) || sel).split('-'), d = new Date(+p[0], +p[1] - 1, +p[2]), today = ymd();
-    var mon = new Date(d); if (o.end) mon.setDate(d.getDate() - 6); else mon.setDate(d.getDate() - (d.getDay() + 6) % 7);
+    var mon = new Date(d); if (o.end) mon.setDate(d.getDate() - 6); else mon.setDate(d.getDate() - (d.getDay() + 7 - FIRST) % 7);
     var W = ['S', 'M', 'T', 'W', 'T', 'F', 'S'], html = '', r = 17, c = 2 * Math.PI * r;
     for (var i = 0; i < 7; i++) {
       var day = new Date(mon); day.setDate(mon.getDate() + i);
@@ -1730,12 +1829,13 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
      Whole days are counted by number (day 0 is Thursday 1 January 1970), so the clocks changing never moves one. */
   function dayNo(k) { var p = String(k).split('-'); return Math.round(Date.UTC(+p[0], +p[1] - 1, +p[2]) / 864e5); }
   function noDay(n) { return new Date(n * 864e5).toISOString().slice(0, 10); }
-  function weekNo(n) { return Math.floor((n + 3) / 7); } // Monday to Sunday
+  function weekNo(n, first) { return Math.floor((n + 4 - first) / 7); } // Monday to Sunday, or Sunday to Saturday in America: as every week on the page is drawn
   function dayName(n) { return new Date(n * 864e5).toLocaleDateString('en-GB', { weekday: 'long', timeZone: 'UTC' }); }
   // UI.streak(days, o) works out the run from the days something was logged. days: a list ('YYYY-MM-DD', a Date or a time;
   // any order, repeats are fine) or an object keyed by day. Any entry counts. Each week, Monday to Sunday, one freeze covers
   // one missed day; a second missed day in the same week ends the run. Today is not missed until it is over. o.off(key) ->
-  // true for a day it is not meant for (a habit for weekdays): it neither counts nor breaks. Nothing is saved: it is read
+  // true for a day it is not meant for (a habit for weekdays): it neither counts nor breaks. o.first: the day their week starts on, 0 Sunday or
+  // 1 Monday, where the app lets them pick it; UI.dots and UI.milestone go by the same. Nothing is saved: it is read
   // afresh from the app's own entries, so the history, the best run and the total are never lost.
   // -> { n: days in the run now, best: the longest run, total: days with an entry, first: the first of them or '', today: is
   //      there one today, spare: is this week's freeze still there, frozen: the day it kept in this run this week or '',
@@ -1743,7 +1843,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
   //      'off' | '' (before the first) }
   function streak(days, o) {
     o = o || {};
-    var t = dayNo(ymd()), wk = weekNo(t), on = {}, mark = {}, used = {}, first = null, from = 0, total = 0, n = 0, best = 0;
+    var first1 = o.first === 0 || o.first === 1 ? o.first : FIRST, t = dayNo(ymd()), wk = weekNo(t, first1), on = {}, mark = {}, used = {}, first = null, from = 0, total = 0, n = 0, best = 0;
     (Array.isArray(days) ? days : Object.keys(days || {}).filter(function (k) { return days[k]; })).forEach(function (d) {
       var x = dayNo(typeof d === 'string' ? d.slice(0, 10) : d == null ? '' : ymd(toDate(d))); if (!(x <= t) || on[x]) return; // a day to come never counts
       on[x] = true; total++; if (first == null || x < first) first = x;
@@ -1752,13 +1852,13 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
       if (on[d]) { mark[d] = 'done'; if (!n) from = d; n++; if (n > best) best = n; continue; }
       if (d === t) break;
       if (o.off && o.off(noDay(d))) { mark[d] = 'off'; continue; }
-      if (n && used[weekNo(d)] == null) { used[weekNo(d)] = d; mark[d] = 'freeze'; continue; }
+      if (n && used[weekNo(d, first1)] == null) { used[weekNo(d, first1)] = d; mark[d] = 'freeze'; continue; }
       mark[d] = 'missed'; n = 0;
     }
-    var ice = used[wk], r = { n: n, best: best, total: total, first: first == null ? '' : noDay(first), today: !!on[t], spare: ice == null, frozen: n && ice > from ? noDay(ice) : '',
+    var ice = used[wk], r = { week: first1, n: n, best: best, total: total, first: first == null ? '' : noDay(first), today: !!on[t], spare: ice == null, frozen: n && ice > from ? noDay(ice) : '',
       state: function (k) { var x = dayNo(dayKey(k)); return x > t ? 'next' : mark[x] || (x !== t ? '' : o.off && o.off(noDay(t)) ? 'off' : 'today'); } };
     r.note = !n ? (best > 1 ? 'Your best run is ' + best + ' days' : '') : r.frozen ? 'Your freeze covered ' + (ice === t - 1 ? 'yesterday' : dayName(ice)) :
-      !r.spare ? 'This week\u2019s freeze is used, and a new one comes on Monday' : 'Miss a day ' + (weekNo(t + 1) === wk ? 'this' : 'next') + ' week and your freeze keeps the run going';
+      !r.spare ? 'This week\u2019s freeze is used, and a new one comes on ' + (first1 ? 'Monday' : 'Sunday') : 'Miss a day ' + (weekNo(t + 1, first1) === wk ? 'this' : 'next') + ' week and your freeze keeps the run going';
     return r;
   }
   // UI.dots(el, run, o) draws this week, Monday to Sunday, as seven dots: done, a freeze, missed, today (a ring until there
@@ -1768,10 +1868,10 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
   var DOTSAY = { done: 'done', freeze: 'a freeze', missed: 'missed', today: 'nothing yet', next: 'to come', off: 'a day off', '': 'before you started' };
   function dots(el, run, o) {
     el = $(el); if (!el) return; o = o || {};
-    var t = dayNo(ymd()), mon = t - (t + 3) % 7, html = '', say = [], was = el._now;
+    var f1 = run.week === 0 || run.week === 1 ? run.week : FIRST, t = dayNo(ymd()), mon = t - (t + 4 - f1) % 7, html = '', say = [], was = el._now;
     for (var i = 0; i < 7; i++) {
       var st = run.state(noDay(mon + i)), now = mon + i === t;
-      html += '<span class="' + (st || 'before') + (now ? ' now' : '') + (now && was === 'today' && st === 'done' ? ' new' : '') + '"><i>' + (st === 'done' ? icon(o.icon || 'check') : st === 'freeze' ? icon('snow') : '') + '</i>' + (o.bare ? '' : '<b>' + 'MTWTFSS'.charAt(i) + '</b>') + '</span>';
+      html += '<span class="' + (st || 'before') + (now ? ' now' : '') + (now && was === 'today' && st === 'done' ? ' new' : '') + '"><i>' + (st === 'done' ? icon(o.icon || 'check') : st === 'freeze' ? icon('snow') : '') + '</i>' + (o.bare ? '' : '<b>' + 'SMTWTFS'.charAt((i + f1) % 7) + '</b>') + '</span>';
       say.push(dayName(mon + i) + ' ' + DOTSAY[st]); if (now) el._now = st;
     }
     if (!el.classList.contains('ui-dots')) el.classList.add('ui-dots');
@@ -1800,7 +1900,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
         }
         mileEl.querySelector('.ui-mile-ic').innerHTML = icon((o && o.icon) || 'check');
         mileEl.querySelector('.ui-mile-n').textContent = hit[0] + ' days'; mileEl.querySelector('.ui-mile-t').textContent = hit[1];
-        mileEl.querySelector('.ui-mile-p').textContent = run.spare ? run.note + '.' : 'This week\u2019s freeze is used. You get a new one on Monday.';
+        mileEl.querySelector('.ui-mile-p').textContent = run.spare ? run.note + '.' : 'This week\u2019s freeze is used. You get a new one on ' + ((run.week == null ? FIRST : run.week) ? 'Monday' : 'Sunday') + '.';
         openSheet(mileEl);
       };
       setTimeout(open, 700);
@@ -1824,15 +1924,21 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
     items.forEach(function (x) {
       var h = (x.v || 0) / top * 100, inner = '';
       if (x.parts && x.parts.length && x.v) inner = x.parts.map(function (pt) { return '<em style="flex:' + Math.max(0, pt.v) * 1000 + ';background:' + (pt.color || pt.c || 'var(--accent)') + '"></em>'; }).join('');
-      html += '<span class="ui-bars-col' + (x.cls ? ' ' + x.cls : '') + '" title="' + esc(x.label + ': ' + fmt(x.v || 0)) + '"><i style="--h:' + h.toFixed(2) + '%"' + (x.v ? '' : ' class="nil"') + '>' + inner + '</i></span>';
+      html += '<span class="ui-bars-col' + (x.cls ? ' ' + x.cls : '') + '" title="' + esc(x.label + ': ' + fmt(x.v || 0)) + '"><i style="height:' + h.toFixed(2) + '%"' + (x.v ? '' : ' class="nil"') + '>' + inner + '</i></span>';
     });
     html += '</div><div class="ui-bars-x" style="--bar-gap:' + gap + '">' + items.map(function (x, i) { return '<span>' + (shown(i) ? esc(x.label) : '') + '</span>'; }).join('') + '</div>';
     el.classList.add('ui-bars');
-    var key = drawnKey('bars', el), was = DRAWN[key], now = items.map(function (x) { return ((x.v || 0) / top * 100).toFixed(2) + '%'; }), same = was && was.length === now.length;
-    el.classList.toggle('is-in', !!same); el.innerHTML = html;
-    var is = [].slice.call(el.querySelectorAll('.ui-bars-col > i'));
-    if (same) is.forEach(function (x, i) { x.style.setProperty('--h', was[i]); x.style.transitionDuration = '420ms'; });
-    requestAnimationFrame(function () { requestAnimationFrame(function () { if (same) is.forEach(function (x, i) { x.style.setProperty('--h', now[i]); }); el.classList.add('is-in'); seenAs(key, el, now); }); });
+    var key = drawnKey('bars', el), was = lastAt(key), now = items.map(function (x) { return +((x.v || 0) / top * 100).toFixed(2); }), same = was && was.length === now.length;
+    if (!same) was = now.map(function () { return 0; });
+    el.innerHTML = html;
+    // Each stands at its height from the start and comes up from under the line by its place alone, which the phone's graphics chip does; its height was worked out by the page 60 times a second (30 December 2026).
+    var is = [].slice.call(el.querySelectorAll('.ui-bars-col > i')), ms = same ? 420 : 560, moves = !matchMedia('(prefers-reduced-motion: reduce)').matches && now.some(function (h, i) { return h !== was[i]; });
+    clearTimeout(el._up); el.classList.toggle('is-up', moves);
+    if (moves) is.forEach(function (x, i) { var h = now[i], w = was[i]; if (h !== w) x.style.transform = h > w ? 'translateY(' + ((h - w) / h * 100).toFixed(2) + '%)' : h ? 'scaleY(' + (w / h).toFixed(4) + ')' : ''; });
+    requestAnimationFrame(function () { requestAnimationFrame(function () {
+      if (moves) { is.forEach(function (x) { if (x.style.transform) { x.style.transition = 'transform ' + ms + 'ms var(--ease)'; x.style.transform = 'none'; } }); el._up = setTimeout(function () { el.classList.remove('is-up'); is.forEach(function (x) { x.style.transition = x.style.transform = ''; }); }, ms + 80); }
+      seenAs(key, el, now, was, moves ? ms : 0);
+    }); });
   }
 
   // its numbers are shadcn's and Framework7's (both MIT): a line of 2, light lines across only, the figures on the far side, no dots on a long one
@@ -2124,17 +2230,38 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
     }
     return null;
   }
+  // What only moves the page about: no word on it is another, so nothing is fitted afresh for it (30 December 2026: a tab was fitted two or three times while it
+  // faded in, 0.2 s each on a slow phone).
+  var MOVES = /(^|\s)(ui-enter|ui-leaving|ui-out|is-new|is-in|is-under|is-up|is-sw|is-drag|from-[rl]|ui-rolled-up|ui-rolled-down)(?=\s|$)/g;
+  function plainly(m) {
+    var t = m.target, c = t.nodeType === 1 ? t : t.parentElement; if (!c) return true;
+    if (c._count) return true;
+    if (m.type !== 'attributes') return false;
+    if (m.attributeName === 'hidden') return t.hidden && /(^|\s)ui-(screen|sheet|backdrop)(\s|$)/.test(t.className);
+    var clean = function (s) { return String(s || '').replace(MOVES, '').replace(/\s+/g, ' ').trim(); }, a = clean(m.oldValue), b = clean(t.getAttribute('class'));
+    return a === b || t.classList.contains('ui-backdrop') || t.classList.contains('ui-toast') && !t.classList.contains('is-open');
+  }
+  // still fading in by a move of ours: read as it will be, not half seen (words on a tab half way in were made darker, and pale again after)
+  function fading(e) { return e._back || e.classList.contains('ui-nav-title') || /ui-enter|ui-rise|from-[rl]|ui-rolled/.test(e.getAttribute('class') || '') && !!e.getAnimations && e.getAnimations().length > 0; }
+  function inSight(e) { return e.nodeType === 1 && (e.hidden || e.classList.contains('ui-leaving')) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT; }
   function readable() {
     // our own changes never animate (a colour fading in would be measured half way and undone), so each element we touch
     // has its transitions held off until its style has settled
-    var held = [];
+    var held = [], again = false, runs = new Map(), sliding = function (e) { var h = e.closest('.ui-screen, .ui-sheet'); if (!h || !h.getAnimations) return false; if (!runs.has(h)) runs.set(h, h.getAnimations().length > 0); return runs.get(h); };
     function hold(e) { if (e._rdHeld) return; e._rdHeld = e.style.transition || ' '; e.style.transition = 'none'; held.push(e); }
-    var done = doc.querySelectorAll('[data-kit-rd]');
+    var done = doc.querySelectorAll('[data-kit-rd]'), had = new Set(done);
     for (var i = 0; i < done.length; i++) { hold(done[i]); if (done[i]._rdOwn && done[i].style.color === done[i]._rdSet) done[i].style.color = done[i]._rdOwn; else if (done[i].style.color === done[i]._rdSet) done[i].style.removeProperty('color'); if (done[i].getAttribute('data-kit-rd') === 'o') done[i].style.removeProperty('opacity'); if (done[i].getAttribute('data-kit-rd') === 'w') done[i].style.removeProperty('background-color'); done[i].removeAttribute('data-kit-rd'); }
     var deep = doc.querySelectorAll('[data-kit-rf]'), ai = doc.documentElement.hasAttribute('data-ai');
     for (i = 0; i < deep.length; i++) { hold(deep[i]); deep[i].style.removeProperty('background-color'); deep[i].removeAttribute('data-kit-rf'); }
-    var w = doc.createTreeWalker(doc.body, NodeFilter.SHOW_TEXT), seen = new Set(), n;
+    // The boxes the words stand in are the same few for all of them: each is read once.
+    var box = new Map(), read = function (b) {
+      var x = box.get(b); if (x) return x; var s = getComputedStyle(b), o = parseFloat(s.opacity), p = false;
+      for (var q = 0; q < 2 && !p; q++) { var ps = getComputedStyle(b, q ? '::after' : '::before'); if (ps && ps.content !== 'none' && ps.content !== 'normal' && ps.display !== 'none') { var pc = rdRgba(ps.backgroundColor); p = !!pc && pc.a >= 0.5; } }
+      x = { pic: !!s.backgroundImage && s.backgroundImage !== 'none', o: o >= 0 && o < 1 && !fading(b) ? o : 1, c: rdRgba(s.backgroundColor), p: p }; box.set(b, x); return x;
+    };
+    var w = doc.createTreeWalker(doc.body, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT, { acceptNode: inSight }), seen = new Set(), n;
     while ((n = w.nextNode())) {
+      if (n.nodeType !== 3) continue;
       if (!/[\p{L}\p{N}]/u.test(n.nodeValue)) continue;
       var el = n.parentElement; if (!el || seen.has(el)) continue; seen.add(el);
       if (el.closest('svg, script, style, [disabled], [aria-disabled="true"], [data-rd-off]') || !el.getClientRects().length) continue;
@@ -2144,21 +2271,23 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
       if (el.classList.contains('ui-nav-title') && !el.closest('.is-scrolled, .show-title')) continue;
       var lay = [], pic = false, up = 1, fill = null;
       for (var b = el; b && b.nodeType === 1; b = b.parentElement) {
-        var s2 = getComputedStyle(b); if (s2.backgroundImage && s2.backgroundImage !== 'none') { pic = true; break; }
-        if (b !== el) { var ob = parseFloat(s2.opacity); if (ob >= 0 && ob < 1) up *= ob; }
+        var s2 = read(b); if (s2.pic) { pic = true; break; }
+        if (b !== el) up *= s2.o;
         // a fill drawn by a ::before or ::after behind the words counts too (the chosen day's disc in the week rings was
         // missed, so white on green was "fixed" to dark grey: fresh-eyes review, 21 Dec)
-        var pf = rdPseudoFill(b, el); if (pf) { lay.push(pf); if (pf.a >= 0.95) break; }
-        var c = rdRgba(s2.backgroundColor); if (c && c.a > 0) { lay.push(c); if (c.a >= 0.95) { fill = b; break; } }
+        var pf = s2.p && rdPseudoFill(b, el); if (pf) { lay.push(pf); if (pf.a >= 0.95) break; }
+        var c = s2.c; if (c && c.a > 0) { lay.push(c); if (c.a >= 0.95) { fill = b; break; } }
       }
       if (pic) continue;
       var bg = { r: 255, g: 255, b: 255, a: 1 }; for (var k = lay.length - 1; k >= 0; k--) bg = rdOnto(lay[k], bg);
-      var fc = rdRgba(st.color); if (!fc) continue; var op = parseFloat(st.opacity); if (!(op >= 0)) op = 1; if (up < 0.3) continue; var fa = fc.a; fc.a = fa * op * up; var fg = rdOnto(fc, bg);
+      var fc = rdRgba(st.color); if (!fc) continue; var op = parseFloat(st.opacity); if (!(op >= 0) || op < 1 && fading(el)) op = 1; if (up < 0.3) continue; var fa = fc.a; fc.a = fa * op * up; var fg = rdOnto(fc, bg);
       var fs = parseFloat(st.fontSize), wt = parseInt(st.fontWeight, 10) || 400, need = (fs >= 24 || (fs >= 18.66 && wt >= 700)) ? 3 : 4.5;
       if (rdCr(fg, bg) >= need) continue;
       // something drawn behind the words (not their own box) is a picture: leave it to the eye
       var r = el.getClientRects()[0], x = (r.left + r.right) / 2, y = (r.top + r.bottom) / 2, drawn = false;
-      if (x >= 0 && y >= 0 && x < innerWidth && y < innerHeight) {
+      // Not on the screen yet, on a page that is on its way: what is drawn behind the words cannot be asked for. Once it stands (words on a picture were made dark on their way in, 30 December 2026).
+      if (!(x >= 0 && y >= 0 && x < innerWidth && y < innerHeight)) { if (!had.has(el) && sliding(el)) { again = true; continue; } }
+      else {
         var under = doc.elementsFromPoint(x, y);
         var mine = false; for (var u = 0; u < under.length && !drawn; u++) { var q = under[u]; if (q === el) mine = true; if (q === fill) break;
           if (mine && !q.contains(el) && !el.contains(q)) { var qf = rdRgba(getComputedStyle(q).backgroundColor); if (qf && qf.a > 0.5) { drawn = true; break; } } // a level of water, a coloured bar: not one of the boxes they stand in (30 December 2026)
@@ -2171,13 +2300,13 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
       if (wash && wash.a > 0 && wash.a < 0.5 && lay.length > 1 && lay[0].a === wash.a && !el.style.backgroundColor && op === 1) {
         var bare = { r: 255, g: 255, b: 255, a: 1 }, thin = null; for (var k2 = lay.length - 1; k2 >= 1; k2--) bare = rdOnto(lay[k2], bare);
         for (var wa = wash.a - 0.02; wa >= 0.06 && !thin; wa -= 0.02) { var wb = rdOnto({ r: wash.r, g: wash.g, b: wash.b, a: wa }, bare); if (rdCr(rdOnto(fc, wb), wb) >= need + 0.05) thin = wa; }
-        if (thin) { hold(el); el.style.setProperty('background-color', 'rgba(' + Math.round(wash.r) + ',' + Math.round(wash.g) + ',' + Math.round(wash.b) + ',' + thin.toFixed(2) + ')'); el.setAttribute('data-kit-rd', 'w'); continue; }
+        if (thin) { hold(el); el.style.setProperty('background-color', 'rgba(' + Math.round(wash.r) + ',' + Math.round(wash.g) + ',' + Math.round(wash.b) + ',' + thin.toFixed(2) + ')'); el.setAttribute('data-kit-rd', 'w'); box.delete(el); continue; }
       }
       // white words that nearly read on a strong colour turned black ("Red's go" on red). In an app the AI wrote the colour goes a
       // little deeper instead, as real apps do, and every white word on it reads (26 December 2026)
       if (ai && fill && fill !== doc.body && lay.length === 1 && op === 1 && up === 1 && fc.a > 0.9 && rdLum(fc) > 0.85 && rdCr(fg, bg) >= 3 && !fill.style.backgroundColor) {
         var dp = null; for (var d1 = 0.02; d1 <= 0.2 && !dp; d1 += 0.02) { var db = { r: bg.r * (1 - d1), g: bg.g * (1 - d1), b: bg.b * (1 - d1), a: 1 }; if (rdCr(fg, db) >= need + 0.05) dp = db; }
-        if (dp) { hold(fill); fill.style.setProperty('background-color', 'rgb(' + Math.floor(dp.r) + ',' + Math.floor(dp.g) + ',' + Math.floor(dp.b) + ')'); fill.setAttribute('data-kit-rf', ''); continue; }
+        if (dp) { hold(fill); fill.style.setProperty('background-color', 'rgb(' + Math.floor(dp.r) + ',' + Math.floor(dp.g) + ',' + Math.floor(dp.b) + ')'); fill.setAttribute('data-kit-rf', ''); box.delete(fill); continue; }
       }
       var dark = { r: 0, g: 0, b: 0, a: 1 }, light = { r: 255, g: 255, b: 255, a: 1 };
       var to = rdCr(dark, bg) >= rdCr(light, bg) ? dark : light;
@@ -2197,10 +2326,15 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
     }
     held.forEach(function (e) { void getComputedStyle(e).color; });
     held.forEach(function (e) { e.style.transition = e._rdHeld === ' ' ? '' : e._rdHeld; e._rdHeld = null; });
+    if (again) setTimeout(snugSoon, 420);
   }
   // a colour or fill the app animates is measured again once it has arrived
-  doc.addEventListener('transitionend', function (e) { if (/color|opacity|background/.test(e.propertyName || '')) snugSoon(); }, true);
-  doc.addEventListener('animationend', function () { snugSoon(); }, true);
+  doc.addEventListener('transitionend', function (e) {
+    var t = e.target; if (!/color|opacity|background/.test(e.propertyName || '') || t.matches('.ui-backdrop:not(.is-open), .ui-toast, .ui-nav, .ui-nav-title')) return;
+    if (e.propertyName === 'opacity' && tapped && tapped.contains(t) && Date.now() - tapAt < 700) return; // a button that lights up again after a press
+    snugSoon();
+  }, true);
+  doc.addEventListener('animationend', function (e) { if (!/^ui-/.test(e.animationName || '')) snugSoon(); }, true);
   // Words show in full (the law: nothing ends in "…"). Words set to cut short that would be cut are first set a little
   // smaller (down to 86%), then allowed onto a second line; a clamp of lines that would hide words is lifted. Worked out
   // afresh on every pass, so a shorter name later goes back to its own size.
@@ -2213,12 +2347,15 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
     var g = doc.createRange(); g.selectNodeContents(e);
     return g.getBoundingClientRect().width > e.getBoundingClientRect().width - parseFloat(st.paddingLeft) - parseFloat(st.paddingRight) - parseFloat(st.borderLeftWidth) - parseFloat(st.borderRightWidth) + 0.05;
   }
+  // The size of an element's letters as it would be written. With the phone's larger text an iPhone gives the size after it has grown: written back like
+  // that it grew once more, and long words left their buttons (30 December 2026). doc.__says: bigText in src/lib/native.ts.
+  function grown(st) { return doc.__says ? (parseFloat(st.getPropertyValue('-webkit-text-size-adjust')) || 100) / 100 : 1; }
   function fitWords() {
     var done = doc.querySelectorAll('[data-kit-fit]');
     for (var i = 0; i < done.length; i++) { var d = done[i]; ['font-size', 'white-space', 'text-overflow', 'overflow', '-webkit-line-clamp', 'display', 'height', 'max-height', 'line-height'].forEach(function (p) { d.style.removeProperty(p); }); d.removeAttribute('data-kit-fit'); }
-    var all = doc.body.getElementsByTagName('*'), list = [];
-    for (var j = 0; j < all.length; j++) {
-      var e = all[j]; if (!e.firstChild || e.closest('svg, [data-fit-off], [data-rd-off]')) continue;
+    var walk = doc.createTreeWalker(doc.body, NodeFilter.SHOW_ELEMENT, { acceptNode: inSight }), list = [], e; // what is put away is not looked at
+    while ((e = walk.nextNode())) {
+      if (!e.firstChild || e.closest('svg, [data-fit-off], [data-rd-off]')) continue;
       var st = getComputedStyle(e), clamp = st.webkitLineClamp && st.webkitLineClamp !== 'none';
       if (st.textOverflow !== 'ellipsis' && !clamp) continue;
       if (!e.getClientRects().length) continue;
@@ -2232,15 +2369,17 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
         e.setAttribute('data-kit-fit', ''); return;
       }
       if (!wide(e, st)) return;
-      var fs = parseFloat(st.fontSize), lh = st.lineHeight;
-      for (var k = 0.96; k >= 0.855 && fs * k >= 10.5; k -= 0.02) {
+      var big = grown(st), fs = parseFloat(st.fontSize) / big, lh = parseFloat(st.lineHeight) / big, k;
+      for (k = 0.96; k >= 0.855 && fs * k >= 10.5; k -= 0.02) {
         e.style.setProperty('font-size', (fs * k).toFixed(2) + 'px'); e.setAttribute('data-kit-fit', '');
         if (!wide(e, st)) return;
       }
       e.style.setProperty('font-size', Math.max(Math.min(fs, 10.5), fs * 0.92).toFixed(2) + 'px');
       e.style.setProperty('white-space', 'normal'); e.style.setProperty('text-overflow', 'clip'); e.style.setProperty('overflow', 'visible');
-      if (lh !== 'normal' && parseFloat(lh) > fs * 1.5) e.style.setProperty('line-height', '1.25');
+      if (lh > fs * 1.5) e.style.setProperty('line-height', '1.25');
       if (parseFloat(st.height) && st.display !== 'inline') e.style.setProperty('height', 'auto');
+      // one long word has no second line to go to: larger letters give back what they grew by, and no more
+      if (doc.__big > 100) for (k = 0.9; k >= 0.855 * 100 / doc.__big && e.scrollWidth > e.clientWidth; k -= 0.03) e.style.setProperty('font-size', (fs * k).toFixed(2) + 'px');
     });
   }
   // Every control gives a finger room (the law of tap targets: 44 points, Apple's minimum). A small control with nothing
@@ -2252,7 +2391,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
     // a text box with no box drawn round it (a big title field in a sheet) counts as a control too (21 Dec)
     var ts = doc.querySelectorAll('button, a[href], [role="button"], input:not([type]), input[type=text], input[type=search], input[type=email], input[type=number], input[type=tel], input[type=url]'), todo = [];
     for (var j = 0; j < ts.length; j++) {
-      var e = ts[j]; if (e.closest('svg, [data-tapfit-off], [data-rd-off], .ui-swipe-act') || (e.parentElement && e.parentElement.closest('button, a[href], [role="button"]'))) continue;
+      var e = ts[j]; if (e.closest('[hidden], .ui-leaving, svg, [data-tapfit-off], [data-rd-off], .ui-swipe-act') || (e.parentElement && e.parentElement.closest('button, a[href], [role="button"]'))) continue;
       var st = getComputedStyle(e); if (st.display === 'none' || st.position === 'absolute' || st.position === 'fixed') continue;
       var r = e.getBoundingClientRect(); if (!r.width || !r.height || (r.width >= 44 && r.height >= 44)) continue;
       var pbg = e.parentElement ? rdRgba(getComputedStyle(e.parentElement).backgroundColor) : null; if (pbg && pbg.a > 0.05 && e.parentElement.getBoundingClientRect().height < 50 && e.parentElement.children.length > 1 && [].every.call(e.parentElement.children, function (k) { return k.tagName === 'BUTTON'; })) continue; // a segment of a filled control
@@ -2262,7 +2401,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
       todo.push([e, st, r]);
     }
     var all = [];
-    for (var a = 0; a < ts.length; a++) { var ra = ts[a].getBoundingClientRect(); if (ra.width && ra.height) all.push([ts[a], ra]); }
+    for (var a = 0; a < ts.length; a++) { var ra = ts[a].getBoundingClientRect(); if (ra.width && ra.height && !ts[a].closest('.ui-leaving')) all.push([ts[a], ra]); }
     todo.forEach(function (x) {
       var e = x[0], st = x[1], r = x[2], dy = Math.max(0, (44 - r.height) / 2), dx = Math.max(0, (44 - r.width) / 2);
       // never grow into another control: stop half way to the nearest one
@@ -2304,7 +2443,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
     was = t.value; setTimeout(function () { if (doc.activeElement === t && t.value === was) t.blur(); }, 0);
   });
   function snugWatch() {
-    try { new MutationObserver(snugSoon).observe(doc.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['hidden', 'class'] }); } catch (e) { /* old browser: the padding stays */ }
+    try { new MutationObserver(function (m) { if (!m.every(plainly)) snugSoon(); }).observe(doc.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeOldValue: true, attributeFilter: ['hidden', 'class'] }); } catch (e) { /* old browser: the padding stays */ }
     window.addEventListener('resize', snugSoon); snugSoon();
   }
 
@@ -2377,7 +2516,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
         if (/^(settings|options)$/i.test(label) && el.matches('button,a,[role=button]')) { el.classList.add('ui-host-hide'); if (!el.dataset.hostid) el.dataset.hostid = 'h' + (++hostN); el.dataset.hostlabel = 'Settings'; return; }
         var need = h.r.right - (x0 - 6); if (need <= 0) return;
         // A big title that runs under it gets a little smaller, never below 24 points.
-        var fs = parseFloat(getComputedStyle(el).fontSize) || 0;
+        var cs = getComputedStyle(el), fs = parseFloat(cs.fontSize) / grown(cs) || 0;
         if (fs >= 22 && !el.matches('input,select') && h.r.width > 90) {
           var ext = function () { var rr = hostRect(el); return rr.right; }, f = fs; while (f > 22 && hostHits(x0, top, W).some(function (q) { return q.el === el; })) { f -= 1; el.style.fontSize = f + 'px'; }
           if (!hostHits(x0, top, W).some(function (q) { return q.el === el; })) return;
@@ -2389,7 +2528,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
           // Still under the bar: the title gets a little smaller (never below 24 points); then a button that is not the
           // app's main action (add, new, log) moves into the bar's menu, by its own name.
           var w = el.closest('.ui-hosttitle'), t = w && w.querySelector('h1, .ui-largetitle'), still = function () { return hostHits(x0, top, W).some(function (q) { return q.el === el; }); };
-          var shrink = function (min) { if (!t) return; var f2 = parseFloat(getComputedStyle(t).fontSize) || 0; while (f2 > min && still()) { f2 -= 1; t.style.fontSize = f2 + 'px'; } };
+          var shrink = function (min) { if (!t) return; var cs = getComputedStyle(t), f2 = parseFloat(cs.fontSize) / grown(cs) || 0; while (f2 > min && still()) { f2 -= 1; t.style.fontSize = f2 + 'px'; } };
           shrink(28); if (!still()) return;
           if (!/\b(add|new|log|start)\b|\d/i.test(label) && label.length <= 24) { el.classList.add('ui-host-hide'); if (!el.dataset.hostid) el.dataset.hostid = 'h' + (++hostN); el.dataset.hostlabel = label.charAt(0).toUpperCase() + label.slice(1); if (t) { var keep = t.style.fontSize; t.style.fontSize = ''; if (hostHits(x0, top, W).some(function (q) { return q.el === t || (q.el.closest && q.el.closest('.ui-hosttitle') === w); })) t.style.fontSize = keep; } return; }
           shrink(22);
@@ -2540,9 +2679,9 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
   // (anything with class ui-roll or ui-bignum, or data-roll).
   // A chosen chip pops when it is tapped, not each time its screen is shown.
   doc.addEventListener('click', function (e) {
-    var b = e.target && e.target.closest ? e.target.closest('.ui-chip') : null; if (!b) return;
-    var r = b.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
-    setTimeout(function () { var at = b.isConnected ? b : doc.elementFromPoint(x, y), c = at && at.closest ? at.closest('.ui-chip.on') : null; if (!c) return; c.classList.add('is-new'); setTimeout(function () { c.classList.remove('is-new'); }, 700); }, 0);
+    var b = e.target && e.target.closest ? e.target.closest('.ui-chip, .ui-tick, .ui-rows [data-tap], .ui-rows [data-lead]') : null; if (b && !b.matches('.ui-chip, .ui-tick')) b = b.querySelector('.ui-tick'); if (!b) return;
+    var r = b.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2, tick = b.classList.contains('ui-tick'); if (tick && b.classList.contains('on')) return;
+    setTimeout(function () { var at = b.isConnected ? b : doc.elementFromPoint(x, y), c = at && at.closest ? at.closest(tick ? '.ui-tick.on' : '.ui-chip.on') : null; if (!c) return; c.classList.add('is-new'); setTimeout(function () { c.classList.remove('is-new'); }, 700); }, 0);
   }, true);
   function segThumbs() {
     var segs = doc.querySelectorAll('.ui-seg');
@@ -2550,8 +2689,10 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
       var sg = segs[i], on = sg.querySelector('button.on'); if (!sg.offsetParent) continue;
       var th = sg.querySelector(':scope > .ui-seg-thumb');
       if (!on) { if (th) th.style.opacity = '0'; continue; }
-      if (!th) { th = doc.createElement('span'); th.className = 'ui-seg-thumb'; th.setAttribute('aria-hidden', 'true'); sg.appendChild(th); sg.classList.add('has-thumb'); /* last, so that the first child stays the first choice for an app that counts them */ th.style.transition = 'none'; }
-      var x = on.offsetLeft, w = on.offsetWidth;
+      if (!th) { th = doc.createElement('span'); th.className = 'ui-seg-thumb'; th.setAttribute('aria-hidden', 'true'); th._k = drawnKey('seg', sg); sg.appendChild(th); sg.classList.add('has-thumb'); /* last, so that the first child stays the first choice for an app that counts them */ th.style.transition = 'none'; }
+      var x = on.offsetLeft, w = on.offsetWidth, p = th._x === undefined && Date.now() - tapAt < 400 ? DRAWN[th._k] : null;
+      if (p && p[0] !== x) { th.style.transform = 'translateX(' + p[0] + 'px)'; th.style.width = p[1] + 'px'; void th.offsetWidth; th.style.transition = ''; } // the app drew its picker afresh at the tap: it slides all the same
+      DRAWN[th._k] = [x, w];
       if (th._x !== x || th._w !== w) { th.style.transform = 'translateX(' + x + 'px)'; th.style.width = w + 'px'; th.style.opacity = '1'; th._x = x; th._w = w; if (th.style.transition === 'none') { void th.offsetWidth; th.style.transition = ''; } }
     }
   }
@@ -2573,6 +2714,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
       var n = muts[i].target, el = n.nodeType === 1 ? n : n.parentElement;
       el = el && el.closest ? el.closest('.ui-roll, .ui-bignum, [data-roll]') : null;
       if (!el || seen.indexOf(el) >= 0) continue; seen.push(el);
+      if (el._count || el.querySelector && [].some.call(el.querySelectorAll('[data-n]'), function (x) { return x._count; })) { rollWas.set(el, el.textContent); continue; } // it counts: one movement, not two
       var txt = el.textContent, was = rollWas.get(el), now = Date.now(), last = el._rollAt || 0; rollWas.set(el, txt);
       if (was === undefined || was === txt) continue;
       el._rollAt = now; if (now - last < 1500) continue; // a clock ticking: no roll every second
@@ -2583,7 +2725,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
   }
   function motionWatch() {
     try {
-      new MutationObserver(function (m) { rolls(m); listsIn(); requestAnimationFrame(function () { sides(); segThumbs(); }); }).observe(doc.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['class', 'hidden'] });
+      new MutationObserver(function (m) { if (m.every(function (x) { var c = x.target.nodeType === 1 ? x.target : x.target.parentElement; if (!c || !c._count) return false; if (rollWas) rollWas.set(c, c.textContent); return true; })) return; rolls(m); listsIn(); requestAnimationFrame(function () { sides(); segThumbs(); }); }).observe(doc.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['class', 'hidden'] });
     } catch (e) { /* old browser: no motion */ }
     window.addEventListener('resize', segThumbs); setTimeout(function () { sides(); segThumbs(); }, 50);
     $$all('.ui-roll, .ui-bignum, [data-roll]').forEach(function (el) { if (rollWas) rollWas.set(el, el.textContent); });
@@ -2723,921 +2865,10 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
 
   // The address of one of our pictures: a photo (ph-sea, ph-snow: Poly Haven, CC0) or an object (as in obj3), for an <img> or a background.
   function asset(name) { return (doc.documentElement.getAttribute('data-kit3d') || 'kit3d/').replace(/\/?$/, '/') + name + '.webp'; }
-  window.UI = { clock: clock, look: function () { try { window.dispatchEvent(new Event('ui-look')); } catch (e) { /* fine */ } }, fill: fill, num: num, onDay: onDay, bell: bell, wall: wall, units: units, sos: sos, money: money, obj3: obj3, asset: asset, face: face, rows: rows, chips: chips, form: form, drop: drop, on: featOn, features: function () { return FEATS.map(function (f) { return { id: f.id, label: f.label, on: !OFF[f.id] }; }); }, confirm: confirmSheet, need: need, ymd: ymd, calendar: calendar, week: week, streak: streak, dots: dots, milestone: milestone, bars: bars, line: line, theme: theme, palette: palette, contrast: contrast, icon: icon, store: store, show: show, panes: panes, push: push, pop: pop, top: top, sheet: openSheet, close: closeSheet, awake: awake, copy: copy, toast: toast, saved: saved, reached: reached, swipeRow: swipeRow, deck: deck, ring: ring, count: count, esc: esc, say: say, canSay: canSay, sw: sw, stack: function () { return stack.slice(); } };
+  window.UI = { clock: clock, first: FIRST, look: function () { try { window.dispatchEvent(new Event('ui-look')); } catch (e) { /* fine */ } }, fill: fill, num: num, onDay: onDay, bell: bell, wall: wall, units: units, sos: sos, money: money, obj3: obj3, asset: asset, face: face, rows: rows, chips: chips, form: form, drop: drop, on: featOn, features: function () { return FEATS.map(function (f) { return { id: f.id, label: f.label, on: !OFF[f.id] }; }); }, confirm: confirmSheet, need: need, ymd: ymd, calendar: calendar, week: week, streak: streak, dots: dots, milestone: milestone, bars: bars, line: line, theme: theme, palette: palette, contrast: contrast, icon: icon, store: store, show: show, panes: panes, push: push, pop: function () { pop(); }, top: top, sheet: openSheet, close: closeSheet, awake: awake, copy: copy, toast: toast, saved: saved, reached: reached, swipeRow: swipeRow, deck: deck, ring: ring, count: count, esc: esc, say: say, canSay: canSay, sw: sw, stack: function () { return stack.slice(); } };
   theme();
   if (doc.body) sprite(); else doc.addEventListener('DOMContentLoaded', sprite);
   doc.addEventListener('DOMContentLoaded', function () { setTimeout(seed, 0); });
-})();
-
-</script>
-<script data-kit-confetti>
-// canvas-confetti v1.9.4 built on 2025-10-25T05:14:56.640Z
-!(function (window, module) {
-// source content
-/* globals Map */
-
-(function main(global, module, isWorker, workerSize) {
-  var canUseWorker = !!(
-    global.Worker &&
-    global.Blob &&
-    global.Promise &&
-    global.OffscreenCanvas &&
-    global.OffscreenCanvasRenderingContext2D &&
-    global.HTMLCanvasElement &&
-    global.HTMLCanvasElement.prototype.transferControlToOffscreen &&
-    global.URL &&
-    global.URL.createObjectURL);
-
-  var canUsePaths = typeof Path2D === 'function' && typeof DOMMatrix === 'function';
-  var canDrawBitmap = (function () {
-    // this mostly supports ssr
-    if (!global.OffscreenCanvas) {
-      return false;
-    }
-
-    try {
-      var canvas = new OffscreenCanvas(1, 1);
-      var ctx = canvas.getContext('2d');
-      ctx.fillRect(0, 0, 1, 1);
-      var bitmap = canvas.transferToImageBitmap();
-      ctx.createPattern(bitmap, 'no-repeat');
-    } catch (e) {
-      return false;
-    }
-
-    return true;
-  })();
-
-  function noop() {}
-
-  // create a promise if it exists, otherwise, just
-  // call the function directly
-  function promise(func) {
-    var ModulePromise = module.exports.Promise;
-    var Prom = ModulePromise !== void 0 ? ModulePromise : global.Promise;
-
-    if (typeof Prom === 'function') {
-      return new Prom(func);
-    }
-
-    func(noop, noop);
-
-    return null;
-  }
-
-  var bitmapMapper = (function (skipTransform, map) {
-    // see its issue 209
-    // creating canvases is actually pretty expensive, so we should create a
-    // 1:1 map for bitmap:canvas, so that we can animate the confetti in
-    // a performant manner, but also not store them forever so that we don't
-    // have a memory leak
-    return {
-      transform: function(bitmap) {
-        if (skipTransform) {
-          return bitmap;
-        }
-
-        if (map.has(bitmap)) {
-          return map.get(bitmap);
-        }
-
-        var canvas = new OffscreenCanvas(bitmap.width, bitmap.height);
-        var ctx = canvas.getContext('2d');
-        ctx.drawImage(bitmap, 0, 0);
-
-        map.set(bitmap, canvas);
-
-        return canvas;
-      },
-      clear: function () {
-        map.clear();
-      }
-    };
-  })(canDrawBitmap, new Map());
-
-  var raf = (function () {
-    var TIME = Math.floor(1000 / 60);
-    var frame, cancel;
-    var frames = {};
-    var lastFrameTime = 0;
-
-    if (typeof requestAnimationFrame === 'function' && typeof cancelAnimationFrame === 'function') {
-      frame = function (cb) {
-        var id = Math.random();
-
-        frames[id] = requestAnimationFrame(function onFrame(time) {
-          if (lastFrameTime === time || lastFrameTime + TIME - 1 < time) {
-            lastFrameTime = time;
-            delete frames[id];
-
-            cb();
-          } else {
-            frames[id] = requestAnimationFrame(onFrame);
-          }
-        });
-
-        return id;
-      };
-      cancel = function (id) {
-        if (frames[id]) {
-          cancelAnimationFrame(frames[id]);
-        }
-      };
-    } else {
-      frame = function (cb) {
-        return setTimeout(cb, TIME);
-      };
-      cancel = function (timer) {
-        return clearTimeout(timer);
-      };
-    }
-
-    return { frame: frame, cancel: cancel };
-  }());
-
-  var getWorker = (function () {
-    var worker;
-    var prom;
-    var resolves = {};
-
-    function decorate(worker) {
-      function execute(options, callback) {
-        worker.postMessage({ options: options || {}, callback: callback });
-      }
-      worker.init = function initWorker(canvas) {
-        var offscreen = canvas.transferControlToOffscreen();
-        worker.postMessage({ canvas: offscreen }, [offscreen]);
-      };
-
-      worker.fire = function fireWorker(options, size, done) {
-        if (prom) {
-          execute(options, null);
-          return prom;
-        }
-
-        var id = Math.random().toString(36).slice(2);
-
-        prom = promise(function (resolve) {
-          function workerDone(msg) {
-            if (msg.data.callback !== id) {
-              return;
-            }
-
-            delete resolves[id];
-            worker.removeEventListener('message', workerDone);
-
-            prom = null;
-
-            bitmapMapper.clear();
-
-            done();
-            resolve();
-          }
-
-          worker.addEventListener('message', workerDone);
-          execute(options, id);
-
-          resolves[id] = workerDone.bind(null, { data: { callback: id }});
-        });
-
-        return prom;
-      };
-
-      worker.reset = function resetWorker() {
-        worker.postMessage({ reset: true });
-
-        for (var id in resolves) {
-          resolves[id]();
-          delete resolves[id];
-        }
-      };
-    }
-
-    return function () {
-      if (worker) {
-        return worker;
-      }
-
-      if (!isWorker && canUseWorker) {
-        var code = [
-          'var CONFETTI, SIZE = {}, module = {};',
-          '(' + main.toString() + ')(this, module, true, SIZE);',
-          'onmessage = function(msg) {',
-          '  if (msg.data.options) {',
-          '    CONFETTI(msg.data.options).then(function () {',
-          '      if (msg.data.callback) {',
-          '        postMessage({ callback: msg.data.callback });',
-          '      }',
-          '    });',
-          '  } else if (msg.data.reset) {',
-          '    CONFETTI && CONFETTI.reset();',
-          '  } else if (msg.data.resize) {',
-          '    SIZE.width = msg.data.resize.width;',
-          '    SIZE.height = msg.data.resize.height;',
-          '  } else if (msg.data.canvas) {',
-          '    SIZE.width = msg.data.canvas.width;',
-          '    SIZE.height = msg.data.canvas.height;',
-          '    CONFETTI = module.exports.create(msg.data.canvas);',
-          '  }',
-          '}',
-        ].join('\n');
-        try {
-          worker = new Worker(URL.createObjectURL(new Blob([code])));
-        } catch (e) {
-          // eslint-disable-next-line no-console
-          typeof console !== 'undefined' && typeof console.warn === 'function' ? console.warn('🎊 Could not load worker', e) : null;
-
-          return null;
-        }
-
-        decorate(worker);
-      }
-
-      return worker;
-    };
-  })();
-
-  var defaults = {
-    particleCount: 50,
-    angle: 90,
-    spread: 45,
-    startVelocity: 45,
-    decay: 0.9,
-    gravity: 1,
-    drift: 0,
-    ticks: 200,
-    x: 0.5,
-    y: 0.5,
-    shapes: ['square', 'circle'],
-    zIndex: 100,
-    colors: [
-      '#26ccff',
-      '#a25afd',
-      '#ff5e7e',
-      '#88ff5a',
-      '#fcff42',
-      '#ffa62d',
-      '#ff36ff'
-    ],
-    // probably should be true, but back-compat
-    disableForReducedMotion: false,
-    scalar: 1
-  };
-
-  function convert(val, transform) {
-    return transform ? transform(val) : val;
-  }
-
-  function isOk(val) {
-    return !(val === null || val === undefined);
-  }
-
-  function prop(options, name, transform) {
-    return convert(
-      options && isOk(options[name]) ? options[name] : defaults[name],
-      transform
-    );
-  }
-
-  function onlyPositiveInt(number){
-    return number < 0 ? 0 : Math.floor(number);
-  }
-
-  function randomInt(min, max) {
-    // [min, max)
-    return Math.floor(Math.random() * (max - min)) + min;
-  }
-
-  function toDecimal(str) {
-    return parseInt(str, 16);
-  }
-
-  function colorsToRgb(colors) {
-    return colors.map(hexToRgb);
-  }
-
-  function hexToRgb(str) {
-    var val = String(str).replace(/[^0-9a-f]/gi, '');
-
-    if (val.length < 6) {
-        val = val[0]+val[0]+val[1]+val[1]+val[2]+val[2];
-    }
-
-    return {
-      r: toDecimal(val.substring(0,2)),
-      g: toDecimal(val.substring(2,4)),
-      b: toDecimal(val.substring(4,6))
-    };
-  }
-
-  function getOrigin(options) {
-    var origin = prop(options, 'origin', Object);
-    origin.x = prop(origin, 'x', Number);
-    origin.y = prop(origin, 'y', Number);
-
-    return origin;
-  }
-
-  function setCanvasWindowSize(canvas) {
-    canvas.width = document.documentElement.clientWidth;
-    canvas.height = document.documentElement.clientHeight;
-  }
-
-  function setCanvasRectSize(canvas) {
-    var rect = canvas.getBoundingClientRect();
-    canvas.width = rect.width;
-    canvas.height = rect.height;
-  }
-
-  function getCanvas(zIndex) {
-    var canvas = document.createElement('canvas');
-
-    canvas.style.position = 'fixed';
-    canvas.style.top = '0px';
-    canvas.style.left = '0px';
-    canvas.style.pointerEvents = 'none';
-    canvas.style.zIndex = zIndex;
-
-    return canvas;
-  }
-
-  function ellipse(context, x, y, radiusX, radiusY, rotation, startAngle, endAngle, antiClockwise) {
-    context.save();
-    context.translate(x, y);
-    context.rotate(rotation);
-    context.scale(radiusX, radiusY);
-    context.arc(0, 0, 1, startAngle, endAngle, antiClockwise);
-    context.restore();
-  }
-
-  function randomPhysics(opts) {
-    var radAngle = opts.angle * (Math.PI / 180);
-    var radSpread = opts.spread * (Math.PI / 180);
-
-    return {
-      x: opts.x,
-      y: opts.y,
-      wobble: Math.random() * 10,
-      wobbleSpeed: Math.min(0.11, Math.random() * 0.1 + 0.05),
-      velocity: (opts.startVelocity * 0.5) + (Math.random() * opts.startVelocity),
-      angle2D: -radAngle + ((0.5 * radSpread) - (Math.random() * radSpread)),
-      tiltAngle: (Math.random() * (0.75 - 0.25) + 0.25) * Math.PI,
-      color: opts.color,
-      shape: opts.shape,
-      tick: 0,
-      totalTicks: opts.ticks,
-      decay: opts.decay,
-      drift: opts.drift,
-      random: Math.random() + 2,
-      tiltSin: 0,
-      tiltCos: 0,
-      wobbleX: 0,
-      wobbleY: 0,
-      gravity: opts.gravity * 3,
-      ovalScalar: 0.6,
-      scalar: opts.scalar,
-      flat: opts.flat
-    };
-  }
-
-  function updateFetti(context, fetti) {
-    fetti.x += Math.cos(fetti.angle2D) * fetti.velocity + fetti.drift;
-    fetti.y += Math.sin(fetti.angle2D) * fetti.velocity + fetti.gravity;
-    fetti.velocity *= fetti.decay;
-
-    if (fetti.flat) {
-      fetti.wobble = 0;
-      fetti.wobbleX = fetti.x + (10 * fetti.scalar);
-      fetti.wobbleY = fetti.y + (10 * fetti.scalar);
-
-      fetti.tiltSin = 0;
-      fetti.tiltCos = 0;
-      fetti.random = 1;
-    } else {
-      fetti.wobble += fetti.wobbleSpeed;
-      fetti.wobbleX = fetti.x + ((10 * fetti.scalar) * Math.cos(fetti.wobble));
-      fetti.wobbleY = fetti.y + ((10 * fetti.scalar) * Math.sin(fetti.wobble));
-
-      fetti.tiltAngle += 0.1;
-      fetti.tiltSin = Math.sin(fetti.tiltAngle);
-      fetti.tiltCos = Math.cos(fetti.tiltAngle);
-      fetti.random = Math.random() + 2;
-    }
-
-    var progress = (fetti.tick++) / fetti.totalTicks;
-
-    var x1 = fetti.x + (fetti.random * fetti.tiltCos);
-    var y1 = fetti.y + (fetti.random * fetti.tiltSin);
-    var x2 = fetti.wobbleX + (fetti.random * fetti.tiltCos);
-    var y2 = fetti.wobbleY + (fetti.random * fetti.tiltSin);
-
-    context.fillStyle = 'rgba(' + fetti.color.r + ', ' + fetti.color.g + ', ' + fetti.color.b + ', ' + (1 - progress) + ')';
-
-    context.beginPath();
-
-    if (canUsePaths && fetti.shape.type === 'path' && typeof fetti.shape.path === 'string' && Array.isArray(fetti.shape.matrix)) {
-      context.fill(transformPath2D(
-        fetti.shape.path,
-        fetti.shape.matrix,
-        fetti.x,
-        fetti.y,
-        Math.abs(x2 - x1) * 0.1,
-        Math.abs(y2 - y1) * 0.1,
-        Math.PI / 10 * fetti.wobble
-      ));
-    } else if (fetti.shape.type === 'bitmap') {
-      var rotation = Math.PI / 10 * fetti.wobble;
-      var scaleX = Math.abs(x2 - x1) * 0.1;
-      var scaleY = Math.abs(y2 - y1) * 0.1;
-      var width = fetti.shape.bitmap.width * fetti.scalar;
-      var height = fetti.shape.bitmap.height * fetti.scalar;
-
-      var matrix = new DOMMatrix([
-        Math.cos(rotation) * scaleX,
-        Math.sin(rotation) * scaleX,
-        -Math.sin(rotation) * scaleY,
-        Math.cos(rotation) * scaleY,
-        fetti.x,
-        fetti.y
-      ]);
-
-      // apply the transform matrix from the confetti shape
-      matrix.multiplySelf(new DOMMatrix(fetti.shape.matrix));
-
-      var pattern = context.createPattern(bitmapMapper.transform(fetti.shape.bitmap), 'no-repeat');
-      pattern.setTransform(matrix);
-
-      context.globalAlpha = (1 - progress);
-      context.fillStyle = pattern;
-      context.fillRect(
-        fetti.x - (width / 2),
-        fetti.y - (height / 2),
-        width,
-        height
-      );
-      context.globalAlpha = 1;
-    } else if (fetti.shape === 'circle') {
-      context.ellipse ?
-        context.ellipse(fetti.x, fetti.y, Math.abs(x2 - x1) * fetti.ovalScalar, Math.abs(y2 - y1) * fetti.ovalScalar, Math.PI / 10 * fetti.wobble, 0, 2 * Math.PI) :
-        ellipse(context, fetti.x, fetti.y, Math.abs(x2 - x1) * fetti.ovalScalar, Math.abs(y2 - y1) * fetti.ovalScalar, Math.PI / 10 * fetti.wobble, 0, 2 * Math.PI);
-    } else if (fetti.shape === 'star') {
-      var rot = Math.PI / 2 * 3;
-      var innerRadius = 4 * fetti.scalar;
-      var outerRadius = 8 * fetti.scalar;
-      var x = fetti.x;
-      var y = fetti.y;
-      var spikes = 5;
-      var step = Math.PI / spikes;
-
-      while (spikes--) {
-        x = fetti.x + Math.cos(rot) * outerRadius;
-        y = fetti.y + Math.sin(rot) * outerRadius;
-        context.lineTo(x, y);
-        rot += step;
-
-        x = fetti.x + Math.cos(rot) * innerRadius;
-        y = fetti.y + Math.sin(rot) * innerRadius;
-        context.lineTo(x, y);
-        rot += step;
-      }
-    } else {
-      context.moveTo(Math.floor(fetti.x), Math.floor(fetti.y));
-      context.lineTo(Math.floor(fetti.wobbleX), Math.floor(y1));
-      context.lineTo(Math.floor(x2), Math.floor(y2));
-      context.lineTo(Math.floor(x1), Math.floor(fetti.wobbleY));
-    }
-
-    context.closePath();
-    context.fill();
-
-    return fetti.tick < fetti.totalTicks;
-  }
-
-  function animate(canvas, fettis, resizer, size, done) {
-    var animatingFettis = fettis.slice();
-    var context = canvas.getContext('2d');
-    var animationFrame;
-    var destroy;
-
-    var prom = promise(function (resolve) {
-      function onDone() {
-        animationFrame = destroy = null;
-
-        context.clearRect(0, 0, size.width, size.height);
-        bitmapMapper.clear();
-
-        done();
-        resolve();
-      }
-
-      function update() {
-        if (isWorker && !(size.width === workerSize.width && size.height === workerSize.height)) {
-          size.width = canvas.width = workerSize.width;
-          size.height = canvas.height = workerSize.height;
-        }
-
-        if (!size.width && !size.height) {
-          resizer(canvas);
-          size.width = canvas.width;
-          size.height = canvas.height;
-        }
-
-        context.clearRect(0, 0, size.width, size.height);
-
-        animatingFettis = animatingFettis.filter(function (fetti) {
-          return updateFetti(context, fetti);
-        });
-
-        if (animatingFettis.length) {
-          animationFrame = raf.frame(update);
-        } else {
-          onDone();
-        }
-      }
-
-      animationFrame = raf.frame(update);
-      destroy = onDone;
-    });
-
-    return {
-      addFettis: function (fettis) {
-        animatingFettis = animatingFettis.concat(fettis);
-
-        return prom;
-      },
-      canvas: canvas,
-      promise: prom,
-      reset: function () {
-        if (animationFrame) {
-          raf.cancel(animationFrame);
-        }
-
-        if (destroy) {
-          destroy();
-        }
-      }
-    };
-  }
-
-  function confettiCannon(canvas, globalOpts) {
-    var isLibCanvas = !canvas;
-    var allowResize = !!prop(globalOpts || {}, 'resize');
-    var hasResizeEventRegistered = false;
-    var globalDisableForReducedMotion = prop(globalOpts, 'disableForReducedMotion', Boolean);
-    var shouldUseWorker = canUseWorker && !!prop(globalOpts || {}, 'useWorker');
-    var worker = shouldUseWorker ? getWorker() : null;
-    var resizer = isLibCanvas ? setCanvasWindowSize : setCanvasRectSize;
-    var initialized = (canvas && worker) ? !!canvas.__confetti_initialized : false;
-    var preferLessMotion = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion)').matches;
-    var animationObj;
-
-    function fireLocal(options, size, done) {
-      var particleCount = prop(options, 'particleCount', onlyPositiveInt);
-      var angle = prop(options, 'angle', Number);
-      var spread = prop(options, 'spread', Number);
-      var startVelocity = prop(options, 'startVelocity', Number);
-      var decay = prop(options, 'decay', Number);
-      var gravity = prop(options, 'gravity', Number);
-      var drift = prop(options, 'drift', Number);
-      var colors = prop(options, 'colors', colorsToRgb);
-      var ticks = prop(options, 'ticks', Number);
-      var shapes = prop(options, 'shapes');
-      var scalar = prop(options, 'scalar');
-      var flat = !!prop(options, 'flat');
-      var origin = getOrigin(options);
-
-      var temp = particleCount;
-      var fettis = [];
-
-      var startX = canvas.width * origin.x;
-      var startY = canvas.height * origin.y;
-
-      while (temp--) {
-        fettis.push(
-          randomPhysics({
-            x: startX,
-            y: startY,
-            angle: angle,
-            spread: spread,
-            startVelocity: startVelocity,
-            color: colors[temp % colors.length],
-            shape: shapes[randomInt(0, shapes.length)],
-            ticks: ticks,
-            decay: decay,
-            gravity: gravity,
-            drift: drift,
-            scalar: scalar,
-            flat: flat
-          })
-        );
-      }
-
-      // if we have a previous canvas already animating,
-      // add to it
-      if (animationObj) {
-        return animationObj.addFettis(fettis);
-      }
-
-      animationObj = animate(canvas, fettis, resizer, size , done);
-
-      return animationObj.promise;
-    }
-
-    function fire(options) {
-      var disableForReducedMotion = globalDisableForReducedMotion || prop(options, 'disableForReducedMotion', Boolean);
-      var zIndex = prop(options, 'zIndex', Number);
-
-      if (disableForReducedMotion && preferLessMotion) {
-        return promise(function (resolve) {
-          resolve();
-        });
-      }
-
-      if (isLibCanvas && animationObj) {
-        // use existing canvas from in-progress animation
-        canvas = animationObj.canvas;
-      } else if (isLibCanvas && !canvas) {
-        // create and initialize a new canvas
-        canvas = getCanvas(zIndex);
-        document.body.appendChild(canvas);
-      }
-
-      if (allowResize && !initialized) {
-        // initialize the size of a user-supplied canvas
-        resizer(canvas);
-      }
-
-      var size = {
-        width: canvas.width,
-        height: canvas.height
-      };
-
-      if (worker && !initialized) {
-        worker.init(canvas);
-      }
-
-      initialized = true;
-
-      if (worker) {
-        canvas.__confetti_initialized = true;
-      }
-
-      function onResize() {
-        if (worker) {
-          // TODO this really shouldn't be immediate, because it is expensive
-          var obj = {
-            getBoundingClientRect: function () {
-              if (!isLibCanvas) {
-                return canvas.getBoundingClientRect();
-              }
-            }
-          };
-
-          resizer(obj);
-
-          worker.postMessage({
-            resize: {
-              width: obj.width,
-              height: obj.height
-            }
-          });
-          return;
-        }
-
-        // don't actually query the size here, since this
-        // can execute frequently and rapidly
-        size.width = size.height = null;
-      }
-
-      function done() {
-        animationObj = null;
-
-        if (allowResize) {
-          hasResizeEventRegistered = false;
-          global.removeEventListener('resize', onResize);
-        }
-
-        if (isLibCanvas && canvas) {
-          if (document.body.contains(canvas)) {
-            document.body.removeChild(canvas);
-          }
-          canvas = null;
-          initialized = false;
-        }
-      }
-
-      if (allowResize && !hasResizeEventRegistered) {
-        hasResizeEventRegistered = true;
-        global.addEventListener('resize', onResize, false);
-      }
-
-      if (worker) {
-        return worker.fire(options, size, done);
-      }
-
-      return fireLocal(options, size, done);
-    }
-
-    fire.reset = function () {
-      if (worker) {
-        worker.reset();
-      }
-
-      if (animationObj) {
-        animationObj.reset();
-      }
-    };
-
-    return fire;
-  }
-
-  // Make default export lazy to defer worker creation until called.
-  var defaultFire;
-  function getDefaultFire() {
-    if (!defaultFire) {
-      defaultFire = confettiCannon(null, { useWorker: true, resize: true });
-    }
-    return defaultFire;
-  }
-
-  function transformPath2D(pathString, pathMatrix, x, y, scaleX, scaleY, rotation) {
-    var path2d = new Path2D(pathString);
-
-    var t1 = new Path2D();
-    t1.addPath(path2d, new DOMMatrix(pathMatrix));
-
-    var t2 = new Path2D();
-    // see MDN, DOMMatrix
-    t2.addPath(t1, new DOMMatrix([
-      Math.cos(rotation) * scaleX,
-      Math.sin(rotation) * scaleX,
-      -Math.sin(rotation) * scaleY,
-      Math.cos(rotation) * scaleY,
-      x,
-      y
-    ]));
-
-    return t2;
-  }
-
-  function shapeFromPath(pathData) {
-    if (!canUsePaths) {
-      throw new Error('path confetti are not supported in this browser');
-    }
-
-    var path, matrix;
-
-    if (typeof pathData === 'string') {
-      path = pathData;
-    } else {
-      path = pathData.path;
-      matrix = pathData.matrix;
-    }
-
-    var path2d = new Path2D(path);
-    var tempCanvas = document.createElement('canvas');
-    var tempCtx = tempCanvas.getContext('2d');
-
-    if (!matrix) {
-      // attempt to figure out the width of the path, up to 1000x1000
-      var maxSize = 1000;
-      var minX = maxSize;
-      var minY = maxSize;
-      var maxX = 0;
-      var maxY = 0;
-      var width, height;
-
-      // do some line skipping... this is faster than checking
-      // every pixel and will be mostly still correct
-      for (var x = 0; x < maxSize; x += 2) {
-        for (var y = 0; y < maxSize; y += 2) {
-          if (tempCtx.isPointInPath(path2d, x, y, 'nonzero')) {
-            minX = Math.min(minX, x);
-            minY = Math.min(minY, y);
-            maxX = Math.max(maxX, x);
-            maxY = Math.max(maxY, y);
-          }
-        }
-      }
-
-      width = maxX - minX;
-      height = maxY - minY;
-
-      var maxDesiredSize = 10;
-      var scale = Math.min(maxDesiredSize/width, maxDesiredSize/height);
-
-      matrix = [
-        scale, 0, 0, scale,
-        -Math.round((width/2) + minX) * scale,
-        -Math.round((height/2) + minY) * scale
-      ];
-    }
-
-    return {
-      type: 'path',
-      path: path,
-      matrix: matrix
-    };
-  }
-
-  function shapeFromText(textData) {
-    var text,
-        scalar = 1,
-        color = '#000000',
-        // see Nolan Lawson, the struggle of using native emoji on the web
-        fontFamily = '"Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji", "EmojiOne Color", "Android Emoji", "Twemoji Mozilla", "system emoji", sans-serif';
-
-    if (typeof textData === 'string') {
-      text = textData;
-    } else {
-      text = textData.text;
-      scalar = 'scalar' in textData ? textData.scalar : scalar;
-      fontFamily = 'fontFamily' in textData ? textData.fontFamily : fontFamily;
-      color = 'color' in textData ? textData.color : color;
-    }
-
-    // all other confetti are 10 pixels,
-    // so this pixel size is the de-facto 100% scale confetti
-    var fontSize = 10 * scalar;
-    var font = '' + fontSize + 'px ' + fontFamily;
-
-    var canvas = new OffscreenCanvas(fontSize, fontSize);
-    var ctx = canvas.getContext('2d');
-
-    ctx.font = font;
-    var size = ctx.measureText(text);
-    var width = Math.ceil(size.actualBoundingBoxRight + size.actualBoundingBoxLeft);
-    var height = Math.ceil(size.actualBoundingBoxAscent + size.actualBoundingBoxDescent);
-
-    var padding = 2;
-    var x = size.actualBoundingBoxLeft + padding;
-    var y = size.actualBoundingBoxAscent + padding;
-    width += padding + padding;
-    height += padding + padding;
-
-    canvas = new OffscreenCanvas(width, height);
-    ctx = canvas.getContext('2d');
-    ctx.font = font;
-    ctx.fillStyle = color;
-
-    ctx.fillText(text, x, y);
-
-    var scale = 1 / scalar;
-
-    return {
-      type: 'bitmap',
-      // TODO these probably need to be transfered for workers
-      bitmap: canvas.transferToImageBitmap(),
-      matrix: [scale, 0, 0, scale, -width * scale / 2, -height * scale / 2]
-    };
-  }
-
-  module.exports = function() {
-    return getDefaultFire().apply(this, arguments);
-  };
-  module.exports.reset = function() {
-    getDefaultFire().reset();
-  };
-  module.exports.create = confettiCannon;
-  module.exports.shapeFromPath = shapeFromPath;
-  module.exports.shapeFromText = shapeFromText;
-}((function () {
-  if (typeof window !== 'undefined') {
-    return window;
-  }
-
-  if (typeof self !== 'undefined') {
-    return self;
-  }
-
-  return this || {};
-})(), module, false));
-
-// end source content
-
-  window.confetti = module.exports;
-}(window, {}));
-
-/* UI.confetti(): canvas-confetti 1.9.4 (ISC, Kiril Vatev), with two of its own published recipes from
-   https://catdad.github.io/canvas-confetti/ and nothing of ours: 'cannon' (Basic Cannon) and 'stars' (Stars, one go of its three).
-   No worker, as the seal refuses one. Goes right after confetti-1.9.4.js, the way game.js goes after matter. */
-(function () {
-  var fire = window.confetti;
-  window.UI.confetti = function (o) {
-    o = o || {};
-    if (!fire || document.documentElement.classList.contains('ui-still')) return;
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    if (!window.UI.confetti.go) window.UI.confetti.go = fire.create(null, { resize: true, useWorker: false });
-    var go = window.UI.confetti.go, r = o.from && o.from.getBoundingClientRect(), base = { zIndex: 1000 };
-    if (r) base.origin = { x: (r.left + r.width / 2) / innerWidth, y: (r.top + r.height / 2) / innerHeight };
-    function mix(a) { for (var k in base) a[k] = base[k]; return a; }
-    if (o.kind === 'stars') {
-      var s = { spread: 360, ticks: 50, gravity: 0, decay: 0.94, startVelocity: 30, colors: ['FFE400', 'FFBD00', 'E89400', 'FFCA6C', 'FDFFB8'] };
-      var a = {}, b = {}, k; for (k in s) { a[k] = s[k]; b[k] = s[k]; }
-      a.particleCount = 40; a.scalar = 1.2; a.shapes = ['star']; b.particleCount = 10; b.scalar = 0.75; b.shapes = ['circle'];
-      go(mix(a)); go(mix(b));
-    } else go(mix({ particleCount: 100, spread: 70, origin: { y: 0.6 } }));
-  };
 })();
 
 </script>
@@ -3682,7 +2913,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
 .cd-dock .seg button { flex: 1; border-radius: 22px; font: 600 15px/1 var(--ui-font); color: var(--ink2); }
 .cd-dock .seg button.on { background: var(--bg); color: var(--ink); box-shadow: 0 1px 4px rgba(0, 0, 0, .12); }
 .cd-dock .seg small { font: 500 13px/1 var(--ui-font); color: var(--ink3); margin-left: 4px; }
-.cd-search { padding: calc(var(--safe-top) + 10px) var(--side) 0; display: flex; align-items: center; gap: 10px; }
+.cd-search { padding: calc(var(--safe-top) + 10px) var(--side) 14px; display: flex; align-items: center; gap: 10px; }
 .cd-search[hidden] { display: none; }
 .cd-search .ui-input { flex: 1; min-width: 0; }
 .cd-cancel { flex: none; font: 400 17px/22px var(--ui-font); color: var(--accent); padding: 8px 2px; }
@@ -3694,10 +2925,10 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
 #one .cd-in { width: 100%; }
 
 /* one countdown, opened: its colour fills the screen */
-#one { background: var(--c, var(--accent)); color: #fff; }
+#one { background: var(--c, var(--accent)); color: #fff; --w: rgba(0, 0, 0, .14); }
 #one .ui-scroll { display: flex; flex-direction: column; }
 .cd-otop { display: flex; justify-content: space-between; align-items: center; padding: calc(var(--safe-top) + 10px) var(--side) 0; }
-.cd-otop button { height: 40px; min-width: 40px; padding: 0 14px; border-radius: 20px; display: inline-flex; align-items: center; justify-content: center; gap: 4px; background: rgba(255, 255, 255, .2); color: #fff; font: 600 15px/1 var(--ui-font); }
+.cd-otop button { height: 40px; min-width: 40px; padding: 0 14px; border-radius: 20px; display: inline-flex; align-items: center; justify-content: center; gap: 4px; background: var(--w); color: #fff; font: 600 15px/1 var(--ui-font); }
 .cd-otop button svg.ui-i { width: 20px; height: 20px; }
 .cd-hero { text-align: center; padding: 34px var(--side) 0; }
 .cd-hero .big-ic { width: 104px; height: 104px; margin: 0 auto; border-radius: 30px; display: grid; place-items: center; background: rgba(255, 255, 255, .2); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .3); }
@@ -3707,18 +2938,19 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
 .cd-tick { display: flex; justify-content: center; gap: 8px; margin: 26px var(--side) 0; }
 .cd-tick div { flex: 1; max-width: 86px; padding: 14px 0 10px; border-radius: 18px; background: rgba(0, 0, 0, .14); text-align: center; }
 .cd-tick b { display: block; font: 800 34px/38px var(--ui-display); letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.cd-tick .day { flex: none; max-width: none; padding: 0; background: none; font: 800 64px/72px var(--ui-display); letter-spacing: -.04em; }
 .cd-tick small { display: block; font: 600 13px/16px var(--ui-font); color: rgba(255, 255, 255, .8); margin-top: 2px; }
 #one.tight .cd-hero { padding-top: 16px; }
 #one.tight .cd-hero .big-ic { width: 76px; height: 76px; border-radius: 23px; }
 #one.tight .cd-hero .big-ic svg.ui-i { width: 42px; height: 42px; }
 #one.tight .cd-hero h2 { margin-top: 12px; }
 #one.tight .cd-tick, #one.tight .cd-wait { margin-top: 18px; }
-.cd-wait { margin: 26px var(--side) 0; padding: 16px; border-radius: 20px; background: rgba(255, 255, 255, .16); }
+.cd-wait { margin: 26px var(--side) 0; padding: 16px; border-radius: 20px; background: var(--w); }
 .cd-wait .bar { height: 10px; border-radius: 5px; background: rgba(0, 0, 0, .16); overflow: hidden; margin-top: 10px; }
 .cd-wait .bar i { display: block; height: 100%; border-radius: 5px; background: #fff; }
 .cd-wait b { font: 700 17px/22px var(--ui-font); }
 .cd-wait small { display: block; font: 500 15px/20px var(--ui-font); color: rgba(255, 255, 255, .85); margin-top: 8px; }
-.cd-note { margin: 12px var(--side) 0; padding: 16px; border-radius: 20px; background: rgba(255, 255, 255, .16); font: 400 17px/23px var(--ui-font); white-space: pre-wrap; }
+.cd-note { margin: 12px var(--side) 0; padding: 16px; border-radius: 20px; background: var(--w); font: 400 17px/23px var(--ui-font); white-space: pre-wrap; }
 
 /* the month */
 .cd-cal { margin: 14px var(--side) 0; border-radius: 22px; background: var(--surface); padding: 12px; box-shadow: 0 0 0 .5px var(--line); }
@@ -3743,7 +2975,8 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
 .cd-icons { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; }
 .cd-icons button { aspect-ratio: 1; border-radius: 14px; display: grid; place-items: center; background: var(--fill); color: var(--ink); }
 .cd-icons button svg.ui-i { width: 24px; height: 24px; }
-.cd-icons button.on { background: var(--c, var(--accent)); color: #fff; }
+.cd-icons button > svg:not(.ui-i) { width: 30px; height: 30px; }
+.cd-icons button.on { background: color-mix(in srgb, var(--c, var(--accent)) 17%, var(--surface)); box-shadow: inset 0 0 0 2px var(--c, var(--accent)); }
 .cd-two { display: flex; gap: 10px; }
 .cd-two > * { flex: 1; min-width: 0; }
 .cd-more { padding: 22px var(--side) 0; }
@@ -3809,7 +3042,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
 .cd-since { margin: 14px var(--side) 0; text-align: center; font: 600 17px/23px var(--ui-font); color: rgba(255, 255, 255, .9); }
 
 /* the wait as dots, one for each day (Pretty Progress) */
-.cd-dotsw { margin: 12px var(--side) 0; padding: 16px; border-radius: 20px; background: rgba(255, 255, 255, .16); }
+.cd-dotsw { margin: 12px var(--side) 0; padding: 16px; border-radius: 20px; background: var(--w); }
 .cd-dotsw b { font: 700 17px/22px var(--ui-font); }
 .cd-dotsw small { display: block; font: 500 15px/20px var(--ui-font); color: rgba(255, 255, 255, .85); margin-top: 8px; }
 .cd-dots { display: grid; grid-template-columns: repeat(14, minmax(0, 1fr)); gap: 6px; margin-top: 12px; }
@@ -3819,8 +3052,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
 /* words and marks on the countdown's own colour take its ink: white, or dark on a colour too pale for white */
 #one { color: var(--k, #fff); }
 #one .cd-otop button, #one .cd-hero .big-ic svg.ui-i { color: var(--k, #fff); }
-#one .cd-hero p, #one .cd-tick small, #one .cd-wait small, #one .cd-dotsw small { color: color-mix(in srgb, var(--k, #fff) 86%, transparent); }
-#one .cd-since { color: color-mix(in srgb, var(--k, #fff) 92%, transparent); }
+#one .cd-hero p, #one .cd-tick small, #one .cd-wait small, #one .cd-dotsw small, #one .cd-since { color: var(--k, #fff); }
 #one .cd-wait .bar i, #one .cd-dots i.on, #one .cd-otop .r button.on { background: var(--k, #fff); }
 #one .cd-otop .r button.on { color: var(--c); }
 #one .cd-dots i { background: color-mix(in srgb, var(--k, #fff) 26%, transparent); }
@@ -3829,7 +3061,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
 .cd-row .cd-mdots i.on, .cd-row .cd-mbars i.on { background: var(--k, #fff); }
 
 /* milestones when counting up */
-.cd-miles { margin: 12px var(--side) 0; padding: 4px 16px; border-radius: 20px; background: rgba(255, 255, 255, .16); }
+.cd-miles { margin: 12px var(--side) 0; padding: 4px 16px; border-radius: 20px; background: var(--w); }
 .cd-mile { display: flex; align-items: center; gap: 12px; padding: 11px 0; }
 .cd-mile + .cd-mile { box-shadow: inset 0 .5px 0 rgba(255, 255, 255, .28); }
 .cd-mile .ck { width: 28px; height: 28px; border-radius: 50%; flex: none; display: grid; place-items: center; background: rgba(255, 255, 255, .22); color: transparent; }
@@ -3837,7 +3069,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
 .cd-mile .ck svg.ui-i { width: 16px; height: 16px; }
 .cd-mile .m { flex: 1; min-width: 0; font: 600 17px/22px var(--ui-font); }
 .cd-mile .m small { display: block; font: 500 13px/17px var(--ui-font); color: rgba(255, 255, 255, .85); }
-#one .cd-mile .m small { color: color-mix(in srgb, var(--k, #fff) 86%, transparent); }
+#one .cd-mile .m small { color: var(--k, #fff); }
 #one .cd-mile + .cd-mile { box-shadow: inset 0 .5px 0 color-mix(in srgb, var(--k, #fff) 28%, transparent); }
 #one .cd-mile .ck { background: color-mix(in srgb, var(--k, #fff) 22%, transparent); }
 #one .cd-mile .ck.on { background: var(--k, #fff); }
@@ -3874,6 +3106,8 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
 .cd-top.over .cd-rb { background: rgba(12, 24, 40, .3); color: #fff; -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
 .cd-next { width: 100%; min-height: clamp(270px, 46vh, 348px); margin: 0; padding: calc(var(--safe-top) + 66px) 22px 20px; border-radius: 0; }
 .cd-next::after { background: linear-gradient(rgba(8, 24, 44, .14), transparent 34%, rgba(8, 24, 44, .22)); }
+/* its colour runs on from the strip above it with no line between them; a photo keeps its shade */
+.cd-next:not(.ph)::after { background: linear-gradient(transparent 62%, rgba(8, 24, 44, .16)); }
 .cd-next.ph::before { background: linear-gradient(rgba(8, 24, 44, .42), transparent 30%, rgba(8, 24, 44, .68)); }
 .cd-next .art { right: 18px; top: auto; bottom: 74px; opacity: 1; }
 .cd-next .art svg { display: block; width: 112px; height: 112px; }
@@ -3884,6 +3118,11 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
 .cd-next .dig b.l { font-size: 84px; line-height: 90px; }
 .cd-next .dig small { padding-bottom: 13px; font: 650 24px/28px var(--ui-font); letter-spacing: -.02em; opacity: 1; }
 .cd-next .dig small i { display: block; font: 500 17px/21px var(--ui-font); letter-spacing: 0; font-variant-numeric: tabular-nums; }
+.cd-next .dig small i { white-space: nowrap; }
+/* ten days or more: the drawing stands above the longer clock */
+.cd-next .dig b.w + small i { font-size: 15px; }
+.cd-next:has(i.far) .art { bottom: 168px; }
+@media (max-height: 740px) { .cd-next:has(i.far) .art { right: 78px; } .cd-next:has(i.far) .art svg { width: 72px; height: 72px; } }
 .cd-next h2 { margin-top: 6px; font: 700 22px/28px var(--ui-display); }
 .cd-next p { margin: 0; font: 400 17px/23px var(--ui-font); opacity: 1; }
 #home .cd-tags { padding-top: 14px; }
@@ -3912,6 +3151,12 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
 .cd-sec { padding-top: 26px; font: 700 20px/26px var(--ui-font); letter-spacing: -.018em; }
 .cd-dock .rd.add { background: var(--accent); color: var(--on-accent, #fff); }
 .cd-hero .big-ic > svg { width: 72px; height: 72px; }
+/* the day itself: its picture out of its box, large, over one word */
+#one.here .cd-hero { padding-top: 56px; }
+#one.here .cd-hero .big-ic { width: 168px; height: 168px; background: none; box-shadow: none; }
+#one.here .cd-hero .big-ic > svg { width: 160px; height: 160px; }
+#one.here .cd-hero .big-ic svg.ui-i { width: 104px; height: 104px; }
+#one.here .cd-since { margin-top: 18px; text-wrap: balance; }
 .cd-qtile .ic { background: none; } .cd-qtile .ic > svg { width: 30px; height: 30px; }
 </style>
 </head>
@@ -3923,11 +3168,13 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
     <div class="ui-scroll">
       <div class="cd-in">
         <div class="cd-top"><h1 class="ui-largetitle">Countdowns</h1><div class="cd-rbs"><button class="cd-rb" type="button" id="h-cal" aria-label="Calendar"></button><button class="cd-rb" type="button" id="h-set" aria-label="Settings"></button></div></div>
-        <div class="cd-search" id="srch-w" hidden><input enterkeyhint="search" class="ui-input" id="srch" type="search" placeholder="Search your countdowns" autocomplete="off"><button class="cd-cancel" type="button" id="srch-x">Cancel</button></div>
+        <div class="ui-grow" id="srch-g"><div><div class="cd-search" id="srch-w" hidden><input enterkeyhint="search" class="ui-input" id="srch" type="search" placeholder="Search your countdowns" autocomplete="off"><button class="cd-cancel" type="button" id="srch-x">Cancel</button></div></div></div>
+        <div id="h-body">
         <div id="next"></div>
         <div class="cd-tags" id="tags"></div>
         <div class="cd-list" id="list"></div>
         <div id="ups"></div>
+        </div>
       </div>
     </div>
     <div class="cd-dock">
@@ -3979,11 +3226,11 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
           <div class="ui-row"><span class="ui-row-main"><span class="ui-row-title">Order</span></span><div class="ui-seg" id="s-sort" style="width:216px"><button type="button" data-v="soon">Soonest</button><button type="button" data-v="new">Newest</button><button type="button" data-v="az">A to Z</button></div></div>
           <div class="ui-row"><span class="ui-row-main"><span class="ui-row-title">Week starts on</span></span><div class="ui-seg" id="s-wk" style="width:160px"><button type="button" data-v="1">Monday</button><button type="button" data-v="0">Sunday</button></div></div>
         </div></div>
-        <div class="ui-section" id="s-holw" style="margin-top:28px"><div class="ui-list"><button class="ui-row" type="button" data-hols><span class="ui-row-icon" data-ti="star" style="--tile:#ff9500"></span><span class="ui-row-main"><span class="ui-row-title">Add holidays and special days</span><span class="ui-row-sub">Christmas, Easter, bank holidays and more</span></span></button></div></div>
+        <div class="ui-section" id="s-holw" style="margin-top:28px"><div class="ui-list"><button class="ui-row" type="button" data-hols><span class="ui-row-icon" data-ti="star" style="--tile:#ff9500"></span><span class="ui-row-main"><span class="ui-row-title">Add holidays and special days</span><span class="ui-row-sub" id="s-hol-sub">Christmas, Easter, bank holidays and more</span></span></button></div></div>
         <div class="ui-section" id="s-tagsw" style="margin-top:28px"><div class="ui-section-head"><h3 class="ui-headline">Groups</h3></div><div class="ui-list" id="s-tags"></div></div>
         <div class="ui-section" style="margin-top:28px"><div class="ui-list">
           <button class="ui-row" type="button" id="s-copy"><span class="ui-row-main"><span class="ui-row-title">Copy every countdown</span><span class="ui-row-sub">As a spreadsheet</span></span></button>
-          <button class="ui-row" type="button" id="s-wipe" data-confirm="Every countdown and group. You can undo it straight after."><span class="ui-row-main"><span class="ui-row-title" style="color:var(--bad)">Delete everything</span></span></button>
+          <button class="ui-row" type="button" id="s-wipe" data-confirm="Every countdown. Your groups stay. You can undo it straight after."><span class="ui-row-main"><span class="ui-row-title" style="color:var(--bad)">Delete everything</span></span></button>
         </div></div>
         <div style="height:30px"></div>
       </div>
@@ -3997,25 +3244,25 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
   <div class="ui-sheet-head"><button class="ui-navbtn" type="button" id="e-cancel">Cancel</button><h2 id="e-t">New countdown</h2><button class="ui-navbtn strong" type="button" id="e-save">Save</button></div>
   <div class="ui-sheet-body"><div class="ui-pad">
     <div class="cd-preview" id="e-prev"></div>
-    <span class="cd-lab">What are you counting down to?</span>
-    <input enterkeyhint="done" class="ui-input" id="e-name" type="text" maxlength="40" placeholder="Holiday, a birthday, an exam…" autocomplete="off">
+    <span class="cd-lab" id="e-namelab">What are you counting down to?</span>
+    <input enterkeyhint="done" class="ui-input" id="e-name" type="text" aria-labelledby="e-namelab" maxlength="40" placeholder="Holiday, a birthday, an exam…" autocomplete="off">
     <div class="cd-quick" id="e-quick"></div>
-    <div id="e-upw"><div class="ui-list" style="margin:16px 0 0"><div class="ui-row"><span class="ui-row-main"><span class="ui-row-title">Count up instead</span><span class="ui-row-sub">The days since it happened, with milestones</span></span><button class="ui-switch" type="button" role="switch" id="e-up" aria-label="Count up instead"></button></div></div></div>
     <span class="cd-lab" id="e-whenlab">When</span>
-    <div class="cd-two"><input class="ui-input" id="e-date" type="date"><input class="ui-input" id="e-time" type="time"></div>
+    <div class="cd-two"><input class="ui-input" id="e-date" type="date" aria-label="Day"><input class="ui-input" id="e-time" type="time" aria-label="Time, if it has one"></div>
+    <div id="e-upw"><div class="ui-list" style="margin:16px 0 0"><div class="ui-row"><span class="ui-row-main"><span class="ui-row-title">Count up instead</span><span class="ui-row-sub">The days since it happened, with milestones</span></span><button class="ui-switch" type="button" role="switch" id="e-up" aria-label="Count up instead"></button></div></div></div>
     <div id="e-repw"><span class="cd-lab">Comes round again</span>
     <div class="ui-seg" id="e-rep"><button type="button" data-v="">Never</button><button type="button" data-v="y">Every year</button><button type="button" data-v="m">Month</button><button type="button" data-v="w">Week</button></div></div>
-    <div id="e-born-w" hidden><span class="cd-lab">Born in (to show their age)</span><input enterkeyhint="done" class="ui-input" id="e-born" type="number" inputmode="numeric" min="1900" max="2100" placeholder="Optional, like 1990"></div>
+    <div id="e-born-w" hidden><span class="cd-lab">Born in (to show their age)</span><input enterkeyhint="done" class="ui-input" id="e-born" type="number" aria-label="Born in" inputmode="numeric" min="1900" max="2100" placeholder="Optional, like 1990"></div>
     <div id="e-tagw"><span class="cd-lab">Group</span>
     <div class="ui-chips" id="e-tag"></div></div>
-    <span class="cd-lab">Colour</span>
+    <span class="cd-lab" id="e-collab">Colour</span>
     <div class="cd-cols" id="e-col"></div>
     <div id="e-phw"><span class="cd-lab">Photo</span><div class="cd-phed" id="e-ph"></div><div class="cd-find" id="e-findw" hidden><input enterkeyhint="search" class="ui-input" id="e-findq" type="search" placeholder="Lisbon, a beach, a birthday cake…" aria-label="Words to find a picture"><button class="ui-btn gray" type="button" id="e-findgo">Find</button></div></div>
     <div id="e-styw"><span class="cd-lab">Show the wait as</span><div class="cd-sty" id="e-sty"></div></div>
     <span class="cd-lab">Picture</span>
     <div class="cd-icons" id="e-ic"></div>
     <span class="cd-lab">A note</span>
-    <textarea class="ui-input" id="e-note" rows="3" maxlength="300" placeholder="Optional: where, what to pack, what to bring"></textarea>
+    <textarea class="ui-input" id="e-note" aria-label="A note" rows="3" maxlength="300" placeholder="Optional: where, what to pack, what to bring"></textarea>
     <div id="e-del-w" hidden><button class="ui-btn danger block" type="button" id="e-del" style="margin-top:18px">Delete this countdown</button></div>
     <div style="height:20px"></div>
   </div></div>
@@ -4037,7 +3284,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
   <div class="ui-sheet-grab"></div>
   <div class="ui-sheet-head"><button class="ui-navbtn" type="button" id="h-done">Done</button><h2>Holidays</h2><span style="width:56px"></span></div>
   <div class="ui-sheet-body"><div class="ui-pad">
-    <p class="cd-hint" style="margin:0;font:400 15px/21px var(--ui-font);color:var(--ink2)">Each comes round every year on its own day, even the ones that move, like Easter. Bank holidays are for England and Wales.</p>
+    <p class="cd-hint" id="h-hint" style="margin:0;font:400 15px/21px var(--ui-font);color:var(--ink2)">Each comes round every year on its own day, even the ones that move, like Easter. Bank holidays are for England and Wales.</p>
     <div id="h-list" style="margin-top:8px"></div>
     <div style="height:24px"></div>
   </div></div>
@@ -4058,17 +3305,21 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
   function darker(h, k) { var v = parseInt(String(h).slice(1, 7), 16); return '#' + [v >> 16, (v >> 8) & 255, v & 255].map(function (c) { return ('0' + Math.round(c * (1 - k)).toString(16)).slice(-2); }).join(''); }
   var DEEP = {};
   function deep(h) { if (!/^#[0-9a-f]{6}$/i.test(h || '')) return h; if (DEEP[h]) return DEEP[h]; var k = 0, c = h; while (onWhite(c) < 3.2 && k < 0.2) { k += 0.03; c = darker(h, k); } return (DEEP[h] = onWhite(c) >= 3.2 ? c : h); }
+  // The big one and an opened one hold small words too, which need 4.5 to 1: there the colour goes as deep as white needs, so no word turns black by itself
+  var FULL = {};
+  function full(h) { if (!/^#[0-9a-f]{6}$/i.test(h || '') || inkOn(h) !== '#fff') return deep(h); if (FULL[h]) return FULL[h]; var k = 0, c = h; while (onWhite(c) < 4.65 && k < 0.5) { k += 0.02; c = darker(h, k); } return (FULL[h] = c); }
   function inkOn(h) { return /^#[0-9a-f]{6}$/i.test(h || '') && onWhite(deep(h)) < 3.2 ? '#1d1d1f' : '#fff'; }
   var ICONS = ['calendar', 'gift', 'heart', 'luggage', 'star', 'book', 'pen', 'trophy', 'music', 'people', 'briefcase', 'tree', 'fir', 'snow', 'sun', 'moon', 'cup', 'glass', 'car', 'home', 'walk', 'dumbbell', 'game', 'tv', 'camera', 'cart', 'shirt', 'umbrella', 'bolt', 'flame', 'leaf', 'medal', 'bed', 'phone', 'target', 'clock'];
   var TAGS0 = [['bday', 'Birthdays'], ['trip', 'Trips'], ['exam', 'Exams'], ['life', 'Life'], ['work', 'Work']];
-  var QUICK = [['Holiday', 'luggage', '#2a9df4', 'trip', ''], ['Birthday', 'gift', '#ff3b6b', 'bday', 'y'], ['Exam', 'pen', '#8e44ec', 'exam', ''], ['Christmas', 'fir', '#34c759', 'life', 'y'], ['Anniversary', 'heart', '#e040a0', 'life', 'y'], ['Gig', 'music', '#ff7a1a', 'life', '']];
+  var US = !!window.host && host.sos === '911'; // an American phone: its own holidays and words
+  var QUICK = [[US ? 'Vacation' : 'Holiday', 'luggage', '#2a9df4', 'trip', ''], ['Birthday', 'gift', '#ff3b6b', 'bday', 'y'], ['Exam', 'pen', '#8e44ec', 'exam', ''], ['Christmas', 'fir', '#34c759', 'life', 'y', 'xmas'], ['Anniversary', 'heart', '#e040a0', 'life', 'y'], [US ? 'Concert' : 'Gig', 'music', '#ff7a1a', 'life', '']];
 
   function easter(y) { var a = y % 19, b = Math.floor(y / 100), c = y % 100, d = Math.floor(b / 4), e = b % 4, f = Math.floor((b + 8) / 25), g = Math.floor((b - f + 1) / 3), h = (19 * a + b - d - g + 15) % 30, i = Math.floor(c / 4), k = c % 4, l = (32 + 2 * e + 2 * i - h - k) % 7, m = Math.floor((a + 11 * h + 22 * l) / 451), n = h + l - 7 * m + 114; return new Date(y, Math.floor(n / 31) - 1, n % 31 + 1); }
   // the nth weekday of a month (n = -1 is the last one)
   function nthDow(y, mo, dow, n) { if (n > 0) { var d = new Date(y, mo, 1); d.setDate(1 + (dow - d.getDay() + 7) % 7 + (n - 1) * 7); return d; } var e = new Date(y, mo + 1, 0); e.setDate(e.getDate() - (e.getDay() - dow + 7) % 7); return e; }
   var fromEaster = function (n) { return function (y) { var d = easter(y); d.setDate(d.getDate() + n); return d; }; };
   var fixed = function (mo, day) { return function (y) { return new Date(y, mo, day); }; };
-  var HOLS = [
+  var HOLS_UK = [
     ['ny', 'New Year’s Day', 'star', '#f5b301', fixed(0, 1), 'Bank holiday'], ['burns', 'Burns Night', 'glass', '#3d5afe', fixed(0, 25)], ['val', 'Valentine’s Day', 'heart', '#e040a0', fixed(1, 14)],
     ['pancake', 'Pancake Day', 'cup', '#f5b301', fromEaster(-47)], ['david', 'St David’s Day', 'leaf', '#34c759', fixed(2, 1)], ['mum', 'Mother’s Day', 'gift', '#ff3b6b', fromEaster(-21), 'Mothering Sunday'],
     ['patrick', 'St Patrick’s Day', 'leaf', '#34c759', fixed(2, 17)], ['clockf', 'Clocks go forward', 'clock', '#5f6b7a', function (y) { return nthDow(y, 2, 0, -1); }, 'An hour less sleep'],
@@ -4082,13 +3333,30 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
     ['andrew', 'St Andrew’s Day', 'star', '#2a9df4', fixed(10, 30)], ['xmaseve', 'Christmas Eve', 'snow', '#2a9df4', fixed(11, 24)], ['xmas', 'Christmas Day', 'fir', '#34c759', fixed(11, 25), 'Bank holiday'],
     ['boxing', 'Boxing Day', 'gift', '#e040a0', fixed(11, 26), 'Bank holiday'], ['nye', 'New Year’s Eve', 'glass', '#8e44ec', fixed(11, 31)]
   ];
-  var holOf = function (id) { return HOLS.filter(function (h) { return h[0] === id; })[0]; };
+  var dow = function (mo, day, n) { return function (y) { return nthDow(y, mo, day, n); }; };
+  var HOLS_US = [
+    ['ny', 'New Year’s Day', 'star', '#f5b301', fixed(0, 1), 'Federal holiday'], ['mlk', 'Martin Luther King Jr. Day', 'calendar', '#3d5afe', dow(0, 1, 3), 'Federal holiday'], ['groundhog', 'Groundhog Day', 'leaf', '#a2845e', fixed(1, 2)],
+    ['val', 'Valentine’s Day', 'heart', '#e040a0', fixed(1, 14)], ['pres', 'Presidents’ Day', 'star', '#2a9df4', dow(1, 1, 3), 'Federal holiday'], ['clockf-us', 'Clocks go forward', 'clock', '#5f6b7a', dow(2, 0, 2), 'An hour less sleep'],
+    ['patrick', 'St. Patrick’s Day', 'leaf', '#34c759', fixed(2, 17)], ['fools', 'April Fools’ Day', 'star', '#ff7a1a', fixed(3, 1)], ['goodfri', 'Good Friday', 'calendar', '#a2845e', fromEaster(-2)], ['easter', 'Easter Sunday', 'sun', '#f5b301', fromEaster(0)],
+    ['mum-us', 'Mother’s Day', 'gift', '#ff3b6b', dow(4, 0, 2)], ['memorial', 'Memorial Day', 'star', '#2a9df4', dow(4, 1, -1), 'Federal holiday'], ['juneteenth', 'Juneteenth', 'star', '#34c759', fixed(5, 19), 'Federal holiday'],
+    ['dad', 'Father’s Day', 'gift', '#2a9df4', dow(5, 0, 3)], ['july4', 'Fourth of July', 'flame', '#ff3b6b', fixed(6, 4), 'Federal holiday'], ['labor', 'Labor Day', 'sun', '#ff7a1a', dow(8, 1, 1), 'Federal holiday'],
+    ['columbus', 'Columbus Day', 'calendar', '#12b5a5', dow(9, 1, 2), 'Federal holiday'], ['halloween', 'Halloween', 'moon', '#ff7a1a', fixed(9, 31)], ['clockb-us', 'Clocks go back', 'clock', '#5f6b7a', dow(10, 0, 1), 'An hour more sleep'],
+    ['veterans', 'Veterans Day', 'star', '#3d5afe', fixed(10, 11), 'Federal holiday'], ['thanks', 'Thanksgiving', 'leaf', '#a2845e', dow(10, 4, 4), 'Federal holiday'], ['blackfri', 'Black Friday', 'cart', '#111114', function (y) { var d = nthDow(y, 10, 4, 4); d.setDate(d.getDate() + 1); return d; }],
+    ['xmaseve', 'Christmas Eve', 'snow', '#2a9df4', fixed(11, 24)], ['xmas', 'Christmas Day', 'fir', '#34c759', fixed(11, 25), 'Federal holiday'], ['nye', 'New Year’s Eve', 'glass', '#8e44ec', fixed(11, 31)]
+  ];
+  var HOLS = US ? HOLS_US : HOLS_UK;
+  // one added on a phone from the other country keeps its day
+  var holOf = function (id) { return HOLS.concat(US ? HOLS_UK : HOLS_US).filter(function (h) { return h[0] === id; })[0]; };
   function holNext(h, from) { var now = new Date(from || Date.now()); now.setHours(0, 0, 0, 0); var y = now.getFullYear(), d = h[4](y); if (d < now) d = h[4](y + 1); return d.getTime(); }
-  // milestones when counting up: days, months and years since
-  var MILES = [['d', 7, 'A week'], ['m', 1, 'A month'], ['d', 50, '50 days'], ['d', 100, '100 days'], ['m', 6, 'Six months'], ['d', 200, '200 days'], ['y', 1, 'A year'], ['d', 500, '500 days'], ['y', 2, 'Two years'], ['d', 1000, '1,000 days'], ['y', 3, 'Three years'], ['y', 5, 'Five years'], ['d', 2000, '2,000 days'], ['y', 10, 'Ten years'], ['d', 5000, '5,000 days'], ['y', 20, 'Twenty years']];
-  function mileAt(it, m) { var d = new Date(it.t); d.setHours(0, 0, 0, 0); if (m[0] === 'd') d.setDate(d.getDate() + m[1]); else if (m[0] === 'm') d.setMonth(d.getMonth() + m[1]); else d.setFullYear(d.getFullYear() + m[1]); return d.getTime(); }
+  // so many months on, always counted from the first day: the 31st is the last day of a shorter month, and is the 31st again after it
+  function addMonths(t, n) { var d = new Date(t), day = d.getDate(); d.setDate(1); d.setMonth(d.getMonth() + n); d.setDate(Math.min(day, new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate())); return d.getTime(); }
+  // milestones when counting up: days and months since, and every year
+  var MILES = [['d', 7, 'A week'], ['m', 1, 'A month'], ['d', 50, '50 days'], ['d', 100, '100 days'], ['m', 6, 'Six months'], ['d', 200, '200 days'], ['d', 500, '500 days'], ['d', 1000, '1,000 days'], ['d', 2000, '2,000 days'], ['d', 5000, '5,000 days'], ['d', 10000, '10,000 days']];
+  var YEARS = ['', 'A year', 'Two years', 'Three years', 'Four years', 'Five years', 'Six years', 'Seven years', 'Eight years', 'Nine years', 'Ten years'];
+  function mileAt(it, m) { var d = new Date(it.t); d.setHours(0, 0, 0, 0); if (m[0] === 'd') { d.setDate(d.getDate() + m[1]); return d.getTime(); } return addMonths(d.getTime(), m[0] === 'm' ? m[1] : 12 * m[1]); }
+  function milesOf(it) { var all = MILES.slice(), n = Math.max(0, new Date().getFullYear() - new Date(it.t).getFullYear()) + 4; for (var y = 1; y <= n; y++) all.push(['y', y, YEARS[y] || y + ' years']); return all.map(function (m) { return { m: m, at: mileAt(it, m) }; }).sort(function (a, b) { return a.at - b.at; }); }
   // years, months and days between two days, the way people say it
-  function ymdBetween(a, b) { var x = new Date(a), y = new Date(b); x.setHours(0, 0, 0, 0); y.setHours(0, 0, 0, 0); var yr = y.getFullYear() - x.getFullYear(), mo = y.getMonth() - x.getMonth(), dd = y.getDate() - x.getDate(); if (dd < 0) { mo--; dd += new Date(y.getFullYear(), y.getMonth(), 0).getDate(); } if (mo < 0) { yr--; mo += 12; } return [yr, mo, dd]; }
+  function ymdBetween(a, b) { a = new Date(a).setHours(0, 0, 0, 0); b = new Date(b).setHours(0, 0, 0, 0); var x = new Date(a), y = new Date(b), n = Math.max(0, (y.getFullYear() - x.getFullYear()) * 12 + y.getMonth() - x.getMonth()); if (n && addMonths(a, n) > b) n--; return [Math.floor(n / 12), n % 12, Math.max(0, Math.round((b - addMonths(a, n)) / DAY))]; }
   function ymdWords(p) { var out = []; if (p[0]) out.push(p[0] + (p[0] === 1 ? ' year' : ' years')); if (p[1]) out.push(p[1] + (p[1] === 1 ? ' month' : ' months')); if (p[2] || !out.length) out.push(p[2] + (p[2] === 1 ? ' day' : ' days')); return out.length > 1 ? out.slice(0, -1).join(', ') + ' and ' + out[out.length - 1] : out[0]; }
 
   // a drawn picture of a trip, our own, for the example
@@ -4099,7 +3367,10 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
   try { S = await UI.store.get(KEY); } catch (e) { S = null; }
   var fresh = !S;
   if (!S || typeof S !== 'object') S = {};
-  S.items = Array.isArray(S.items) ? S.items : []; S.items.forEach(function (it) { if (it && it.ic === 'tree' && (it.hol === 'xmas' || /christmas|xmas/i.test(String(it.n || '')))) it.ic = 'fir'; }); S.tags = Array.isArray(S.tags) ? S.tags : TAGS0.slice(); S.hrs = S.hrs !== false; S.wk = S.wk === 0 ? 0 : 1; S.sort = S.sort || 'soon'; S.v = 2;
+  S.items = Array.isArray(S.items) ? S.items : []; S.items.forEach(function (it) { if (it && it.ic === 'tree' && (it.hol === 'xmas' || /christmas|xmas/i.test(String(it.n || '')))) it.ic = 'fir';
+    // the Christmas button once guessed a week from the day it was tapped (7 January can be meant): that one goes to 25 December
+    if (it && it.n === 'Christmas' && it.rep === 'y' && it.ic === 'fir' && it.allday && !it.up && !it.hol && it.made && ymd(new Date(it.t)) === ymd(new Date(new Date(it.made).setDate(new Date(it.made).getDate() + 7))) && !/-(12-25|01-07)$/.test(ymd(new Date(it.t)))) { it.hol = 'xmas'; it.t = holNext(holOf('xmas')); } });
+  S.tags = Array.isArray(S.tags) ? S.tags : TAGS0.slice(); S.hrs = S.hrs !== false; S.wk = S.wk === 0 || S.wk === 1 ? S.wk : UI.first ? 1 : 0; S.sort = S.sort || 'soon'; S.v = 2;
   var save = function () { UI.wall(S.items); UI.store.set(KEY, S); };
   if (UI.wall(S.items) && S.items.length) save(); // each day and hour as it was picked, wherever the phone is now
   if (fresh && root.getAttribute('data-demo') === '1') { demo(); save(); }
@@ -4124,30 +3395,32 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
   }
 
   /* ---------- the next time it comes round ---------- */
-  function when(it, from) { // a yearly, monthly or weekly one moves on once it has passed (a whole day for all-day ones)
-    var t = it.t, now = from || Date.now(), grace = it.allday ? DAY : 0;
-    if (it.up) return t;
-    if (it.hol && holOf(it.hol)) { var h0 = holOf(it.hol), nd = new Date(now); nd.setHours(0, 0, 0, 0); var hy = nd.getFullYear(), hd = h0[4](hy); if (hd.getTime() + DAY <= now) hd = h0[4](hy + 1); return hd.getTime(); }
-    if (!it.rep) return t;
-    var d = new Date(t), guard = 0;
-    while (d.getTime() + grace <= now && guard++ < 600) {
-      if (it.rep === 'y') d.setFullYear(d.getFullYear() + 1); else if (it.rep === 'm') d.setMonth(d.getMonth() + 1); else d.setDate(d.getDate() + 7);
-    }
-    return d.getTime();
+  // the end of its day for an all-day one, and three hours after one with a time begins
+  function over(t, allday) { if (!allday) return t + HR * 3; var d = new Date(t); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() + 1); return d.getTime(); }
+  function turn(it, n) { if (it.rep !== 'w') return addMonths(it.t, it.rep === 'y' ? 12 * n : n); var d = new Date(it.t); d.setDate(d.getDate() + 7 * n); return d.getTime(); }
+  // which time round it is: the first that is not over at `now`
+  function turnAt(it, now) { var n = Math.max(0, Math.floor((now - it.t) / DAY / { y: 366, m: 31, w: 7 }[it.rep]) - 1), guard = 0; while (over(turn(it, n), it.allday) <= now && guard++ < 600) n++; return n; }
+  function holDay(it, y) { var d = holOf(it.hol)[4](y); if (!it.allday) { var h = new Date(it.t); d.setHours(h.getHours(), h.getMinutes()); } return d.getTime(); }
+  function when(it, from) { // a yearly, monthly or weekly one moves on once it is over
+    var now = from || Date.now();
+    if (it.up) return it.t;
+    if (it.hol && holOf(it.hol)) { var y = new Date(now).getFullYear(), t = holDay(it, y); return over(t, it.allday) <= now ? holDay(it, y + 1) : t; }
+    return it.rep ? turn(it, turnAt(it, now)) : it.t;
   }
   function dayDiff(t) { var a = new Date(); a.setHours(0, 0, 0, 0); var b = new Date(t); b.setHours(0, 0, 0, 0); return Math.round((b - a) / DAY); }
-  function left(it) { // the number and its words on the right of a row
-    var t = when(it), now = Date.now(), ms = t - now, dd = dayDiff(t);
+  function left(it, on) { // the number and its words on the right of a row; on: the time round that is meant, where it isn't the next
+    var t = on || when(it), now = Date.now(), ms = t - now, dd = dayDiff(t);
     if (it.up) { var since = Math.max(0, -dd); return since === 0 ? { n: '', w: 'today', now: true, up: true } : { n: since.toLocaleString('en-GB'), w: since === 1 ? 'day since' : 'days since', up: true }; }
-    if (it.allday ? dd === 0 : ms <= 0 && ms > -HR * 3) return { n: '', w: 'today', now: true };
-    if (ms < 0 || (it.allday && dd < 0)) { var ago = -dd; return ago === 1 ? { n: 1, w: 'day ago' } : { n: ago, w: 'days ago', past: true }; }
+    if (it.allday ? dd === 0 : ms <= 0 && ms > -HR * 3) return { n: '', w: 'today', now: true, on: dd < 0 }; // on: it began before midnight
+    if (ms < 0) { var ago = -dd; return { n: ago || '', w: ago === 0 ? 'earlier today' : ago === 1 ? 'day ago' : 'days ago', past: true }; }
     if (!it.allday && S.hrs && ms < DAY) { if (ms < HR) { var m = Math.max(1, Math.ceil(ms / MIN)); return { n: m, w: m === 1 ? 'min to go' : 'mins to go' }; } var h = Math.floor(ms / HR); return { n: h, w: h === 1 ? 'hour to go' : 'hours to go' }; }
+    if (dd === 0) return { n: '', w: 'today', now: true, later: true };
     return { n: dd, w: dd === 1 ? 'day to go' : 'days to go' };
   }
-  function dateLine(it) {
-    var t = when(it), d = new Date(t), s = d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: d.getFullYear() === new Date().getFullYear() ? undefined : 'numeric' }), near = dayDiff(t);
+  function dateLine(it, on) {
+    var t = on || when(it), d = new Date(t), s = d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: d.getFullYear() === new Date().getFullYear() ? undefined : 'numeric' }), near = dayDiff(t);
     if (near > -2 && near < 2) s = near === 0 ? 'Today' : near === 1 ? 'Tomorrow' : 'Yesterday'; /* a full date only where a word will not do */
-    if (!it.allday) s += ', ' + pad(d.getHours()) + ':' + pad(d.getMinutes());
+    if (!it.allday) s += ', ' + UI.clock(d);
     if (it.up) return 'Since ' + (near > -2 && near < 2 ? s.toLowerCase() : s);
     if (it.rep === 'y' && it.born) s += ' · turns ' + (d.getFullYear() - it.born);
     else if (it.hol) { var h = holOf(it.hol); s += h && h[5] ? ' · ' + h[5].toLowerCase() : ' · every year'; }
@@ -4156,7 +3429,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
   }
   function isPast(it) { return !it.up && !it.rep && !it.hol && (it.allday ? dayDiff(it.t) < 0 : it.t < Date.now() - HR * 3); }
   // how much of the wait is done: from when it was added to when it comes
-  function waitDone(it) { var t = when(it), made = it.made || (t - 30 * DAY); if (it.rep || it.hol) { var prev = new Date(t); if (it.rep === 'm') prev.setMonth(prev.getMonth() - 1); else if (it.rep === 'w') prev.setDate(prev.getDate() - 7); else prev.setFullYear(prev.getFullYear() - 1); made = Math.max(made, prev.getTime()); } var span = Math.max(1, t - made); return Math.max(0, Math.min(1, (Date.now() - made) / span)); }
+  function waitDone(it) { var t = when(it), made = it.made || (t - 30 * DAY); if (it.rep || it.hol) { made = Math.max(made, it.hol && holOf(it.hol) ? holDay(it, new Date(t).getFullYear() - 1) : turn(it, turnAt(it, Date.now()) - 1)); } var span = Math.max(1, t - made); return Math.max(0, Math.min(1, (Date.now() - made) / span)); }
 
   /* ---------- the drawings, made for this app ---------- */
   // a thing for each of the app's icons (the Fluent 3D drawings, MIT); an icon with none stays an icon
@@ -4172,32 +3445,44 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
   var mode = 'next', tag = '', q = '', span = '', heroId = null;
   // the right of a row: the number, or the wait drawn as a ring, a dot for each part of it, or bars (Pretty Progress)
   function vis(it, l) {
+    var num = l.n.toLocaleString('en-GB');
     var sty = UI.on('style') ? it.sty || 'num' : 'num';
-    if (l.now) return '<span class="n"><span class="now">Today</span><small>' + (it.up ? 'it began' : 'it is here') + '</small></span>';
-    if (sty === 'num' || it.up || isPast(it)) return '<span class="n"><b>' + l.n + '</b><small>' + l.w + '</small></span>';
+    if (l.now) return '<span class="n"><span class="now">' + (l.on ? 'Now' : 'Today') + '</span><small>' + (it.up ? 'it began' : l.later ? 'later on' : 'it is here') + '</small></span>';
+    if (l.past && !l.n) return '<span class="n"><span class="now">Today</span><small>been and gone</small></span>';
+    if (sty === 'num' || it.up || isPast(it) || l.past) return '<span class="n"><b>' + num + '</b><small>' + l.w + '</small></span>';
     var f = waitDone(it), i, h = '';
-    if (sty === 'ring') { var C = 2 * Math.PI * 21; return '<span class="n vis"><span class="cd-mring"><svg viewBox="0 0 50 50" aria-hidden="true"><circle cx="25" cy="25" r="21" fill="none" stroke="rgba(255,255,255,.3)" stroke-width="5"/><circle cx="25" cy="25" r="21" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-dasharray="' + (C * f).toFixed(1) + ' ' + C.toFixed(1) + '"/></svg><b>' + l.n + '</b></span><small>' + l.w + '</small></span>'; }
-    if (sty === 'dots') { var on = Math.round(f * 30); for (i = 0; i < 30; i++) h += '<i' + (i < on ? ' class="on"' : '') + '></i>'; return '<span class="n vis"><b class="sm">' + l.n + '</b><span class="cd-mdots" aria-hidden="true">' + h + '</span><small>' + l.w + '</small></span>'; }
-    var on2 = Math.round(f * 12); for (i = 0; i < 12; i++) h += '<i' + (i < on2 ? ' class="on"' : '') + '></i>'; return '<span class="n vis"><b class="sm">' + l.n + '</b><span class="cd-mbars" aria-hidden="true">' + h + '</span><small>' + l.w + '</small></span>';
+    if (sty === 'ring') { var C = 2 * Math.PI * 21; return '<span class="n vis"><span class="cd-mring"><svg viewBox="0 0 50 50" aria-hidden="true"><circle cx="25" cy="25" r="21" fill="none" stroke="rgba(255,255,255,.3)" stroke-width="5"/><circle cx="25" cy="25" r="21" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-dasharray="' + (C * f).toFixed(1) + ' ' + C.toFixed(1) + '"/></svg><b>' + num + '</b></span><small>' + l.w + '</small></span>'; }
+    if (sty === 'dots') { var on = Math.round(f * 30); for (i = 0; i < 30; i++) h += '<i' + (i < on ? ' class="on"' : '') + '></i>'; return '<span class="n vis"><b class="sm">' + num + '</b><span class="cd-mdots" aria-hidden="true">' + h + '</span><small>' + l.w + '</small></span>'; }
+    var on2 = Math.round(f * 12); for (i = 0; i < 12; i++) h += '<i' + (i < on2 ? ' class="on"' : '') + '></i>'; return '<span class="n vis"><b class="sm">' + num + '</b><span class="cd-mbars" aria-hidden="true">' + h + '</span><small>' + l.w + '</small></span>';
   }
-  function row(it) {
-    var l = left(it), past = isPast(it), ph = photo(it);
-    return '<div class="ui-swipe cd-sw" data-id="' + it.id + '"><button class="ui-swipe-act" type="button">Delete</button><button class="ui-swipe-row cd-row' + (past ? ' past' : '') + (ph ? ' ph' : '') + '" type="button" data-open="' + it.id + '" style="--c:' + deep(it.c) + ';--k:' + inkOn(it.c) + '"><span class="ic">' + (ph ? '<img alt="" src="' + ph + '">' : thing(it.ic)) + '</span><span class="m"><b>' + (it.pin ? icon('starfill').replace('<svg class="ui-i', '<svg class="ui-i pin') : '') + esc(it.n) + '</b><small>' + esc(dateLine(it)) + '</small></span>' + vis(it, l) + '</button></div>';
+  function row(it, on) {
+    var l = left(it, on), past = isPast(it), ph = photo(it);
+    return '<div class="ui-swipe cd-sw" data-id="' + it.id + '"><button class="ui-swipe-act" type="button">Delete</button><button class="ui-swipe-row cd-row' + (past ? ' past' : '') + (ph ? ' ph' : '') + '" type="button" data-open="' + it.id + '" style="--c:' + deep(it.c) + ';--k:' + inkOn(it.c) + '"><span class="ic">' + (ph ? '<img alt="" src="' + ph + '">' : thing(it.ic)) + '</span><span class="m"><b>' + (it.pin ? icon('starfill').replace('<svg class="ui-i', '<svg class="ui-i pin') : '') + esc(it.n) + '</b><small>' + esc(dateLine(it, on)) + '</small></span>' + vis(it, l) + '</button></div>';
   }
   // the one coming next, big, ticking to the second (Event Countdown's widget)
   function digits(it) {
-    var l = left(it); if (l.now) return '<b class="w">Today</b>';
-    var ms = Math.max(0, when(it) - Date.now()), d = Math.floor(ms / DAY), h = Math.floor(ms % DAY / HR), m = Math.floor(ms % HR / MIN), s = Math.floor(ms % MIN / 1000);
-    // under a day to go, the hours are the big number
-    var big = d ? d.toLocaleString('en-GB') : String(h), clock = d ? pad(h) + ':' + pad(m) + ':' + pad(s) : pad(m) + ':' + pad(s);
-    return '<b' + (big.length > 3 ? ' class="l"' : '') + '>' + big + '</b><small><i>' + clock + '</i>' + (d ? (d === 1 ? 'day' : 'days') : h === 1 ? 'hour' : 'hours') + '</small>';
+    var l = left(it); if (l.now) return '<b class="w">' + (l.on ? 'Now' : 'Today') + '</b>';
+    var ms = Math.max(0, when(it) - Date.now()), h = Math.floor(ms / HR), m = Math.floor(ms % HR / MIN), s = Math.floor(ms % MIN / 1000), days = /^day/.test(l.w), big = l.n.toLocaleString('en-GB');
+    // the same number as on a row; under it the exact time left, all in hours where the big number is days, so there is never a second count of days
+    if (days && l.n > 9999) return '<b class="w">' + big + '</b><small>days<i class="far"></i></small>';
+    if (days) return '<b' + (big.length > 3 ? ' class="w"' : big.length > 2 ? ' class="l"' : '') + '>' + big + '</b><small>' + l.w.split(' ')[0] + '<i' + (big.length > 1 ? ' class="far"' : '') + '>' + h.toLocaleString('en-GB') + ' h ' + pad(m) + ' m ' + pad(s) + ' s</i></small>';
+    if (ms < HR) return '<b class="l">' + m + ':' + pad(s) + '</b><small>mins</small>';
+    return '<b>' + big + '</b><small><i>' + pad(m) + ':' + pad(s) + '</i>' + l.w.split(' ')[0] + '</small>';
+  }
+  // Words that change each second: only the words are changed, never the boxes round them, so nothing blinks
+  function put(el, html) {
+    if (el._html === html) return; var shape = html.replace(/>[^<]+/g, '>_');
+    if (el._shape !== shape || !el.firstChild) { el.innerHTML = html; el._shape = shape; el._html = html; return; }
+    var t = document.createElement('div'), texts = function (e) { var w = document.createTreeWalker(e, NodeFilter.SHOW_TEXT), out = [], n; while ((n = w.nextNode())) out.push(n); return out; };
+    t.innerHTML = html; var a = texts(el), b = texts(t); if (a.length !== b.length) el.innerHTML = html; else b.forEach(function (n, i) { if (a[i].nodeValue !== n.nodeValue) a[i].nodeValue = n.nodeValue; });
+    el._html = html;
   }
   function hero(it) {
     var ph = photo(it);
-    return '<button class="cd-next' + (ph ? ' ph' : '') + '" type="button" data-open="' + it.id + '" style="--c:' + deep(it.c) + ';--k:' + (ph ? '#fff' : inkOn(it.c)) + '">' + (ph ? '<img alt="" src="' + ph + '">' : '<span class="art">' + thing(it.ic) + '</span>') + '<span class="k">' + (it.pin ? icon('starfill') + 'Pinned' : 'Next up') + '</span><span class="dig" id="next-dig">' + digits(it) + '</span><h2>' + esc(it.n) + '</h2><p>' + esc(dateLine(it)) + '</p></button>';
+    return '<button class="cd-next' + (ph ? ' ph' : '') + '" type="button" data-open="' + it.id + '" style="--c:' + full(it.c) + ';--k:' + (ph ? '#fff' : inkOn(it.c)) + '">' + (ph ? '<img alt="" src="' + ph + '">' : '<span class="art">' + thing(it.ic) + '</span>') + '<span class="k">' + (it.pin ? icon('starfill') + 'Pinned' : 'Next up') + '</span><span class="dig" id="next-dig">' + digits(it) + '</span><h2>' + esc(it.n) + '</h2><p>' + esc(dateLine(it)) + '</p></button>';
   }
   function wire(scope) {
-    $$(scope + ' .ui-swipe').forEach(function (w) { var it = byId(w.getAttribute('data-id')); UI.swipeRow(w, function () { remove(it); }); });
+    $$(scope + ' .ui-swipe').forEach(function (w) { if (w._wired) return; w._wired = true; var it = byId(w.getAttribute('data-id')); UI.swipeRow(w, function () { remove(it); }); });
     $$(scope + ' [data-open]').forEach(function (b) { b.onclick = function () { openOne(byId(b.getAttribute('data-open'))); }; });
   }
   function order(list, past) {
@@ -4219,26 +3504,26 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
     var times = mode === 'next' && next.length > 3 ? [['wk', 'Next 7 days'], ['mo', 'Next 30 days']] : [];
     if (!times.length) span = '';
     $('#tags').hidden = !times.length && tags.length < 2;
-    $('#tags').innerHTML = '<button type="button" data-tag="" class="' + (tag || span ? '' : 'on') + '">All</button>' + times.map(function (t) { return '<button type="button" data-span="' + t[0] + '" class="' + (span === t[0] ? 'on' : '') + '">' + t[1] + '</button>'; }).join('') + (tags.length > 1 ? (times.length ? '<span class="sep"></span>' : '') + tags.map(function (t) { return '<button type="button" data-tag="' + t[0] + '" class="' + (tag === t[0] ? 'on' : '') + '">' + esc(t[1]) + '</button>'; }).join('') : '');
-    $$('#tags [data-tag]').forEach(function (b) { b.onclick = function () { tag = b.getAttribute('data-tag'); if (!tag) span = ''; renderHome(); }; });
-    $$('#tags [data-span]').forEach(function (b) { b.onclick = function () { var v = b.getAttribute('data-span'); span = span === v ? '' : v; renderHome(); }; });
+    put($('#tags'), '<button type="button" data-tag="" class="' + (tag || span ? '' : 'on') + '">All</button>' + times.map(function (t) { return '<button type="button" data-span="' + t[0] + '" class="' + (span === t[0] ? 'on' : '') + '">' + t[1] + '</button>'; }).join('') + (tags.length > 1 ? (times.length ? '<span class="sep"></span>' : '') + tags.map(function (t) { return '<button type="button" data-tag="' + t[0] + '" class="' + (tag === t[0] ? 'on' : '') + '">' + esc(t[1]) + '</button>'; }).join('') : ''));
+    $$('#tags [data-tag]').forEach(function (b) { b.onclick = function () { tag = b.getAttribute('data-tag'); span = ''; swap(); }; });
+    $$('#tags [data-span]').forEach(function (b) { b.onclick = function () { var v = b.getAttribute('data-span'); span = span === v ? '' : v; tag = ''; swap(); }; });
     var match = function (i) { return (!tag || i.tag === tag) && (!q || i.n.toLowerCase().indexOf(q) >= 0) && (!span || i.up || dayDiff(when(i)) <= (span === 'wk' ? 7 : 30)); };
     var list = order((mode === 'next' ? next : past).filter(match), mode === 'past');
     var upl = mode === 'next' && !span ? ups.filter(match).sort(function (a, b) { return S.sort === 'az' ? a.n.localeCompare(b.n, 'en-GB') : a.t - b.t; }) : [];
     if (!all.length) {
-      $('#next').innerHTML = ''; $('.cd-top').classList.remove('over'); $('#ups').innerHTML = ''; heroId = null;
-      $('#list').innerHTML = '<div class="cd-empty">' + calArt() + 'Nothing to count down to yet. Add a holiday, a birthday or an exam.<br><button class="ui-btn" type="button" id="e-first">' + icon('add') + 'Add a countdown</button></div>' + moreTiles(0);
+      put($('#next'), ''); $('.cd-top').classList.remove('over'); put($('#ups'), ''); heroId = null;
+      put($('#list'), '<div class="cd-empty">' + calArt() + 'Nothing to count down to yet. Add a holiday, a birthday or an exam.<br><button class="ui-btn" type="button" id="e-first">' + icon('add') + 'Add a countdown</button></div>' + moreTiles(0));
       $('#e-first').onclick = function () { openEd(null); }; wireMore(); return;
     }
     // the first one coming, big and ticking, when nothing is being looked for
-    var top = mode === 'next' && !q && list.length ? list[0] : null; heroId = top ? top.id : null;
-    $('#next').innerHTML = top ? hero(top) : ''; $('.cd-top').classList.toggle('over', !!top);
-    if (top) list = list.slice(1);
+    var top = mode === 'next' && !q ? list.slice().sort(function (a, b) { return !!a.pin !== !!b.pin ? (a.pin ? -1 : 1) : when(a) - when(b); })[0] || null : null; heroId = top ? top.id : null;
+    put($('#next'), top ? hero(top) : ''); $('.cd-top').classList.toggle('over', !!top);
+    if (top) list = list.filter(function (i) { return i !== top; });
     // a short list never leaves half the screen empty (15 December): something new to count down to, one tap each
     var few = !q && list.length + (top ? 1 : 0) + upl.length < 4;
-    $('#list').innerHTML = (list.length ? list.map(row).join('') : top ? '' : '<div class="cd-empty" style="padding-top:18px">' + (q ? 'No results for “' + esc($('#srch').value.trim()) + '”. Check the spelling or try a new search.' : mode === 'past' ? 'No past countdowns yet. One comes here once its day has gone.' : 'No countdowns here yet. Add one with +.') + '</div>') + (few && !upl.length ? moreTiles(list.length + (top ? 1 : 0)) : '');
+    put($('#list'), (list.length ? list.map(function (i) { return row(i); }).join('') : top || upl.length ? '' : '<div class="cd-empty" style="padding-top:18px">' + (q ? 'No results for “' + esc($('#srch').value.trim()) + '”. Check the spelling or try a new search.' : tag ? 'Nothing in ' + esc(S.tags.filter(function (t) { return t[0] === tag; })[0][1]) + (mode === 'past' ? ' has gone by yet.' : ' is coming up.') : mode === 'past' ? 'No past countdowns yet. One comes here once its day has gone.' : span ? 'Nothing in the next ' + (span === 'wk' ? '7' : '30') + ' days.' : 'No countdowns here yet. Add one with +.') + '</div>') + (few && !upl.length ? moreTiles(list.length + (top ? 1 : 0)) : ''));
     $('#list').hidden = !$('#list').innerHTML;
-    $('#ups').innerHTML = upl.length ? '<div class="cd-sec">Counting up<span>' + upl.length + '</span></div><div class="cd-list">' + upl.map(row).join('') + '</div>' + (few ? moreTiles(1) : '') : '';
+    put($('#ups'), upl.length ? '<div class="cd-sec">Counting up<span>' + upl.length + '</span></div><div class="cd-list">' + upl.map(function (i) { return row(i); }).join('') + '</div>' + (few ? moreTiles(1) : '') : '');
     wire('#next'); wire('#list'); wire('#ups'); wireMore();
   }
   function moreTiles(n) {
@@ -4250,17 +3535,32 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
     $$('[data-qup]').forEach(function (b) { b.onclick = function () { openEd(null, null, true); }; });
   }
   // the big one ticks every second while it is on show
-  setInterval(function () { if (!heroId || UI.top() !== 'home' || document.hidden) return; var el = $('#next-dig'), it = byId(heroId); if (el && it) el.innerHTML = digits(it); }, 1000);
+  setInterval(function () { if (!heroId || UI.top() !== 'home' || document.hidden) return; var el = $('#next-dig'), it = byId(heroId); if (el && it) put(el, digits(it)); }, 1000);
   function byId(id) { return S.items.filter(function (i) { return i.id === id; })[0]; }
   function remove(it) {
     var i = S.items.indexOf(it); if (i < 0) return; S.items.splice(i, 1); save(); renderAll();
     UI.toast(it.n + ' deleted', { ms: 6000, undo: function () { S.items.splice(i, 0, it); save(); renderAll(); } });
   }
-  $$('#d-seg button').forEach(function (b) { b.onclick = function () { mode = b.getAttribute('data-v'); renderHome(); }; });
+  // what a filter changes rises in; Gone and Coming slide in from the side they are on
+  function play(el, c) { el.classList.remove('ui-rise', 'ui-pane', 'from-l', 'from-r'); void el.offsetWidth; c.split(' ').forEach(function (x) { el.classList.add(x); }); }
+  function swap() { var was = heroId; renderHome(); if (heroId !== was) { play($('#next'), 'ui-rise'); UI.look(); } play($('#list'), 'ui-rise'); play($('#ups'), 'ui-rise'); }
+  $$('#d-seg button').forEach(function (b) { b.onclick = function () { var v = b.getAttribute('data-v'); if (v === mode) return; mode = v; [$('#next'), $('#list'), $('#ups')].forEach(function (e) { e.classList.remove('ui-rise'); }); renderHome(); play($('#h-body'), 'ui-pane from-' + (v === 'past' ? 'l' : 'r')); UI.look(); }; });
   $('#d-add').onclick = function () { openEd(null); };
   // the search takes the title's place while it is open, the way iPhone search does
-  function searchOpen(on) { var w = $('#srch-w'); w.hidden = !on; $('.cd-top').hidden = on; if (on) $('#srch').focus(); else { q = ''; $('#srch').value = ''; renderHome(); } }
-  $('#d-find').onclick = function () { searchOpen($('#srch-w').hidden); };
+  // over the big one it opens its height; over the plain title it stands where the title stood
+  var shutT = 0;
+  function searchOpen(on) {
+    var w = $('#srch-w'), g = $('#srch-g'), t = $('.cd-top'); clearTimeout(shutT);
+    if (on) {
+      var slide = t.classList.contains('over'); if (slide) { g.style.gridTemplateRows = '0fr'; } w.hidden = false; t.hidden = true;
+      if (slide) { void g.offsetWidth; g.style.gridTemplateRows = '1fr'; }
+      $('#srch').focus({ preventScroll: true }); return;
+    }
+    q = ''; $('#srch').value = ''; $('#srch').blur(); t.hidden = false; renderHome();
+    if (!t.classList.contains('over')) { w.hidden = true; g.style.gridTemplateRows = ''; return; }
+    g.style.gridTemplateRows = '0fr'; shutT = setTimeout(function () { w.hidden = true; }, 360);
+  }
+  $('#d-find').onclick = function () { searchOpen(!$('.cd-top').hidden); };
   $('#srch-x').onclick = function () { searchOpen(false); };
   $('#srch').addEventListener('input', function () { q = this.value.trim().toLowerCase(); renderHome(); });
 
@@ -4270,13 +3570,12 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
     open = it;
     var ph = photo(it);
     // A pale colour is deepened until white words read on it, or carries dark words when that would make it muddy (yellow)
-    $('#one').style.setProperty('--c', deep(it.c)); $('#one').style.setProperty('--k', ph ? '#fff' : inkOn(it.c)); $('#o-bg').hidden = !ph; $('#o-bg').innerHTML = ph ? '<img alt="" src="' + ph + '">' : '';
+    $('#one').style.setProperty('--c', full(it.c)); $('#one').style.setProperty('--k', ph ? '#fff' : inkOn(it.c)); $('#o-bg').hidden = !ph; $('#o-bg').innerHTML = ph ? '<img alt="" src="' + ph + '">' : '';
     $('#o-ic').innerHTML = thing(it.ic); $('#o-t').textContent = it.n; $('#o-d').textContent = dateLine(it) + (ph && it.phc ? ' · Photo: ' + it.phc : '');
     $('#o-note').hidden = !it.note; $('#o-note').textContent = it.note || '';
     $('#o-pin').classList.toggle('on', !!it.pin); $('#o-pin').setAttribute('aria-pressed', !!it.pin); $('#o-pin').innerHTML = icon(it.pin ? 'starfill' : 'star');
-    UI.push('one'); tick(); clearInterval(tickT); tickT = setInterval(tick, 1000);
+    $('#one').classList.remove('here'); UI.push('one'); tick(); clearInterval(tickT); tickT = setInterval(tick, 1000);
     paintDots(); paintMiles(); fitOne();
-    if (left(it).now) party();
   }
   // A page only a little too long for the screen is drawn a little tighter, so it fits instead of scrolling by a few points
   function fitOne() {
@@ -4290,26 +3589,37 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
     if (!open || UI.top() !== 'one') { clearInterval(tickT); return; }
     var t = when(open), now = Date.now(), ms = t - now, past = ms < 0, a = Math.abs(ms);
     var d = Math.floor(a / DAY), h = Math.floor(a % DAY / HR), m = Math.floor(a % HR / MIN), s = Math.floor(a % MIN / 1000);
-    $('#o-tick').innerHTML = [[d.toLocaleString('en-GB'), d === 1 ? 'day' : 'days'], [pad(h), 'hours'], [pad(m), 'mins'], [pad(s), 'secs']].map(function (x) { return '<div><b' + (String(x[0]).length > 4 ? ' style="font-size:28px"' : '') + '>' + x[0] + '</b><small>' + x[1] + '</small></div>'; }).join('');
+    var l = left(open), here = !!l.now && !l.later && !open.up;
+    put($('#o-tick'), here ? '<div class="day">' + (l.on ? 'Now' : 'Today') + '</div>' : [[d.toLocaleString('en-GB'), d === 1 ? 'day' : 'days'], [pad(h), h === 1 ? 'hour' : 'hours'], [pad(m), m === 1 ? 'min' : 'mins'], [pad(s), s === 1 ? 'sec' : 'secs']].map(function (x) { return '<div><b' + (String(x[0]).length > 4 ? ' style="font-size:' + (String(x[0]).length > 6 ? 20 : 28) + 'px"' : '') + '>' + x[0] + '</b><small>' + x[1] + '</small></div>'; }).join(''));
+    var since = $('#o-since'), wait = $('#o-wait'); wait.hidden = false;
     if (open.up) {
       // counting up: how long it has been, and the next milestone to reach
-      var p = ymdBetween(t, now); $('#o-since').hidden = false; $('#o-since').textContent = 'That’s ' + ymdWords(p) + '.';
-      var nx = MILES.map(function (mm) { return { m: mm, at: mileAt(open, mm) }; }).filter(function (x) { return x.at > now; })[0], prev = MILES.map(function (mm) { return mileAt(open, mm); }).filter(function (x) { return x <= now; }).pop() || new Date(t).setHours(0, 0, 0, 0);
-      if (nx) { var f = Math.max(0, Math.min(1, (now - prev) / Math.max(1, nx.at - prev))), dl = Math.max(0, dayDiff(nx.at)); $('#o-wait').innerHTML = '<b>Next: ' + nx.m[2] + '</b><div class="bar"><i style="width:' + (f * 100).toFixed(1) + '%"></i></div><small>' + (dl === 0 ? 'That’s today.' : dl === 1 ? 'Tomorrow, ' : 'In ' + dl + ' days, ') + (dl ? new Date(nx.at).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' }) + '.' : '') + '</small>'; }
-      else $('#o-wait').innerHTML = '<b>Every milestone reached</b><small>' + ymdWords(p) + ' and counting.</small>';
+      var p = ymdBetween(t, now); since.hidden = false; put(since, 'That’s ' + ymdWords(p) + '.');
+      var all = milesOf(open), nx = all.filter(function (x) { return x.at > now; })[0], prev = all.filter(function (x) { return x.at <= now; }).pop(), got = prev && dayDiff(prev.at) === 0 ? prev : null, from = prev ? prev.at : new Date(t).setHours(0, 0, 0, 0);
+      var f = Math.max(0, Math.min(1, (now - from) / Math.max(1, nx.at - from))), dl = dayDiff(nx.at), on = new Date(nx.at).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
+      put(wait, got ? '<b>' + got.m[2] + ' today</b><small>Next: ' + nx.m[2] + (dl === 1 ? ', tomorrow' : ', in ' + dl.toLocaleString('en-GB') + ' days') + '.</small>' :
+        '<b>Next: ' + nx.m[2] + '</b><div class="bar"><i style="width:' + (f * 100).toFixed(1) + '%"></i></div><small>' + (dl === 1 ? 'Tomorrow, ' : 'In ' + dl.toLocaleString('en-GB') + ' days, ') + on + '.</small>');
       return;
     }
-    $('#o-since').hidden = true;
-    var f2 = waitDone(open), wk = Math.floor(a / (7 * DAY)), sleeps = Math.max(0, dayDiff(t)), mo = ymdBetween(now, t);
-    $('#o-wait').innerHTML = past ? '<b>' + (left(open).now ? 'It is today' : 'This has gone by') + '</b><small>' + (left(open).now ? 'Enjoy it.' : d + (d === 1 ? ' day' : ' days') + ' ago.') + '</small>' :
-      '<b>' + Math.round(f2 * 100) + '% of the wait done</b><div class="bar"><i style="width:' + (f2 * 100).toFixed(1) + '%"></i></div><small>' + (sleeps === 1 ? 'One more sleep.' : sleeps + ' sleeps' + (wk >= 2 ? ', or ' + wk + ' weeks' : '') + (mo[0] || mo[1] ? ', or ' + ymdWords(mo) : '') + '.') + ' ' + Math.round(a / HR).toLocaleString('en-GB') + ' hours to go.</small>';
+    if ($('#one').classList.contains('here') !== here) { $('#one').classList.toggle('here', here); if (here) play($('#o-ic'), 'ui-rise'); }
+    if (here) {
+      if (!l.on) { var said = dateLine(open).replace(/^Today(,.*?(?= ·)|,.*$)?( · )?/, ''); put($('#o-d'), said ? esc(said.charAt(0).toUpperCase() + said.slice(1)) : ''); } // the big word says today already
+      // when it comes round again, or how many days they counted down
+      var again = open.rep || open.hol ? when(open, over(t, open.allday)) : 0, wait0 = open.made ? Math.round((new Date(t).setHours(0, 0, 0, 0) - new Date(open.made).setHours(0, 0, 0, 0)) / DAY) : 0;
+      since.hidden = !again && wait0 < 2; if (!since.hidden) put(since, again ? 'Next time: ' + new Date(again).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: new Date(again).getFullYear() === new Date().getFullYear() ? undefined : 'numeric' }) + ', in ' + dayDiff(again).toLocaleString('en-GB') + ' days.' : 'You counted down ' + wait0.toLocaleString('en-GB') + ' days to this.'); wait.hidden = open.allday; if (!open.allday) put(wait, '<b>' + (past ? 'It began at ' : 'It begins at ') + UI.clock(t) + '</b>'); return;
+    }
+    if (past) { since.hidden = false; put(since, open.allday ? 'Since that day began.' : 'Since it began.'); put(wait, '<b>This has gone by</b><small>' + (l.n ? l.n.toLocaleString('en-GB') + ' ' + l.w : 'Earlier today') + '.</small>'); return; }
+    // the days as every other screen counts them, and what the clock above runs to
+    since.hidden = !/^day/.test(l.w); if (!since.hidden) put(since, l.n.toLocaleString('en-GB') + ' ' + l.w + '. It starts at ' + (open.allday ? 'midnight' : UI.clock(t)) + '.');
+    var f2 = waitDone(open), sleeps = dayDiff(t), wk = Math.floor(sleeps / 7), odd = sleeps % 7, mo = ymdBetween(now, t), hrs = Math.round(a / HR);
+    put(wait, '<b>' + Math.round(f2 * 100) + '% of the wait done</b><div class="bar"><i style="width:' + (f2 * 100).toFixed(1) + '%"></i></div><small>' + (sleeps === 0 ? 'No more sleeps.' : sleeps === 1 ? 'One more sleep.' : sleeps.toLocaleString('en-GB') + ' sleeps' + (wk >= 2 ? ', or ' + wk.toLocaleString('en-GB') + ' weeks' + (odd ? ' and ' + odd + (odd === 1 ? ' day' : ' days') : '') : '') + (mo[0] || mo[1] ? ', or ' + ymdWords(mo) : '') + '.') + (hrs ? ' ' + hrs.toLocaleString('en-GB') + (hrs === 1 ? ' hour' : ' hours') + ' to go.' : '') + '</small>');
   }
   // the wait as a dot for each day (or each week, when it is a long one), the days gone filled in
   function paintDots() {
     var w = $('#o-dotsw'), it = open;
     if (!it || !UI.on('style') || it.up || isPast(it) || left(it).now) { w.hidden = true; return; }
     var t = when(it), made = new Date(it.made || t - 30 * DAY); made.setHours(0, 0, 0, 0);
-    var days = Math.max(1, Math.round((new Date(t).setHours(0, 0, 0, 0) - made.getTime()) / DAY)), per = days <= 140 ? 1 : days <= 980 ? 7 : 30, n = Math.ceil(days / per), gone = Math.floor((Date.now() - made.getTime()) / DAY / per), h = '';
+    var days = Math.max(1, Math.round((new Date(t).setHours(0, 0, 0, 0) - made.getTime()) / DAY)), per = days <= 140 ? 1 : days <= 980 ? 7 : 30, n = Math.ceil(days / per), gone = Math.floor((0 - dayDiff(made.getTime())) / per), h = '';
     for (var i = 0; i < n; i++) h += '<i class="' + (i < gone ? 'on' : i === gone ? 'now' : '') + '"></i>';
     w.hidden = false;
     w.innerHTML = '<b>' + (per === 1 ? 'A dot for each day' : per === 7 ? 'A dot for each week' : 'A dot for each month') + '</b><div class="cd-dots" aria-hidden="true">' + h + '</div><small>' + gone.toLocaleString('en-GB') + ' gone, ' + Math.max(0, n - gone).toLocaleString('en-GB') + ' to go, counted from ' + made.toLocaleDateString('en-GB', { day: 'numeric', month: 'long' }) + ' when you added it.</small>';
@@ -4317,7 +3627,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
   // milestones when counting up: the ones reached, and the next few
   function paintMiles() {
     var w = $('#o-miles'), it = open; if (!it || !it.up) { w.hidden = true; return; }
-    var now = Date.now(), all = MILES.map(function (m) { return { m: m, at: mileAt(it, m) }; }), done = all.filter(function (x) { return x.at <= now; }), next = all.filter(function (x) { return x.at > now; }).slice(0, 3);
+    var now = Date.now(), all = milesOf(it), done = all.filter(function (x) { return x.at <= now; }), next = all.filter(function (x) { return x.at > now; }).slice(0, 3);
     var list = done.slice(-4).concat(next);
     w.hidden = false;
     w.innerHTML = list.map(function (x) { var on = x.at <= now, dl = dayDiff(x.at); return '<div class="cd-mile"><span class="ck' + (on ? ' on' : '') + '">' + icon('check') + '</span><span class="m">' + x.m[2] + '<small>' + (on ? 'Reached on ' + new Date(x.at).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }) : (dl === 1 ? 'Tomorrow' : 'In ' + dl.toLocaleString('en-GB') + ' days') + ', ' + new Date(x.at).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })) + '</small></span></div>'; }).join('');
@@ -4325,11 +3635,10 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
   function shareText(it) {
     var l = left(it), d = new Date(when(it)), date = d.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
     if (it.up) return it.n + ': ' + (l.now ? 'it began today' : ymdWords(ymdBetween(it.t, Date.now())) + ' since ' + date);
-    return it.n + ': ' + (l.now ? 'it’s today' : l.n + ' ' + l.w) + ' (' + date + (it.allday ? '' : ', ' + pad(d.getHours()) + ':' + pad(d.getMinutes())) + ')';
+    return it.n + ': ' + (l.now ? (l.on ? 'it’s on now' : 'it’s today') : l.n ? l.n + ' ' + l.w : 'it was earlier today') + ' (' + date + (it.allday ? '' : ', ' + UI.clock(d)) + ')';
   }
   $('#o-share').onclick = function () { if (!open) return; var text = shareText(open); (navigator.clipboard ? navigator.clipboard.writeText(text) : Promise.reject()).then(function () { UI.toast('Copied. Paste it to anyone'); }, function () { UI.toast('Couldn’t copy'); }); };
   $('#o-pin').onclick = function () { if (!open) return; open.pin = !open.pin; save(); $('#o-pin').classList.toggle('on', open.pin); $('#o-pin').setAttribute('aria-pressed', open.pin); $('#o-pin').innerHTML = icon(open.pin ? 'starfill' : 'star'); UI.toast(open.pin ? 'Pinned to the top' : 'Unpinned'); };
-  function party() { if (UI.confetti) UI.confetti(); }
   $('#o-back').onclick = function () { clearInterval(tickT); open = null; UI.pop(); renderAll(); };
   $('#o-edit').onclick = function () { if (open) openEd(open); };
 
@@ -4344,21 +3653,21 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
     for (var k = 0; k < 7; k++) h += '<span class="wd">' + names[(k + S.wk) % 7] + '</span>';
     var on = {};
     S.items.forEach(function (it) { // every time it falls in this month
-      var t = it.t, guard = 0, end = new Date(month.getFullYear(), month.getMonth() + 1, 1).getTime();
-      if (it.hol && holOf(it.hol)) { var hd = holOf(it.hol)[4](month.getFullYear()).getTime(); if (hd >= month.getTime() && hd < end) { var kh = ymd(new Date(hd)); (on[kh] = on[kh] || []).push(it); } return; }
-      if (it.up && !UI.on('up')) return;
-      if (it.rep) { var d0 = new Date(it.t); while (d0.getTime() < month.getTime() && guard++ < 600) { if (it.rep === 'y') d0.setFullYear(d0.getFullYear() + 1); else if (it.rep === 'm') d0.setMonth(d0.getMonth() + 1); else d0.setDate(d0.getDate() + 7); } t = d0.getTime(); }
-      guard = 0; while (t < end && guard++ < 10) { if (t >= month.getTime()) { var k2 = ymd(new Date(t)); (on[k2] = on[k2] || []).push(it); } if (!it.rep) break; var d1 = new Date(t); if (it.rep === 'y') d1.setFullYear(d1.getFullYear() + 1); else if (it.rep === 'm') d1.setMonth(d1.getMonth() + 1); else d1.setDate(d1.getDate() + 7); t = d1.getTime(); }
+      var from = month.getTime(), end = new Date(month.getFullYear(), month.getMonth() + 1, 1).getTime(), mark = function (t) { if (t >= from && t < end) { var k2 = ymd(new Date(t)); (on[k2] = on[k2] || []).push({ it: it, t: t }); } };
+      if (it.up) { if (UI.on('up')) mark(it.t); return; }
+      if (it.hol && holOf(it.hol)) { mark(holDay(it, month.getFullYear())); return; }
+      if (!it.rep) { mark(it.t); return; }
+      for (var n = turnAt(it, from), guard = 0; turn(it, n) < end && guard < 10; n++, guard++) mark(turn(it, n));
     });
     for (var i = 0; i < off; i++) h += '<button class="out" type="button" tabindex="-1" aria-hidden="true"></button>';
     for (var dd = 1; dd <= days; dd++) {
       var key = ymd(new Date(month.getFullYear(), month.getMonth(), dd)), its = on[key] || [];
-      h += '<button type="button" data-day="' + key + '" class="' + (key === ymd() ? 'today ' : '') + (key === sel ? 'sel' : '') + '"><span>' + dd + '</span><span class="dots">' + its.slice(0, 3).map(function (x) { return '<i style="--c:' + x.c + '"></i>'; }).join('') + '</span></button>';
+      h += '<button type="button" data-day="' + key + '" class="' + (key === ymd() ? 'today ' : '') + (key === sel ? 'sel' : '') + '"><span>' + dd + '</span><span class="dots">' + its.slice(0, 3).map(function (x) { return '<i style="--c:' + x.it.c + '"></i>'; }).join('') + '</span></button>';
     }
     $('#c-grid').innerHTML = h;
     $$('#c-grid [data-day]').forEach(function (b) { b.onclick = function () { sel = b.getAttribute('data-day'); renderCal(); }; });
     var list = on[sel] || [];
-    $('#c-list').innerHTML = list.length ? list.map(row).join('') : '<div class="cd-empty" style="padding-top:18px">Nothing on ' + new Date(sel + 'T12:00').toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' }) + '.<br><button class="ui-btn tinted" type="button" id="c-add" style="margin-top:12px">' + icon('add') + 'Add one on this day</button></div>';
+    $('#c-list').innerHTML = list.length ? list.map(function (x) { return row(x.it, x.it.up ? 0 : x.t); }).join('') : '<div class="cd-empty" style="padding-top:18px">Nothing on ' + new Date(sel + 'T12:00').toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' }) + '.<br><button class="ui-btn tinted" type="button" id="c-add" style="margin-top:12px">' + icon('add') + 'Add one on this day</button></div>';
     if ($('#c-add')) $('#c-add').onclick = function () { openEd(null, sel); };
     wire('#c-list');
   }
@@ -4368,48 +3677,84 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
   $('#h-cal').onclick = function () { renderCal(); UI.push('cal'); };
 
   /* ---------- adding or changing one ---------- */
-  var E = null;
-  function openEd(it, day, up) {
-    var d = it ? new Date(it.t) : day ? new Date(day + 'T12:00') : up ? new Date() : new Date(Date.now() + 7 * DAY);
+  // What the name says it is: its picture and its group, and every year for a birthday, till they pick their own
+  var KNOWS = [[/\b(birthday|b-?day)$/i, 'gift', 'bday', 'y'], [/\banniversary$/i, 'heart', '', 'y'], [/\b(birthday|b-?day|party)\b/i, 'gift', ''], [/\b(wedding|anniversary|engagement|together|married|valentine)/i, 'heart', ''], [/\b(christmas|xmas|nativity)\b/i, 'fir', ''],
+    [/\b(half[ -]?term|bank holiday|school holidays?|summer holidays?|end of term|spring break|easter)\b/i, 'sun', ''], [/\b(driving (test|lesson)|new car|car|mot)\b/i, 'car', ''], [/\b(ski|skiing|snowboarding)\b/i, 'snow', 'trip'], [/\b(beach|camping)\b/i, 'umbrella', 'trip'],
+    [/\b(flight|flying|holiday|vacation|trip|cruise|airport|honeymoon)\b/i, 'luggage', 'trip'], [/\b(exams?|gcses?|a[ -]levels?|mocks?|finals|midterms?|(maths?|english|science|history|geography|french|spanish|german|biology|chemistry|physics|spelling|theory) (test|paper))\b/i, 'pen', 'exam'],
+    [/\b(gig|concert|festival|orchestra|choir|recital|piano)\b/i, 'music', ''], [/\b(school play|panto|theatre|theater|musical|ballet|show)$/i, 'star', ''], [/\b(match|cup final|tournament|sports day)\b/i, 'trophy', ''], [/\b(marathon|parkrun|race|5k|10k)\b/i, 'walk', ''],
+    [/\b(moving (day|house|in|out)|move house|new (house|home|flat|apartment))\b/i, 'home', ''], [/\b(new job|job|interview|payday|deadline|meeting)\b/i, 'briefcase', 'work'], [/\b(school|uni|university|college|term|book club)\b/i, 'book', ''], [/\b(prom|ball)\b/i, 'shirt', ''], [/\bgraduation\b/i, 'medal', ''],
+    [/\b(new year|nye)/i, 'glass', ''], [/\bhalloween\b/i, 'moon', ''], [/\b(brunch|lunch|coffee|dinner)\b/i, 'cup', ''], [/\bsummer\b/i, 'sun', ''], [/\bblack friday\b/i, 'cart', '']];
+  var mine = {}; // what they picked themselves in the sheet: a name never changes that
+  function knows() {
+    if (E._edit) return; var n = $('#e-name').value.trim(), k = KNOWS.filter(function (x) { return x[0].test(n); })[0] || [0, E.up ? 'leaf' : 'calendar', '', ''], was = E.ic + E.tag + E.rep;
+    if (!mine.ic) E.ic = k[1]; if (!mine.tag) E.tag = S.tags.some(function (t) { return t[0] === k[2]; }) ? k[2] : ''; if (!mine.rep && !E.up) E.rep = k[3] || '';
+    if (was !== E.ic + E.tag + E.rep) paint();
+  }
+  // Half typed when the phone rings or they go home: it waits, and opens again as it was
+  var DKEY = 'countdown:draft', draft = null;
+  function keepDraft() {
+    if (!E || !$('#sh-ed').classList.contains('is-open')) return; var v = {}; ['name', 'date', 'time', 'born', 'note'].forEach(function (k) { v[k] = $('#e-' + k).value; });
+    draft = v.name.trim() || v.note.trim() || E._edit ? { at: Date.now(), e: E, v: v, own: own, mine: mine } : null; UI.store.set(DKEY, draft);
+  }
+  function dropDraft() { if (draft) { draft = null; UI.store.set(DKEY, null); } }
+  async function backToDraft() {
+    var d = null; try { d = await UI.store.get(DKEY); } catch (e) { d = null; }
+    if (!d || !d.e || !d.v || UI.top() !== 'home' || $('#sh-ed').classList.contains('is-open')) return; draft = d;
+    var it = byId(d.e.id); if (!(Date.now() - d.at < DAY) || (d.e._edit ? !it : it)) { dropDraft(); return; }
+    openEd(it || null, null, false, true); E = d.e; own = d.own || null; mine = d.mine || {}; for (var k in d.v) $('#e-' + k).value = d.v[k]; paint();
+  }
+  $('#sh-ed').addEventListener('input', keepDraft); $('#sh-ed').addEventListener('click', function () { setTimeout(keepDraft, 0); });
+  var E = null, own = null; // own: the holiday it is, and the day that holiday falls on
+  function openEd(it, day, up, back) {
+    mine = {};
+    var d = it ? new Date(it.hol ? when(it) : it.t) : day ? new Date(day + 'T12:00') : up ? new Date() : new Date(Date.now() + 7 * DAY);
     E = it ? JSON.parse(JSON.stringify(it)) : { id: uid(), n: '', t: d.getTime(), allday: true, c: COLS[S.items.length % COLS.length], ic: up ? 'leaf' : 'calendar', tag: '', rep: '', made: Date.now(), up: !!up };
     $('#e-findw').hidden = true; $('#e-findq').value = '';
-    E._edit = !!it;
+    E._edit = !!it; own = it && it.hol && holOf(it.hol) ? [it.hol, ymd(d)] : null;
     $('#e-t').textContent = it ? 'Edit' : 'New countdown';
-    $('#e-name').value = E.n; $('#e-date').value = ymd(d); $('#e-time').value = E.allday ? '' : pad(d.getHours()) + ':' + pad(d.getMinutes());
+    $('#e-name').value = E.n; $('#e-date').value = it || day || up ? ymd(d) : ''; $('#e-time').value = E.allday ? '' : pad(d.getHours()) + ':' + pad(d.getMinutes());
     $('#e-born').value = E.born || ''; $('#e-note').value = E.note || '';
     $('#e-quick').hidden = !!it;
     $('#e-quick').innerHTML = QUICK.map(function (x, i) { return '<button class="ui-chip" type="button" data-q="' + i + '">' + x[0] + '</button>'; }).join('') + (UI.on('hols') ? '<button class="ui-chip" type="button" data-hols>' + icon('star') + ' Holidays</button>' : '');
     $$('#e-quick [data-hols]').forEach(function (b) { b.onclick = function () { UI.close('sh-ed'); setTimeout(openHols, 260); }; });
-    $$('#e-quick [data-q]').forEach(function (b) { b.onclick = function () { var x = QUICK[+b.getAttribute('data-q')]; if (!$('#e-name').value.trim()) $('#e-name').value = x[0]; E.ic = x[1]; E.c = x[2]; E.tag = x[3]; E.rep = x[4]; paint(); }; });
+    $$('#e-quick [data-q]').forEach(function (b) { b.onclick = function () { var x = QUICK[+b.getAttribute('data-q')]; var nm = $('#e-name').value.trim(); if (!nm || QUICK.some(function (y) { return y[0] === nm; })) $('#e-name').value = x[0];
+      mine = { ic: 1, tag: 1, rep: 1 }; E.ic = x[1]; E.c = x[2]; E.tag = x[3]; if (x[5]) E.up = false; E.rep = E.up ? '' : x[4]; // counting up stays on, but for Christmas, which is a day to come
+      // Christmas is on a day we know; the others wait for theirs, and a day filled in for Christmas goes when another is picked
+      if (x[5]) { own = [x[5], ymd(new Date(holNext(holOf(x[5]))))]; $('#e-date').value = own[1]; } else if (own) { if ($('#e-date').value === own[1]) $('#e-date').value = ''; own = null; }
+      paint(); }; });
     $('#e-del-w').hidden = !it;
-    paint(); UI.sheet('sh-ed');
-    if (!it) setTimeout(function () { try { $('#e-name').focus({ preventScroll: true }); } catch (e) { /* fine */ } }, 350);
+    paint(); UI.sheet('sh-ed', { onClose: dropDraft });
+    if (!it && !back) setTimeout(function () { try { $('#e-name').focus({ preventScroll: true }); } catch (e) { /* fine */ } }, 350);
   }
   function paint() {
     $$('#e-rep button').forEach(function (b) { var on = b.getAttribute('data-v') === (E.rep || ''); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
     UI.sw($('#e-up'), !!E.up); $('#e-repw').hidden = !!E.up || !!E.hol;
     $('#e-born-w').hidden = E.rep !== 'y' || !!E.up || !!E.hol;
-    $('#e-whenlab').textContent = E.up ? 'Since' : 'When';
-    $('#e-name').placeholder = E.up ? 'Quit smoking, together, a new job…' : 'Holiday, a birthday, an exam…';
+    $('#e-whenlab').textContent = E.up ? 'Since' : 'When'; $('#e-namelab').textContent = E.up ? 'What are you counting from?' : 'What are you counting down to?';
+    if (!E._edit) $('#e-t').textContent = E.up ? 'Days since' : 'New countdown';
+    $('#e-name').placeholder = E.up ? 'Together, a new home, a new job…' : (US ? 'Vacation' : 'Holiday') + ', a birthday, an exam…';
     $('#e-styw').hidden = !!E.up; paintSty(); paintPh();
     $('#e-tag').innerHTML = '<button class="ui-chip' + (E.tag ? '' : ' on') + '" type="button" data-t="">None</button>' + S.tags.map(function (t) { return '<button class="ui-chip' + (E.tag === t[0] ? ' on' : '') + '" type="button" data-t="' + t[0] + '">' + esc(t[1]) + '</button>'; }).join('');
-    $$('#e-tag [data-t]').forEach(function (b) { b.onclick = function () { E.tag = b.getAttribute('data-t'); paint(); }; });
-    $('#e-col').innerHTML = COLS.map(function (c) { return '<button type="button" data-c="' + c + '" class="' + (E.c === c ? 'on' : '') + '" style="--c:' + c + '" aria-label="Colour"></button>'; }).join('');
+    $$('#e-tag [data-t]').forEach(function (b) { b.onclick = function () { mine.tag = 1; E.tag = b.getAttribute('data-t'); paint(); }; });
+    $('#e-col').innerHTML = COLS.map(function (c) { return '<button type="button" data-c="' + c + '" class="' + (E.c === c ? 'on' : '') + '" style="--c:' + c + '" aria-label="' + (US ? 'Color' : 'Colour') + '"></button>'; }).join('');
     $$('#e-col [data-c]').forEach(function (b) { b.onclick = function () { E.c = b.getAttribute('data-c'); paint(); }; });
     $('#e-ic').style.setProperty('--c', E.c);
-    $('#e-ic').innerHTML = ICONS.map(function (n) { return '<button type="button" data-i="' + n + '" class="' + (E.ic === n ? 'on' : '') + '" aria-label="' + n + '">' + icon(n) + '</button>'; }).join('');
-    $$('#e-ic [data-i]').forEach(function (b) { b.onclick = function () { E.ic = b.getAttribute('data-i'); paint(); }; });
+    $('#e-ic').innerHTML = ICONS.map(function (n) { return '<button type="button" data-i="' + n + '" class="' + (E.ic === n ? 'on' : '') + '" aria-label="' + n + '">' + thing(n) + '</button>'; }).join('');
+    $$('#e-ic [data-i]').forEach(function (b) { b.onclick = function () { mine.ic = 1; E.ic = b.getAttribute('data-i'); paint(); }; });
     preview();
   }
   function read() {
     E.n = $('#e-name').value.trim(); var dv = $('#e-date').value, tv = $('#e-time').value;
+    // a holiday moved to another day is theirs from then on: every year on that day
+    if (own && dv === own[1]) { E.hol = own[0]; E.rep = 'y'; } else delete E.hol;
     if (dv) { var p = dv.split('-'), d = new Date(+p[0], +p[1] - 1, +p[2]); if (tv) { var q2 = tv.split(':'); d.setHours(+q2[0], +q2[1], 0, 0); E.allday = false; } else E.allday = true; E.t = d.getTime(); }
     var b = parseInt($('#e-born').value, 10); E.born = E.rep === 'y' && b > 1900 && b < 2100 ? b : 0;
     E.note = $('#e-note').value.trim();
   }
-  function preview() { read(); var it = JSON.parse(JSON.stringify(E)); if (!it.n) it.n = 'Your countdown'; $('#e-prev').innerHTML = row(it).replace('ui-swipe ', '').replace('<button class="ui-swipe-act" type="button">Delete</button>', ''); var r = $('#e-prev .cd-row'); if (r) { r.removeAttribute('data-open'); r.setAttribute('tabindex', '-1'); r.style.pointerEvents = 'none'; } }
+  function preview() { read(); $('#e-repw').hidden = !!E.up || !!E.hol; $('#e-born-w').hidden = E.rep !== 'y' || !!E.up || !!E.hol; var it = JSON.parse(JSON.stringify(E)); if (!it.n) it.n = 'Your countdown'; var h = row(it); if (!$('#e-date').value) h = h.replace(/<small>[\s\S]*?<\/small>/, '<small>Pick a day</small>').replace(/<span class="n[\s\S]*<\/button>/, '</button>'); put($('#e-prev'), h.replace('ui-swipe ', '').replace('<button class="ui-swipe-act" type="button">Delete</button>', '')); var r = $('#e-prev .cd-row'); if (r) { r.removeAttribute('data-open'); r.setAttribute('tabindex', '-1'); r.style.pointerEvents = 'none'; } }
+  $('#e-name').addEventListener('input', knows);
   ['#e-name', '#e-date', '#e-time', '#e-born'].forEach(function (s) { $(s).addEventListener('input', preview); });
-  $('#e-up').onclick = function () { E.up = !E.up; if (E.up) { E.rep = ''; var dv = $('#e-date').value; if (!dv || dv > ymd()) $('#e-date').value = ymd(); } paint(); };
+  $('#e-up').onclick = function () { E.up = !E.up; if (E.up) { E.rep = ''; own = null; var dv = $('#e-date').value; if (!dv || dv > ymd()) $('#e-date').value = ymd(); } knows(); paint(); };
   // how the wait shows on its row: a number, a ring, dots or bars (Pretty Progress)
   var STYS = [['num', 'Number', '<svg viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M208,32H48A16,16,0,0,0,32,48V208a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V48A16,16,0,0,0,208,32ZM140,176a8,8,0,0,1-16,0V95l-11.56,7.71a8,8,0,1,1-8.88-13.32l24-16A8,8,0,0,1,140,80Z"/></svg>'],
     ['ring', 'Ring', '<svg viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm0,176A72,72,0,0,1,92,65.64a8,8,0,0,1,8,13.85,56,56,0,1,0,56,0,8,8,0,0,1,8-13.85A72,72,0,0,1,128,200Z"/></svg>'],
@@ -4439,19 +3784,26 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
     if (phBytes() + r.image.length > 1.2e7) { UI.toast('Can’t add more photos. Remove some first'); return; }
     E.ph = r.image; E.phc = r.credit || ''; $('#e-findw').hidden = true; paintPh(); preview();
   };
-  $$('#e-rep button').forEach(function (b) { b.onclick = function () { E.rep = b.getAttribute('data-v'); paint(); }; });
-  $('#e-cancel').onclick = function () { UI.close('sh-ed'); };
+  $$('#e-rep button').forEach(function (b) { b.onclick = function () { mine.rep = 1; E.rep = b.getAttribute('data-v'); paint(); }; });
+  $('#e-cancel').onclick = function () { dropDraft(); UI.close('sh-ed'); };
   $('#e-save').onclick = function () {
-    read(); if (!E.n) { UI.need('#e-name', 'What is it you are counting down to?'); return; }
+    read(); if (!E.n) { UI.need('#e-name', E.up ? 'What is it you are counting from?' : 'What is it you are counting down to?'); return; }
     if (!$('#e-date').value) { UI.need('#e-date', 'Pick a day'); return; }
     if (E.up && E.t > Date.now()) { UI.need('#e-date', 'Pick a day that has already come'); return; }
     if (E.up) { E.rep = ''; delete E.hol; }
     var it = byId(E.id), edit = E._edit; delete E._edit;
-    if (it) { for (var k in E) it[k] = E[k]; } else S.items.push(E);
-    save(); UI.close('sh-ed'); renderAll();
-    if (open && open.id === E.id) openOne(byId(E.id)); else { if (!edit) UI.toast(E.up ? E.n + ' added. Counting up' : left(E).now ? E.n + ' is today' : left(E).past ? 'Added to Gone' : E.n + ': ' + left(E).n + ' ' + left(E).w); }
+    if (it) { for (var k in E) it[k] = E[k]; if (!E.hol) delete it.hol; } else S.items.push(E);
+    save(); dropDraft(); UI.close('sh-ed'); if (!edit && UI.top() === 'home') { arrive(E); return; } renderAll();
+    if (open && open.id === E.id) openOne(byId(E.id)); else { if (!edit) UI.toast(E.up ? E.n + ' added. Counting up' : left(E).now ? E.n + ' is today' : left(E).past ? 'Added to Gone' : E.n + ': ' + left(E).n.toLocaleString('en-GB') + ' ' + left(E).w); }
   };
-  $('#e-del').onclick = function () { var it = byId(E.id); UI.close('sh-ed'); if (UI.top() === 'one') { clearInterval(tickT); open = null; UI.pop(); } if (it) remove(it); };
+  // A new one is shown where it stands, on whichever side and past any filter, and comes in as the sheet goes: no message over the + button
+  function arrive(it) {
+    mode = isPast(it) ? 'past' : 'next'; tag = span = ''; if ($('.cd-top').hidden) searchOpen(false); else renderHome(); UI.look();
+    var el = it.id === heroId ? $('#next') : $('#home .cd-sw[data-id="' + it.id + '"]'), sc = $('#home .ui-scroll'); if (!el) return;
+    var a = el.getBoundingClientRect(), b = sc.getBoundingClientRect(); if (it.id === heroId) sc.scrollTop = 0; else if (a.top < b.top + 90 || a.bottom > b.bottom - 100) sc.scrollTop += a.top - b.top - (b.height - a.height) / 2;
+    (it.id === heroId ? [$('#next .dig'), $('#next .art'), $('#next h2'), $('#next p')] : [el]).forEach(function (x) { if (!x) return; x.style.animationDelay = '160ms'; play(x, 'ui-rise'); setTimeout(function () { x.classList.remove('ui-rise'); x.style.animationDelay = ''; }, 1200); });
+  }
+  $('#e-del').onclick = function () { dropDraft(); var it = byId(E.id); UI.close('sh-ed'); if (UI.top() === 'one') { clearInterval(tickT); open = null; UI.pop(); } if (it) remove(it); };
 
   /* ---------- holidays and special days, one tap each (Countdown's holidays) ---------- */
   function openHols() { paintHols(); UI.sheet('sh-hol'); }
@@ -4497,7 +3849,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
   $$('#set [data-hols]').forEach(function (b) { b.onclick = openHols; });
   $$('#s-wk button').forEach(function (b) { b.onclick = function () { S.wk = +b.getAttribute('data-v'); save(); renderSet(); }; });
   $('#s-copy').onclick = function () {
-    var rows = [['Name', 'Date', 'Time', 'Repeats', 'Group', 'Note']].concat(S.items.map(function (i) { var d = new Date(i.up ? i.t : when(i)), tg = S.tags.filter(function (t) { return t[0] === i.tag; })[0]; return [i.n, ymd(d), i.allday ? '' : pad(d.getHours()) + ':' + pad(d.getMinutes()), i.up ? 'counting up since' : i.rep ? { y: 'yearly', m: 'monthly', w: 'weekly' }[i.rep] : '', tg ? tg[1] : '', i.note || '']; }));
+    var rows = [['Name', 'Date', 'Time', 'Repeats', 'Group', 'Note']].concat(S.items.map(function (i) { var d = new Date(i.up ? i.t : when(i)), tg = S.tags.filter(function (t) { return t[0] === i.tag; })[0]; return [i.n, ymd(d), i.allday ? '' : UI.clock(d), i.up ? 'counting up since' : i.rep ? { y: 'yearly', m: 'monthly', w: 'weekly' }[i.rep] : '', tg ? tg[1] : '', i.note || '']; }));
     var text = rows.map(function (r) { return r.join('\t'); }).join('\n');
     (navigator.clipboard ? navigator.clipboard.writeText(text) : Promise.reject()).then(function () { UI.toast((S.items.length === 1 ? '1 countdown' : S.items.length + ' countdowns') + ' copied'); }, function () { UI.toast('Couldn’t copy'); });
   };
@@ -4505,7 +3857,8 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
   $('#h-set').onclick = function () { renderSet(); UI.push('set'); };
 
   /* ---------- moving around ---------- */
-  function renderAll() { renderHome(); if (UI.top() === 'cal') renderCal(); }
+  function renderAll() { renderHome(); if (UI.top() === 'cal') renderCal(); if (UI.top() === 'set') renderSet(); }
+  if (US) { $('#s-hol-sub').textContent = 'Christmas, Thanksgiving, the Fourth of July and more'; $('#h-hint').textContent = 'Each comes round every year on its own day, even the ones that move, like Easter and Thanksgiving.'; $('#e-collab').textContent = 'Color'; }
   $('#h-cal').innerHTML = icon('calendar'); $('#h-set').innerHTML = icon('settings'); $('#d-find').innerHTML = icon('search'); $('#d-add').innerHTML = icon('add');
   $('#o-back').innerHTML = icon('back'); $('#c-prev').innerHTML = icon('back'); $('#c-next').innerHTML = icon('forward'); $('#o-share').innerHTML = icon('share');
   $$('[data-ti]').forEach(function (s) { s.innerHTML = icon(s.getAttribute('data-ti')); });
@@ -4515,7 +3868,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
   if (window.host && window.host.imported && !S.items.length) {
     try { window.host.imported.forEach(function (b) { (b.rows || []).forEach(function (r) { var on = String(r.date || r.when || ''), t = new Date(/^\d{4}-\d\d-\d\d$/.test(on) ? on + 'T00:00' : on).getTime(); if (isFinite(t) && (r.name || r.title)) S.items.push({ id: uid(), n: String(r.name || r.title).slice(0, 40), t: t, allday: true, c: COLS[S.items.length % COLS.length], ic: 'calendar', tag: '', rep: '', made: Date.now() }); }); }); if (S.items.length) save(); } catch (e) { /* nothing brought in */ }
   }
-  renderHome(); UI.show('home');
+  renderHome(); UI.show('home'); backToDraft();
 })();
 </script>
 </body>

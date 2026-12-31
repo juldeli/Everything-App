@@ -143,6 +143,8 @@ svg.ui-i.sm { width: 18px; height: 18px; } svg.ui-i.lg { width: 28px; height: 28
 .ui-screen.is-under { transform: translateX(-28%); filter: brightness(.94); pointer-events: none; }
 .ui-screen.is-in { transform: translateX(100%); }
 :root[data-dark] .ui-screen.is-under { filter: brightness(.7); }
+/* What is on its way out takes no more taps, and lets none through to what is under it: a second tap on Save kept the thing twice (30 December 2026). */
+.ui-screen.is-in > *, .ui-sheet:not(.is-open) > * { pointer-events: none; }
 .ui-scroll { flex: 1; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; padding-bottom: calc(32px + var(--safe-bottom)); scrollbar-width: none; }
 .ui-scroll::-webkit-scrollbar { display: none; }
 .has-tabbar .ui-scroll { padding-bottom: calc(96px + var(--safe-bottom)); }
@@ -240,6 +242,8 @@ button.ui-card:active { transform: scale(.98); transition-duration: 60ms; }
 }
 .ui-btn:active { transform: scale(.97); opacity: .86; transition-duration: 60ms; }
 .ui-btn[disabled] { opacity: .38; pointer-events: none; }
+/* with the phone's larger text a button takes a second line before it leaves its card (30 December 2026: Shopping's first one left the phone). :where, so an app's own size wins */
+.ui-btn:where(:root[data-big] *):where(:not(.sm, .md)) { height: auto; min-height: 48px; max-width: 100%; padding-top: 8px; padding-bottom: 8px; white-space: normal; }
 .ui-btn.block { display: flex; width: 100%; }
 .ui-btn.md { height: 44px; padding: 0 18px; font-size: 16px; }
 .ui-btn.sm { height: 34px; padding: 0 14px; font: 600 15px/20px var(--ui-font); border-radius: min(var(--r-btn), 999px); }
@@ -329,6 +333,7 @@ textarea.ui-input { height: auto; min-height: 120px; padding: 12px 14px; resize:
 .ui-backdrop.is-open { opacity: 1; }
 /* While it fades out it no longer catches taps: a tap straight after closing a sheet reaches what is under it. */
 .ui-backdrop:not(.is-open) { pointer-events: none; }
+.ui-spot { position: fixed; z-index: 59; width: 96px; height: 96px; margin: -48px 0 0 -48px; } /* the second of two quick taps beside a sheet ends here (kit.js, backdrop) */
 .ui-sheet {
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 41; max-height: calc(100% - 44px - var(--safe-top));
   display: flex; flex-direction: column; background: var(--surface2); border-radius: 32px 32px 0 0;
@@ -502,9 +507,9 @@ html.ui-still .ui-dots .new i { animation: none; }
 /* ---------- bars by day (UI.bars) and a line over time (UI.line) ---------- */
 .ui-bars-plot { position: relative; display: flex; align-items: flex-end; gap: var(--bar-gap, 10px); border-bottom: 1px solid var(--line); }
 .ui-bars-col { position: relative; flex: 1 1 0; min-width: 0; height: 100%; display: flex; align-items: flex-end; }
-.ui-bars-col > i { display: flex; flex-direction: column-reverse; width: 100%; height: 0; max-width: 40px; margin: 0 auto; min-height: 0; border-radius: 8px 8px 0 0; background: var(--accent); overflow: hidden; transition: height 560ms var(--ease); }
+.ui-bars-col > i { display: flex; flex-direction: column-reverse; width: 100%; max-width: 40px; margin: 0 auto; min-height: 0; border-radius: 8px 8px 0 0; background: var(--accent); overflow: hidden; transform-origin: 50% 100%; }
 .ui-bars-col > i.nil, .ui-bars-col > i:has(> em) { background: none; } /* the bar's own colour never shows round the edge of its parts */
-.ui-bars.is-in .ui-bars-col > i { height: var(--h); }
+.ui-bars.is-up .ui-bars-col { overflow: hidden; } /* it comes up from under the line (UI.bars) */
 .ui-bars-col > i > em { display: block; width: 100%; min-height: 0; }
 .ui-bars-col > i > em + em { border-bottom: 1.5px solid var(--surface); }
 .ui-bars-col.over > i { background: var(--warn); }
@@ -591,14 +596,18 @@ html.ui-still .ui-dots .new i { animation: none; }
 /* Switching tabs fades the new screen in, and a pane chosen with a segmented control slides in from the side it was
    chosen on (UI.show, UI.panes): nothing snaps (Julian, 16 December: "no animations, just nothing"). */
 @keyframes ui-fade { from { opacity: 0; } }
+@keyframes ui-tab-in { from { opacity: var(--o, 0); } }
+@keyframes ui-tab-out { from { opacity: var(--o, 1); } to { opacity: 0; } }
 @keyframes ui-pane-r { from { opacity: 0; transform: translateX(28px); } }
 @keyframes ui-pane-l { from { opacity: 0; transform: translateX(-28px); } }
-.ui-screen.ui-enter { animation: ui-fade 240ms cubic-bezier(.2, .7, .3, 1) both; z-index: 1; }
-.ui-screen[hidden].ui-leaving { display: flex !important; pointer-events: none; } /* stays underneath while the next tab arrives */
+.ui-screen.ui-enter { animation: ui-tab-in 240ms cubic-bezier(.2, .7, .3, 1) both; z-index: 1; }
+.ui-screen[hidden].ui-leaving { display: flex !important; pointer-events: none; z-index: -1; } /* stays underneath while the next tab arrives */
+.ui-screen.ui-leaving.ui-enter { z-index: 0; } /* and one that was itself still coming in lies between the two */
+.ui-screen.ui-leaving.ui-out { animation: ui-tab-out 240ms cubic-bezier(.2, .7, .3, 1) both; z-index: 2; }
 .ui-pane.from-r { animation: ui-pane-r var(--m-smooth) both; }
 .ui-pane.from-l { animation: ui-pane-l var(--m-smooth) both; }
 html.ui-still .ui-screen.ui-enter, html.ui-still .ui-pane.from-r, html.ui-still .ui-pane.from-l { animation: none; }
-@media (prefers-reduced-motion: reduce) { .ui-screen.ui-enter, .ui-pane.from-r, .ui-pane.from-l { animation: ui-fade 120ms linear both; } }
+@media (prefers-reduced-motion: reduce) { .ui-screen.ui-leaving.ui-out { animation-duration: 120ms; } .ui-screen.ui-enter, .ui-pane.from-r, .ui-pane.from-l { animation: ui-fade 120ms linear both; } }
 @media (hover: hover) { button.ui-row:hover, .ui-choice:hover { background: var(--fill); } .ui-btn:hover { filter: brightness(1.04); } }
 .ui-hide { display: none !important; }
 }
@@ -672,8 +681,8 @@ html[data-setlook=cards] .ui-settings .ui-row-icon.ui-tile.is-bad { background: 
 :root[data-dark] .ui-seg-thumb { background: var(--fill2); }
 .ui-seg.has-thumb button.on { background: transparent; box-shadow: none; }
 .ui-seg button:active { transform: scale(.96); transition: transform 60ms; }
-.ui-chip.on.is-new { animation: ui-pop var(--m-bouncy); }
-html.ui-still .ui-chip.on.is-new { animation: none; } /* checks measure a chosen chip at rest (21 Dec: the walk caught it mid-pop; must sit outside the kit layer, like the pop) */
+.ui-chip.on.is-new, .ui-tick.on.is-new { animation: ui-pop var(--m-bouncy); }
+html.ui-still .ui-chip.on.is-new, html.ui-still .ui-tick.on.is-new { animation: none; } /* checks measure a chosen chip at rest (21 Dec: the walk caught it mid-pop; must sit outside the kit layer, like the pop) */
 @keyframes ui-pop { from { transform: scale(.9); } }
 .ui-rolled-up { animation: ui-roll-up var(--m-snappy); }
 .ui-rolled-down { animation: ui-roll-down var(--m-snappy); }
@@ -682,7 +691,7 @@ html.ui-still .ui-chip.on.is-new { animation: none; } /* checks measure a chosen
 .ui-switch { transition: background-color 220ms ease; }
 .ui-row-value, .ui-figure b { transition: color 200ms ease; }
 button:not(:disabled):active svg.ui-i { transition: transform 80ms; }
-@media (prefers-reduced-motion: reduce) { .ui-seg-thumb { transition: none; } .ui-chip.on.is-new, .ui-rolled-up, .ui-rolled-down { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .ui-seg-thumb, .ui-ring .bar, .ui-wring .b { transition: none; } .ui-chip.on.is-new, .ui-tick.on.is-new, .ui-rolled-up, .ui-rolled-down { animation: none; } }
 
 /* Inside Everything, the home bar floats at the top right (0.43): the nav bar leaves it room and its title sits on the
    left; nothing tall enough to reach under it. kit.js moves anything else out of its way. */
@@ -1095,7 +1104,8 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
   // decimals too. Why, and the same lines for our own pages: src/lib/num.ts.
   function num(v, measured) {
     if (typeof v === 'number') return isFinite(v) ? v : null;
-    var s = String(v == null ? '' : v).replace(/[\u2212\u2013]/g, '-'), m = /(?:\d|[.,](?=\d))(?:[\d.,]|['\u2019\s](?=\d{3}(?!\d)))*/.exec(s); if (!m) return null;
+    var s = String(v == null ? '' : v).replace(/[\u0660-\u0669\u06f0-\u06f9\u0966-\u096f\uff10-\uff19]/g, function (c) { var n = c.charCodeAt(0); return (n >> 4 === 0x96 ? n - 6 : n) & 15; }) // Arabic, Persian, Hindi and Japanese digits
+      .replace(/\u066b/g, '.').replace(/\u066c/g, '').replace(/[\u2212\u2013]/g, '-'), m = /(?:\d|[.,](?=\d))(?:[\d.,]|['\u2019\s](?=\d{3}(?!\d)))*/.exec(s); if (!m) return null;
     var t = m[0].replace(/['\u2019\s]/g, '').replace(/[.,]+$/, ''), c = t.split(',').length - 1, p = t.split('.').length - 1;
     if (c && p) t = t.lastIndexOf(',') > t.lastIndexOf('.') ? t.replace(/\./g, '').replace(',', '.') : t.replace(/,/g, '');
     else if (c > 1 && !/^\d{1,3}(,\d{2,3})*,\d{3}$/.test(t)) return null;
@@ -1151,6 +1161,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
   // An app saves every measure in kilos, grams, centimetres, metres, kilometres, millilitres or °C, and shows it the person's way: the phone's own to begin with
   // (host.units, src/lib/units.ts), then whichever they pick here, kept with the app. 26 December 2026: somebody was asked for his height in centimetres.
   var AMERICA = !!window.host && host.sos === '911'; // for clocks and calendars: somebody in Leeds who weighs in pounds still reads 14:30
+  var FIRST = AMERICA ? 0 : 1; // the day their week starts on: 0 Sunday, 1 Monday
   var WAY = window.host && /^(us|uk)$/.test(host.units) ? host.units : 'metric';
   // kind: [the metric unit, the other one, how many of it in one, its decimals, true where the UK has the other one too]
   var MEASURE = { weight: ['kg', 'lb', 2.20462, 0], food: ['g', 'oz', 1 / 28.3495, 1], height: ['cm', 'ft', 1 / 30.48, 0, true], length: ['cm', 'in', 1 / 2.54, 1], room: ['m', 'ft', 3.28084, 0], distance: ['km', 'mi', 0.621371, 1, true], drink: ['ml', 'fl oz', 1 / 29.5735, 0], heat: ['°C', '°F', 1.8, 0] };
@@ -1162,7 +1173,10 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
   // £, $ or €: the phone's own (host.money), which the person can change wherever an app lets them pick
   var money = { local: function () { return window.host && /^[$€]$/.test(host.money) ? host.money : '£'; } };
   // Who to call, in words written for the UK, for a phone from there (host.sos, src/lib/units.ts; 26 December 2026: a parent there was told to call 111)
+  // 'away' is a phone from anywhere else but the UK: no number of ours is right there, so it says who to call and never a number (30 December 2026: 111 and 999 in Australia).
   function sos(t) {
+    if (window.host && host.sos === 'away') return String(t).replace(/Samaritans(?: (?:free )?on)? 116 123/g, 'a helpline where you live').replace(/ Outside the UK, call your local emergency number\./g, '')
+      .replace(/999 or go to A&E|\b999\b/g, 'your local emergency number').replace(/your GP or NHS 111|\b(?:NHS )?111\b/g, 'your doctor').replace(/\bGP surgery\b/g, 'doctor’s surgery').replace(/\bGPs\b/g, 'doctors').replace(/\bGP\b/g, 'doctor');
     if (!window.host || host.sos !== '911') return t;
     return String(t).replace(/Samaritans(?: (?:free )?on)? 116 123/g, '988, free, any time').replace(/your GP or NHS 111|\b(NHS )?111\b/g, function (m, a, i, all) { return /or $/.test(all.slice(0, i)) || /call $/i.test(all.slice(0, i)) || /GP/.test(m) ? 'your doctor' : m; })
       .replace(/999 or go to A&E/g, '911 or go to the emergency room').replace(/\b999\b/g, '911').replace(/ Outside the UK, call your local emergency number\./g, '').replace(/\bGPs\b/g, 'doctors').replace(/\bGP\b/g, 'doctor');
@@ -1211,8 +1225,9 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
   /* ---------------- screens ---------------- */
   var stack = [];
   function $(id) { return typeof id === 'string' ? doc.getElementById(id) : id; }
+  // Only the last time it left counts: closed, opened and closed again within half a second, the first closing put the page away while it still slid (30 December 2026).
   function after(el, ms, fn) {
-    var done = false, finish = function () { if (done) return; done = true; el.removeEventListener('transitionend', onEnd); fn(); };
+    var n = el._left = (el._left || 0) + 1, done = false, finish = function () { if (done) return; done = true; el.removeEventListener('transitionend', onEnd); if (el._left === n) fn(); };
     var onEnd = function (e) { if (e.target === el) finish(); };
     el.addEventListener('transitionend', onEnd); setTimeout(finish, ms + 60);
   }
@@ -1224,17 +1239,22 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
     var s = doc.querySelector('.ui-app > .ui-screen:not([hidden])') || doc.querySelector('.ui-screen:not([hidden])');
     if (s && s.id) { stack = [s.id]; watchNav(s); }
   }
+  function gone(x) { clearTimeout(x._leave); x.classList.remove('ui-leaving', 'ui-out', 'ui-enter'); }
   function show(id) {
-    var was = stack[stack.length - 1];
+    var was = stack[stack.length - 1], see = function (x) { return x && /ui-(enter|out)/.test(x.className) ? +getComputedStyle(x).opacity : 1; };
+    var half = was && was !== id && stack.length === 1 ? see($(was)) : 1, mine = $(id).classList.contains('ui-out') ? see($(id)) : 0; // read before either is put away
     stack.forEach(function (s) { var e = $(s); if (e) { e.hidden = true; e.inert = false; e.style.zIndex = ''; e.classList.remove('is-under', 'is-in'); } });
     var old = was && was !== id && stack.length === 1 ? $(was) : null;
     stack = [id]; var el = $(id); el.hidden = false; el.inert = false; watchNav(el); told();
     // another tab: the new screen fades in rather than snapping (first open and the same tab again stay still)
     if (was && was !== id && el) {
       // The one they leave stays underneath until the new one is there: with it gone at once the page was empty for a moment (30 December 2026). It counts as hidden all the while.
-      [].forEach.call(doc.querySelectorAll('.ui-leaving'), function (x) { x.classList.remove('ui-leaving'); });
-      if (old && old !== el) { old.classList.add('ui-leaving'); clearTimeout(old._leave); old._leave = setTimeout(function () { old.classList.remove('ui-leaving'); }, 300); }
-      el.classList.remove('ui-enter'); void el.offsetWidth; el.classList.add('ui-enter'); clearTimeout(el._enter); el._enter = setTimeout(function () { el.classList.remove('ui-enter'); }, 400);
+      // Tapped again half way it goes on from there: back to the one underneath, the one on top fades out from where it is; on to a third, both stay under it (30 December 2026: the page blinked).
+      var back = half < 1 && el.classList.contains('ui-leaving') && !mine;
+      if (half === 1) [].forEach.call(doc.querySelectorAll('.ui-leaving'), function (x) { if (x !== old) gone(x); });
+      clearTimeout(el._leave); el.classList.remove('ui-leaving', 'ui-out', 'ui-enter');
+      if (old && old !== el) { old.classList.add('ui-leaving'); if (back) { old.classList.remove('ui-enter'); old.style.setProperty('--o', half); old.classList.add('ui-out'); } clearTimeout(old._leave); old._leave = setTimeout(function () { gone(old); }, back ? 250 : 300); }
+      if (!back) { el.style.setProperty('--o', mine); void el.offsetWidth; el.classList.add('ui-enter'); clearTimeout(el._enter); el._enter = setTimeout(function () { el.classList.remove('ui-enter'); }, 400); }
     }
     if (toastEl && toastEl.classList.contains('is-open')) placeToast();
     return el;
@@ -1311,14 +1331,15 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
     if (quiet) { void el.offsetWidth; el.style.transition = ''; if (prev) prev.style.transition = ''; }
     return el;
   }
-  function pop() {
+  function pop(how) {
     seed();
     if (stack.length < 2) return;
     var id = stack.pop(), el = $(id), prev = $(stack[stack.length - 1]);
-    el.style.transform = ''; prev.style.transform = ''; prev.inert = false; told();
+    if (how && how.ms) { el.style.transition = 'transform ' + how.css; prev.style.transition = 'transform ' + how.css + ', filter ' + how.css; setTimeout(function () { if (!prev._held) prev.style.transition = ''; if (!el._held) el.style.transition = ''; }, how.ms + 60); }
+    el.style.transform = ''; prev.style.transform = ''; prev.style.filter = ''; prev.inert = false; told();
     el.classList.add('is-in'); prev.classList.remove('is-under'); if (toastEl && toastEl.classList.contains('is-open')) placeToast();
     // hide it once it has slid away, unless it was opened again meanwhile
-    after(el, msOf('--t-screen'), function () { if (stack.indexOf(id) < 0) { el.hidden = true; el.style.zIndex = ''; el.classList.remove('is-in'); } });
+    after(el, msOf('--t-screen'), function () { if (stack.indexOf(id) < 0) { el.hidden = true; el.style.zIndex = ''; el.classList.remove('is-in'); } snugSoon(); /* the page beneath, once it stands still and nothing lies on it */ });
   }
   function top() { seed(); return stack[stack.length - 1]; }
   function watchNav(el) {
@@ -1331,29 +1352,44 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
       nav.classList.toggle('is-scrolled', sc.scrollTop > edge);
     }, { passive: true });
   }
+  // How fast the finger was at the end, in points a millisecond, from the last 90 of them: [[place, time], ...]
+  function speed(last, now) { var a = last[0], z = last[last.length - 1]; return a && z[1] > a[1] && now - z[1] < 90 ? (z[0] - a[0]) / (z[1] - a[1]) : 0; }
+  // The rest of the way at the speed of the finger: the start of the curve is as steep as the finger was fast, (speed x time) / way to go.
+  function carry(v, way, out) {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return null;
+    var ms = out ? 300 : 420, k = way ? Math.max(1, Math.min(6, v * ms / way)) : 1, x1 = Math.min(0.3, 0.9 / k);
+    return { ms: ms, css: ms + 'ms cubic-bezier(' + x1.toFixed(3) + ', ' + (x1 * k).toFixed(3) + ', ' + (out ? '.3, 1' : '.1, 1') + ')' };
+  }
   // swipe from the left edge to go back, following the finger
   (function () {
-    var sx = 0, sy = 0, el = null, prev = null, w = 0, on = false, t0 = 0, lastX = 0;
+    var sx = 0, sy = 0, el = null, prev = null, w = 0, on = false, had = 0, dx = 0, dim = 1, last = [];
     doc.addEventListener('touchstart', function (e) {
       if (stack.length < 2 || e.touches.length !== 1 || doc.querySelector('.ui-sheet.is-open')) return;
       var x = e.touches[0].clientX; if (x > 24) return;
       el = $(stack[stack.length - 1]); prev = $(stack[stack.length - 2]); w = el.offsetWidth;
-      sx = x; sy = e.touches[0].clientY; lastX = x; t0 = Date.now(); on = false;
+      sx = x; sy = e.touches[0].clientY; dx = 0; last = []; on = false;
     }, { passive: true });
     doc.addEventListener('touchmove', function (e) {
       if (!el) return;
-      var dx = e.touches[0].clientX - sx, dy = e.touches[0].clientY - sy;
-      if (!on) { if (Math.abs(dy) > Math.abs(dx) || dx < 6) { if (Math.abs(dy) > 10) el = null; return; } on = true; el.style.transition = prev.style.transition = 'none'; }
-      lastX = e.touches[0].clientX; var f = Math.max(0, Math.min(1, dx / w));
-      el.style.transform = 'translateX(' + (f * 100) + '%)'; prev.style.transform = 'translateX(' + (-28 + 28 * f) + '%)';
+      var x = e.touches[0].clientX, dy = e.touches[0].clientY - sy;
+      if (!on) {
+        if (Math.abs(dy) > Math.abs(x - sx) || x - sx < 6) { if (Math.abs(dy) > 10) el = null; return; }
+        // From where the page is, also when it is caught while it still slides in
+        var m = getComputedStyle(el).transform; had = m && m !== 'none' ? Math.max(0, new DOMMatrixReadOnly(m).m41) : 0;
+        on = true; sx = x; el._held = prev._held = true; el.style.transition = prev.style.transition = 'none'; dim = root.hasAttribute('data-dark') ? 0.7 : 0.94;
+      }
+      last = last.filter(function (k) { return e.timeStamp - k[1] < 90; }); last.push([x, e.timeStamp]);
+      dx = Math.max(0, Math.min(w, had + x - sx)); var f = dx / w;
+      el.style.transform = 'translateX(' + (f * 100) + '%)'; prev.style.transform = 'translateX(' + (-28 + 28 * f) + '%)'; prev.style.filter = 'brightness(' + (dim + (1 - dim) * f).toFixed(3) + ')';
     }, { passive: true });
-    var end = function () {
+    var end = function (e) {
       if (!el) return; var cur = el, pr = prev; el = null;
       if (!on) return;
-      cur.style.transition = pr.style.transition = '';
-      var dx = lastX - sx, v = dx / Math.max(1, Date.now() - t0);
-      if (dx > w * 0.35 || v > 0.6) { requestAnimationFrame(function () { pop(); }); }
-      else { cur.style.transform = ''; pr.style.transform = ''; }
+      cur._held = pr._held = false; void cur.offsetWidth; cur.style.transition = pr.style.transition = '';
+      // As a sheet: where the finger's speed would carry it says whether it goes back, and it goes on at that speed.
+      var v = speed(last, e.timeStamp), out = e.type === 'touchend' && dx + v * 499 > w / 2;
+      if (out) { var how = carry(v, w - dx, true); requestAnimationFrame(function () { pop(how); }); }
+      else { cur.style.transform = pr.style.transform = pr.style.filter = ''; }
     };
     doc.addEventListener('touchend', end); doc.addEventListener('touchcancel', end);
     window.addEventListener('blur', end);
@@ -1363,8 +1399,8 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
   var openSheets = [];
   // For VoiceOver and a keyboard: an open sheet is where they are, what is under it cannot be wandered into, and closing it
   // puts them back on the button that opened it (the last one tapped: an iPhone does not focus a button when it is tapped).
-  var tapped = null, veiled = null;
-  doc.addEventListener('click', function (e) { tapped = e.target && e.target.closest ? e.target.closest('button, a, [role="button"]') : null; }, true);
+  var tapped = null, tapAt = 0, veiled = null;
+  doc.addEventListener('click', function (e) { tapped = e.target && e.target.closest ? e.target.closest('button, a, [role="button"]') : null; tapAt = Date.now(); }, true);
   function into(el) {
     el.setAttribute('aria-modal', 'true'); if (!el.hasAttribute('tabindex')) el.tabIndex = -1;
     if (!el._from) el._from = tapped;
@@ -1379,7 +1415,11 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
   }
   function backdrop() {
     var b = doc.querySelector('.ui-backdrop');
-    if (!b) { b = doc.createElement('div'); b.className = 'ui-backdrop'; b.hidden = true; doc.body.appendChild(b); b.addEventListener('click', function () { slipped(openSheets[openSheets.length - 1]); closeSheet(); }); }
+    if (!b) { b = doc.createElement('div'); b.className = 'ui-backdrop'; b.hidden = true; doc.body.appendChild(b); b.addEventListener('click', function (e) {
+      // the second of two quick taps neither closes the sheet under this one nor lands on what is behind: for a moment that spot takes none, and any other does (30 December 2026)
+      if (e.detail) { var spot = doc.createElement('div'); spot.className = 'ui-spot'; spot.style.left = e.clientX + 'px'; spot.style.top = e.clientY + 'px'; spot.onclick = function (x) { x.stopPropagation(); }; doc.body.appendChild(spot); setTimeout(function () { spot.remove(); }, 350); }
+      slipped(openSheets[openSheets.length - 1]); closeSheet();
+    }); }
     return b;
   }
   function openSheet(id, opts) {
@@ -1435,13 +1475,11 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
       if (openSheets.length === 1) { var b = backdrop(); b.style.transition = 'none'; b.style.opacity = String(Math.max(0, 1 - dy / el.offsetHeight)); }
     };
     var end = function (e) {
-      if (!on) return; on = false; el.classList.remove('is-drag'); var b = backdrop(); b.style.transition = b.style.opacity = '';
-      var a = last[0], z = last[last.length - 1], v = z[1] > a[1] && e.timeStamp - z[1] < 90 ? (z[0] - a[0]) / (z[1] - a[1]) : 0, h = el.offsetHeight, out = dy + v * 499 > h / 2;
-      // The start of the curve is as steep as the finger was fast: (speed x time) / way to go.
-      var ms = out ? 300 : 420, way = out ? h * 1.05 - dy : -dy, k = way ? Math.max(1, Math.min(6, v * ms / way)) : 1, x1 = Math.min(0.3, 0.9 / k);
-      if (!matchMedia('(prefers-reduced-motion: reduce)').matches) el.style.transition = 'transform ' + ms + 'ms cubic-bezier(' + x1.toFixed(3) + ', ' + (x1 * k).toFixed(3) + ', ' + (out ? '.3, 1' : '.1, 1') + ')';
+      if (!on) return; on = false; el.classList.remove('is-drag'); var b = backdrop();
+      var v = speed(last, e.timeStamp), h = el.offsetHeight, out = dy + v * 499 > h / 2, how = carry(v, out ? h * 1.05 - dy : -dy, out);
+      void b.offsetWidth; el.style.transition = how ? 'transform ' + how.css : ''; b.style.transition = how ? 'opacity ' + how.css : ''; b.style.opacity = ''; // the dark goes with it, in the same time
       if (out) { slipped(el); closeSheet(el); } else el.style.transform = '';
-      setTimeout(function () { if (!on) el.style.transition = ''; }, ms + 60);
+      if (how) setTimeout(function () { if (!on) el.style.transition = b.style.transition = ''; }, how.ms + 60);
     };
     el.querySelectorAll('.ui-sheet-grab, .ui-sheet-head').forEach(function (h) {
       h.addEventListener('pointerdown', start); h.addEventListener('pointermove', move);
@@ -1488,6 +1526,17 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
   /* ---------------- toast with Undo ---------------- */
   var toastEl = null, toastTimer = 0, toastAt = 0;
   // Where the toast sits: above a tab bar, above a short open sheet (never over its buttons), and a floating button moves up out of its way.
+  // How far up the screen a bar of the app's own reaches that stands at its foot (Countdowns' dock, a rest timer): 0 without one. The tab bar and the round
+  // button are the kit's own and have their places. offsetTop, so a screen or a bar that is still sliding counts as where it is going.
+  function barTop(sc) {
+    var most = 0;
+    [].forEach.call(sc.children, function (e) {
+      if (!e.offsetHeight || e.offsetHeight > 130 || e.offsetWidth < sc.offsetWidth * 0.5 || e.matches('.ui-tabbar, .ui-tabadd, .ui-fab, .ui-toast, .ui-nav')) return;
+      var st = getComputedStyle(e); if (!/absolute|fixed/.test(st.position) || st.visibility === 'hidden' || st.pointerEvents === 'none' || +st.opacity === 0) return;
+      var up = sc.offsetHeight - e.offsetTop; if (up - e.offsetHeight < 110 && up > most) most = up;
+    });
+    return most;
+  }
   function placeToast() {
     if (!toastEl) return;
     seed();
@@ -1497,7 +1546,8 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
     toastEl.classList.toggle('up', !!(onTop && onTop.classList.contains('has-tabbar') && !onTop.classList.contains('no-tabs')) && !sh);
     toastEl.classList.toggle('over-float', !!(onTop && onTop.querySelector('.ui-tabbar.float')));
     var top = sh ? window.innerHeight - sh.offsetHeight : 0;
-    toastEl.style.bottom = sh && top > 110 ? (window.innerHeight - top + 10) + 'px' : '';
+    var bar = sh || !onTop ? 0 : barTop(onTop);
+    toastEl.style.bottom = sh && top > 110 ? (window.innerHeight - top + 10) + 'px' : bar ? (bar + 8) + 'px' : '';
     if (gone) { void toastEl.offsetWidth; toastEl.style.transition = ''; }
     var fab = on && !sh && onTop ? onTop.querySelector('.ui-fab:not(.in-bar)') : null, lift = fab ? toastEl.offsetHeight + 10 : 0;
     doc.querySelectorAll('.ui-fab').forEach(function (f) { f.style.translate = f === fab && lift ? '0 -' + lift + 'px' : ''; });
@@ -1526,13 +1576,14 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
       var gone = Math.abs(dx) > Math.min(90, el.offsetWidth * 0.3) || dy > 28;
       if (!gone) { el.style.transform = ''; el.style.opacity = ''; toastTimer = setTimeout(hideToast, 2200); return; }
       el.style.transform = axis === 'x' ? 'translate(' + (dx > 0 ? 120 : -120) + '%,0)' : 'translateY(140%)'; el.style.opacity = '0';
-      setTimeout(function () { hideToast(); el.style.transition = 'none'; el.style.transform = ''; el.style.opacity = ''; void el.offsetWidth; el.style.transition = ''; }, 260);
+      var mine = toastAt;
+      setTimeout(function () { if (mine === toastAt) hideToast(); /* a newer one is not taken along (30 December 2026) */ el.style.transition = 'none'; el.style.transform = ''; el.style.opacity = ''; void el.offsetWidth; el.style.transition = ''; }, 260);
     };
     el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end); el.addEventListener('lostpointercapture', end);
   }
   // The app has no room left and nothing was kept: whatever it was about to say ("Added") is not true, and the page round it says so instead (28 December 2026).
   var fullAt = 0;
-  addEventListener('host-full', function () { fullAt = Date.now(); if (toastEl && fullAt - toastAt < 1500) hideToast(); });
+  addEventListener('host-full', function () { fullAt = Date.now(); if (toastEl) hideToast(); /* however long the save took: a slow phone answered after 1.5 seconds and "added" stayed (30 December 2026) */ });
   function toast(text, opts) {
     opts = opts || {};
     if (Date.now() - fullAt < 1200) return;
@@ -1540,7 +1591,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
     toastEl.innerHTML = '<span></span>' + (opts.undo ? '<button type="button">' + esc(opts.label || 'Undo') + '</button>' : '');
     toastEl.firstChild.textContent = text;
     var btn = toastEl.querySelector('button');
-    if (btn) btn.addEventListener('click', function () { hideToast(); opts.undo(); });
+    var was = going; if (btn) btn.addEventListener('click', function () { hideToast(); if (was && was.sc.isConnected) make(was, -1, opts.undo); else opts.undo(); });
     clearTimeout(toastTimer); toastAt = Date.now();
     placeToast(); void toastEl.offsetWidth; toastEl.classList.add('is-open'); placeToast();
     toastTimer = setTimeout(hideToast, opts.ms || 3800);
@@ -1554,6 +1605,44 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
   }
 
   /* ---------------- rows that swipe left to delete ---------------- */
+  // What stood under a row that goes moves up into its place, and makes room again on Undo. The app draws its list afresh, so the new page is put where the old
+  // one stood and let go (FLIP, Paul Lewis; as lib/flight.ts). Only place and see-through, so the phone's graphics chip does it.
+  var going = null;
+  function foot(sc) { var a = sc.children, b = 0; for (var i = 0; i < a.length; i++) { var r = a[i].getBoundingClientRect(); if (r.height) b = Math.max(b, r.bottom); } return b + sc.scrollTop; }
+  function make(go, by, fn) {
+    var sc = go.sc, was = foot(sc), top = sc.scrollTop; fn();
+    if (!sc.isConnected || !sc.getClientRects().length || root.classList.contains('ui-still') || matchMedia('(prefers-reduced-motion: reduce)').matches || !sc.animate) return;
+    var d = was - foot(sc), up = top - sc.scrollTop, // up: a page scrolled to its end that got shorter came down by so much
+      how = { duration: 240, easing: 'cubic-bezier(.2, .8, .2, 1)' }, n = 0;
+    if (d * by <= 0 || Math.abs(d) > innerHeight || up < 0 || up > Math.max(0, d) + 1) return; // nothing went, or the page is another one
+    if (sc.getAnimations && sc.getAnimations({ subtree: true }).some(function (x) { return x.transitionProperty === 'transform' && !x.effect.target.matches('.ui-swipe-row, button'); })) return; // the app moves them itself (to-do, shopping)
+    if (by > 0) go.all.forEach(function (g) { if (g.b - g.y <= d + 3) go.at = g; }); // the row alone, or with the box and the heading that stood round it alone
+    var at = go.at.y - sc.scrollTop, tops = go.at.tops, slide = function (c, px) { if (px) { n++; c.animate({ translate: ['0 ' + px + 'px', '0 0'] }, how); } };
+    var back = function (c) { n++; c._back = true; c.animate({ opacity: [0, 1] }, how).onfinish = function () { c._back = false; }; };
+    (function walk(e, k) {
+      for (var i = 0; i < e.children.length && n < 60; i++) {
+        var c = e.children[i], r = c.getBoundingClientRect(); if (!r.height || r.top > innerHeight + Math.abs(d) || r.bottom < -Math.abs(d)) continue;
+        if (r.bottom <= at + 1) slide(c, -up); // above it
+        else if (r.top < at - 1 || k < tops.length && Math.abs(r.top + sc.scrollTop - tops[k]) < 1.5) walk(c, k + 1); // the box it stood in
+        else if (d < 0 && r.bottom <= at - d + 1) back(c); // the row that is back
+        else slide(c, d - up);
+      }
+    })(sc, 0);
+  }
+  function take(wrap, fn) {
+    var sc = wrap.closest('.ui-scroll, .ui-sheet-body'); if (!sc) return fn();
+    var tops = [], all = [], put = function (from, to, inside) { var y = from.getBoundingClientRect().top + sc.scrollTop; all.push({ y: y, b: to.getBoundingClientRect().bottom + sc.scrollTop, tops: tops.slice(0, inside) }); };
+    for (var e = wrap.parentElement; e && e !== sc; e = e.parentElement) tops.unshift(e.getBoundingClientRect().top + sc.scrollTop);
+    var el = wrap, k = tops.length; put(wrap, wrap, k);
+    while (el !== sc) {
+      var p = el.parentElement, n = [].filter.call(p.children, function (c) { return c.offsetHeight; }).length, h = el.previousElementSibling, head = h && h.offsetHeight && h.offsetHeight < 60 && !h.matches('.ui-swipe') && !h.querySelector('.ui-swipe');
+      if (head) put(h, el, k);
+      if (p === sc || n > (head ? 2 : 1)) break;
+      el = p; k--; put(el, el, k);
+    }
+    going = { sc: sc, all: all, at: all[0] };
+    try { make(going, 1, fn); } finally { going = null; }
+  }
   function swipeRow(wrap, onDelete) {
     var row = wrap.querySelector('.ui-swipe-row'), act = wrap.querySelector('.ui-swipe-act');
     var x0 = 0, y0 = 0, dx = 0, base = 0, on = false, axis = '';
@@ -1567,13 +1656,13 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
     var end = function () {
       if (!on) return; on = false; row.style.transition = '';
       if (axis !== 'x') return;
-      if (dx < -wrap.offsetWidth * 0.55) { row.style.transform = 'translateX(-100%)'; setTimeout(function () { onDelete(); }, 180); return; }
+      if (dx < -wrap.offsetWidth * 0.55) { row.style.transform = 'translateX(-100%)'; setTimeout(function () { take(wrap, onDelete); }, 180); return; }
       row._open = dx < -48; row.style.transform = row._open ? 'translateX(-96px)' : '';
       row._swiped = Date.now(); if (!row._open) shut();
     };
     row.addEventListener('pointerup', end); row.addEventListener('pointercancel', end);
     row.addEventListener('click', function (e) { if (row._swiped && Date.now() - row._swiped < 300) { e.stopPropagation(); e.preventDefault(); } else if (row._open) { e.stopPropagation(); e.preventDefault(); row._open = false; row.style.transform = ''; shut(); } }, true);
-    act.addEventListener('click', function () { onDelete(); });
+    act.addEventListener('click', function () { take(wrap, onDelete); });
   }
 
   /* ---------------- a flash card: tap to flip, swipe right for know, left for still learning ---------------- */
@@ -1636,7 +1725,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
     var mo = toDate(o.month), m = new Date(mo.getFullYear(), mo.getMonth(), 1), now = new Date(), today = ymd(now);
     if (o.sel != null) o.sel = dayKey(o.sel);
     var atNow = !o.future && m.getFullYear() === now.getFullYear() && m.getMonth() === now.getMonth();
-    var first = o.first === 0 || o.first === 1 ? o.first : AMERICA ? 0 : 1; // the day a week starts on: 0 Sunday, 1 Monday
+    var first = o.first === 0 || o.first === 1 ? o.first : FIRST; // the day a week starts on: 0 Sunday, 1 Monday
     var lead = (m.getDay() + 7 - first) % 7, n = new Date(m.getFullYear(), m.getMonth() + 1, 0).getDate(), cells = '';
     for (var i = 0; i < lead; i++) cells += '<span></span>';
     for (var d = 1; d <= n; d++) {
@@ -1659,7 +1748,15 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
     var sc = el.closest('.ui-screen, .ui-sheet') || doc.body, same = sc.getElementsByClassName(el.classList[0] || 'ui-ring');
     return kind + ' ' + sc.id + ' ' + el.className + ' ' + [].indexOf.call(same, el) + '/' + same.length;
   }
-  function seenAs(key, el, val) { if (el.isConnected && el.getClientRects().length) DRAWN[key] = val; } // one drawn on a screen nobody sees has not been seen
+  function seenAs(key, el, val, from, ms) { if (el.isConnected && el.getClientRects().length) { DRAWN[key] = val; RUNS[key] = ms ? [from, val, performance.now(), ms] : null; } } // one drawn on a screen nobody sees has not been seen
+  // Where it is now: drawn again while it still fills it goes on from there (30 December 2026: two taps within half a second, and the ring leapt to where the first one was going).
+  var RUNS = {};
+  function lastAt(key) {
+    var r = RUNS[key], k = r ? (performance.now() - r[2]) / r[3] : 1; if (k >= 1) return DRAWN[key];
+    var a = 0, b = 1, m = 0; for (var i = 0; i < 14; i++) { m = (a + b) / 2; if (0.6 * m * (1 - m) * (1 - m) + 0.6 * m * m * (1 - m) + m * m * m < k) a = m; else b = m; } // cubic-bezier(.2, .8, .2, 1), --ease
+    k = 2.4 * m * (1 - m) * (1 - m) + 3 * m * m * (1 - m) + m * m * m;
+    var mix = function (x, y) { return x + (y - x) * k; }; return r[1].map ? r[1].map(function (y, j) { return mix(r[0][j] || 0, y); }) : mix(r[0], r[1]);
+  }
   // fill(name, el, to, put): the same for a bar of an app's own. put(x) puts it at x; it starts from where it was last seen under that name.
   function fill(name, el, to, put) {
     if (!el) return;
@@ -1669,21 +1766,23 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
   function ring(el, frac, size, width, color) {
     size = size || 120; width = width || 10; var r = (size - width) / 2, c = 2 * Math.PI * r;
     frac = Math.max(0, Math.min(1, frac)) || 0;
-    var key = drawnKey('ring', el), from = DRAWN[key] || 0;
+    var key = drawnKey('ring', el), from = lastAt(key) || 0;
     var inner = el.querySelector(':scope > div');
     var label = inner ? inner.outerHTML : '';
     el.style.width = el.style.height = size + 'px';
     el.innerHTML = '<svg width="' + size + '" height="' + size + '" viewBox="0 0 ' + size + ' ' + size + '"><circle class="track" cx="' + size / 2 + '" cy="' + size / 2 + '" r="' + r + '" stroke-width="' + width + '"/><circle class="bar" cx="' + size / 2 + '" cy="' + size / 2 + '" r="' + r + '" stroke-width="' + width + '" stroke-dasharray="' + c + '" stroke-dashoffset="' + c * (1 - from) + '"' + (color ? ' style="stroke:' + color + '"' : '') + '/></svg>' + label;
     var bar = el.querySelector('.bar');
     if (from) bar.style.transitionDuration = '420ms'; // on from where it was is a short way
-    requestAnimationFrame(function () { requestAnimationFrame(function () { if (from !== frac) bar.style.strokeDashoffset = c * (1 - frac); seenAs(key, el, frac); }); });
+    requestAnimationFrame(function () { requestAnimationFrame(function () { if (from !== frac) bar.style.strokeDashoffset = c * (1 - frac); seenAs(key, el, frac, from, from ? 420 : 560); }); });
   }
   function count(el, to, ms, fmt) {
     var show = fmt || function (v) { return Math.round(v); };
-    var from = parseFloat(el.getAttribute('data-n')); if (isNaN(from)) from = parseFloat(el.textContent) || 0; to = Number(to) || 0; el.setAttribute('data-n', to);
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches || from === to) { el.textContent = show(to); return; }
-    var t0 = performance.now(), d = ms || 620;
-    var step = function (now) { var k = Math.max(0, Math.min(1, (now - t0) / d)) /* a frame may be stamped before t0: 0 to 40 showed -303 (24 December 2026) */, e = 1 - Math.pow(1 - k, 3); el.textContent = show(from + (to - from) * e); if (k < 1) requestAnimationFrame(step); };
+    // Counted on from what it says now, not from where the last tap was taking it; the kit's own watching leaves the figures in between alone (30 December 2026)
+    var run = el._count, from = run ? run.at : parseFloat(el.getAttribute('data-n')); if (isNaN(from)) from = parseFloat(el.textContent) || 0; to = Number(to) || 0; el.setAttribute('data-n', to);
+    if (run && run.to === to) { run.show = show; el.textContent = show(run.at); return; }
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches || from === to) { el._count = null; el.textContent = show(to); return; }
+    var t0 = performance.now(), d = ms || 620, me = el._count = { at: from, to: to, show: show };
+    var step = function (now) { if (el._count !== me) return; var k = Math.max(0, Math.min(1, (now - t0) / d)) /* a frame may be stamped before t0: 0 to 40 showed -303 (24 December 2026) */, e = 1 - Math.pow(1 - k, 3); me.at = from + (to - from) * e; var t = String(me.show(me.at)); if (el.textContent !== t) el.textContent = t; if (k < 1) requestAnimationFrame(step); else { setTimeout(function () { if (el._count === me) el._count = null; }, 0); snugSoon(); } };
     requestAnimationFrame(step);
   }
 
@@ -1693,7 +1792,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
   //     day its freeze covered shows a snowflake}. Days still to come cannot be tapped.
   function week(el, o) {
     var sel = dayKey(o.sel) || ymd(), p = (dayKey(o.end) || sel).split('-'), d = new Date(+p[0], +p[1] - 1, +p[2]), today = ymd();
-    var mon = new Date(d); if (o.end) mon.setDate(d.getDate() - 6); else mon.setDate(d.getDate() - (d.getDay() + 6) % 7);
+    var mon = new Date(d); if (o.end) mon.setDate(d.getDate() - 6); else mon.setDate(d.getDate() - (d.getDay() + 7 - FIRST) % 7);
     var W = ['S', 'M', 'T', 'W', 'T', 'F', 'S'], html = '', r = 17, c = 2 * Math.PI * r;
     for (var i = 0; i < 7; i++) {
       var day = new Date(mon); day.setDate(mon.getDate() + i);
@@ -1723,12 +1822,13 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
      Whole days are counted by number (day 0 is Thursday 1 January 1970), so the clocks changing never moves one. */
   function dayNo(k) { var p = String(k).split('-'); return Math.round(Date.UTC(+p[0], +p[1] - 1, +p[2]) / 864e5); }
   function noDay(n) { return new Date(n * 864e5).toISOString().slice(0, 10); }
-  function weekNo(n) { return Math.floor((n + 3) / 7); } // Monday to Sunday
+  function weekNo(n, first) { return Math.floor((n + 4 - first) / 7); } // Monday to Sunday, or Sunday to Saturday in America: as every week on the page is drawn
   function dayName(n) { return new Date(n * 864e5).toLocaleDateString('en-GB', { weekday: 'long', timeZone: 'UTC' }); }
   // UI.streak(days, o) works out the run from the days something was logged. days: a list ('YYYY-MM-DD', a Date or a time;
   // any order, repeats are fine) or an object keyed by day. Any entry counts. Each week, Monday to Sunday, one freeze covers
   // one missed day; a second missed day in the same week ends the run. Today is not missed until it is over. o.off(key) ->
-  // true for a day it is not meant for (a habit for weekdays): it neither counts nor breaks. Nothing is saved: it is read
+  // true for a day it is not meant for (a habit for weekdays): it neither counts nor breaks. o.first: the day their week starts on, 0 Sunday or
+  // 1 Monday, where the app lets them pick it; UI.dots and UI.milestone go by the same. Nothing is saved: it is read
   // afresh from the app's own entries, so the history, the best run and the total are never lost.
   // -> { n: days in the run now, best: the longest run, total: days with an entry, first: the first of them or '', today: is
   //      there one today, spare: is this week's freeze still there, frozen: the day it kept in this run this week or '',
@@ -1736,7 +1836,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
   //      'off' | '' (before the first) }
   function streak(days, o) {
     o = o || {};
-    var t = dayNo(ymd()), wk = weekNo(t), on = {}, mark = {}, used = {}, first = null, from = 0, total = 0, n = 0, best = 0;
+    var first1 = o.first === 0 || o.first === 1 ? o.first : FIRST, t = dayNo(ymd()), wk = weekNo(t, first1), on = {}, mark = {}, used = {}, first = null, from = 0, total = 0, n = 0, best = 0;
     (Array.isArray(days) ? days : Object.keys(days || {}).filter(function (k) { return days[k]; })).forEach(function (d) {
       var x = dayNo(typeof d === 'string' ? d.slice(0, 10) : d == null ? '' : ymd(toDate(d))); if (!(x <= t) || on[x]) return; // a day to come never counts
       on[x] = true; total++; if (first == null || x < first) first = x;
@@ -1745,13 +1845,13 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
       if (on[d]) { mark[d] = 'done'; if (!n) from = d; n++; if (n > best) best = n; continue; }
       if (d === t) break;
       if (o.off && o.off(noDay(d))) { mark[d] = 'off'; continue; }
-      if (n && used[weekNo(d)] == null) { used[weekNo(d)] = d; mark[d] = 'freeze'; continue; }
+      if (n && used[weekNo(d, first1)] == null) { used[weekNo(d, first1)] = d; mark[d] = 'freeze'; continue; }
       mark[d] = 'missed'; n = 0;
     }
-    var ice = used[wk], r = { n: n, best: best, total: total, first: first == null ? '' : noDay(first), today: !!on[t], spare: ice == null, frozen: n && ice > from ? noDay(ice) : '',
+    var ice = used[wk], r = { week: first1, n: n, best: best, total: total, first: first == null ? '' : noDay(first), today: !!on[t], spare: ice == null, frozen: n && ice > from ? noDay(ice) : '',
       state: function (k) { var x = dayNo(dayKey(k)); return x > t ? 'next' : mark[x] || (x !== t ? '' : o.off && o.off(noDay(t)) ? 'off' : 'today'); } };
     r.note = !n ? (best > 1 ? 'Your best run is ' + best + ' days' : '') : r.frozen ? 'Your freeze covered ' + (ice === t - 1 ? 'yesterday' : dayName(ice)) :
-      !r.spare ? 'This week\u2019s freeze is used, and a new one comes on Monday' : 'Miss a day ' + (weekNo(t + 1) === wk ? 'this' : 'next') + ' week and your freeze keeps the run going';
+      !r.spare ? 'This week\u2019s freeze is used, and a new one comes on ' + (first1 ? 'Monday' : 'Sunday') : 'Miss a day ' + (weekNo(t + 1, first1) === wk ? 'this' : 'next') + ' week and your freeze keeps the run going';
     return r;
   }
   // UI.dots(el, run, o) draws this week, Monday to Sunday, as seven dots: done, a freeze, missed, today (a ring until there
@@ -1761,10 +1861,10 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
   var DOTSAY = { done: 'done', freeze: 'a freeze', missed: 'missed', today: 'nothing yet', next: 'to come', off: 'a day off', '': 'before you started' };
   function dots(el, run, o) {
     el = $(el); if (!el) return; o = o || {};
-    var t = dayNo(ymd()), mon = t - (t + 3) % 7, html = '', say = [], was = el._now;
+    var f1 = run.week === 0 || run.week === 1 ? run.week : FIRST, t = dayNo(ymd()), mon = t - (t + 4 - f1) % 7, html = '', say = [], was = el._now;
     for (var i = 0; i < 7; i++) {
       var st = run.state(noDay(mon + i)), now = mon + i === t;
-      html += '<span class="' + (st || 'before') + (now ? ' now' : '') + (now && was === 'today' && st === 'done' ? ' new' : '') + '"><i>' + (st === 'done' ? icon(o.icon || 'check') : st === 'freeze' ? icon('snow') : '') + '</i>' + (o.bare ? '' : '<b>' + 'MTWTFSS'.charAt(i) + '</b>') + '</span>';
+      html += '<span class="' + (st || 'before') + (now ? ' now' : '') + (now && was === 'today' && st === 'done' ? ' new' : '') + '"><i>' + (st === 'done' ? icon(o.icon || 'check') : st === 'freeze' ? icon('snow') : '') + '</i>' + (o.bare ? '' : '<b>' + 'SMTWTFS'.charAt((i + f1) % 7) + '</b>') + '</span>';
       say.push(dayName(mon + i) + ' ' + DOTSAY[st]); if (now) el._now = st;
     }
     if (!el.classList.contains('ui-dots')) el.classList.add('ui-dots');
@@ -1793,7 +1893,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
         }
         mileEl.querySelector('.ui-mile-ic').innerHTML = icon((o && o.icon) || 'check');
         mileEl.querySelector('.ui-mile-n').textContent = hit[0] + ' days'; mileEl.querySelector('.ui-mile-t').textContent = hit[1];
-        mileEl.querySelector('.ui-mile-p').textContent = run.spare ? run.note + '.' : 'This week\u2019s freeze is used. You get a new one on Monday.';
+        mileEl.querySelector('.ui-mile-p').textContent = run.spare ? run.note + '.' : 'This week\u2019s freeze is used. You get a new one on ' + ((run.week == null ? FIRST : run.week) ? 'Monday' : 'Sunday') + '.';
         openSheet(mileEl);
       };
       setTimeout(open, 700);
@@ -1817,15 +1917,21 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
     items.forEach(function (x) {
       var h = (x.v || 0) / top * 100, inner = '';
       if (x.parts && x.parts.length && x.v) inner = x.parts.map(function (pt) { return '<em style="flex:' + Math.max(0, pt.v) * 1000 + ';background:' + (pt.color || pt.c || 'var(--accent)') + '"></em>'; }).join('');
-      html += '<span class="ui-bars-col' + (x.cls ? ' ' + x.cls : '') + '" title="' + esc(x.label + ': ' + fmt(x.v || 0)) + '"><i style="--h:' + h.toFixed(2) + '%"' + (x.v ? '' : ' class="nil"') + '>' + inner + '</i></span>';
+      html += '<span class="ui-bars-col' + (x.cls ? ' ' + x.cls : '') + '" title="' + esc(x.label + ': ' + fmt(x.v || 0)) + '"><i style="height:' + h.toFixed(2) + '%"' + (x.v ? '' : ' class="nil"') + '>' + inner + '</i></span>';
     });
     html += '</div><div class="ui-bars-x" style="--bar-gap:' + gap + '">' + items.map(function (x, i) { return '<span>' + (shown(i) ? esc(x.label) : '') + '</span>'; }).join('') + '</div>';
     el.classList.add('ui-bars');
-    var key = drawnKey('bars', el), was = DRAWN[key], now = items.map(function (x) { return ((x.v || 0) / top * 100).toFixed(2) + '%'; }), same = was && was.length === now.length;
-    el.classList.toggle('is-in', !!same); el.innerHTML = html;
-    var is = [].slice.call(el.querySelectorAll('.ui-bars-col > i'));
-    if (same) is.forEach(function (x, i) { x.style.setProperty('--h', was[i]); x.style.transitionDuration = '420ms'; });
-    requestAnimationFrame(function () { requestAnimationFrame(function () { if (same) is.forEach(function (x, i) { x.style.setProperty('--h', now[i]); }); el.classList.add('is-in'); seenAs(key, el, now); }); });
+    var key = drawnKey('bars', el), was = lastAt(key), now = items.map(function (x) { return +((x.v || 0) / top * 100).toFixed(2); }), same = was && was.length === now.length;
+    if (!same) was = now.map(function () { return 0; });
+    el.innerHTML = html;
+    // Each stands at its height from the start and comes up from under the line by its place alone, which the phone's graphics chip does; its height was worked out by the page 60 times a second (30 December 2026).
+    var is = [].slice.call(el.querySelectorAll('.ui-bars-col > i')), ms = same ? 420 : 560, moves = !matchMedia('(prefers-reduced-motion: reduce)').matches && now.some(function (h, i) { return h !== was[i]; });
+    clearTimeout(el._up); el.classList.toggle('is-up', moves);
+    if (moves) is.forEach(function (x, i) { var h = now[i], w = was[i]; if (h !== w) x.style.transform = h > w ? 'translateY(' + ((h - w) / h * 100).toFixed(2) + '%)' : h ? 'scaleY(' + (w / h).toFixed(4) + ')' : ''; });
+    requestAnimationFrame(function () { requestAnimationFrame(function () {
+      if (moves) { is.forEach(function (x) { if (x.style.transform) { x.style.transition = 'transform ' + ms + 'ms var(--ease)'; x.style.transform = 'none'; } }); el._up = setTimeout(function () { el.classList.remove('is-up'); is.forEach(function (x) { x.style.transition = x.style.transform = ''; }); }, ms + 80); }
+      seenAs(key, el, now, was, moves ? ms : 0);
+    }); });
   }
 
   // its numbers are shadcn's and Framework7's (both MIT): a line of 2, light lines across only, the figures on the far side, no dots on a long one
@@ -2117,17 +2223,38 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
     }
     return null;
   }
+  // What only moves the page about: no word on it is another, so nothing is fitted afresh for it (30 December 2026: a tab was fitted two or three times while it
+  // faded in, 0.2 s each on a slow phone).
+  var MOVES = /(^|\s)(ui-enter|ui-leaving|ui-out|is-new|is-in|is-under|is-up|is-sw|is-drag|from-[rl]|ui-rolled-up|ui-rolled-down)(?=\s|$)/g;
+  function plainly(m) {
+    var t = m.target, c = t.nodeType === 1 ? t : t.parentElement; if (!c) return true;
+    if (c._count) return true;
+    if (m.type !== 'attributes') return false;
+    if (m.attributeName === 'hidden') return t.hidden && /(^|\s)ui-(screen|sheet|backdrop)(\s|$)/.test(t.className);
+    var clean = function (s) { return String(s || '').replace(MOVES, '').replace(/\s+/g, ' ').trim(); }, a = clean(m.oldValue), b = clean(t.getAttribute('class'));
+    return a === b || t.classList.contains('ui-backdrop') || t.classList.contains('ui-toast') && !t.classList.contains('is-open');
+  }
+  // still fading in by a move of ours: read as it will be, not half seen (words on a tab half way in were made darker, and pale again after)
+  function fading(e) { return e._back || e.classList.contains('ui-nav-title') || /ui-enter|ui-rise|from-[rl]|ui-rolled/.test(e.getAttribute('class') || '') && !!e.getAnimations && e.getAnimations().length > 0; }
+  function inSight(e) { return e.nodeType === 1 && (e.hidden || e.classList.contains('ui-leaving')) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT; }
   function readable() {
     // our own changes never animate (a colour fading in would be measured half way and undone), so each element we touch
     // has its transitions held off until its style has settled
-    var held = [];
+    var held = [], again = false, runs = new Map(), sliding = function (e) { var h = e.closest('.ui-screen, .ui-sheet'); if (!h || !h.getAnimations) return false; if (!runs.has(h)) runs.set(h, h.getAnimations().length > 0); return runs.get(h); };
     function hold(e) { if (e._rdHeld) return; e._rdHeld = e.style.transition || ' '; e.style.transition = 'none'; held.push(e); }
-    var done = doc.querySelectorAll('[data-kit-rd]');
+    var done = doc.querySelectorAll('[data-kit-rd]'), had = new Set(done);
     for (var i = 0; i < done.length; i++) { hold(done[i]); if (done[i]._rdOwn && done[i].style.color === done[i]._rdSet) done[i].style.color = done[i]._rdOwn; else if (done[i].style.color === done[i]._rdSet) done[i].style.removeProperty('color'); if (done[i].getAttribute('data-kit-rd') === 'o') done[i].style.removeProperty('opacity'); if (done[i].getAttribute('data-kit-rd') === 'w') done[i].style.removeProperty('background-color'); done[i].removeAttribute('data-kit-rd'); }
     var deep = doc.querySelectorAll('[data-kit-rf]'), ai = doc.documentElement.hasAttribute('data-ai');
     for (i = 0; i < deep.length; i++) { hold(deep[i]); deep[i].style.removeProperty('background-color'); deep[i].removeAttribute('data-kit-rf'); }
-    var w = doc.createTreeWalker(doc.body, NodeFilter.SHOW_TEXT), seen = new Set(), n;
+    // The boxes the words stand in are the same few for all of them: each is read once.
+    var box = new Map(), read = function (b) {
+      var x = box.get(b); if (x) return x; var s = getComputedStyle(b), o = parseFloat(s.opacity), p = false;
+      for (var q = 0; q < 2 && !p; q++) { var ps = getComputedStyle(b, q ? '::after' : '::before'); if (ps && ps.content !== 'none' && ps.content !== 'normal' && ps.display !== 'none') { var pc = rdRgba(ps.backgroundColor); p = !!pc && pc.a >= 0.5; } }
+      x = { pic: !!s.backgroundImage && s.backgroundImage !== 'none', o: o >= 0 && o < 1 && !fading(b) ? o : 1, c: rdRgba(s.backgroundColor), p: p }; box.set(b, x); return x;
+    };
+    var w = doc.createTreeWalker(doc.body, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT, { acceptNode: inSight }), seen = new Set(), n;
     while ((n = w.nextNode())) {
+      if (n.nodeType !== 3) continue;
       if (!/[\p{L}\p{N}]/u.test(n.nodeValue)) continue;
       var el = n.parentElement; if (!el || seen.has(el)) continue; seen.add(el);
       if (el.closest('svg, script, style, [disabled], [aria-disabled="true"], [data-rd-off]') || !el.getClientRects().length) continue;
@@ -2137,21 +2264,23 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
       if (el.classList.contains('ui-nav-title') && !el.closest('.is-scrolled, .show-title')) continue;
       var lay = [], pic = false, up = 1, fill = null;
       for (var b = el; b && b.nodeType === 1; b = b.parentElement) {
-        var s2 = getComputedStyle(b); if (s2.backgroundImage && s2.backgroundImage !== 'none') { pic = true; break; }
-        if (b !== el) { var ob = parseFloat(s2.opacity); if (ob >= 0 && ob < 1) up *= ob; }
+        var s2 = read(b); if (s2.pic) { pic = true; break; }
+        if (b !== el) up *= s2.o;
         // a fill drawn by a ::before or ::after behind the words counts too (the chosen day's disc in the week rings was
         // missed, so white on green was "fixed" to dark grey: fresh-eyes review, 21 Dec)
-        var pf = rdPseudoFill(b, el); if (pf) { lay.push(pf); if (pf.a >= 0.95) break; }
-        var c = rdRgba(s2.backgroundColor); if (c && c.a > 0) { lay.push(c); if (c.a >= 0.95) { fill = b; break; } }
+        var pf = s2.p && rdPseudoFill(b, el); if (pf) { lay.push(pf); if (pf.a >= 0.95) break; }
+        var c = s2.c; if (c && c.a > 0) { lay.push(c); if (c.a >= 0.95) { fill = b; break; } }
       }
       if (pic) continue;
       var bg = { r: 255, g: 255, b: 255, a: 1 }; for (var k = lay.length - 1; k >= 0; k--) bg = rdOnto(lay[k], bg);
-      var fc = rdRgba(st.color); if (!fc) continue; var op = parseFloat(st.opacity); if (!(op >= 0)) op = 1; if (up < 0.3) continue; var fa = fc.a; fc.a = fa * op * up; var fg = rdOnto(fc, bg);
+      var fc = rdRgba(st.color); if (!fc) continue; var op = parseFloat(st.opacity); if (!(op >= 0) || op < 1 && fading(el)) op = 1; if (up < 0.3) continue; var fa = fc.a; fc.a = fa * op * up; var fg = rdOnto(fc, bg);
       var fs = parseFloat(st.fontSize), wt = parseInt(st.fontWeight, 10) || 400, need = (fs >= 24 || (fs >= 18.66 && wt >= 700)) ? 3 : 4.5;
       if (rdCr(fg, bg) >= need) continue;
       // something drawn behind the words (not their own box) is a picture: leave it to the eye
       var r = el.getClientRects()[0], x = (r.left + r.right) / 2, y = (r.top + r.bottom) / 2, drawn = false;
-      if (x >= 0 && y >= 0 && x < innerWidth && y < innerHeight) {
+      // Not on the screen yet, on a page that is on its way: what is drawn behind the words cannot be asked for. Once it stands (words on a picture were made dark on their way in, 30 December 2026).
+      if (!(x >= 0 && y >= 0 && x < innerWidth && y < innerHeight)) { if (!had.has(el) && sliding(el)) { again = true; continue; } }
+      else {
         var under = doc.elementsFromPoint(x, y);
         var mine = false; for (var u = 0; u < under.length && !drawn; u++) { var q = under[u]; if (q === el) mine = true; if (q === fill) break;
           if (mine && !q.contains(el) && !el.contains(q)) { var qf = rdRgba(getComputedStyle(q).backgroundColor); if (qf && qf.a > 0.5) { drawn = true; break; } } // a level of water, a coloured bar: not one of the boxes they stand in (30 December 2026)
@@ -2164,13 +2293,13 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
       if (wash && wash.a > 0 && wash.a < 0.5 && lay.length > 1 && lay[0].a === wash.a && !el.style.backgroundColor && op === 1) {
         var bare = { r: 255, g: 255, b: 255, a: 1 }, thin = null; for (var k2 = lay.length - 1; k2 >= 1; k2--) bare = rdOnto(lay[k2], bare);
         for (var wa = wash.a - 0.02; wa >= 0.06 && !thin; wa -= 0.02) { var wb = rdOnto({ r: wash.r, g: wash.g, b: wash.b, a: wa }, bare); if (rdCr(rdOnto(fc, wb), wb) >= need + 0.05) thin = wa; }
-        if (thin) { hold(el); el.style.setProperty('background-color', 'rgba(' + Math.round(wash.r) + ',' + Math.round(wash.g) + ',' + Math.round(wash.b) + ',' + thin.toFixed(2) + ')'); el.setAttribute('data-kit-rd', 'w'); continue; }
+        if (thin) { hold(el); el.style.setProperty('background-color', 'rgba(' + Math.round(wash.r) + ',' + Math.round(wash.g) + ',' + Math.round(wash.b) + ',' + thin.toFixed(2) + ')'); el.setAttribute('data-kit-rd', 'w'); box.delete(el); continue; }
       }
       // white words that nearly read on a strong colour turned black ("Red's go" on red). In an app the AI wrote the colour goes a
       // little deeper instead, as real apps do, and every white word on it reads (26 December 2026)
       if (ai && fill && fill !== doc.body && lay.length === 1 && op === 1 && up === 1 && fc.a > 0.9 && rdLum(fc) > 0.85 && rdCr(fg, bg) >= 3 && !fill.style.backgroundColor) {
         var dp = null; for (var d1 = 0.02; d1 <= 0.2 && !dp; d1 += 0.02) { var db = { r: bg.r * (1 - d1), g: bg.g * (1 - d1), b: bg.b * (1 - d1), a: 1 }; if (rdCr(fg, db) >= need + 0.05) dp = db; }
-        if (dp) { hold(fill); fill.style.setProperty('background-color', 'rgb(' + Math.floor(dp.r) + ',' + Math.floor(dp.g) + ',' + Math.floor(dp.b) + ')'); fill.setAttribute('data-kit-rf', ''); continue; }
+        if (dp) { hold(fill); fill.style.setProperty('background-color', 'rgb(' + Math.floor(dp.r) + ',' + Math.floor(dp.g) + ',' + Math.floor(dp.b) + ')'); fill.setAttribute('data-kit-rf', ''); box.delete(fill); continue; }
       }
       var dark = { r: 0, g: 0, b: 0, a: 1 }, light = { r: 255, g: 255, b: 255, a: 1 };
       var to = rdCr(dark, bg) >= rdCr(light, bg) ? dark : light;
@@ -2190,10 +2319,15 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
     }
     held.forEach(function (e) { void getComputedStyle(e).color; });
     held.forEach(function (e) { e.style.transition = e._rdHeld === ' ' ? '' : e._rdHeld; e._rdHeld = null; });
+    if (again) setTimeout(snugSoon, 420);
   }
   // a colour or fill the app animates is measured again once it has arrived
-  doc.addEventListener('transitionend', function (e) { if (/color|opacity|background/.test(e.propertyName || '')) snugSoon(); }, true);
-  doc.addEventListener('animationend', function () { snugSoon(); }, true);
+  doc.addEventListener('transitionend', function (e) {
+    var t = e.target; if (!/color|opacity|background/.test(e.propertyName || '') || t.matches('.ui-backdrop:not(.is-open), .ui-toast, .ui-nav, .ui-nav-title')) return;
+    if (e.propertyName === 'opacity' && tapped && tapped.contains(t) && Date.now() - tapAt < 700) return; // a button that lights up again after a press
+    snugSoon();
+  }, true);
+  doc.addEventListener('animationend', function (e) { if (!/^ui-/.test(e.animationName || '')) snugSoon(); }, true);
   // Words show in full (the law: nothing ends in "…"). Words set to cut short that would be cut are first set a little
   // smaller (down to 86%), then allowed onto a second line; a clamp of lines that would hide words is lifted. Worked out
   // afresh on every pass, so a shorter name later goes back to its own size.
@@ -2206,12 +2340,15 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
     var g = doc.createRange(); g.selectNodeContents(e);
     return g.getBoundingClientRect().width > e.getBoundingClientRect().width - parseFloat(st.paddingLeft) - parseFloat(st.paddingRight) - parseFloat(st.borderLeftWidth) - parseFloat(st.borderRightWidth) + 0.05;
   }
+  // The size of an element's letters as it would be written. With the phone's larger text an iPhone gives the size after it has grown: written back like
+  // that it grew once more, and long words left their buttons (30 December 2026). doc.__says: bigText in src/lib/native.ts.
+  function grown(st) { return doc.__says ? (parseFloat(st.getPropertyValue('-webkit-text-size-adjust')) || 100) / 100 : 1; }
   function fitWords() {
     var done = doc.querySelectorAll('[data-kit-fit]');
     for (var i = 0; i < done.length; i++) { var d = done[i]; ['font-size', 'white-space', 'text-overflow', 'overflow', '-webkit-line-clamp', 'display', 'height', 'max-height', 'line-height'].forEach(function (p) { d.style.removeProperty(p); }); d.removeAttribute('data-kit-fit'); }
-    var all = doc.body.getElementsByTagName('*'), list = [];
-    for (var j = 0; j < all.length; j++) {
-      var e = all[j]; if (!e.firstChild || e.closest('svg, [data-fit-off], [data-rd-off]')) continue;
+    var walk = doc.createTreeWalker(doc.body, NodeFilter.SHOW_ELEMENT, { acceptNode: inSight }), list = [], e; // what is put away is not looked at
+    while ((e = walk.nextNode())) {
+      if (!e.firstChild || e.closest('svg, [data-fit-off], [data-rd-off]')) continue;
       var st = getComputedStyle(e), clamp = st.webkitLineClamp && st.webkitLineClamp !== 'none';
       if (st.textOverflow !== 'ellipsis' && !clamp) continue;
       if (!e.getClientRects().length) continue;
@@ -2225,15 +2362,17 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
         e.setAttribute('data-kit-fit', ''); return;
       }
       if (!wide(e, st)) return;
-      var fs = parseFloat(st.fontSize), lh = st.lineHeight;
-      for (var k = 0.96; k >= 0.855 && fs * k >= 10.5; k -= 0.02) {
+      var big = grown(st), fs = parseFloat(st.fontSize) / big, lh = parseFloat(st.lineHeight) / big, k;
+      for (k = 0.96; k >= 0.855 && fs * k >= 10.5; k -= 0.02) {
         e.style.setProperty('font-size', (fs * k).toFixed(2) + 'px'); e.setAttribute('data-kit-fit', '');
         if (!wide(e, st)) return;
       }
       e.style.setProperty('font-size', Math.max(Math.min(fs, 10.5), fs * 0.92).toFixed(2) + 'px');
       e.style.setProperty('white-space', 'normal'); e.style.setProperty('text-overflow', 'clip'); e.style.setProperty('overflow', 'visible');
-      if (lh !== 'normal' && parseFloat(lh) > fs * 1.5) e.style.setProperty('line-height', '1.25');
+      if (lh > fs * 1.5) e.style.setProperty('line-height', '1.25');
       if (parseFloat(st.height) && st.display !== 'inline') e.style.setProperty('height', 'auto');
+      // one long word has no second line to go to: larger letters give back what they grew by, and no more
+      if (doc.__big > 100) for (k = 0.9; k >= 0.855 * 100 / doc.__big && e.scrollWidth > e.clientWidth; k -= 0.03) e.style.setProperty('font-size', (fs * k).toFixed(2) + 'px');
     });
   }
   // Every control gives a finger room (the law of tap targets: 44 points, Apple's minimum). A small control with nothing
@@ -2245,7 +2384,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
     // a text box with no box drawn round it (a big title field in a sheet) counts as a control too (21 Dec)
     var ts = doc.querySelectorAll('button, a[href], [role="button"], input:not([type]), input[type=text], input[type=search], input[type=email], input[type=number], input[type=tel], input[type=url]'), todo = [];
     for (var j = 0; j < ts.length; j++) {
-      var e = ts[j]; if (e.closest('svg, [data-tapfit-off], [data-rd-off], .ui-swipe-act') || (e.parentElement && e.parentElement.closest('button, a[href], [role="button"]'))) continue;
+      var e = ts[j]; if (e.closest('[hidden], .ui-leaving, svg, [data-tapfit-off], [data-rd-off], .ui-swipe-act') || (e.parentElement && e.parentElement.closest('button, a[href], [role="button"]'))) continue;
       var st = getComputedStyle(e); if (st.display === 'none' || st.position === 'absolute' || st.position === 'fixed') continue;
       var r = e.getBoundingClientRect(); if (!r.width || !r.height || (r.width >= 44 && r.height >= 44)) continue;
       var pbg = e.parentElement ? rdRgba(getComputedStyle(e.parentElement).backgroundColor) : null; if (pbg && pbg.a > 0.05 && e.parentElement.getBoundingClientRect().height < 50 && e.parentElement.children.length > 1 && [].every.call(e.parentElement.children, function (k) { return k.tagName === 'BUTTON'; })) continue; // a segment of a filled control
@@ -2255,7 +2394,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
       todo.push([e, st, r]);
     }
     var all = [];
-    for (var a = 0; a < ts.length; a++) { var ra = ts[a].getBoundingClientRect(); if (ra.width && ra.height) all.push([ts[a], ra]); }
+    for (var a = 0; a < ts.length; a++) { var ra = ts[a].getBoundingClientRect(); if (ra.width && ra.height && !ts[a].closest('.ui-leaving')) all.push([ts[a], ra]); }
     todo.forEach(function (x) {
       var e = x[0], st = x[1], r = x[2], dy = Math.max(0, (44 - r.height) / 2), dx = Math.max(0, (44 - r.width) / 2);
       // never grow into another control: stop half way to the nearest one
@@ -2297,7 +2436,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
     was = t.value; setTimeout(function () { if (doc.activeElement === t && t.value === was) t.blur(); }, 0);
   });
   function snugWatch() {
-    try { new MutationObserver(snugSoon).observe(doc.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['hidden', 'class'] }); } catch (e) { /* old browser: the padding stays */ }
+    try { new MutationObserver(function (m) { if (!m.every(plainly)) snugSoon(); }).observe(doc.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeOldValue: true, attributeFilter: ['hidden', 'class'] }); } catch (e) { /* old browser: the padding stays */ }
     window.addEventListener('resize', snugSoon); snugSoon();
   }
 
@@ -2370,7 +2509,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
         if (/^(settings|options)$/i.test(label) && el.matches('button,a,[role=button]')) { el.classList.add('ui-host-hide'); if (!el.dataset.hostid) el.dataset.hostid = 'h' + (++hostN); el.dataset.hostlabel = 'Settings'; return; }
         var need = h.r.right - (x0 - 6); if (need <= 0) return;
         // A big title that runs under it gets a little smaller, never below 24 points.
-        var fs = parseFloat(getComputedStyle(el).fontSize) || 0;
+        var cs = getComputedStyle(el), fs = parseFloat(cs.fontSize) / grown(cs) || 0;
         if (fs >= 22 && !el.matches('input,select') && h.r.width > 90) {
           var ext = function () { var rr = hostRect(el); return rr.right; }, f = fs; while (f > 22 && hostHits(x0, top, W).some(function (q) { return q.el === el; })) { f -= 1; el.style.fontSize = f + 'px'; }
           if (!hostHits(x0, top, W).some(function (q) { return q.el === el; })) return;
@@ -2382,7 +2521,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
           // Still under the bar: the title gets a little smaller (never below 24 points); then a button that is not the
           // app's main action (add, new, log) moves into the bar's menu, by its own name.
           var w = el.closest('.ui-hosttitle'), t = w && w.querySelector('h1, .ui-largetitle'), still = function () { return hostHits(x0, top, W).some(function (q) { return q.el === el; }); };
-          var shrink = function (min) { if (!t) return; var f2 = parseFloat(getComputedStyle(t).fontSize) || 0; while (f2 > min && still()) { f2 -= 1; t.style.fontSize = f2 + 'px'; } };
+          var shrink = function (min) { if (!t) return; var cs = getComputedStyle(t), f2 = parseFloat(cs.fontSize) / grown(cs) || 0; while (f2 > min && still()) { f2 -= 1; t.style.fontSize = f2 + 'px'; } };
           shrink(28); if (!still()) return;
           if (!/\b(add|new|log|start)\b|\d/i.test(label) && label.length <= 24) { el.classList.add('ui-host-hide'); if (!el.dataset.hostid) el.dataset.hostid = 'h' + (++hostN); el.dataset.hostlabel = label.charAt(0).toUpperCase() + label.slice(1); if (t) { var keep = t.style.fontSize; t.style.fontSize = ''; if (hostHits(x0, top, W).some(function (q) { return q.el === t || (q.el.closest && q.el.closest('.ui-hosttitle') === w); })) t.style.fontSize = keep; } return; }
           shrink(22);
@@ -2533,9 +2672,9 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
   // (anything with class ui-roll or ui-bignum, or data-roll).
   // A chosen chip pops when it is tapped, not each time its screen is shown.
   doc.addEventListener('click', function (e) {
-    var b = e.target && e.target.closest ? e.target.closest('.ui-chip') : null; if (!b) return;
-    var r = b.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
-    setTimeout(function () { var at = b.isConnected ? b : doc.elementFromPoint(x, y), c = at && at.closest ? at.closest('.ui-chip.on') : null; if (!c) return; c.classList.add('is-new'); setTimeout(function () { c.classList.remove('is-new'); }, 700); }, 0);
+    var b = e.target && e.target.closest ? e.target.closest('.ui-chip, .ui-tick, .ui-rows [data-tap], .ui-rows [data-lead]') : null; if (b && !b.matches('.ui-chip, .ui-tick')) b = b.querySelector('.ui-tick'); if (!b) return;
+    var r = b.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2, tick = b.classList.contains('ui-tick'); if (tick && b.classList.contains('on')) return;
+    setTimeout(function () { var at = b.isConnected ? b : doc.elementFromPoint(x, y), c = at && at.closest ? at.closest(tick ? '.ui-tick.on' : '.ui-chip.on') : null; if (!c) return; c.classList.add('is-new'); setTimeout(function () { c.classList.remove('is-new'); }, 700); }, 0);
   }, true);
   function segThumbs() {
     var segs = doc.querySelectorAll('.ui-seg');
@@ -2543,8 +2682,10 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
       var sg = segs[i], on = sg.querySelector('button.on'); if (!sg.offsetParent) continue;
       var th = sg.querySelector(':scope > .ui-seg-thumb');
       if (!on) { if (th) th.style.opacity = '0'; continue; }
-      if (!th) { th = doc.createElement('span'); th.className = 'ui-seg-thumb'; th.setAttribute('aria-hidden', 'true'); sg.appendChild(th); sg.classList.add('has-thumb'); /* last, so that the first child stays the first choice for an app that counts them */ th.style.transition = 'none'; }
-      var x = on.offsetLeft, w = on.offsetWidth;
+      if (!th) { th = doc.createElement('span'); th.className = 'ui-seg-thumb'; th.setAttribute('aria-hidden', 'true'); th._k = drawnKey('seg', sg); sg.appendChild(th); sg.classList.add('has-thumb'); /* last, so that the first child stays the first choice for an app that counts them */ th.style.transition = 'none'; }
+      var x = on.offsetLeft, w = on.offsetWidth, p = th._x === undefined && Date.now() - tapAt < 400 ? DRAWN[th._k] : null;
+      if (p && p[0] !== x) { th.style.transform = 'translateX(' + p[0] + 'px)'; th.style.width = p[1] + 'px'; void th.offsetWidth; th.style.transition = ''; } // the app drew its picker afresh at the tap: it slides all the same
+      DRAWN[th._k] = [x, w];
       if (th._x !== x || th._w !== w) { th.style.transform = 'translateX(' + x + 'px)'; th.style.width = w + 'px'; th.style.opacity = '1'; th._x = x; th._w = w; if (th.style.transition === 'none') { void th.offsetWidth; th.style.transition = ''; } }
     }
   }
@@ -2566,6 +2707,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
       var n = muts[i].target, el = n.nodeType === 1 ? n : n.parentElement;
       el = el && el.closest ? el.closest('.ui-roll, .ui-bignum, [data-roll]') : null;
       if (!el || seen.indexOf(el) >= 0) continue; seen.push(el);
+      if (el._count || el.querySelector && [].some.call(el.querySelectorAll('[data-n]'), function (x) { return x._count; })) { rollWas.set(el, el.textContent); continue; } // it counts: one movement, not two
       var txt = el.textContent, was = rollWas.get(el), now = Date.now(), last = el._rollAt || 0; rollWas.set(el, txt);
       if (was === undefined || was === txt) continue;
       el._rollAt = now; if (now - last < 1500) continue; // a clock ticking: no roll every second
@@ -2576,7 +2718,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
   }
   function motionWatch() {
     try {
-      new MutationObserver(function (m) { rolls(m); listsIn(); requestAnimationFrame(function () { sides(); segThumbs(); }); }).observe(doc.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['class', 'hidden'] });
+      new MutationObserver(function (m) { if (m.every(function (x) { var c = x.target.nodeType === 1 ? x.target : x.target.parentElement; if (!c || !c._count) return false; if (rollWas) rollWas.set(c, c.textContent); return true; })) return; rolls(m); listsIn(); requestAnimationFrame(function () { sides(); segThumbs(); }); }).observe(doc.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['class', 'hidden'] });
     } catch (e) { /* old browser: no motion */ }
     window.addEventListener('resize', segThumbs); setTimeout(function () { sides(); segThumbs(); }, 50);
     $$all('.ui-roll, .ui-bignum, [data-roll]').forEach(function (el) { if (rollWas) rollWas.set(el, el.textContent); });
@@ -2716,7 +2858,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
 
   // The address of one of our pictures: a photo (ph-sea, ph-snow: Poly Haven, CC0) or an object (as in obj3), for an <img> or a background.
   function asset(name) { return (doc.documentElement.getAttribute('data-kit3d') || 'kit3d/').replace(/\/?$/, '/') + name + '.webp'; }
-  window.UI = { clock: clock, look: function () { try { window.dispatchEvent(new Event('ui-look')); } catch (e) { /* fine */ } }, fill: fill, num: num, onDay: onDay, bell: bell, wall: wall, units: units, sos: sos, money: money, obj3: obj3, asset: asset, face: face, rows: rows, chips: chips, form: form, drop: drop, on: featOn, features: function () { return FEATS.map(function (f) { return { id: f.id, label: f.label, on: !OFF[f.id] }; }); }, confirm: confirmSheet, need: need, ymd: ymd, calendar: calendar, week: week, streak: streak, dots: dots, milestone: milestone, bars: bars, line: line, theme: theme, palette: palette, contrast: contrast, icon: icon, store: store, show: show, panes: panes, push: push, pop: pop, top: top, sheet: openSheet, close: closeSheet, awake: awake, copy: copy, toast: toast, saved: saved, reached: reached, swipeRow: swipeRow, deck: deck, ring: ring, count: count, esc: esc, say: say, canSay: canSay, sw: sw, stack: function () { return stack.slice(); } };
+  window.UI = { clock: clock, first: FIRST, look: function () { try { window.dispatchEvent(new Event('ui-look')); } catch (e) { /* fine */ } }, fill: fill, num: num, onDay: onDay, bell: bell, wall: wall, units: units, sos: sos, money: money, obj3: obj3, asset: asset, face: face, rows: rows, chips: chips, form: form, drop: drop, on: featOn, features: function () { return FEATS.map(function (f) { return { id: f.id, label: f.label, on: !OFF[f.id] }; }); }, confirm: confirmSheet, need: need, ymd: ymd, calendar: calendar, week: week, streak: streak, dots: dots, milestone: milestone, bars: bars, line: line, theme: theme, palette: palette, contrast: contrast, icon: icon, store: store, show: show, panes: panes, push: push, pop: function () { pop(); }, top: top, sheet: openSheet, close: closeSheet, awake: awake, copy: copy, toast: toast, saved: saved, reached: reached, swipeRow: swipeRow, deck: deck, ring: ring, count: count, esc: esc, say: say, canSay: canSay, sw: sw, stack: function () { return stack.slice(); } };
   theme();
   if (doc.body) sprite(); else doc.addEventListener('DOMContentLoaded', sprite);
   doc.addEventListener('DOMContentLoaded', function () { setTimeout(seed, 0); });
@@ -2956,7 +3098,8 @@ button.sl-md:active { transform: scale(.92); }
 .sl-mrow b { font: 600 15px/19px var(--ui-font); }
 .sl-mrow input[type=range] { width: 100%; margin: 0; accent-color: var(--accent); }
 .sl-mrow .ui-iconbtn svg.ui-i { width: 18px; height: 18px; }
-.sl-sndbar { padding: 14px var(--side) 0; }
+.sl-sndbar { padding: 0 var(--side) 12px; }
+.sl-mixg.shut { grid-template-rows: 0fr; } .sl-mixg.shut > * { visibility: hidden; transition: visibility 0s 350ms; }
 
 /* drift off: sessions read aloud by the phone's own voice */
 .sl-guides { display: grid; gap: 8px; padding: 0 var(--side); }
@@ -2993,6 +3136,11 @@ button.sl-md:active { transform: scale(.92); }
 .sl-tip p { margin: 0 0 12px; font: 400 17px/24px var(--ui-font); }
 .sl-tip p.src { font: 400 13px/18px var(--ui-font); color: var(--ink3); }
 @media (prefers-reduced-motion: reduce) { .sl-snd.on svg { animation: none; } .sl-pline { transition-duration: 1ms; } }
+/* next to their usual, and the one tap at night */
+.sl-usual { margin: 14px 0 0; font: 500 15px/20px var(--ui-font); color: var(--ink); }
+.sl-going { margin-top: 16px; } .sl-tl .sl-going { margin-top: 12px; } .sl-tl .sl-going > .ui-btn:not(.sm) { width: 100%; }
+.sl-going:not([hidden]) { display: flex; align-items: center; justify-content: center; gap: 12px; } .sl-tl .sl-going { justify-content: space-between; }
+.sl-going .ui-btn:not(.sm) { height: 48px; padding: 0 26px; font-size: 17px; } .sl-going p { margin: 0; font: 400 17px/22px var(--ui-font); color: var(--ink2); } .sl-going p b { color: var(--ink); font-weight: 600; }
 /* the small way to where a fact comes from: as high as a finger, in line with the words above it */
 .sl-srcb { display: block; min-height: 44px; margin: 0 0 -8px; padding: 0 12px 0 0; font: 600 15px/20px var(--ui-font); color: var(--accent); }
 
@@ -3011,7 +3159,7 @@ button.sl-md:active { transform: scale(.92); }
 .sl-ring svg { transform: rotate(-90deg); overflow: visible; }
 .sl-ring div b { font: 700 50px/56px var(--ui-display); }
 .sl-ring div b em { font-size: 28px; font-weight: 600; margin: 0 5px 0 1px; } .sl-ring div b em:last-child { margin-right: 0; }
-.sl-ring div span { margin-top: 0; font: 500 17px/23px var(--ui-font); color: var(--ink2); }
+.sl-ring div span { margin-top: 0; font: 500 17px/23px var(--ui-font); color: var(--ink2); } .sl-ring div span.nap { font-size: 15px; line-height: 20px; }
 .sl-three { gap: 0; margin: 16px 0 0; }
 .sl-three div { padding: 0 4px; border-radius: 0; background: none; } .sl-three div + div { border-left: 1px solid var(--line); }
 .sl-three b { margin: 0; font: 650 20px/26px var(--ui-font); letter-spacing: -.015em; }
@@ -3085,7 +3233,7 @@ button.sl-md:active { transform: scale(.92); }
         <div class="sl-card sl-chart" id="tr-when"></div>
         <div class="sl-h"><h2>Your nights</h2></div>
         <div class="sl-card sl-month" id="tr-month"></div>
-        <div class="sl-h"><h2>By day of the week</h2><span>Last 90 days</span></div>
+        <div class="sl-h"><h2>By the day you woke up</h2><span>Last 90 days</span></div>
         <div class="sl-card sl-chart" id="tr-wd"></div>
         <div class="sl-h"><h2>The middle of your sleep</h2></div>
         <div class="sl-card sl-clock" id="tr-clock"></div>
@@ -3115,9 +3263,9 @@ button.sl-md:active { transform: scale(.92); }
         <div style="display:flex;justify-content:center;margin-top:14px"><button class="ui-btn" type="button" id="br-go" style="height:48px;padding:0 30px">Start</button></div>
         <div id="sounds-wrap">
         <div class="sl-h"><h2>Sounds to sleep to</h2><span id="snd-state"></span></div>
-        <div class="sl-snds" id="snds"></div>
-        <div id="mix"></div>
         <div class="sl-sndbar"><div class="ui-seg" id="snd-for"><button type="button" data-m="15">15 min</button><button type="button" data-m="30">30 min</button><button type="button" data-m="60">1 hour</button></div></div>
+        <div class="sl-snds" id="snds"></div>
+        <div class="ui-grow sl-mixg shut" id="mixg"><div id="mix"></div></div>
         <p class="sl-pnote" style="margin-top:10px">Tap up to four to mix them. Your phone makes them as they play, with no internet needed, and they fade out gently at the end. <span id="snd-lock"></span></p>
         </div>
         <div id="guides-wrap">
@@ -3239,9 +3387,13 @@ button.sl-md:active { transform: scale(.92); }
   async function saidNo() { try { return !!host && (await host.get('host:no')) === true; } catch (e) { return false; } }
   /*<lines*/
   var parse = function (k) { var p = String(k).split('-'); return new Date(+p[0], +p[1] - 1, +p[2]); };
-  var today = function () { return ymd(new Date()); };
+  // The day whose night is "last night". Until 4 in the morning it is still the day before, unless that night is logged already (30 December 2026: at 00:25,
+  // on the way to bed, it asked how they had slept)
+  var today = function () { var d = new Date(), k = ymd(d); return d.getHours() < 4 && !(S && S.nights && S.nights[k]) ? addDays(k, -1) : k; };
   var addDays = function (k, n) { var d = parse(k); d.setDate(d.getDate() + n); return ymd(d); };
-  var clock = function (t) { return new Date(t).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }); };
+  var clock = UI.clock, US = !!host && host.sos === '911'; // 23:20, or 11:20 pm on an American phone
+  // so many minutes from the midnight a day starts with (fewer than none: the evening before), also on the night the clocks change
+  var at = function (k, mins) { var d = parse(k); d.setHours(0, mins, 0, 0); return d.getTime(); };
   var nice = function (t, o) { return new Date(t).toLocaleDateString('en-GB', o || { weekday: 'short', day: 'numeric', month: 'short' }); };
   var hm = function (ms) { var m = Math.max(0, Math.round(ms / M)); return Math.floor(m / 60) + 'h ' + String(m % 60).padStart(2, '0') + 'm'; };
   var hmParts = function (ms) { var m = Math.max(0, Math.round(ms / M)); return '<span>' + Math.floor(m / 60) + '</span><em>h</em><span>' + String(m % 60).padStart(2, '0') + '</span><em>m</em>'; };
@@ -3249,7 +3401,8 @@ button.sl-md:active { transform: scale(.92); }
   var plural = function (n, one, many) { return n + ' ' + (n === 1 ? one : (many || one + 's')); };
   var clone = function (o) { return JSON.parse(JSON.stringify(o)); };
   var minsOf = function (hhmm) { var p = String(hhmm || '07:00').split(':'); return (+p[0] || 0) * 60 + (+p[1] || 0); };
-  var hhmm = function (mins) { mins = ((Math.round(mins) % 1440) + 1440) % 1440; return String(Math.floor(mins / 60)).padStart(2, '0') + ':' + String(mins % 60).padStart(2, '0'); };
+  var hhmm = function (mins) { return clock(((Math.round(mins) % 1440) + 1440) % 1440); };
+  var hour = function (h) { h = ((h % 24) + 24) % 24; return US ? (h % 12 || 12) + (h < 12 ? ' am' : ' pm') : hhmm(h * 60); }; // for the lines of a chart
 
   /* ---------- what is kept: one night for each morning ---------- */
   var S = null;
@@ -3259,20 +3412,38 @@ button.sl-md:active { transform: scale(.92); }
   S.nights = S.nights && typeof S.nights === 'object' ? S.nights : {};
   S.set = Object.assign({ goal: 8, wake: '07:00', naps: true }, S.set || {});
   S.naps = S.naps && typeof S.naps === 'object' ? S.naps : {};
+  S.goals = S.goals && typeof S.goals === 'object' ? S.goals : {}; // the goals there have been: {'': the first, 'the day one was changed': hours}
   S.snd = Object.assign({ vol: {}, mins: 30 }, S.snd && typeof S.snd === 'object' ? S.snd : {});
   if (!S.snd.vol || typeof S.snd.vol !== 'object') S.snd.vol = {};
   if (!(S.snd.mins > 0)) S.snd.mins = 60; // until 23 December 2026 it could be 0, for as long as it was open: no phone here can do that, as a locked one stops the sound
   var save = function () { UI.store.set(KEY, S); };
+  // A night keeps the hours it was typed in. S.nights holds moments, so after a flight every night had moved by the hours between: each is put back
+  // on the clock it was logged by (z: minutes from Greenwich there). Nights from before 30 December 2026 have none and take the phone's of now
+  function sameClock() {
+    var moved = false, zone = function (t) { return -new Date(t).getTimezoneOffset(); };
+    var fix = function (x, t, parts) { if (typeof x.z !== 'number') { x.z = zone(t); moved = true; return; } if (x.z === zone(t)) return; var by = (x.z - zone(t)) * M; parts.forEach(function (p) { x[p] += by; }); x.z = zone(t + by); moved = true; };
+    Object.keys(S.nights).forEach(function (k) { var n = S.nights[k]; if (n && n.wake) fix(n, n.wake, ['bed', 'wake']); });
+    Object.keys(S.naps).forEach(function (k) { (S.naps[k] || []).forEach(function (x) { if (x && x.t) fix(x, x.t, ['t']); }); });
+    if (moved) save();
+  }
+  // the morning a bedtime belongs to: from noon on it is the next day's
+  var morningOf = function (t) { var k = ymd(new Date(t)); return new Date(t).getHours() >= 12 ? addDays(k, 1) : k; };
+  var bedFor = function (k) { return S.bed > 0 && morningOf(S.bed) === k && !S.nights[k] ? S.bed : 0; }; // the bedtime they tapped for that night
   var keys = function () { return Object.keys(S.nights).sort(); };
   var inBed = function (n) { return Math.max(0, n.wake - n.bed); };
   var asleep = function (n) { return Math.max(0, inBed(n) - ((n.lat || 0) + (n.awake || 0)) * M); };
+  // a night is judged by the goal of its own day, so a new goal leaves the nights before it alone
+  var goalOf = function (k) { var g = S.set.goal, on = Object.keys(S.goals).filter(function (d) { return d <= k; }).sort().pop(); return (on != null ? S.goals[on] : g) * H; };
+  function setGoal(v) { var t = today(); if (v === S.set.goal) return; if (!Object.keys(S.goals).length && keys()[0] < t) S.goals[''] = S.set.goal; S.set.goal = v; if (Object.keys(S.goals).length) S.goals[t] = v; save(); } // no night before today: nothing was judged by the old goal, so none is kept
   var goalMs = function () { return S.set.goal * H; };
   // naps belong to the day they were taken, after that morning's night
   var napsOf = function (k) { return (S.naps[k] || []).slice().sort(function (a, b) { return a.t - b.t; }); };
   var napMs = function (k) { return (S.naps[k] || []).reduce(function (s, x) { return s + (x.mins || 0) * M; }, 0); };
+  // the one sum for how long they slept: the ring, the averages and the charts all go by it
   var dayAsleep = function (k) { var n = S.nights[k]; return n ? asleep(n) + (S.set.naps ? napMs(k) : 0) : 0; };
   var mins = function (m) { m = Math.round(Math.abs(m)); return m < 60 ? m + ' minutes' : Math.floor(m / 60) + 'h ' + String(m % 60).padStart(2, '0') + 'm'; };
   var avgOf = function (a) { return a.length ? a.reduce(function (s, x) { return s + x; }, 0) / a.length : 0; };
+  var napSay = function (k) { var l = S.set.naps ? napsOf(k) : []; return !l.length ? '' : l.length > 1 ? 'with ' + l.length + ' naps' : 'with a ' + (l[0].mins === 60 ? '1 hour' : l[0].mins + ' minute') + ' nap'; };
   var WEEKDAY = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 
   var NOTES = [['caffeine', 'Caffeine late', 'cup'], ['alcohol', 'Alcohol', 'glass'], ['exercise', 'Exercise', 'dumbbell'], ['meal', 'Late meal', 'fork'], ['screens', 'Screens in bed', 'phone'], ['stress', 'Stress', 'bolt'], ['nap', 'Nap', 'clock'], ['noise', 'Noise', 'speaker'], ['warm', 'Too warm', 'sun'], ['travel', 'Travel', 'luggage'], ['read', 'Read in bed', 'book'], ['calm', 'Wound down', 'leaf']];
@@ -3284,21 +3455,22 @@ button.sl-md:active { transform: scale(.92); }
   function usualBed(beforeKey) {
     var ks = keys().filter(function (k) { return k < beforeKey; }).slice(-7);
     if (ks.length < 3) return null;
-    var m = ks.map(function (k) { var b = new Date(S.nights[k].bed); var v = b.getHours() * 60 + b.getMinutes(); return v < 720 ? v + 1440 : v; }).sort(function (a, b) { return a - b; });
+    var m = ks.map(bedMin).sort(function (a, b) { return a - b; });
     return m[Math.floor(m.length / 2)];
   }
-  var partOf = function (k) { var n = S.nights[k]; return n ? asleep(n) / goalMs() : null; };
+  var partOf = function (k) { return S.nights[k] ? dayAsleep(k) / goalOf(k) : null; };
   var pct = function (k) { return Math.round(partOf(k) * 100) + '%'; };
+  var atGoal = function (k) { return dayAsleep(k) >= goalOf(k) - 15 * M; };
   // at the goal (or within a quarter of an hour of it) in the app's own colour, under it in the dusk one: never a red for a night
-  var ringCol = function (k) { return partOf(k) * goalMs() >= goalMs() - 15 * M ? 'var(--accent)' : 'var(--dusk)'; };
+  var ringCol = function (k) { return atGoal(k) ? 'var(--accent)' : 'var(--dusk)'; };
   // the hours under the goal over the last 14 nights, added up, naps counted if they count them
   function underAt(k) {
-    var d = 0, bars = [];
+    var d = 0, bars = [], under = [], same = true, naps = false;
     for (var i = 13; i >= 0; i--) {
       var kk = addDays(k, -i); if (!S.nights[kk]) { bars.push(null); continue; }
-      var got = dayAsleep(kk); d += Math.max(0, goalMs() - got); bars.push(got);
+      if (napMs(kk)) naps = true; var got = dayAsleep(kk); d += Math.max(0, goalOf(kk) - got); bars.push(got); if (goalOf(kk) !== goalMs()) same = false; if (got < goalOf(kk)) under[13 - i] = true;
     }
-    return { ms: d, bars: bars };
+    return { ms: d, bars: bars, under: under, same: same, naps: naps };
   }
 
   /* ---------- drawings (our own) ---------- */
@@ -3312,6 +3484,8 @@ button.sl-md:active { transform: scale(.92); }
   /* ---------- the night: time asleep, times, notes ---------- */
   var V = { k: null }, WK = { end: null };
   // the night shown: the one picked, else last night (logged or not, so the morning starts with it)
+  // a night by both its days, so nobody has to know which of the two it is called after; a sleep in the day has one
+  function nightName(k) { return S.nights[k] && bedMin(k) >= 360 ? nice(parse(k).getTime()) : nice(parse(addDays(k, -1)).getTime(), { weekday: 'short', day: 'numeric' }) + ' – ' + nice(parse(k).getTime(), { weekday: 'short', day: 'numeric', month: 'short' }); }
   function nightKey() { return V.k || today(); }
   // the week as rings: each night as a part of the goal, tap one to see it, swipe for weeks before
   function renderWeek(k, keep) {
@@ -3330,25 +3504,25 @@ button.sl-md:active { transform: scale(.92); }
     $$('[data-appname]').forEach(function (el) { el.textContent = document.title || 'Sleep'; });
     var k = nightKey(), n = S.nights[k], ks = keys();
     renderWeek(k);
-    var d0 = addDays(k, -1), lbl = k === today() ? 'Last night' : nice(parse(d0).getTime(), { weekday: 'short', day: 'numeric' }) + ' – ' + nice(parse(k).getTime(), { weekday: 'short', day: 'numeric', month: 'short' });
-    $('#n-label').textContent = lbl;
+    $('#n-label').textContent = k === today() ? 'Last night' : nightName(k);
     if (!n) {
-      $('#night').innerHTML = '<div class="sl-ask">' + MOON + '<h2>How did you sleep?</h2><p>Tell it when you went to bed and when you woke up. It takes ten seconds.</p><button class="ui-btn" type="button" id="ask-log">' + (k === today() ? 'Log last night' : 'Log this night') + '</button></div>';
+      $('#night').innerHTML = '<div class="sl-ask">' + MOON + '<h2>How did you sleep?</h2><p>' + (half(k) ? 'You had started on this night. What you put in is still here.' : bedFor(k) ? 'You went to bed at ' + clock(bedFor(k)) + '. Just say when you woke up.' : 'Tell it when you went to bed and when you woke up. It takes ten seconds.') + '</p><button class="ui-btn" type="button" id="ask-log">' + (half(k) ? 'Carry on' : k === today() ? 'Log last night' : 'Log this night') + '</button></div>';
       $('#ask-log').onclick = function () { openLog(k); };
     } else {
-      var C = 2 * Math.PI * 107, naps = napsOf(k), a = asleep(n), part = Math.min(1, partOf(k)), ub = usualBed(k), am = Math.round(a / M), off = a - goalMs();
+      var C = 2 * Math.PI * 107, naps = napsOf(k), a = dayAsleep(k), part = Math.min(1, partOf(k)), ub = usualBed(k), am = Math.round(a / M), off = a - goalOf(k), nap = napSay(k);
       var tags = (n.feel ? '<span class="feel">' + feelFace(n.feel) + 'Woke up ' + esc(FEELS[n.feel].toLowerCase()) + '</span>' : '') + (n.notes || []).map(function (id) { var x = NOTE[id] || { name: id, ic: 'star' }; return '<span>' + icon(x.ic) + esc(x.name) + '</span>'; }).join('');
       $('#night').innerHTML = '<div class="sl-hero">' +
         '<div class="sl-ring"><svg viewBox="0 0 236 236" aria-hidden="true"><defs><linearGradient id="sg" x1="1" y1="1" x2="0" y2="0"><stop offset="0" style="stop-color:color-mix(in srgb, var(--accent) 66%, #fff)"/><stop offset="1" style="stop-color:var(--accent)"/></linearGradient></defs><circle cx="118" cy="118" r="107" fill="none" style="stroke:var(--fill2)" stroke-width="17"/><circle class="arc" cx="118" cy="118" r="107" fill="none" stroke="url(#sg)" stroke-width="17" stroke-linecap="round" stroke-dasharray="' + C.toFixed(2) + '" stroke-dashoffset="' + C.toFixed(2) + '" data-to="' + (C * (1 - part)).toFixed(2) + '"/></svg>' +
-        '<div><b>' + Math.floor(am / 60) + '<em>h</em>' + String(am % 60).padStart(2, '0') + '<em>m</em></b><span>of your ' + S.set.goal + ' hours</span></div></div>' +
+        '<div><b>' + Math.floor(am / 60) + '<em>h</em>' + String(am % 60).padStart(2, '0') + '<em>m</em></b><span>of your ' + goalOf(k) / H + ' hours</span>' + (nap ? '<span class="nap">' + nap + '</span>' : '') + '</div></div>' +
         '<div class="sl-three"><div><b>' + clock(n.bed) + '</b><small>In bed</small></div><div><b>' + clock(n.bed + (n.lat || 0) * M) + '</b><small>Asleep</small></div><div><b>' + clock(n.wake) + '</b><small>Awake</small></div></div>' +
+        '<div class="sl-going" id="going" hidden></div>' + (usualSay(k) ? '<p class="sl-usual">' + usualSay(k) + '</p>' : '') +
         '<div style="text-align:center"><button type="button" class="why" id="why">How this is worked out' + icon('forward', 'sm') + '</button></div>' +
         '</div>' + weekCard(k) +
         '<div class="sl-card sl-tl">' + timeline(n, [['In bed', hmParts(inBed(n))], ['Usual bedtime', ub == null ? '–' : hhmm(ub)], [off < 0 ? 'Under goal' : 'Over goal', hmParts(Math.abs(off))]]) + (tags ? '<div class="sl-tags">' + tags + '</div>' : '') + (n.text ? '<p style="margin:10px 0 0;font:400 15px/21px var(--ui-font)">' + esc(n.text) + '</p>' : '') +
         (naps.length ? '<div class="sl-naps">' + naps.map(function (x, i) { return '<button type="button" class="sl-nap" data-nap="' + i + '"><span class="ic">' + icon('sun') + '</span><span><b>Nap at ' + clock(x.t) + '</b><small>' + mins(x.mins) + '' + '</small></span>' + icon('forward') + '</button>'; }).join('') + '</div>' : '') +
         '<div class="acts2"><button class="ui-btn gray sm" type="button" id="edit-n">' + icon('edit', 'sm') + ' Edit</button><button class="ui-btn gray sm" type="button" id="add-nap">' + icon('add', 'sm') + ' Add a nap</button></div></div>';
       var arc = $('#night .arc'); UI.fill('night', arc, +arc.getAttribute('data-to'), function (x) { arc.setAttribute('stroke-dashoffset', x); });
-      $('#why').onclick = function () { info(n); };
+      $('#why').onclick = function () { info(k); };
       $$('#night [data-n]').forEach(function (b) { b.onclick = function () { var d = b.getAttribute('data-n'), dir = d > k ? 1 : d < k ? -1 : 0; if (!dir) return; V.k = d; renderNight(); slideNight(dir); }; });
       $('#edit-n').onclick = function () { openLog(k); };
       $('#add-nap').onclick = function () { openNap(k); };
@@ -3356,16 +3530,22 @@ button.sl-md:active { transform: scale(.92); }
     }
     renderForYou(); renderTonight(); renderUnder(k);
   }
+  // next to their own usual: the nights in the four weeks before it, once there are three
+  function usualSay(k) {
+    var ks = keys().filter(function (d) { return d < k && d > addDays(k, -29); }); if (ks.length < 3) return '';
+    var d = Math.round((dayAsleep(k) - avgOf(ks.map(dayAsleep))) / M);
+    return Math.abs(d) < 10 ? 'About as long as you usually sleep' : mins(d) + (d > 0 ? ' more' : ' less') + ' than you usually sleep';
+  }
   // the seven nights shown above, each from falling asleep to waking, on one clock
   var wkSeen = false;
   function weekCard(k) {
-    var ds = [], i, got = 0, sum = 0, lo = Infinity, hi = -Infinity;
-    for (i = 6; i >= 0; i--) { var d = addDays(WK.end, -i), n = S.nights[d], z = parse(d).getTime(), r = null; if (n) { r = [n.bed + (n.lat || 0) * M - z, n.wake - z]; lo = Math.min(lo, r[0]); hi = Math.max(hi, r[1]); got++; sum += asleep(n); } ds.push([d, r]); }
+    var ds = [], i, withNaps = false, got = 0, sum = 0, lo = Infinity, hi = -Infinity;
+    for (i = 6; i >= 0; i--) { var d = addDays(WK.end, -i), n = S.nights[d], z = parse(d).getTime(), r = null; if (n) { r = [n.bed + (n.lat || 0) * M - z, n.wake - z]; lo = Math.min(lo, r[0]); hi = Math.max(hi, r[1]); got++; sum += dayAsleep(d); if (S.set.naps && napMs(d)) withNaps = true; } ds.push([d, r]); }
     if (!got) return '';
     var H = 36e5, a = Math.floor(lo / H) * H - H / 2, b = Math.max(a + 11 * H, Math.ceil(hi / H) * H + H / 2), y = function (t) { return (t - a) / (b - a) * 136; }, step = b - a > 15 * H ? 6 : 4, lines = '';
-    for (i = Math.ceil(a / H); i * H < b - H; i++) if (((i % step) + step) % step === (step === 4 ? 2 : 0)) lines += '<u style="top:' + y(i * H).toFixed(1) + 'px"><span>' + String((i + 24) % 24).padStart(2, '0') + ':00</span></u>';
+    for (i = Math.ceil(a / H); i * H < b - H; i++) if (((i % step) + step) % step === (step === 4 ? 2 : 0)) lines += '<u style="top:' + y(i * H).toFixed(1) + 'px"><span>' + hour(i) + '</span></u>';
     var go = wkSeen ? '' : ' go'; wkSeen = true;
-    return '<div class="sl-card sl-wkc"><h2>' + (WK.end === today() ? 'This week' : 'That week') + '<span>' + hm(sum / got) + ' a night</span></h2><div data-cap="100" class="sl-wkb' + go + '">' + lines + ds.map(function (x, j) { var dt = parse(x[0]), r = x[1]; return '<button type="button" data-n="' + x[0] + '" class="' + (x[0] === k ? 'on' : '') + '" style="left:' + (j * 13.5) + '%;--n:' + j + '" aria-label="' + dt.toLocaleDateString('en-GB', { weekday: 'long' }) + (r ? '' : ', not logged') + '">' + (r ? '<i style="top:' + y(r[0]).toFixed(1) + 'px;height:' + Math.max(14, y(r[1]) - y(r[0])).toFixed(1) + 'px"></i>' : '') + '<span>' + 'SMTWTFS'[dt.getDay()] + '</span></button>'; }).join('') + '</div></div>';
+    return '<div class="sl-card sl-wkc"><h2>' + (WK.end === today() ? 'This week' : 'That week') + '<span>' + hm(sum / got) + (withNaps ? ' a day with naps' : ' a night') + '</span></h2><div data-cap="100" class="sl-wkb' + go + '">' + lines + ds.map(function (x, j) { var dt = parse(x[0]), r = x[1]; return '<button type="button" data-n="' + x[0] + '" class="' + (x[0] === k ? 'on' : '') + '" style="left:' + (j * 13.5) + '%;--n:' + j + '" aria-label="' + dt.toLocaleDateString('en-GB', { weekday: 'long' }) + (r ? '' : ', not logged') + '">' + (r ? '<i style="top:' + y(r[0]).toFixed(1) + 'px;height:' + Math.max(14, y(r[1]) - y(r[0])).toFixed(1) + 'px"></i>' : '') + '<span>' + 'SMTWTFS'[dt.getDay()] + '</span></button>'; }).join('') + '</div></div>';
   }
   function timeline(n, figs) {
     var b = new Date(n.bed), w = new Date(n.wake), lat = (n.lat || 0) * M, aw = (n.awake || 0) * M, span = Math.max(1, n.wake - n.bed);
@@ -3378,9 +3558,10 @@ button.sl-md:active { transform: scale(.92); }
     return '<div class="row">' + (figs || [['Went to bed', clock(n.bed)], ['Woke up', clock(n.wake)]]).map(function (x) { return '<div><small>' + x[0] + '</small>' + x[1] + '</div>'; }).join('') + '</div>' + s +
       '<div class="lg"><span><i style="background:var(--deep)"></i>Asleep</span>' + (lat ? '<span><i style="background:var(--fill2)"></i>Falling asleep ' + n.lat + ' min</span>' : '') + (aw ? '<span><i style="background:var(--warmth)"></i>Awake ' + n.awake + ' min</span>' : '') + '</div>';
   }
-  function info(n) {
+  function info(k) {
+    var n = S.nights[k], nm = S.set.naps ? napMs(k) : 0;
     var row = function (t, sub, v) { return '<div class="ui-row"><span class="ui-row-main"><span class="ui-row-title">' + t + '</span>' + (sub ? '<span class="ui-row-sub">' + sub + '</span>' : '') + '</span><span class="ui-row-value" style="font-weight:600;color:var(--ink)">' + v + '</span></div>'; };
-    $('#info-list').innerHTML = row('In bed', clock(n.bed) + ' to ' + clock(n.wake), hm(inBed(n))) + row('Falling asleep', n.lat ? 'Taken off' : 'Not said', n.lat ? n.lat + ' min' : '–') + row('Awake in the night', n.awake ? 'Taken off' : n.awake === 0 ? 'Not at all' : 'Not said', n.awake ? n.awake + ' min' : '–') + row('Asleep', '', hm(asleep(n))) + row('Your goal', 'Change it in Settings', S.set.goal + 'h');
+    $('#info-list').innerHTML = row('In bed', clock(n.bed) + ' to ' + clock(n.wake), hm(inBed(n))) + row('Falling asleep', n.lat ? 'Taken off' : 'Not said', n.lat ? n.lat + ' min' : '–') + row('Awake in the night', n.awake ? 'Taken off' : n.awake === 0 ? 'Not at all' : 'Not said', n.awake ? n.awake + ' min' : '–') + (nm ? row(napsOf(k).length > 1 ? 'Naps' : 'Nap', 'Counted in', hm(nm)) : '') + row('Asleep', '', hm(dayAsleep(k))) + row('Your goal', k === today() ? 'Change it in Settings' : '', goalOf(k) / H + 'h');
     $('#info-note').textContent = 'An estimate from the times you logged, not from sensors. The ring is how much of your own goal that is. It says nothing about how well you slept.';
     UI.sheet('sh-info');
   }
@@ -3411,7 +3592,7 @@ button.sl-md:active { transform: scale(.92); }
     if (!/^\d{2}:\d{2}$/.test(v)) { UI.need('#np-time', 'Pick when the nap started'); return; }
     var d = parse(NP.k); d.setHours(+v.slice(0, 2), +v.slice(3, 5), 0, 0);
     if (d.getTime() > Date.now()) { UI.need('#np-time', 'That time hasn\'t come yet'); return; }
-    var list = (S.naps[NP.k] || []).slice(), item = { t: d.getTime(), mins: NP.mins };
+    var list = (S.naps[NP.k] || []).slice(), item = { t: d.getTime(), mins: NP.mins, z: -d.getTimezoneOffset() };
     if (NP.idx >= 0) list[NP.idx] = item; else list.push(item);
     S.naps[NP.k] = list; save(); UI.close('sh-nap'); renderAll();
     UI.toast(NP.idx >= 0 ? 'Nap updated' : 'Nap saved');
@@ -3429,26 +3610,27 @@ button.sl-md:active { transform: scale(.92); }
     return rows;
   }
   var SAY = { caffeine: 'Late caffeine', alcohol: 'Alcohol', exercise: 'Exercise', meal: 'A late meal', screens: 'Screens in bed', stress: 'Stress', nap: 'A nap in the day', noise: 'Noise', warm: 'A warm room', travel: 'Travel', read: 'Reading in bed', calm: 'Winding down' };
-  var bedMin = function (n) { var b = new Date(n.bed), m = b.getHours() * 60 + b.getMinutes(); return m < 720 ? m + 1440 : m; };
-  function midOf(n) { var d = new Date((n.bed + (n.lat || 0) * M + n.wake) / 2), m = d.getHours() * 60 + d.getMinutes(); return m >= 720 ? m - 1440 : m; }
+  // minutes from the midnight before they woke, so somebody who sleeps in the day is added up right too
+  function bedMin(k) { return Math.round((S.nights[k].bed - parse(k).getTime()) / M); }
+  function midOf(k) { var n = S.nights[k]; return Math.round(((n.bed + (n.lat || 0) * M + n.wake) / 2 - parse(k).getTime()) / M); }
   var freeNight = function (k) { var w = parse(k).getDay(); return w === 0 || w === 6; }; // ends on a Saturday or Sunday morning
   function insights() {
     var ks = keys(), out = [];
     if (ks.length < 5) return out;
     // how many of the latest nights, one after another, reached the goal: said once it is two, never counted up as a run to keep
     var run = 0;
-    for (var i = ks.length - 1; i >= 0; i--) { if (i < ks.length - 1 && addDays(ks[i], 1) !== ks[i + 1]) break; if (asleep(S.nights[ks[i]]) >= goalMs() - 15 * M) run++; else break; }
+    if (ks[ks.length - 1] >= addDays(today(), -1)) for (var i = ks.length - 1; i >= 0; i--) { if (i < ks.length - 1 && addDays(ks[i], 1) !== ks[i + 1]) break; if (atGoal(ks[i])) run++; else break; }
     if (run >= 2) out.push({ ic: 'star', tone: 'good', t: 'Your last ' + run + ' nights all reached your goal', s: 'The NHS suggests the same times every day, weekends too.' });
     var ef = effects().filter(function (r) { return Math.abs(r.d) >= 15; });
     var worst = ef.filter(function (r) { return r.d < 0; }).sort(function (a, b) { return a.d - b.d; })[0];
     var best = ef.filter(function (r) { return r.d > 0; }).sort(function (a, b) { return b.d - a.d; })[0];
     if (worst) out.push({ ic: worst.x[2], tone: 'warn', t: (SAY[worst.x[0]] || worst.x[1]) + ', less sleep', s: 'About ' + mins(worst.d) + ' less on the ' + worst.n + ' nights you noted it.' });
     if (best) out.push({ ic: best.x[2], tone: 'good', t: (SAY[best.x[0]] || best.x[1]) + ', more sleep', s: 'About ' + mins(best.d) + ' more on the ' + best.n + ' nights you noted it.' });
-    // a night of the week that stands out (the evening it starts)
+    // a night of the week that stands out (the morning it ends, as in every chart)
     var recent = ks.filter(function (k) { return k > addDays(today(), -91); });
     if (recent.length >= 14) {
       var byW = [[], [], [], [], [], [], []];
-      recent.forEach(function (k) { byW[parse(addDays(k, -1)).getDay()].push(asleep(S.nights[k])); });
+      recent.forEach(function (k) { byW[parse(k).getDay()].push(dayAsleep(k)); });
       var worstW = null;
       byW.forEach(function (a, w) {
         if (a.length < 2) return;
@@ -3456,20 +3638,20 @@ button.sl-md:active { transform: scale(.92); }
         var diff = (avgOf(a) - avgOf(others)) / M;
         if (diff <= -25 && (!worstW || diff < worstW.d)) worstW = { w: w, d: diff };
       });
-      if (worstW) out.push({ ic: 'calendar', tone: 'warn', t: 'Less sleep on ' + WEEKDAY[worstW.w] + ' nights', s: 'About ' + mins(worstW.d) + ' less than on your other nights.' });
+      if (worstW) out.push({ ic: 'calendar', tone: 'warn', t: 'Less sleep before ' + WEEKDAY[worstW.w] + 's', s: 'About ' + mins(worstW.d) + ' less when you wake up on a ' + WEEKDAY[worstW.w] + '.' });
     }
     // a steady bedtime, or one that moves around
     var last7 = ks.filter(function (k) { return k > addDays(today(), -9); }).slice(-7);
     if (last7.length >= 5) {
-      var beds = last7.map(function (k) { return bedMin(S.nights[k]); }).sort(function (a, b) { return a - b; }), med = beds[Math.floor(beds.length / 2)];
+      var beds = last7.map(bedMin).sort(function (a, b) { return a - b; }), med = beds[Math.floor(beds.length / 2)];
       var near = beds.filter(function (b) { return Math.abs(b - med) <= 30; }).length, spread = beds[beds.length - 1] - beds[0];
-      if (near >= 5) out.push({ ic: 'moon', tone: 'good', t: 'A steady bedtime', s: near + ' of your last ' + last7.length + ' nights started within half an hour of each other.' });
+      if (near >= 5) out.push({ ic: 'moon', tone: 'good', t: 'A steady bedtime', s: near + ' of your last ' + last7.length + ' nights started within half an hour of ' + hhmm(med) + '.' });
       else if (spread >= 120) out.push({ ic: 'clock', tone: 'warn', t: 'Your bedtime moves around', s: 'It moved by about ' + mins(spread) + ' this week. The NHS suggests around the same time each night.' });
     }
     // later nights at weekends
     var month = ks.filter(function (k) { return k > addDays(today(), -29); }), fr = month.filter(freeNight), wk = month.filter(function (k) { return !freeNight(k); });
     if (fr.length >= 2 && wk.length >= 3) {
-      var lag = avgOf(fr.map(function (k) { return midOf(S.nights[k]); })) - avgOf(wk.map(function (k) { return midOf(S.nights[k]); }));
+      var lag = avgOf(fr.map(midOf)) - avgOf(wk.map(midOf));
       if (lag >= 60) out.push({ ic: 'luggage', tone: 'warn', t: 'Later nights at weekends', s: 'On Friday and Saturday nights your sleep is about ' + mins(lag) + ' later.' });
     }
     return out.slice(0, 3);
@@ -3500,7 +3682,7 @@ button.sl-md:active { transform: scale(.92); }
   // what came back: the coach's few sentences, one of ours when it was not asked, or words on their own (the old way)
   var saidOf = function (a) { return String(typeof a === 'string' ? a : a ? a.no || a.text || a.answer || a.reply || '' : '').trim(); };
   function paintChat() {
-    var ks = keys().slice(-7); $('#k-mine').textContent = ks.length ? 'From your log, which stays here: ' + hm(avgOf(ks.map(function (k) { return asleep(S.nights[k]); }))) + ' asleep on average over ' + (ks.length === 1 ? 'one night' : 'your last ' + ks.length + ' nights') + ', next to your ' + S.set.goal + ' hours. Type anything you want it to know.' : 'Type anything you want it to know about how you sleep.';
+    var ks = keys().slice(-7); $('#k-mine').textContent = ks.length ? 'From your log, which stays here: ' + hm(avgOf(ks.map(dayAsleep))) + ' asleep on average over ' + (ks.length === 1 ? 'one night' : 'your last ' + ks.length + ' nights') + ', next to your ' + S.set.goal + ' hours. Type anything you want it to know.' : 'Type anything you want it to know about how you sleep.';
     $('#k-chat').innerHTML = talk.msgs.map(function (m) { return '<div class="sl-msg ' + m.who + '">' + esc(m.text) + '</div>'; }).join('') + (talk.busy ? '<div class="sl-msg ai wait"><i></i><i></i><i></i></div>' : '');
     $('#k-prompts').innerHTML = talk.msgs.length ? '' : PROMPTS.map(function (p) { return '<button type="button">' + esc(p) + '</button>'; }).join('');
     $$('#k-prompts button').forEach(function (b) { b.onclick = function () { sendTalk(b.textContent); }; });
@@ -3522,15 +3704,26 @@ button.sl-md:active { transform: scale(.92); }
 
   /* ---------- tonight: when to go to bed for the goal and the usual wake-up, with a quarter of an hour to fall asleep ---------- */
   function tonight() {
-    var t = new Date(); t.setHours(0, 0, 0, 0);
-    var wake = t.getTime() + DAY + minsOf(S.set.wake) * M, bed = wake - goalMs() - 15 * M;
-    if (bed - Date.now() > 20 * H) { wake -= DAY; bed -= DAY; }
+    var k = ymd(new Date()), w = minsOf(S.set.wake), wake = at(addDays(k, 1), w), bed = wake - goalMs() - 15 * M;
+    if (bed - Date.now() > 20 * H) { wake = at(k, w); bed = wake - goalMs() - 15 * M; }
     return { bed: bed, wake: wake };
   }
   function renderTonight() {
     var T = tonight();
-    $('#tonight').innerHTML = '<div class="row"><div><small>Go to bed</small>' + clock(T.bed) + '</div><div><small>Wake up</small>' + clock(T.wake) + '</div></div><p class="sl-mfoot" style="margin:8px 0 0">For your ' + S.set.goal + ' hours, with 15 minutes to fall asleep.</p>';
+    $('#tonight').innerHTML = '<div class="row"><div><small>Go to bed</small>' + clock(T.bed) + '</div><div><small>Wake up</small>' + clock(T.wake) + '</div></div><p class="sl-mfoot" style="margin:8px 0 0">For your ' + S.set.goal + ' hours, with 15 minutes to fall asleep.</p><div class="sl-going" id="going2" hidden></div>';
+    paintGoing(T);
     $('#tn-more').hidden = !UI.on('wd'); $('#tn-more').onclick = function () { renderBreath(); renderRoutine(); UI.show('wd'); };
+  }
+
+  /* ---------- going to bed: one tap at night, so the morning only has to say when they woke. Offered from three hours before the bedtime to four
+     after it, under the ring when last night is in, else with tonight's times ---------- */
+  function paintGoing(T) {
+    var on = bedFor(morningOf(S.bed || 0)), now = Date.now(), inBed = on && morningOf(on) > today() && now - on < 16 * H, from = now < T.bed - 12 * H ? T.bed - DAY : T.bed;
+    var show = inBed || (now > from - 3 * H && now < from + 4 * H), top = $('#going'), low = $('#going2'), el = top && nightKey() === today() ? top : low;
+    if (top) top.hidden = !(show && el === top); low.hidden = !(show && el === low); if (!show) return;
+    el.innerHTML = inBed ? '<p>In bed since <b>' + clock(on) + '</b></p><button type="button" class="ui-btn gray sm" id="bed-not">Not yet</button>' : '<button type="button" class="ui-btn' + (el === low ? ' gray' : '') + '" id="bed-now">I\'m going to bed</button>';
+    if (inBed) $('#bed-not').onclick = function () { S.bed = 0; save(); renderTonight(); };
+    else $('#bed-now').onclick = function () { S.bed = Math.floor(Date.now() / M) * M; save(); renderTonight(); el.classList.add('ui-rise'); UI.toast('Bedtime saved. Sleep well'); };
   }
 
   /* ---------- the hours under the goal: a sum of their own nights, never something owed ---------- */
@@ -3538,25 +3731,35 @@ button.sl-md:active { transform: scale(.92); }
     var D = underAt(k), h = Math.round(D.ms / H * 10) / 10, max = Math.max(goalMs() * 1.25, Math.max.apply(null, D.bars.map(function (x) { return x || 0; })));
     var nights = D.bars.filter(function (x) { return x != null; }).length;
     $('#debt').innerHTML = (nights ? '<div class="big"><b>' + h + '<span style="font-size:17px;color:var(--ink2);margin-left:3px">h</span></b><small>under</small></div>' : '') + // nothing to add up before there is a night
-      '<p' + (nights ? '' : ' style="grid-column:1/-1"') + '>' + (nights < 3 ? 'Log a few more nights and this adds up the hours you slept under your goal.' : h < 1 ? '<b>Close to your goal.</b> You slept about your ' + S.set.goal + ' hours on the ' + nights + ' nights you logged.' : 'The nights under your ' + S.set.goal + ' hours, added up over the ' + nights + ' you logged' + (S.set.naps ? ', naps counted' : '') + '.') + '</p>' +
-      '<div class="sl-debtbar">' + D.bars.map(function (x) { return '<i class="' + (x != null && x < goalMs() ? 'under' : '') + '" style="height:' + (x == null ? 3 : Math.max(4, x / max * 44)).toFixed(1) + 'px' + (x == null ? ';opacity:.4' : '') + '"></i>'; }).join('') + '</div>';
+      '<p' + (nights ? '' : ' style="grid-column:1/-1"') + '>' + (nights < 3 ? 'Log a few more nights and this adds up the hours you slept under your goal.' : h < 1 ? '<b>Close to your goal.</b> You slept about your ' + (D.same ? S.set.goal + ' hours' : 'goal') + ' on the ' + nights + ' nights you logged.' : 'The nights under your ' + (D.same ? S.set.goal + ' hours' : 'goal') + ', added up over the ' + nights + ' you logged' + (S.set.naps && D.naps ? ', naps counted' : '') + '.') + '</p>' +
+      '<div class="sl-debtbar">' + D.bars.map(function (x, i) { return '<i class="' + (D.under[i] ? 'under' : '') + '" style="height:' + (x == null ? 3 : Math.max(4, x / max * 44)).toFixed(1) + 'px' + (x == null ? ';opacity:.4' : '') + '"></i>'; }).join('') + '</div>';
   }
 
   /* ---------- logging a night ---------- */
   var LG = null;
+  // A night half put in is kept as it is typed, so a phone call or going home doesn't lose it
+  var half = function (k) { return S.half && S.half.k === k && S.half.bed && !S.nights[k] ? S.half : null; };
+  function keepHalf() { clearTimeout(keepHalf.t); keepHalf.t = setTimeout(function () { if (!LG || S.nights[LG.k] || !$('#sh-log').classList.contains('is-open')) return; S.half = clone(LG); save(); }, 150); }
+  function dropHalf() { clearTimeout(keepHalf.t); if (S.half) { delete S.half; save(); renderNight(); } }
+  $('#lg-body').addEventListener('input', keepHalf); $('#lg-body').addEventListener('click', function (e) { if (e.target.closest('[data-feel],[data-lat],[data-awake],[data-note]')) keepHalf(); });
+  // a bedtime later on the clock than the waking is the evening before; any other is the same day, for somebody who sleeps in the day
+  var bedOn = function (k, bed, wake) { return at(k, bed >= wake ? bed - 1440 : bed); };
   function openLog(k) {
     var n = S.nights[k];
     if (n) LG = Object.assign({ k: k }, clone(n));
+    else if (half(k)) LG = clone(half(k));
     else {
-      var w = parse(k); w.setHours(0, 0, 0, 0); var wake = w.getTime() + minsOf(S.set.wake) * M;
-      var prev = keys().slice(-1)[0], pn = prev && S.nights[prev];
-      var bedMins = pn ? new Date(pn.bed).getHours() * 60 + new Date(pn.bed).getMinutes() : minsOf(S.set.wake) - S.set.goal * 60 - 15;
-      var bed = w.getTime() + (bedMins > 720 ? bedMins - 1440 : bedMins) * M;
-      if (k === today() && wake > Date.now()) wake = Math.round(Date.now() / (5 * M)) * 5 * M;
+      var prev = keys().slice(-1)[0], pn = prev && S.nights[prev], of = function (ms) { var d = new Date(ms); return d.getHours() * 60 + d.getMinutes(); };
+      var wm = minsOf(S.set.wake), bm = pn ? of(pn.bed) : ((wm - S.set.goal * 60 - 15) + 1440) % 1440;
+      var like = keys().filter(function (d) { return d < k && d > addDays(k, -9) && freeNight(d) === freeNight(k); }).pop(); if (like) wm = of(S.nights[like].wake); // up when they were on the last morning like it, a weekday or a weekend
+      if (pn && at(k, wm) - bedOn(k, bm, wm) > 16 * H) wm = of(pn.wake); // they sleep in the day: the wake-up they logged last
+      var wake = at(k, wm); if (wake > Date.now()) { wake = Math.floor(Date.now() / (5 * M)) * 5 * M; wm = of(wake); }
+      var bed = bedOn(k, bm, wm), went = bedFor(k);
+      if (went && went < wake - 30 * M) bed = went; else if (went && Date.now() - went > 30 * M) { bed = went; wake = Math.floor(Date.now() / M) * M; }
       LG = { k: k, bed: bed, wake: wake, lat: null, awake: null, feel: 0, notes: [], text: '' };
     }
     $('#lg-t').textContent = k === today() ? 'Last night' : 'Night to ' + nice(parse(k).getTime(), { weekday: 'short', day: 'numeric', month: 'short' });
-    renderLog(); UI.sheet('sh-log');
+    renderLog(); UI.sheet('sh-log', { onClose: dropHalf });
   }
   function renderLog() {
     var t = function (ms) { var d = new Date(ms); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
@@ -3571,9 +3774,9 @@ button.sl-md:active { transform: scale(.92); }
       '<div class="sl-save"><button class="ui-btn" type="button" id="lg-go">Save night</button>' + (S.nights[LG.k] ? '<button class="ui-btn danger block" type="button" id="lg-del" style="margin-top:6px">Delete this night</button>' : '') + '</div>';
     var setT = function (which, val) {
       var p = (val || '').split(':'); if (p.length < 2) return;
-      var mins = (+p[0]) * 60 + (+p[1]), day = parse(LG.k); day.setHours(0, 0, 0, 0);
-      if (which === 'wake') LG.wake = day.getTime() + mins * M;
-      else LG.bed = day.getTime() + (mins >= 14 * 60 ? mins - 1440 : mins) * M;
+      var mins = (+p[0]) * 60 + (+p[1]), was = minsOf(t(which === 'wake' ? LG.bed : LG.wake));
+      if (which === 'wake') LG.wake = at(LG.k, mins);
+      LG.bed = which === 'wake' ? bedOn(LG.k, was, mins) : bedOn(LG.k, mins, was);
       durText();
     };
     $('#lg-bed').onchange = $('#lg-bed').oninput = function () { setT('bed', this.value); };
@@ -3584,7 +3787,7 @@ button.sl-md:active { transform: scale(.92); }
     $$('#lg-body [data-note]').forEach(function (b) { b.onclick = function () { var id = b.getAttribute('data-note'), i = LG.notes.indexOf(id); if (i >= 0) LG.notes.splice(i, 1); else LG.notes.push(id); b.classList.toggle('on', i < 0); }; });
     $('#lg-text').oninput = function () { LG.text = this.value; };
     $('#lg-go').onclick = saveLog;
-    var del = $('#lg-del'); if (del) del.onclick = function () { var k = LG.k, gone = S.nights[k]; delete S.nights[k]; save(); UI.close('sh-log'); renderAll(); UI.toast('Night deleted', { undo: function () { S.nights[k] = gone; save(); renderAll(); } }); };
+    var del = $('#lg-del'); if (del) del.onclick = function () { var k = LG.k, gone = S.nights[k], naps = S.naps[k]; delete S.nights[k]; delete S.naps[k]; save(); UI.close('sh-log'); renderAll(); UI.toast(naps && naps.length ? 'Night deleted, with ' + (naps.length === 1 ? 'its nap' : 'its naps') : 'Night deleted', { undo: function () { S.nights[k] = gone; if (naps) S.naps[k] = naps; save(); renderAll(); } }); };
     durText();
   }
   function durText() {
@@ -3597,9 +3800,9 @@ button.sl-md:active { transform: scale(.92); }
   function saveLog() {
     var ib = LG.wake - LG.bed;
     if (!(ib > 30 * M && ib < 20 * H)) { UI.toast('Time in bed must be between 30 minutes and 20 hours'); return; }
-    if (LG.wake > Date.now() + 5 * M) { UI.toast('Wake-up time must be in the past'); return; }
-    var k = LG.k, n = { bed: LG.bed, wake: LG.wake, lat: LG.lat, awake: LG.awake, feel: LG.feel || 0, notes: LG.notes.slice(), text: (LG.text || '').trim() };
-    var was = !!S.nights[k]; S.nights[k] = n; save(); UI.close('sh-log'); V.k = k === today() ? null : k; renderAll();
+    if (LG.wake > Date.now() + 5 * M && !(S.nights[LG.k] && S.nights[LG.k].wake === LG.wake)) { /* a night from before a flight west may end later than it is here */ UI.toast('Wake-up time must be in the past'); return; }
+    var k = LG.k, n = { bed: LG.bed, wake: LG.wake, lat: LG.lat, awake: LG.awake, feel: LG.feel || 0, notes: LG.notes.slice(), text: (LG.text || '').trim(), z: -new Date(LG.wake).getTimezoneOffset() };
+    var was = !!S.nights[k]; S.nights[k] = n; if (S.bed && morningOf(S.bed) <= k) S.bed = 0; delete S.half; clearTimeout(keepHalf.t); save(); UI.close('sh-log'); V.k = k === today() ? null : k; renderAll();
     UI.toast(was ? 'Night updated' : 'Night saved: ' + hm(asleep(n)) + ' asleep');
   }
 
@@ -3609,36 +3812,36 @@ button.sl-md:active { transform: scale(.92); }
     var end = today(), list = [], i;
     for (i = TV.n - 1; i >= 0; i--) { var k = addDays(end, -i); list.push({ k: k, n: S.nights[k] }); }
     var got = list.filter(function (x) { return x.n; });
-    var avgA = got.length ? got.reduce(function (s, x) { return s + asleep(x.n); }, 0) / got.length : 0;
-    var atG = function (k) { return partOf(k) * goalMs() >= goalMs() - 15 * M; }, hit = got.filter(function (x) { return atG(x.k); }).length;
-    var beds = got.map(function (x) { var b = new Date(x.n.bed), m = b.getHours() * 60 + b.getMinutes(); return m < 720 ? m + 1440 : m; });
+    var avgA = got.length ? got.reduce(function (s, x) { return s + dayAsleep(x.k); }, 0) / got.length : 0;
+    var hit = got.filter(function (x) { return atGoal(x.k); }).length;
+    var beds = got.map(function (x) { return bedMin(x.k); });
     var mean = beds.length ? beds.reduce(function (a, b) { return a + b; }, 0) / beds.length : 0, sd = beds.length > 1 ? Math.sqrt(beds.reduce(function (a, b) { return a + (b - mean) * (b - mean); }, 0) / beds.length) : 0;
     // against the same number of days before
     var prev = []; for (i = 2 * TV.n - 1; i >= TV.n; i--) { var pk = addDays(end, -i); if (S.nights[pk]) prev.push(pk); }
-    var pA = prev.length ? avgOf(prev.map(function (k) { return asleep(S.nights[k]); })) : null, pH = prev.length ? prev.filter(atG).length : null;
+    var pA = prev.length ? avgOf(prev.map(dayAsleep)) : null, pH = prev.filter(atGoal).length;
     var chg = function (d, unit) { if (d == null || !got.length) return '<i>&nbsp;</i>'; var r = Math.round(d); return r ? '<i class="' + (r > 0 ? 'up' : 'dn') + '">' + (r > 0 ? '+' : '−') + Math.abs(r) + unit + '</i>' : '<i>No change</i>'; };
-    $('#tr-figs').innerHTML = '<div class="sl-fig"><small>Average asleep</small><b>' + (got.length ? hm(avgA).replace(' ', '<em></em>') : '–') + '</b>' + chg(pA == null ? null : (avgA - pA) / M, ' min') + '</div><div class="sl-fig"><small>At your goal</small><b>' + (got.length ? hit + '<em>of ' + got.length + '</em>' : '–') + '</b>' + chg(pH == null ? null : hit - pH, '') + '</div><div class="sl-fig"><small>Nights logged</small><b>' + got.length + '<em>of ' + TV.n + '</em></b><i>&nbsp;</i></div>';
+    $('#tr-figs').innerHTML = '<div class="sl-fig"><small>Average asleep</small><b>' + (got.length ? hm(avgA).replace(' ', '<em></em>') : '–') + '</b>' + chg(pA == null ? null : (avgA - pA) / M, ' min') + '</div><div class="sl-fig"><small>At your goal</small><b>' + (got.length ? hit + '<em>of ' + got.length + '</em>' : '–') + '</b>' + (got.length && prev.length ? '<i>' + pH + ' of ' + prev.length + ' before</i>' : '<i>&nbsp;</i>') + '</div><div class="sl-fig"><small>Nights logged</small><b>' + got.length + '<em>of ' + TV.n + '</em></b><i>&nbsp;</i></div>';
     $('#tr-vs').textContent = got.length && prev.length ? 'Small numbers compare with the ' + (TV.n === 7 ? 'week' : TV.n === 30 ? 'month' : '3 months') + ' before.' : '';
     $('#tr-goal').textContent = 'Goal ' + S.set.goal + 'h';
     var every = TV.n <= 7 ? 1 : TV.n <= 30 ? 5 : 15;
     var napsIn = S.set.naps && list.some(function (x) { return x.n && napMs(x.k); });
-    UI.bars($('#tr-bars'), { items: list.map(function (x) { var a = x.n ? asleep(x.n) / H : 0, np = x.n && S.set.naps ? napMs(x.k) / H : 0; return { label: TV.n <= 7 ? nice(parse(x.k).getTime(), { weekday: 'short' }) : String(parse(x.k).getDate()), v: Math.round((a + np) * 10) / 10, parts: np ? [{ v: a, color: 'var(--accent)' }, { v: np, color: 'var(--dusk)' }] : null }; }), every: every, goal: S.set.goal, goalLabel: S.set.goal + 'h', fmt: function (v) { return v + 'h'; }, height: 150 });
-    $('#tr-lg').innerHTML = napsIn ? '<span><i style="background:var(--accent)"></i>Night</span><span><i style="background:var(--dusk)"></i>Naps</span>' : '';
-    // when you slept: a bar from bed to waking for each night, on a clock from 8pm to midday
+    UI.bars($('#tr-bars'), { items: list.map(function (x) { var a = x.n ? asleep(x.n) / H : 0, np = x.n && S.set.naps ? napMs(x.k) / H : 0; return { label: TV.n <= 7 ? nice(parse(x.k).getTime(), { weekday: 'short' }) : String(parse(x.k).getDate()), v: Math.round((a + np) * 10) / 10, parts: np ? [{ v: a, color: 'var(--accent)' }, { v: np, color: 'var(--warmth)' }] : null }; }), every: every, goal: S.set.goal, goalLabel: S.set.goal + 'h', fmt: function (v) { return v + 'h'; }, height: 150 });
+    $('#tr-lg').innerHTML = napsIn ? '<span><i style="background:var(--accent)"></i>Night</span><span><i style="background:var(--warmth)"></i>Naps</span>' : '';
+    // when you slept: a bar from bed to waking for each night, on a clock from 8pm to midday, or on the hours they do sleep
     var W = 330, Ht = 190, L = 38, T = 8, B = 20, n = list.length, cw = (W - L - 4) / n;
-    var y = function (mins) { return T + (mins - 1200) / (720 + 1440 - 1200) * (Ht - T - B); };
+    var lo = -240, hi = 720, ends = got.map(function (x) { return [bedMin(x.k), Math.round((x.n.wake - parse(x.k).getTime()) / M)]; });
+    if (ends.some(function (e) { return e[0] < lo - 60 || e[1] > hi + 60; })) { lo = Math.floor(Math.min.apply(null, ends.map(function (e) { return e[0]; })) / 120) * 120; hi = Math.max(lo + 480, Math.ceil(Math.max.apply(null, ends.map(function (e) { return e[1]; })) / 120) * 120); }
+    var y = function (mins) { return T + (mins - lo) / (hi - lo) * (Ht - T - B); }, step = hi - lo > 1200 ? 360 : 240;
     var svg = '<svg viewBox="0 0 ' + W + ' ' + Ht + '" role="img" aria-label="Bedtimes and wake times">';
-    [1200, 1320, 1440, 1560, 1680, 1800, 1920, 2040, 2160].forEach(function (m, j) { if (j % 2) return; svg += '<line x1="' + L + '" x2="' + W + '" y1="' + y(m).toFixed(1) + '" y2="' + y(m).toFixed(1) + '" style="stroke:var(--line)" stroke-dasharray="2 4"/><text x="' + (L - 6) + '" y="' + (y(m) + 3.5).toFixed(1) + '" text-anchor="end" style="fill:var(--ink3);font:500 10px var(--ui-font)">' + hhmm(m % 1440) + '</text>'; });
+    for (var m = Math.ceil(lo / step) * step; m <= hi; m += step) svg += '<line x1="' + L + '" x2="' + W + '" y1="' + y(m).toFixed(1) + '" y2="' + y(m).toFixed(1) + '" style="stroke:var(--line)" stroke-dasharray="2 4"/><text x="' + (L - 6) + '" y="' + (y(m) + 3.5).toFixed(1) + '" text-anchor="end" style="fill:var(--ink3);font:500 10px var(--ui-font)">' + hour(m / 60) + '</text>';
     list.forEach(function (x, j) {
       if (!x.n) return;
-      var b = new Date(x.n.bed), w = new Date(x.n.wake), bm = b.getHours() * 60 + b.getMinutes(), wm = w.getHours() * 60 + w.getMinutes();
-      if (bm < 720) bm += 1440; wm += 1440; if (wm <= bm) wm += 1440;
-      bm = Math.max(1200, Math.min(2160, bm)); wm = Math.max(1200, Math.min(2160, wm));
+      var bm = Math.max(lo, bedMin(x.k)), wm = Math.min(hi, (x.n.wake - parse(x.k).getTime()) / M);
       var bw = Math.max(3, Math.min(16, cw * 0.62)), xx = L + j * cw + (cw - bw) / 2;
       svg += '<rect x="' + xx.toFixed(1) + '" y="' + y(bm).toFixed(1) + '" width="' + bw.toFixed(1) + '" height="' + Math.max(2, y(wm) - y(bm)).toFixed(1) + '" rx="' + Math.min(8, bw / 2).toFixed(1) + '" style="fill:var(--deep)"/>';
     });
     $('#tr-when').innerHTML = got.length ? svg + '</svg>' : '<p class="sl-pnote" style="margin:4px">Each night shows here as a bar from bed to waking.</p>';
-    $('#tr-reg').textContent = beds.length > 2 ? 'Bedtime varies ±' + Math.round(sd) + ' min' : '';
+    $('#tr-reg').textContent = beds.length > 2 ? 'Bedtime moves ' + mins(sd).replace(' minutes', ' min') : '';
     renderMonth(); renderWeekdays(); renderClock();
     // average asleep on nights with each note against nights without it (all nights, at least two of each): a pattern, not a cause
     var all = keys().map(function (k) { return S.nights[k]; }), rows = [];
@@ -3652,46 +3855,47 @@ button.sl-md:active { transform: scale(.92); }
     $('#tr-eff').innerHTML = rows.length ? rows.map(function (r) { return '<div class="sl-eff"><span class="ic">' + icon(r.x[2]) + '</span><span><b>' + esc(r.x[1]) + '</b><small>' + plural(r.n, 'night') + '</small></span><em class="' + (r.d > 0 ? 'up' : 'dn') + '">' + (r.d > 0 ? '+' : '−') + Math.round(Math.abs(r.d)) + ' min</em></div>'; }).join('') + '<p class="sl-pnote" style="margin:8px 14px 10px;font-size:13px;line-height:18px">Time asleep on nights with the note, next to nights without it. A pattern in your log, not proof of why.</p>' : '<p class="sl-pnote" style="margin:10px 14px">Add sleep notes when you log. Once a note comes up a few times, this shows how long you slept on those nights next to the others.</p>';
     // every night
     var L2 = keys().slice().reverse().slice(0, Math.max(TV.n, 14));
-    $('#tr-list').innerHTML = L2.length ? L2.map(function (k) { var n = S.nights[k]; return '<button type="button" class="sl-card sl-hrow" data-night="' + k + '"><span class="sc">' + ringSvg(partOf(k), 46, 4.5, ringCol(k)) + pct(k) + '</span><span><b>' + esc(nice(parse(k).getTime(), { weekday: 'long', day: 'numeric', month: 'short' })) + '</b><small>' + clock(n.bed) + ' – ' + clock(n.wake) + (n.feel ? ' · ' + esc(FEELS[n.feel]) : '') + '</small></span><span>' + hm(asleep(n)) + '</span></button>'; }).join('') : '<p class="sl-pnote" style="margin:0">Your nights will show here.</p>';
+    $('#tr-list').innerHTML = L2.length ? L2.map(function (k) { var n = S.nights[k]; return '<button type="button" class="sl-card sl-hrow" data-night="' + k + '"><span class="sc">' + ringSvg(partOf(k), 46, 4.5, ringCol(k)) + pct(k) + '</span><span><b>' + esc(nightName(k)) + '</b><small>' + clock(n.bed) + ' – ' + clock(n.wake) + (n.feel ? ' · ' + esc(FEELS[n.feel]) : '') + (napSay(k) ? ' · nap' : '') + '</small></span><span>' + hm(dayAsleep(k)) + '</span></button>'; }).join('') : '<p class="sl-pnote" style="margin:0">Your nights will show here.</p>';
     $$('#tr-list [data-night]').forEach(function (b) { b.onclick = function () { V.k = b.getAttribute('data-night'); if (V.k === today()) V.k = null; renderNight(); UI.show('sl'); }; });
   }
   $$('#tr-seg button').forEach(function (b) { b.onclick = function () { TV.n = +b.getAttribute('data-v'); $$('#tr-seg button').forEach(function (c) { c.classList.toggle('on', c === b); }); renderTrends(); }; });
   // your nights as a month of rings: tap one to see it
   var TM = { m: null };
   function renderMonth() {
-    var now = new Date(), m = TM.m || new Date(now.getFullYear(), now.getMonth(), 1), t = today(), first = keys()[0];
+    var now = parse(today()), m = TM.m || new Date(now.getFullYear(), now.getMonth(), 1), t = today(), first = keys()[0];
     var atNow = m.getFullYear() === now.getFullYear() && m.getMonth() === now.getMonth(), canBack = !!first && first < ymd(m);
-    var lead = (m.getDay() + 6) % 7, n = new Date(m.getFullYear(), m.getMonth() + 1, 0).getDate(), cells = '', logged = 0, atGoal = 0;
+    var lead = (m.getDay() + 7 - UI.first) % 7, n = new Date(m.getFullYear(), m.getMonth() + 1, 0).getDate(), cells = '', logged = 0, met = 0;
     for (var i = 0; i < lead; i++) cells += '<span></span>';
     for (var d = 1; d <= n; d++) {
       var k = ymd(new Date(m.getFullYear(), m.getMonth(), d)), sc = S.nights[k];
-      if (sc) { logged++; if (asleep(S.nights[k]) >= goalMs() - 15 * M) atGoal++; }
-      cells += sc ? '<button type="button" class="sl-md' + (k === t ? ' today' : '') + '" data-night="' + k + '" aria-label="' + esc(nice(parse(k).getTime(), { weekday: 'long', day: 'numeric', month: 'long' })) + ', ' + hm(asleep(sc)) + ' asleep">' + ringSvg(partOf(k), 40, 3.5, ringCol(k)) + '<span>' + d + '</span></button>'
+      if (sc) { logged++; if (atGoal(k)) met++; }
+      cells += sc ? '<button type="button" class="sl-md' + (k === t ? ' today' : '') + '" data-night="' + k + '" aria-label="' + esc(nice(parse(k).getTime(), { weekday: 'long', day: 'numeric', month: 'long' })) + ', ' + hm(dayAsleep(k)) + ' asleep">' + ringSvg(partOf(k), 40, 3.5, ringCol(k)) + '<span>' + d + '</span></button>'
         : '<span class="sl-md ' + (k > t ? 'fut' : 'none') + (k === t ? ' today' : '') + '"><span>' + d + '</span></span>';
     }
     $('#tr-month').innerHTML = '<div class="ui-cal-head"><button type="button" class="ui-iconbtn bare" data-mo="-1" aria-label="Month before"' + (canBack ? '' : ' disabled style="opacity:.3"') + '>' + icon('back') + '</button><b>' + m.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' }) + '</b><button type="button" class="ui-iconbtn bare" data-mo="1" aria-label="Month after"' + (atNow ? ' disabled style="opacity:.3"' : '') + '>' + icon('forward') + '</button></div>' +
-      '<div class="sl-mgrid">' + ['M', 'T', 'W', 'T', 'F', 'S', 'S'].map(function (w) { return '<i>' + w + '</i>'; }).join('') + cells + '</div>' +
-      '<p class="sl-mfoot">' + (logged ? plural(logged, 'night') + ' logged, ' + atGoal + ' at your goal' : 'Nights you log show here as rings.') + '</p>';
+      '<div class="sl-mgrid">' + [0, 1, 2, 3, 4, 5, 6].map(function (i) { return '<i>' + WEEKDAY[(i + UI.first) % 7].charAt(0) + '</i>'; }).join('') + cells + '</div>' +
+      '<p class="sl-mfoot">' + (logged ? plural(logged, 'night') + ' logged, ' + met + ' at your goal' : 'Nights you log show here as rings.') + '</p>';
     $$('#tr-month [data-mo]').forEach(function (b) { b.onclick = function () { TM.m = new Date(m.getFullYear(), m.getMonth() + Number(b.getAttribute('data-mo')), 1); renderMonth(); }; });
     $$('#tr-month [data-night]').forEach(function (b) { b.onclick = function () { V.k = b.getAttribute('data-night'); renderNight(); UI.show('sl'); }; });
   }
-  // the night that starts each evening of the week
+  // the night that ends on each morning of the week, as in the bars by day above it
   function renderWeekdays() {
     var byW = [[], [], [], [], [], [], []], from = addDays(today(), -91);
-    keys().filter(function (k) { return k > from; }).forEach(function (k) { byW[(parse(addDays(k, -1)).getDay() + 6) % 7].push(dayAsleep(k)); });
+    keys().filter(function (k) { return k > from; }).forEach(function (k) { byW[(parse(k).getDay() + 7 - UI.first) % 7].push(dayAsleep(k)); });
     if (!byW.some(function (a) { return a.length; })) { $('#tr-wd').innerHTML = '<p class="sl-pnote" style="margin:4px">Each night of the week shows here once you\'ve logged a few.</p>'; return; }
-    UI.bars($('#tr-wd'), { items: byW.map(function (a, i) { return { label: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'][i], v: a.length ? Math.round(avgOf(a) / H * 10) / 10 : 0 }; }), goal: S.set.goal, goalLabel: S.set.goal + 'h', fmt: function (v) { return v + 'h'; }, height: 120 });
+    UI.bars($('#tr-wd'), { items: byW.map(function (a, i) { return { label: WEEKDAY[(i + UI.first) % 7].slice(0, 3), v: a.length ? Math.round(avgOf(a) / H * 10) / 10 : 0 }; }), goal: S.set.goal, goalLabel: S.set.goal + 'h', fmt: function (v) { return v + 'h'; }, height: 120 });
   }
   // the middle of their sleep on a line, all nights and weekends: a time and nothing more (22 December 2026: it named them an early
   // bird or a night owl, and said when they were sharpest)
   function renderClock() {
     var ks = keys().filter(function (k) { return k > addDays(today(), -31); });
     if (ks.length < 5) { $('#tr-clock').innerHTML = '<p style="margin:0">Log five nights and this shows the time halfway between falling asleep and waking up, and how far it moves at weekends.</p>'; return; }
-    var all = avgOf(ks.map(function (k) { return midOf(S.nights[k]); })), fr = ks.filter(freeNight), we = fr.length >= 2 ? avgOf(fr.map(function (k) { return midOf(S.nights[k]); })) : null;
-    var W = 320, x = function (m) { return 30 + (Math.max(0, Math.min(420, m))) / 420 * (W - 60); };
-    var svg = '<svg viewBox="0 0 ' + W + ' 66" role="img" aria-label="The middle of your sleep on a line from midnight to 7am"><defs><linearGradient id="clk" x1="0" x2="1"><stop offset="0" style="stop-color:var(--warmth)"/><stop offset="1" style="stop-color:var(--dusk)"/></linearGradient></defs>' +
+    var all = avgOf(ks.map(midOf)), fr = ks.filter(freeNight), we = fr.length >= 2 ? avgOf(fr.map(midOf)) : null;
+    var near = we == null ? [all] : [all, we], lo = Math.min.apply(null, near) >= 0 && Math.max.apply(null, near) <= 420 ? 0 : Math.round((avgOf(near) - 210) / 60) * 60; // midnight to 7, or round the hours they do sleep
+    var W = 320, x = function (m) { return 30 + (Math.max(0, Math.min(420, m - lo))) / 420 * (W - 60); };
+    var svg = '<svg viewBox="0 0 ' + W + ' 66" role="img" aria-label="The middle of your sleep on a line from ' + hour(lo / 60) + ' to ' + hour(lo / 60 + 7) + '"><defs><linearGradient id="clk" x1="0" x2="1"><stop offset="0" style="stop-color:var(--warmth)"/><stop offset="1" style="stop-color:var(--dusk)"/></linearGradient></defs>' +
       '<rect x="30" y="25" width="' + (W - 60) + '" height="10" rx="5" fill="url(#clk)" opacity=".9"/>';
-    [60, 180, 300].forEach(function (m) { svg += '<text x="' + x(m).toFixed(1) + '" y="60" text-anchor="middle" style="fill:var(--ink3);font:500 10px var(--ui-font)">' + hhmm(m) + '</text>'; });
+    [lo + 60, lo + 180, lo + 300].forEach(function (m) { svg += '<text x="' + x(m).toFixed(1) + '" y="60" text-anchor="middle" style="fill:var(--ink3);font:500 10px var(--ui-font)">' + hhmm(m) + '</text>'; });
     if (we != null && Math.abs(we - all) >= 20) svg += '<circle cx="' + x(we).toFixed(1) + '" cy="30" r="7" style="fill:var(--surface);stroke:var(--ink2)" stroke-width="2" stroke-dasharray="2.5 2"/>';
     svg += '<circle cx="' + x(all).toFixed(1) + '" cy="30" r="9" style="fill:var(--surface);stroke:var(--ink)" stroke-width="3"/><text x="' + x(all).toFixed(1) + '" y="12" text-anchor="middle" style="fill:var(--ink);font:700 12px var(--ui-font)">' + hhmm(all) + '</text></svg>';
     $('#tr-clock').innerHTML = '<span class="type">About ' + hhmm(all) + '</span><p>Halfway between falling asleep and waking up' + (we != null && Math.abs(we - all) >= 20 ? ', and about ' + hhmm(we) + ' at weekends (the dotted ring)' : '') + '.</p>' + svg + '<p class="small">Worked out from your last month of nights.</p>';
@@ -3718,7 +3922,7 @@ button.sl-md:active { transform: scale(.92); }
   /* A phone that locks itself stops the sound, and the voice that reads (23 December 2026). So the screen stays on while either is going, also as
      a sound fades out, and not a moment longer. Our page lets go too when the app is left (src/pieces/AppFrame.tsx). Nobody can stop the
      side button, or be sure of a browser, so the page says what a lock does: in the App Store version, where it is always an iPhone, by name. */
-  function stayOn() { UI.awake(Object.keys(SN.play).length > 0 || SN.out > Date.now() || !!(GP && GP.run)); }
+  function stayOn() { UI.awake(Object.keys(SN.play).length > 0 || SN.out > Date.now() || BR.run || !!(GP && GP.run)); }
   var IPHONE = !!root.getAttribute('data-store');
   $('#snd-lock').textContent = IPHONE ? 'A sound keeps the screen on while it plays. It stops if you lock your iPhone.' : 'Keep this page open: a sound stops if your phone locks.';
   var volOf = function (id) { var v = S.snd.vol[id]; return typeof v === 'number' ? Math.max(0, Math.min(1, v)) : .7; };
@@ -3790,7 +3994,7 @@ button.sl-md:active { transform: scale(.92); }
   function soundTick() { if (SN.end && Date.now() >= SN.end) stopAllSounds(true); else paintSoundState(); }
   function paintSoundState() {
     var el = $('#snd-state'); if (!el) return;
-    if (!Object.keys(SN.play).length) { el.textContent = ''; return; }
+    if (!Object.keys(SN.play).length) { el.textContent = 'Play for'; return; }
     var m = Math.ceil(Math.max(0, SN.end - Date.now()) / 6e4);
     el.textContent = 'Fades out in ' + (m >= 60 ? Math.floor(m / 60) + 'h ' + String(m % 60).padStart(2, '0') + 'm' : m + ' min');
   }
@@ -3799,8 +4003,10 @@ button.sl-md:active { transform: scale(.92); }
     el.innerHTML = SND.map(function (x) { var on = !!SN.play[x[0]]; return '<button type="button" class="sl-snd' + (on ? ' on' : '') + '" data-snd="' + x[0] + '" aria-pressed="' + on + '" aria-label="' + (on ? 'Stop ' : 'Play ') + x[1].toLowerCase() + '">' + x[2] + '<span>' + x[1] + '</span></button>'; }).join('');
     $$('#snds [data-snd]').forEach(function (b) { b.onclick = function () { var id = b.getAttribute('data-snd'); if (SN.play[id]) dropSound(id); else addSound(id); }; });
     var ids = Object.keys(SN.play);
-    $('#mix').innerHTML = ids.length ? '<div class="sl-card sl-mix">' + ids.map(function (id) { var x = SNDOF[id]; return '<div class="sl-mrow"><span class="ic">' + x[2] + '</span><b>' + x[1] + '</b><input type="range" min="0" max="100" step="1" value="' + Math.round(volOf(id) * 100) + '" data-vol="' + id + '" aria-label="' + x[1] + ' volume"><button type="button" class="ui-iconbtn bare" data-rm="' + id + '" aria-label="Take out ' + x[1].toLowerCase() + '">' + icon('close') + '</button></div>'; }).join('') +
-      '<button type="button" class="ui-btn gray block" id="snd-stop" style="margin-top:8px">Stop ' + (ids.length > 1 ? 'all' : 'it') + '</button></div>' : '';
+    // it opens and shuts by growing, below the sounds, so nothing they are about to tap moves
+    $('#mixg').classList.toggle('shut', !ids.length);
+    if (ids.length) $('#mix').innerHTML = '<div class="sl-card sl-mix">' + ids.map(function (id) { var x = SNDOF[id]; return '<div class="sl-mrow"><span class="ic">' + x[2] + '</span><b>' + x[1] + '</b><input type="range" min="0" max="100" step="1" value="' + Math.round(volOf(id) * 100) + '" data-vol="' + id + '" aria-label="' + x[1] + ' volume"><button type="button" class="ui-iconbtn bare" data-rm="' + id + '" aria-label="Take out ' + x[1].toLowerCase() + '">' + icon('close') + '</button></div>'; }).join('') +
+      '<button type="button" class="ui-btn gray block" id="snd-stop" style="margin-top:8px">Stop ' + (ids.length > 1 ? 'all' : 'it') + '</button></div>';
     $$('#mix [data-vol]').forEach(function (r) { r.oninput = function () { var id = r.getAttribute('data-vol'), v = +r.value / 100; S.snd.vol[id] = v; var s = SN.play[id]; if (s && SN.ctx) s.vol.gain.setTargetAtTime(v, SN.ctx.currentTime, .05); clearTimeout(SN.saveT); SN.saveT = setTimeout(save, 400); }; });
     $$('#mix [data-rm]').forEach(function (b) { b.onclick = function () { dropSound(b.getAttribute('data-rm')); }; });
     if ($('#snd-stop')) $('#snd-stop').onclick = function () { stopAllSounds(false); };
@@ -3899,12 +4105,12 @@ button.sl-md:active { transform: scale(.92); }
     $$('#br-opts [data-pat]').forEach(function (b) { b.onclick = function () { if (BR.run) stopBreath(); BR.p = b.getAttribute('data-pat'); renderBreath(); }; });
     $$('#br-opts [data-rounds]').forEach(function (b) { b.onclick = function () { if (BR.run) stopBreath(); BR.rounds = +b.getAttribute('data-rounds'); renderBreath(); }; });
     var steps = PATTERNS[BR.p][1], per = steps.reduce(function (s, x) { return s + x[1]; }, 0);
-    if (!BR.run) { $('#br-say').textContent = 'Ready'; $('#br-left').textContent = Math.round(per * BR.rounds / 6) / 10 + ' minutes'; }
+    if (!BR.run) { $('#br-say').textContent = 'Ready'; $('#br-left').textContent = (per * BR.rounds < 60 ? per * BR.rounds + ' seconds' : plural(Math.round(per * BR.rounds / 60), 'minute')); }
   }
-  function stopBreath() { BR.run = false; clearTimeout(BR.timer); var o = $('#br-orb'); o.style.transitionDuration = '1.2s'; o.style.transform = ''; $('#br-go').textContent = 'Start'; renderBreath(); }
+  function stopBreath() { BR.run = false; clearTimeout(BR.timer); stayOn(); var o = $('#br-orb'); o.style.transitionDuration = '1.2s'; o.style.transform = ''; $('#br-go').textContent = 'Start'; renderBreath(); }
   $('#br-go').onclick = function () {
     if (BR.run) { stopBreath(); return; }
-    BR.run = true; $('#br-go').textContent = 'Stop';
+    BR.run = true; stayOn(); $('#br-go').textContent = 'Stop';
     var steps = PATTERNS[BR.p][1], round = 0, i = 0, o = $('#br-orb'), reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
     var next = function () {
       if (!BR.run) return;
@@ -3922,7 +4128,7 @@ button.sl-md:active { transform: scale(.92); }
     // each time is the NHS's: none of these in the 6, 4 and 1 hours before bed (Sources). Bedtime is the goal back from waking up.
     var now = Date.now(), T = tonight(), bed = T.bed;
     var steps = [['cup', 'Last tea, coffee or alcohol', 'None in the 6 hours before bed', bed - 6 * H], ['dumbbell', 'Exercise over', 'None in the 4 hours before bed', bed - 4 * H], ['phone', 'Screens away', 'Relax for the last hour', bed - H], ['leaf', 'Wind down', 'Breathe, read, something slow', bed - 30 * M], ['moon', 'Bedtime', 'For your ' + S.set.goal + ' hours', bed], ['sun', 'Wake up', 'The same time every day if you can', T.wake]];
-    $('#rt-for').textContent = 'Up at ' + S.set.wake;
+    $('#rt-for').textContent = 'Up at ' + clock(S.set.wake);
     $('#routine').innerHTML = steps.map(function (s) { return '<div class="sl-step' + (s[3] < now ? ' past' : '') + '"><span class="ic">' + icon(s[0]) + '</span><span><b>' + esc(s[1]) + '</b><small>' + esc(s[2]) + '</small></span><span class="t">' + clock(s[3]) + '</span></div>'; }).join('');
   }
 
@@ -3936,11 +4142,11 @@ button.sl-md:active { transform: scale(.92); }
     ['dumbbell', 'Exercise in the day', 'Not in the last 4 hours', ['Being active in the day can help you sleep.', 'The NHS says to leave at least 4 hours between exercise and bed.']],
     ['clock', 'Naps', 'If you sleep badly at night', ['If you have trouble sleeping at night, the NHS says not to nap in the day.', 'If you do nap, log it here, and you can see how the night after it went.']],
     ['moon', 'Can\'t sleep? Get up', 'After about 20 minutes', ['If you\'re still awake after around 20 minutes, get up and sit somewhere comfortable. Read, or listen to something quiet, until you feel sleepy.']],
-    ['bed', 'Cool, dark and quiet', 'Set the room up for sleep', ['Curtains or blinds, an eye mask and ear plugs can all help.', 'The Sleep Charity says the best bedroom temperature is around 16 to 18°C.']]
+    ['bed', 'Cool, dark and quiet', 'Set the room up for sleep', ['Curtains or blinds, an eye mask and ear plugs can all help.', 'The Sleep Charity says the best bedroom temperature is around ' + (US ? '61 to 64°F' : '16 to 18°C') + '.']]
   ];
   function renderTips() {
     $('#tips').innerHTML = TIPS.map(function (t, i) { return '<button type="button" class="sl-tiprow" data-tip="' + i + '"><span class="ic">' + icon(t[0]) + '</span><span><b>' + esc(t[1]) + '</b><small>' + esc(t[2]) + '</small></span>' + icon('forward') + '</button>'; }).join('');
-    $$('#tips [data-tip]').forEach(function (b) { b.onclick = function () { var t = TIPS[+b.getAttribute('data-tip')]; $('#tp-t').textContent = t[1]; $('#tp-body').innerHTML = t[3].map(function (p) { return '<p>' + esc(p) + '</p>'; }).join('') + '<p class="src">General advice from the NHS and The Sleep Charity, not medical advice. See a GP if changing your habits hasn\'t worked, or if you\'ve had trouble sleeping for months.</p><button class="sl-srcb" type="button" data-srcs>See the sources</button>'; $('#tp-body [data-srcs]').onclick = function () { UI.close('sh-tip'); setTimeout(openSources, 240); }; UI.sheet('sh-tip'); }; });
+    $$('#tips [data-tip]').forEach(function (b) { b.onclick = function () { var t = TIPS[+b.getAttribute('data-tip')]; $('#tp-t').textContent = t[1]; $('#tp-body').innerHTML = t[3].map(function (p) { return '<p>' + esc(p) + '</p>'; }).join('') + '<p class="src">' + UI.sos('General advice from the NHS and The Sleep Charity, not medical advice. See a GP if changing your habits hasn\'t worked, or if you\'ve had trouble sleeping for months.') + '</p><button class="sl-srcb" type="button" data-srcs>See the sources</button>'; $('#tp-body [data-srcs]').onclick = function () { UI.close('sh-tip'); setTimeout(openSources, 240); }; UI.sheet('sh-tip'); }; });
   }
 
   /* ---------- Settings ---------- */
@@ -3948,17 +4154,17 @@ button.sl-md:active { transform: scale(.92); }
     $('#s-goal').innerHTML = '<div class="ui-row"><span class="ui-row-main"><span class="ui-row-title">Sleep goal</span></span><span class="ui-stepper"><button type="button" id="g-dn" aria-label="Less">' + icon('minus') + '</button><span id="g-v">' + S.set.goal + 'h</span><button type="button" id="g-up" aria-label="More">' + icon('add') + '</button></span></div>' +
       '<label class="ui-row"><span class="ui-row-main"><span class="ui-row-title">Usual wake-up</span><span class="ui-row-sub">For tonight\'s bedtime</span></span><input type="time" id="s-wake" value="' + esc(S.set.wake) + '" style="flex:none;width:auto;text-align:right;color:var(--accent);font-weight:600"></label>' +
       '<div class="ui-row"><span class="ui-row-main"><span class="ui-row-title">Count naps in your sleep</span></span><button class="ui-switch" type="button" role="switch" id="s-naps" aria-label="Count naps in your sleep" aria-checked="' + (S.set.naps ? 'true' : 'false') + '"></button></div>';
-    $('#g-dn').onclick = function () { S.set.goal = Math.max(5, S.set.goal - 0.5); $('#g-v').textContent = S.set.goal + 'h'; save(); };
-    $('#g-up').onclick = function () { S.set.goal = Math.min(11, S.set.goal + 0.5); $('#g-v').textContent = S.set.goal + 'h'; save(); };
-    $('#s-wake').onchange = function () { if (/^\d{2}:\d{2}$/.test(this.value)) { S.set.wake = this.value; save(); renderTonight(); } };
+    $('#g-dn').onclick = function () { setGoal(Math.max(5, S.set.goal - 0.5)); $('#g-v').textContent = S.set.goal + 'h'; renderAll(); };
+    $('#g-up').onclick = function () { setGoal(Math.min(11, S.set.goal + 0.5)); $('#g-v').textContent = S.set.goal + 'h'; renderAll(); };
+    $('#s-wake').onchange = function () { if (/^\d{2}:\d{2}$/.test(this.value)) { S.set.wake = this.value; save(); renderAll(); } };
     $('#s-naps').onclick = function () { S.set.naps = !S.set.naps; UI.sw(this, S.set.naps); save(); renderAll(); };
     $('#s-data').innerHTML = '<button class="ui-row" type="button" id="s-copy"><span class="ui-row-main"><span class="ui-row-title">Copy your nights</span><span class="ui-row-sub">Ready for a spreadsheet</span></span>' + icon('forward', 'ui-chev') + '</button><button class="ui-row" type="button" id="s-src"><span class="ui-row-main"><span class="ui-row-title">Sources</span><span class="ui-row-sub">Where the health facts here come from</span></span>' + icon('forward', 'ui-chev') + '</button><button class="ui-row danger" type="button" id="s-wipe"><span class="ui-row-main"><span class="ui-row-title">Delete everything</span></span></button>';
     $('#s-src').onclick = openSources;
     $('#s-copy').onclick = function () {
-      $('#tx-text').value = ['Night,Went to bed,Woke up,In bed (h),Asleep (h),Naps (min),Of goal,Felt,Notes'].concat(keys().slice().reverse().map(function (k) { var n = S.nights[k]; return [k, clock(n.bed), clock(n.wake), hrs(inBed(n)), hrs(asleep(n)), Math.round(napMs(k) / M), pct(k), n.feel ? FEELS[n.feel] : '', '"' + (n.notes || []).map(function (id) { return (NOTE[id] || { name: id }).name; }).join('; ') + '"'].join(','); })).join('\n');
+      $('#tx-text').value = ['Night,Went to bed,Woke up,In bed (h),Asleep (h),Naps (min),Of goal,Felt,Notes,Anything else'].concat(keys().slice().reverse().map(function (k) { var n = S.nights[k]; return [k, clock(n.bed), clock(n.wake), hrs(inBed(n)), hrs(asleep(n)), Math.round(napMs(k) / M), pct(k), n.feel ? FEELS[n.feel] : '', '"' + (n.notes || []).map(function (id) { return (NOTE[id] || { name: id }).name; }).join('; ') + '"', '"' + String(n.text || '').replace(/"/g, '""').replace(/\s*\n\s*/g, ' ') + '"'].join(','); })).join('\n');
       UI.sheet('sh-text');
     };
-    $('#s-wipe').onclick = function () { ask({ t: 'Delete everything?', p: 'Every night you\'ve logged. You can undo it straight after.', ok: 'Delete everything', danger: true, onOk: function () { var keep = clone(S.nights); S.nights = {}; save(); V.k = null; renderAll(); UI.toast('Everything deleted', { undo: function () { S.nights = keep; save(); renderAll(); }, ms: 6000 }); } }); };
+    $('#s-wipe').onclick = function () { ask({ t: 'Delete everything?', p: 'Every night and nap you\'ve logged. You can undo it straight after.', ok: 'Delete everything', danger: true, onOk: function () { var keep = [S.nights, S.naps, S.goals]; S.bed = 0; delete S.half; S.nights = {}; S.naps = {}; S.goals = {}; TM.m = null; save(); V.k = null; renderAll(); UI.toast('Everything deleted', { undo: function () { S.nights = keep[0]; S.naps = keep[1]; S.goals = keep[2]; save(); renderAll(); }, ms: 6000 }); } }); };
   }
   function ask(o) {
     $('#ak-t').textContent = o.t; $('#ak-p').textContent = o.p || '';
@@ -3978,7 +4184,7 @@ button.sl-md:active { transform: scale(.92); }
         var ks = Object.keys(r), pick = function (re) { var k = ks.filter(function (x) { return re.test(x); })[0]; return k == null ? null : r[k]; };
         var day = String(pick(/date|night|day/i) || '').match(/(\d{4})-(\d{1,2})-(\d{1,2})/); if (!day) return;
         var bedM = tm(pick(/bed|start|sleep(?!.*(dur|hour|length))/i)), wakeM = tm(pick(/wake|end|up/i)); if (bedM == null || wakeM == null) return;
-        var base = new Date(+day[1], +day[2] - 1, +day[3]).getTime(), wake = base + wakeM * M, bed = base + (bedM >= 14 * 60 ? bedM - 1440 : bedM) * M;
+        var base = ymd(new Date(+day[1], +day[2] - 1, +day[3])), wake = at(base, wakeM), bed = bedOn(base, bedM, wakeM);
         if (wake - bed < 30 * M || wake - bed > 20 * H) return;
         var k = ymd(new Date(wake)); if (!S.nights[k]) { S.nights[k] = { bed: bed, wake: wake, lat: null, awake: null, feel: 0, notes: [], text: String(pick(/note|comment/i) || '').slice(0, 1000) }; n++; }
       });
@@ -3991,7 +4197,7 @@ button.sl-md:active { transform: scale(.92); }
     var H = window.host, go = !!(H && typeof H.open === 'function'), list = JSON.parse($('#ui-sources').textContent);
     $('#src-say').textContent = "The health facts here come from these pages, in our own shorter words. The rest is added up from what you log. Checked in December 2026.";
     $('#src-list').innerHTML = list.map(function (s) {
-      var row = '<span class="ui-row-main"><span class="ui-row-title">' + esc(s.title) + '</span><span class="ui-row-sub">' + esc(s.by + '. ' + s.for) + '</span></span>';
+      var row = '<span class="ui-row-main"><span class="ui-row-title">' + esc(s.title) + '</span><span class="ui-row-sub">' + esc(s.by + '. ' + (US ? UI.sos(s.for).replace('16 to 18°C', '61 to 64°F') : s.for)) + '</span></span>';
       return go ? '<button class="ui-row" type="button" data-src="' + esc(s.id) + '">' + row + icon('forward', 'ui-chev') + '</button>' : '<div class="ui-row">' + row + '</div>';
     }).join('');
     $$('#src-list [data-src]').forEach(function (b) { b.onclick = function () { H.open(b.getAttribute('data-src')); }; });
@@ -4028,13 +4234,14 @@ button.sl-md:active { transform: scale(.92); }
 
   /* ---------- start ---------- */
   if (fresh) { bringIn(); if (!Object.keys(S.nights).length && root.getAttribute('data-demo') === '1') { demo(); demoNaps(); } save(); }
-  function renderAll() { renderNight(); if (UI.top() === 'tr') renderTrends(); if (UI.top() === 'wd') renderRoutine(); }
+  sameClock();
+  function renderAll() { var t = UI.top(); renderNight(); if (t === 'tr' || t === 'set') renderTrends(); if (t === 'wd' || t === 'set') renderRoutine(); } // Settings may lie over either
   $$('[data-ti]').forEach(function (s) { s.outerHTML = icon(s.getAttribute('data-ti')); });
   $$('[data-back]').forEach(function (b) { b.insertAdjacentHTML('afterbegin', icon('back') + '<span>Back</span>'); b.onclick = function () { UI.pop(); }; });
   $$('[data-close]').forEach(function (b) { b.onclick = function () { UI.close(b.getAttribute('data-close')); }; });
   $('#open-set').innerHTML = icon('settings'); $('#log-btn').innerHTML = icon('add');
   $('#open-set').onclick = function () { renderSet(); UI.push('set'); };
-  $('#log-btn').onclick = function () { openLog(S.nights[today()] ? today() : today()); };
+  $('#log-btn').onclick = function () { openLog(S.nights[today()] ? ymd(new Date()) : today()); };
   $$('[data-tab]').forEach(function (b) {
     b.onclick = function () {
       var to = b.getAttribute('data-tab');
@@ -4046,7 +4253,7 @@ button.sl-md:active { transform: scale(.92); }
     };
   });
   var lastDay = today();
-  document.addEventListener('visibilitychange', function () { if (document.hidden) { if (BR.run) stopBreath(); return; } if (today() !== lastDay) { lastDay = today(); V.k = null; } renderAll(); });
+  document.addEventListener('visibilitychange', function () { if (document.hidden) { if (BR.run) stopBreath(); return; } if (today() !== lastDay) { lastDay = today(); V.k = null; } sameClock(); renderAll(); });
   setInterval(function () { if (!document.hidden && UI.top() === 'sl') renderTonight(); }, 5 * 60e3);
   renderGuides(); renderTips(); renderSounds();
   renderNight(); UI.show('sl');

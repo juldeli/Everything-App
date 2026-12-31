@@ -1,4 +1,5 @@
 import Capacitor
+import CoreHaptics
 import CoreLocation
 import StoreKit
 import UIKit
@@ -40,7 +41,8 @@ final class EverythingViewController: CAPBridgeViewController {
         let system = Locale.current.measurementSystem
         let way = system == .us ? "us" : system == .uk ? "uk" : "metric"
         let money = Locale.current.currency?.identifier ?? ""
-        messages.addUserScript(WKUserScript(source: "window.phoneUnits='\(way)';window.phoneMoney='\(money)'", injectionTime: .atDocumentStart, forMainFrameOnly: true))
+        let buzz = CHHapticEngine.capabilitiesForHardware().supportsHaptics // no iPad has one: then You has no switch for it (src/lib/track.ts)
+        messages.addUserScript(WKUserScript(source: "window.phoneUnits='\(way)';window.phoneMoney='\(money)';window.phoneBuzz=\(buzz)", injectionTime: .atDocumentStart, forMainFrameOnly: true))
         SignOfLife.shared.listen(to: web) // a page that stops answering is let go, and a new one opened (SignOfLife.swift)
     }
 

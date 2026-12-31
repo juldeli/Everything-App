@@ -3,9 +3,12 @@
 still going, taps five times in a second, takes hold of it on its way. What it does then has to go on from where the thing IS.
 
   DIST=dist python3 tests/halfway.py [part ...] [--engine=webkit]
+  KITV=/a/kit/from/before python3 tests/halfway.py busy      another kit.js and kit.css: each check must fail there
   ours   the sheets, the menu under a held card and Customise, in Everything itself
+  come   how our sheets come, follow one another, are pulled and go: from their first place, one darkness, nothing late, nothing left half
   kit    the sheet, the screens, the toast, the switch and the opening part that every mini app shares
   again  a ring, a chart or a chosen chip that is shown again: it stands still with nothing changed, and goes on from where it was with something changed
+  busy   the kit's own moves: what is tapped again before they end, a row that goes, a page pulled back by the finger, and how often a page is fitted afresh
   plant  the test itself: a sheet that starts again when it is stopped, planted in both, has to be found
 
 How it is read: a browser says of every move how far along it is, so a move is put at 30% or 70% of its way and held there, the finger does its thing, and
@@ -182,6 +185,77 @@ def part_ours(pw, b):
         s.ctx.close()
 
 
+FIRST = r"""async ([act, sel, ms = 700]) => { // where it is in its first picture and how far it has got a little later: of its own height, how dark behind it, and how see-through
+  const all = () => { const l = document.querySelectorAll(sel), e = l[l.length - 1]; if (!e) return null; const r = e.getBoundingClientRect(), m = new DOMMatrix(getComputedStyle(e).transform === 'none' ? '' : getComputedStyle(e).transform);
+    const w = [...document.querySelectorAll('.k-sheet-wrap')].map((x) => +getComputedStyle(x, '::before').opacity), b = e.querySelector('.k-slab.is-acc'), i = e.querySelector('.mn-art');
+    return { off: Math.abs(m.m42) / (r.height || 1), dark: w.reduce((n, x) => n + x, 0), wraps: w.length, seen: +getComputedStyle(e).opacity, ready: b ? getComputedStyle(b).backgroundColor : null, art: i ? i.complete && i.naturalWidth > 0 : null }; };
+  const seen = []; (0, eval)('(' + act + ')')(); await H.raf(); const t = performance.now(); while (performance.now() - t < ms) { const x = all(); if (x) seen.push(x); await H.raf(); } return seen; }"""
+PRESS = "() => [...document.querySelectorAll('.h-hold-act, .k-sheet-wrap:not(.is-out) button')].filter((e) => e.textContent.includes(%r) || e.getAttribute('aria-label') === %r).pop().click()"
+
+
+def comes(p, name, act, sel='.k-sheet', after=False):
+    """It sets out from its first place, and after another sheet the page behind stays as dark as it was."""
+    seen = p.evaluate(FIRST, [act, sel])
+    p.wait_for_timeout(300)  # timing: it stands
+    if not seen: return no(f'come: {name}: it never came')
+    # Where it ends is looked at again once it stands: 0.7 of a second is not always enough for the cloud's WebKit (31 December 2026: a card still at 0.97).
+    a, z = seen[0], ((p.evaluate(FIRST, ['() => {}', sel, 50]) or seen) if seen[-1]['off'] > 0.01 or seen[-1]['seen'] < 0.99 else seen)[-1]
+    if (a['seen'] if sel == '.h-hold' else 1 - a['off']) > (0.35 if ENGINE == 'chromium' else 0.9):  # the cloud's WebKit is slow to a first picture; the fault was a sheet all there in it
+        no(f'come: {name}: it is there in its first picture and does not come: {a}')
+    if z['off'] > 0.01 or z['seen'] < 0.99: no(f'come: {name}: it does not get there: {z}')
+    if after and not all(0.98 < x['dark'] < 1.02 for x in seen): no(f'come: {name}: the page behind goes from {min(x["dark"] for x in seen):.2f} to {max(x["dark"] for x in seen):.2f} of its darkness between two sheets')
+    if a['ready'] != z['ready']: no(f'come: {name}: its button comes in another colour ({a["ready"]}) and turns on the way ({z["ready"]})')
+    return a
+
+
+def part_come(pw, b):
+    """30 December 2026, filmed picture by picture: half our sheets did not move at all when they came, because the page had been drawn up with them in place
+    before they were put at their first one."""
+    s = library(b)
+    p = s.p
+    p.evaluate(READ)
+    comes(p, 'a held card', HELD, '.h-hold')
+    comes(p, 'Rename', PRESS % ('Rename', 'Rename'))
+    p.evaluate(X); p.wait_for_timeout(500)  # timing: it has gone
+    comes(p, 'Suggest an improvement', "() => document.querySelector('[aria-label=\"Suggest an improvement\"]').click()")
+    for e in s.errors: no('come: ' + e)
+    s.ctx.close()
+    s = inside(b)
+    p = s.p
+    p.evaluate(READ)
+    p.wait_for_timeout(1500)  # timing: the drawing of its menu is fetched a moment after the app has landed
+    a = comes(p, 'the menu', GEAR)
+    if a and a['art'] is not True: no('come: the menu: its drawing is not in it in its first picture')
+    comes(p, 'Report after the menu', PRESS % ('Report this app', 'Report this app'), after=True)
+    comes(p, 'their own words after Report', PRESS % ('Something else', 'Something else'), after=True)
+    p.evaluate(X); p.wait_for_timeout(500)  # timing: it has gone
+    p.evaluate(GEAR); p.wait_for_timeout(700)  # timing: it stands
+    comes(p, 'Remove after the menu', PRESS % ('Remove this app', 'Remove this app'), after=True)
+    p.evaluate(X); p.wait_for_timeout(500)  # timing: it has gone
+    # pulled down by its head: the dark lightens with it, and is all there again when it is let go of
+    p.evaluate(GEAR); p.wait_for_timeout(700)  # timing: it stands
+    r = p.evaluate("""async () => { const h = document.querySelector('.k-sheet-head'), s = document.querySelector('.k-sheet'), q = h.getBoundingClientRect(), ev = (t, y) => h.dispatchEvent(new PointerEvent(t, { bubbles: true, cancelable: true, pointerId: 7, isPrimary: true, pointerType: 'touch', clientX: q.left + 60, clientY: q.top + 12 + y })), d = () => +getComputedStyle(document.querySelector('.k-sheet-wrap'), '::before').opacity;
+      const o = [d()]; ev('pointerdown', 0); await H.raf(); o.push(d()); ev('pointermove', s.offsetHeight * 0.4); await H.raf(); o.push(d()); await H.wait(150); ev('pointerup', s.offsetHeight * 0.4); await H.raf(); o.push(d()); await H.wait(900); o.push(d()); return o; }""")
+    if abs(r[1] - 1) > 0.02 or abs(r[2] - 0.6) > 0.03 or r[3] < r[2] - 0.02 or r[3] > r[2] + 0.35 or r[4] != 1: no(f'come: pulled down four tenths and let go, the dark behind is {r}, not 1, 1, 0.6, on from there, 1')
+    p.evaluate(X); p.wait_for_timeout(500)  # timing: it has gone
+    # Customise: up from under the screen, taller by a line without a leap, and gone in the time of every sheet with the whole app under it
+    comes(p, 'Customise', CUST, '.cu-sheet')
+    p.wait_for_timeout(300)  # timing: the app has taken the room over it
+    for what, act in (('begins', 'focus'), ('ends', 'blur')):
+        leap = p.evaluate("""async (act) => { const y = () => document.querySelector('.cu-sheet').getBoundingClientRect().top, was = y(), high = document.querySelector('.cu-sheet').offsetHeight, t = performance.now(); document.querySelector('.cu textarea')[act]();
+          while (document.querySelector('.cu-sheet').offsetHeight === high && performance.now() - t < 1500) await new Promise((ok) => { new MutationObserver((_, o) => (o.disconnect(), ok())).observe(document.querySelector('.cu'), { childList: true, subtree: true }); setTimeout(ok, 400); });
+          H.hold(['.cu-sheet'], 0); const now = y(); H.go(['.cu-sheet']); await H.wait(1300); return [was, now, high, document.querySelector('.cu-sheet').offsetHeight]; }""", act)
+        if leap[2] == leap[3]: no(f'come: Customise, the typing {what}: its height stays, so nothing was tried')
+        if abs(leap[1] - leap[0]) > 6: no(f'come: Customise, the typing {what}: its head leaps from {leap[0]:.0f} to {leap[1]:.0f}')
+    r = p.evaluate("""async (x) => { const whole = () => Math.round(document.querySelector('#app').getBoundingClientRect().bottom - document.querySelector('.ap-frame').getBoundingClientRect().bottom); (0, eval)('(' + x + ')')(); const t = performance.now(); let app = 0, bar = 0, gone = 0;
+      while (performance.now() - t < 1500 && !gone) { await H.raf(); const n = performance.now() - t; if (!app && whole() < 2) app = n; if (!bar && +getComputedStyle(document.querySelector('.hb-cap')).opacity > 0) bar = n; if (!document.querySelector('.cu')) gone = n; } return [app, bar, gone].map(Math.round); }""", CUX)
+    if not r[2] or r[0] > r[2] - 60 or r[1] > r[2] - 60 or not r[0] or not r[1]: no(f'come: Customise goes: the app is whole after {r[0]} ms, its buttons back after {r[1]}, the sheet gone after {r[2]}: the first two belong under it on its way')
+    if r[2] > 560: no(f'come: Customise takes {r[2]} ms to go, and every other sheet 280')
+    for e in s.errors: no('come: ' + e)
+    s.ctx.close()
+    print('  each sheet from its first place, one after another, pulled, typed in and gone', flush=True)
+
+
 PAGE = """<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>%s</style></head><body>
 <div class="ui-app" id="app"><section class="ui-screen" id="one"><header class="ui-nav"><span></span><span class="ui-nav-title">One</span><span></span></header><div class="ui-scroll"><div class="ui-list">
 <button class="ui-row" id="under">A row</button><button class="ui-switch" id="sw" role="switch" aria-checked="false" onclick="this.setAttribute('aria-checked', this.getAttribute('aria-checked') !== 'true')"></button>
@@ -195,7 +269,7 @@ def kit_page(b, calm, css=''):
     c = b.new_context(viewport={'width': 402, 'height': 874}, has_touch=True, is_mobile=True, reduced_motion='reduce' if calm else 'no-preference')
     c.add_init_script(L.AWAKE)
     p = c.new_page()
-    read = lambda f: open(os.path.join(ROOT, 'kit/v1', f)).read()
+    read = lambda f: open(os.path.join(ROOT, os.environ.get('KITV', 'kit/v1'), f)).read()
     p.set_content(PAGE % (read('kit.css') + css, read('kit.js').replace('</script', '<\\/script')))
     p.wait_for_function('() => window.UI')
     p.wait_for_timeout(200)  # timing: the kit notes which screen is first a moment after the page
@@ -253,6 +327,100 @@ def part_again(pw, b):
     print('  a ring, a chart, a line and a chip: once, then still', flush=True)
 
 
+BUSY = r"""
+window.B = {
+  rows(n) { return Array.from({ length: n }, (_, i) => `<div class="ui-swipe" data-r="${i}"><button class="ui-swipe-act" type="button">Delete</button><div class="ui-swipe-row"><div class="ui-row"><span class="ui-row-main"><span class="ui-row-title">Row ${i}</span></span></div></div></div>`); },
+  list(have) { const s = document.querySelector('#one .ui-scroll'); s.innerHTML = '<h1 class="ui-title1">Rows</h1><div class="ui-list">' + have.map((i) => B.rows(9)[i]).join('') + '</div><p id="after">After</p>';
+    s.querySelectorAll('.ui-swipe').forEach((w) => UI.swipeRow(w, () => { const was = have.slice(), i = +w.dataset.r; have = have.filter((x) => x !== i); B.list(have); UI.toast('Gone', { undo: () => B.list(was) }); })); },
+  top: (q) => document.querySelector(q).getBoundingClientRect().top,
+  finger(type, x, y = 300) { const at = { identifier: 1, target: document.body, clientX: x, clientY: y, pageX: x, pageY: y }, up = type === 'touchend'; let ev;
+    try { const t = new Touch(at); ev = new TouchEvent(type, { bubbles: true, cancelable: true, touches: up ? [] : [t], changedTouches: [t] }); }
+    catch (e) { ev = new Event(type, { bubbles: true, cancelable: true }); Object.defineProperties(ev, { touches: { value: up ? [] : [at] }, changedTouches: { value: [at] } }); } // the iPhone's engine off a phone makes no touches of its own
+    document.body.dispatchEvent(ev); },
+};"""
+
+
+def part_busy(pw, b):
+    """30 December 2026, the kit's moves filmed picture by picture: each of these leapt, blinked, was lost or was done twice."""
+    p = kit_page(b, False)
+    p.evaluate(READ)
+    p.evaluate(BUSY)
+    got = p.evaluate("""async () => { const o = {}, q = (s) => document.querySelector(s);
+      // opened, gone back, opened, gone back within half a second: the page that leaves is there until it has left
+      UI.push('two'); await H.wait(500); UI.pop(); await H.wait(150); UI.push('two'); await H.wait(150); UI.pop(); const from = performance.now(); o.early = 0;
+      while (performance.now() - from < 330) { await H.raf(); const r = q('#two').getBoundingClientRect(); if (performance.now() - from < 330 && (q('#two').hidden || !r.width)) { o.early = Math.round(performance.now() - from); break; } }
+      await H.wait(500);
+      // the same for a sheet
+      UI.sheet('sh'); await H.wait(500); UI.close(); await H.wait(150); UI.sheet('sh'); await H.wait(300); UI.close(); const f2 = performance.now(); o.sheet = 0;
+      while (performance.now() - f2 < 200) { await H.raf(); if (performance.now() - f2 < 200 && q('#sh').hidden) { o.sheet = Math.round(performance.now() - f2); break; } }
+      await H.wait(600);
+      // a second tap on a button of a sheet that is going
+      const bt = document.createElement('button'); bt.textContent = 'Save'; bt.style.cssText = 'display:block;width:100%;height:60px'; q('#sh').prepend(bt); o.saves = 0; bt.onclick = () => { o.saves++; UI.close(); };
+      UI.sheet('sh'); await H.wait(600); const r = bt.getBoundingClientRect(); for (let i = 0; i < 2; i++) { document.elementFromPoint(r.x + r.width / 2, r.y + 30).click(); } await H.wait(500); bt.remove();
+      return o; }""")
+    if got['early']: no(f'busy: opened again and closed again, the page is gone {got["early"]} ms after the last tap, still on its way')
+    if got['sheet']: no(f'busy: the same with a sheet: gone after {got["sheet"]} ms')
+    if got['saves'] != 1: no(f'busy: two quick taps on Save count {got["saves"]} times')
+    # a tab, and back before it is there: what can be seen of the one that comes back never falls
+    tab = p.evaluate("""async () => { const seen = () => { const s = [...document.querySelectorAll('.ui-screen')].filter((e) => e.getClientRects().length).map((e) => [+getComputedStyle(e).zIndex || 0, e.id, +getComputedStyle(e).opacity]).sort((a, b) => b[0] - a[0]); let left = 1, v = {}; for (const [, id, o] of s) { v[id] = left * o; left *= 1 - o; } return v; };
+      UI.show('one'); await H.wait(500); UI.show('two'); let v; do { await H.raf(); v = seen(); } while (!(v.two > 0.15)); const was = v.one; UI.show('one'); const now = seen(); let low = 9; const t = performance.now(); while (performance.now() - t < 420) { await H.raf(); const x = seen(); low = Math.min(low, (x.one || 0) + (x.two || 0)); } return { was, now: now.one, low, end: seen().one }; }""")
+    if tab['now'] < tab['was'] - 0.08 or tab['low'] < 0.99 or tab['end'] != 1: no(f'busy: a tab and back again half way: the page that comes back goes from {tab["was"]:.2f} to {tab["now"]:.2f} of it to be seen, the least there is {tab["low"]:.2f}')
+    # a figure and a ring that are tapped on twice
+    p.evaluate("() => { document.querySelector('#one .ui-scroll').innerHTML = '<div class=\"ui-ring\" id=\"r1\"><div>x</div></div><b id=\"n1\" data-n=\"0\">0</b><div id=\"b1\"></div>'; }")
+    fig = p.evaluate("""async () => { const n = document.getElementById('n1'), full = () => { const b = document.querySelector('#r1 .bar'); return 1 - parseFloat(getComputedStyle(b).strokeDashoffset) / parseFloat(b.getAttribute('stroke-dasharray')); };
+      const top = () => { const i = document.querySelector('#b1 .ui-bars-col > i'), c = i.parentElement.getBoundingClientRect(); return (c.bottom - Math.min(c.bottom, i.getBoundingClientRect().top)) / c.height; };
+      const bars = (v) => UI.bars(document.getElementById('b1'), { items: [{ label: 'a', v }, { label: 'b', v: 100 }] });
+      UI.ring(document.getElementById('r1'), 0); bars(0); await H.wait(100); UI.ring(document.getElementById('r1'), 1); UI.count(n, 1000); bars(80); await H.raf(); await H.raf(); await H.raf(); await H.raf(); const low = top();
+      const kinds = document.getAnimations().filter((a) => a.effect.target.matches('.ui-bars-col > i')).map((a) => a.transitionProperty); while (full() < 0.3) await H.raf();
+      const a = [full(), +n.textContent / 1000, top()]; UI.ring(document.getElementById('r1'), 0.98); UI.count(n, 1100); bars(78); const b1 = full(); await H.raf(); const c = [b1, +n.textContent / 1000, top()]; await H.wait(900); return { a, c, low, kinds: [...new Set(kinds)], end: [full(), n.textContent, top()] }; }""")
+    for i, what in enumerate(('a ring', 'a figure', 'a bar')):
+        if abs(fig['c'][i] - fig['a'][i]) > 0.22: no(f'busy: {what} drawn again on its way leaps from {fig["a"][i]:.2f} to {fig["c"][i]:.2f}')
+    if fig['kinds'] != ['transform'] or fig['low'] > 0.6: no(f'busy: a bar grows by {fig["kinds"]} from {fig["low"]:.2f}, and not by its place alone')
+    if abs(fig['end'][0] - 0.98) > 0.01 or fig['end'][1] != '1100' or abs(fig['end'][2] - 78 / 112) > 0.02: no(f'busy: they end at {fig["end"]}')
+    # a row that goes, and Undo: what is under it starts from where it stood
+    row = p.evaluate("""async () => { B.list([0, 1, 2, 3, 4]); await H.wait(200); const t = (i) => B.top(`[data-r="${i}"]`), was = [t(0), t(2), B.top('#after')]; document.querySelector('[data-r="1"] .ui-swipe-act').click();
+      const at = [t(0), t(2), B.top('#after')]; await H.wait(500); const end = [t(0), t(2)], b = document.querySelector('.ui-toast button'); b.click(); const back = [t(0), t(2)]; await H.wait(500); return { was, at, end, back, done: [t(0), t(2), B.top('#after')] }; }""")
+    if any(abs(x - y) > 1 for x, y in zip(row['was'], row['at'])): no(f'busy: a row goes and the rest leaps: {row["was"]} then {row["at"]}')
+    if row['was'][1] - row['end'][1] < 30: no(f'busy: the place of a row that went stays empty: {row}')
+    if any(abs(x - y) > 1 for x, y in zip(row['end'], row['back'])) or row['done'] != row['was']: no(f'busy: Undo, and the rest leaps: {row["end"]} then {row["back"]}, ending {row["done"]}')
+    # the only row of its day: its heading and its box go too, and the next day moves up whole
+    day = p.evaluate("""async () => { const s = document.querySelector('#one .ui-scroll'), draw = (l) => { s.innerHTML = l.map((d) => `<div class="day" id="d${d}"><p>Day ${d}</p><div class="ui-list">${B.rows(9)[d]}</div></div>`).join(''); s.querySelectorAll('.ui-swipe').forEach((w) => UI.swipeRow(w, () => { const l2 = l.filter((x) => x !== +w.dataset.r); draw(l2); UI.toast('Gone', { undo: () => draw(l) }); })); };
+      draw([1, 2, 3]); await H.wait(100); const t = () => [B.top('#d2 p'), B.top('#d2 .ui-list'), B.top('#d2 .ui-row'), B.top('#d3 p')], was = t(); document.querySelector('[data-r="1"] .ui-swipe-act').click(); const at = t(); await H.wait(500); const end = t(); document.querySelector('.ui-toast button').click(); const back = t(); document.querySelectorAll('#d1 p').forEach((e) => { e.style.color = '#6b6b70'; }); await H.wait(500); return { was, at, end, back, grey: getComputedStyle(document.querySelector('#d1 p')).color }; }""")
+    if any(abs(x - y) > 1.5 for x, y in zip(day['was'] + day['end'], day['at'] + day['back'])): no(f'busy: the only row of a day goes, and the next day comes up in pieces: {day}')
+    if day['grey'] != 'rgb(107, 107, 112)': no(f'busy: Undo, and the words that fade in again are given another colour half way: {day["grey"]}')
+    # a message swiped away takes no newer one with it
+    p.evaluate("() => UI.toast('First', { ms: 9000 })")
+    p.wait_for_timeout(500)  # timing: it has come up
+    box = p.locator('.ui-toast').bounding_box()
+    p.mouse.move(box['x'] + 60, box['y'] + 20); p.mouse.down(); p.mouse.move(box['x'] + 160, box['y'] + 20, steps=4); p.mouse.move(box['x'] + 260, box['y'] + 20, steps=3); p.mouse.up()
+    if not p.evaluate("async () => { UI.toast('Second', { ms: 9000 }); await H.wait(600); const t = document.querySelector('.ui-toast'); return t.classList.contains('is-open') && t.textContent.startsWith('Second'); }"): no('busy: a message swiped away took the next one with it')
+    # the finger on the edge: the page goes on at its speed, and the one beneath lightens with it
+    edge = p.evaluate(r"""async () => { UI.push('two'); await H.wait(600); const x = () => document.querySelector('#two').getBoundingClientRect().left, lit = () => +/[\d.]+/.exec(getComputedStyle(document.querySelector('#one')).filter)?.[0]; const dim = lit();
+      B.finger('touchstart', 6); let at = 6; for (let i = 0; i < 6; i++) { await H.wait(16); at += 24; B.finger('touchmove', at); } const l = lit(), a = x(); B.finger('touchend', at); await H.raf(); const run = document.querySelector('#two').getAnimations()[0] || await H.raf() || document.querySelector('#two').getAnimations()[0];
+      const how = run && run.effect.getTiming(); await H.wait(500); return { dim, l, a, ms: how && how.duration, easing: how && how.easing, top: UI.top() }; }""")
+    if edge['top'] != 'one' or edge['ms'] != 300: no(f'busy: pulled back by the edge at 1.4 points a millisecond it does not go on at that speed: {edge}')
+    if not edge['l'] > edge['dim'] + 0.01: no(f'busy: the page beneath stays dark while the finger pulls: {edge}')
+    # how often a page is fitted afresh: for a tab, a page or a figure that counts once, for a sheet that comes up twice (on its way and at rest)
+    p.close()
+    p = kit_page(b, False)
+    fits = p.evaluate("""async () => { let n = 0; const q = Document.prototype.querySelectorAll; Document.prototype.querySelectorAll = function (s) { if (s === '[data-kit-tapfit]') n++; return q.call(this, s); }; const wait = (ms) => new Promise((ok) => setTimeout(ok, ms)), of = async (f) => { n = 0; f(); await wait(1000); return n; };
+      const o = {}; o.tab = await of(() => UI.show('two')); o.push = await of(() => UI.push('one')); o.pop = await of(() => UI.pop()); const e = document.createElement('b'); e.textContent = '0'; document.querySelector('#two .ui-scroll').appendChild(e); await wait(300); o.count = await of(() => UI.count(e, 900)); o.sheet = await of(() => UI.sheet('sh')); o.close = await of(() => UI.close()); Document.prototype.querySelectorAll = q; return o; }""")
+    if any(v > (2 if k == 'sheet' else 1) for k, v in fits.items()): no(f'busy: the page is fitted afresh again and again for one move: {fits}')
+    # and that once is right: a small button of the new tab is given its room, whatever the tab that is leaving has in that place; a small title that is fading in keeps its colour
+    fit = p.evaluate("""async () => { const w = (ms) => new Promise((ok) => setTimeout(ok, ms)), put = (id, top) => { document.querySelector(id + ' .ui-scroll').innerHTML = '<div style="height:' + top + 'px"></div><button class="see" style="font:15px/20px sans-serif">See all of it</button>'; };
+      UI.show('one'); put('#one', 130); put('#two', 100); await w(700); UI.show('two'); await w(900); const h = document.querySelector('#two .see').getBoundingClientRect().height; UI.show('one'); document.querySelector('#two .ui-navbtn').classList.add('back'); await w(700); UI.push('two'); await w(900);
+      const t = document.querySelector('#two .ui-nav-title'); return { h, shown: getComputedStyle(t).opacity, title: getComputedStyle(t).color, ink: getComputedStyle(document.body).color }; }""")
+    if fit['h'] < 43.5: no(f'busy: a small button on a tab is {fit["h"]:.0f} points high for a finger: the tab that was leaving stood in its way')
+    if fit['shown'] == '1' and fit['title'] != fit['ink']: no(f'busy: a title that fades in is given another colour half way: {fit}')
+    if fit['shown'] != '1': no(f'busy: the title is not there: {fit}')
+    p.context.close()
+    c = kit_page(b, True)  # Reduce Motion: a ring and a bar simply stand there
+    still = c.evaluate("""async () => { document.querySelector('#one .ui-scroll').innerHTML = '<div class="ui-ring" id="r1"></div><div id="b1"></div>'; UI.ring(document.getElementById('r1'), 0.6); UI.bars(document.getElementById('b1'), { items: [{ label: 'a', v: 3 }] }); await new Promise((r) => setTimeout(r, 60)); return document.getAnimations().filter((a) => a.effect.target.closest('#r1, #b1') && a.effect.getComputedTiming().duration > 1).length; }""")
+    if still: no(f'busy: with less motion a ring or a bar still grows ({still})')
+    c.context.close()
+    print(f'  tapped again, a row gone, the edge, a page fitted {fits}', flush=True)
+
+
 def part_plant(pw, b):
     global bad
     keep, found = bad, []
@@ -275,7 +443,7 @@ def part_plant(pw, b):
 
 def main():
     from playwright.sync_api import sync_playwright
-    parts = ARGS or ['ours', 'kit', 'again', 'plant']
+    parts = ARGS or ['ours', 'come', 'kit', 'again', 'busy', 'plant']
     L.F.serve(os.environ.get('DIST') or os.path.join(ROOT, 'dist'), L.PORT)
     with sync_playwright() as pw:
         b = getattr(pw, ENGINE).launch(**({'args': ['--no-sandbox']} if ENGINE == 'chromium' else {}))

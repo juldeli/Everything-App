@@ -39,6 +39,7 @@ html:not([data-dark='1']) .aq { --tray: clamp(326px, 51.5%, 520px); --aq-ink: #1
 .aq-page-in { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; padding-bottom: max(calc(var(--sb) + 4px), 16px); }
 /* the page that was there, on its way out under the phone */
 .aq-left { position: absolute; inset: calc(max(var(--st), 8px) + 52px) 0 0; display: flex; flex-direction: column; pointer-events: none; }
+.aq-left * { animation: none !important; } /* a picture: nothing on it begins again */
 .aq-leaves { position: relative; flex: 1; min-height: 0; }
 .aq-leaf { position: absolute; inset: 0; display: flex; flex-direction: column; gap: 16px; padding: 20px 16px 16px; }
 .aq-old { pointer-events: none; }
@@ -46,6 +47,16 @@ html:not([data-dark='1']) .aq { --tray: clamp(326px, 51.5%, 520px); --aq-ink: #1
 .is-page .aq-leaf { gap: 28px; padding-top: 16px; }
 .is-page .aq-ask { padding: 0 4px; font-size: 30px; line-height: 36px; letter-spacing: -.02em; text-align: left; }
 .aq-reading { flex: 1; display: grid; place-items: center; }
+/* One of our own apps is there in a moment: words that are read only when it is not. */
+.is-own.st-read .aq-ask { animation: aq-late .2s linear .6s both; }
+@keyframes aq-late { from { opacity: 0; } }
+/* The questions give way to the wait (gives, in Journey.tsx): they lie over it, the way out of it over them. */
+.jn-waiting > .aq { position: absolute; inset: 0; z-index: 3; pointer-events: none; }
+.jn-waiting > .aq.is-page { background: var(--paper); }
+.jn-waiting:has(> .aq) > .scr-top { position: relative; z-index: 4; }
+.jn-waiting:has(> .aq) > .scr-foot { pointer-events: none; }
+.aq-ready { flex: none; margin: -10px 0 0; font-size: 15px; line-height: 20px; color: var(--ink2); text-align: center; text-wrap: balance; }
+.is-page .aq-ready { margin-top: -18px; padding: 0 4px; font-size: 17px; line-height: 23px; text-align: left; }
 .aq-mine { flex: none; margin: 0; padding: 11px 16px; border-radius: 14px; background: var(--aq-tile); box-shadow: inset 0 0 0 2px var(--aq-ink); font-size: 16px; line-height: 20px; font-weight: 500; text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .is-page .aq-mine { padding: 18px 16px; border-radius: 16px; background: var(--aq-ink); color: var(--aq-on); text-align: left; }
 

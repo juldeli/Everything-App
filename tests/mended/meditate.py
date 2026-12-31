@@ -174,3 +174,104 @@ def under_a_minute_is_called_that(a):
     "24 seconds said 1 minute saved, beside 0 minutes in all."
     a.open(); _play(a, 'breathe', '[data-b=box]'); a.wait(26000); a.reopen(); a.yes('under a minute saved' in a.text(), 'the note says something else')
     _tab(a, 'prog'); a.yes('Under 1 min' in a.text(), 'the list says something else')
+
+
+# ---- fourth round, 30 December 2026
+
+def _from(a, place, money, units):
+    """The next open() is on a phone from there: the page's own words on who it is talking to are changed as they are set."""
+    b = a.b
+    class There:
+        def new_context(self, **k):
+            c = b.new_context(**{**k, 'locale': place}); c.add_init_script("(() => { let h; Object.defineProperty(window, 'host', { configurable: true, get: () => h, set: v => { v.money = '%s'; v.units = '%s'; h = v } }) })()" % (money, units)); return c
+    a.b = There()
+
+
+def help_lines_abroad_are_not_british(a):
+    "A phone from Australia, Japan or Ireland was told to call Samaritans and Childline in Britain."
+    b = a.b
+    for place, money, units in (('en-AU', '$', 'metric'), ('ja-JP', '£', 'metric'), ('en-IE', '€', 'metric')):
+        a.b = b; _from(a, place, money, units); a.open(); a.tap(css='[data-settings]'); t = a.js("document.querySelector('#s-help').innerText")
+        a.yes('your local emergency number' in t and 'your doctor' in t and not any(x in t for x in ('GP', '116 123', '0800')), f'{place}: {t}')
+    a.b = b; _from(a, 'en-GB', '£', 'metric'); a.open(); a.tap(css='[data-settings]'); a.yes('116 123' in a.text(), 'a British phone set to kilos lost its help line'); a.b = b
+
+
+def white_words_on_the_photograph_can_be_read(a):
+    "The greeting and the date were white on pale fog, 2 to 3 to 1."
+    import io
+    from PIL import Image
+    lum = lambda c: sum(k * ((v / 255 / 12.92) if v / 255 <= .03928 else ((v / 255 + .055) / 1.055) ** 2.4) for k, v in zip((.2126, .7152, .0722), c))
+    a.open(); t = a.js("new Date('2026-12-01T08:00').getTime()"); old = [{'id': 'o', 't': t, 'kind': 'breathe', 'ref': 'calm', 'title': 'Calm breathing', 'secs': 120, 'mood': 4}]
+    seen = set()
+    for aim, day, h in (('', 15, 760), ('stress', 15, 760), ('sleep', 15, 760), ('stress', 15, 570), *(('-', d, 760) for d in range(9, 17))):
+        a.open({K: {'list': old if aim == '-' else [], 'aim': aim.strip('-')}}, at=f'2026-12-{day:02d}T09:41', w=375 if h < 700 else 402, h=h); a.wait(500)
+        boxes = a.js("['#hello', '#home-date', '#course p', '#course h1'].map(q => { const r = document.createRange(); r.selectNodeContents(document.querySelector(q)); const b = r.getBoundingClientRect(); return [q, b.x, b.y, b.right, b.bottom] })"); seen.add(a.js("document.querySelector('#course').getAttribute('data-ph')"))
+        a.js("(() => { const s = document.createElement('style'); s.textContent = '.md-hero .md-top *, .md-course p, .md-course h1 { color: transparent !important }'; document.head.append(s) })()"); a.wait(100)
+        im = Image.open(io.BytesIO(a.page.screenshot())).convert('RGB')
+        for q, *box in boxes:
+            bits = im.crop([round(v) for v in box]).resize((60, 12), Image.BOX).tobytes()
+            px = sorted(lum(bits[i:i + 3]) for i in range(0, len(bits), 3)); worst = 1.05 / (px[int(len(px) * .95)] + .05); need = 3 if q.endswith('h1') else 4.5
+            a.yes(worst >= need, f'{q} on {aim or "no wish"}, day {day}, {h} high: {worst:.1f} to 1')
+    a.yes(len(seen) >= 4, f'only these photographs were looked at: {seen}')
+
+
+def it_says_the_silent_switch_must_be_off(a):
+    "A first session with the phone on silent played nothing, and nothing said why."
+    a.open(); a.tap(css='[data-settings]'); a.yes('silent switch off' in a.text(), 'Settings does not say it'); a.tap(css='#set [data-back]')
+    _tab(a, 'explore'); a.tap(css='[data-c=timer]'); a.yes('silent switch off' in a.text(), 'the timer does not say it')
+    a.tap(css='[data-c=guided]'); a.tap(css='[data-g=arrive]'); a.yes('silent switch off' in a.js("document.querySelector('#cap').innerText"), 'the first session does not say it')
+    a.wait(190000); a.tap(css='#pl-done'); a.tap(css='[data-g=arrive]'); a.yes('silent' not in a.js("document.querySelector('#cap').innerText"), 'it says so every time')
+
+
+def ended_early_is_not_finished(a):
+    "End after 30 seconds of 3 minutes said Session finished, and Done stood beside it on Today."
+    a.open(); _play(a, 'guided', '[data-g=arrive]'); a.wait(30000); a.tap(css='#pl-end'); t = a.text(); a.yes('Session ended' in t and 'Session finished' not in t, 'it says finished')
+    a.yes(a.js("document.querySelector('.md-sum b').innerText") in ('30', '31', '32') and 'seconds' in t, 'the seconds are wrong'); a.tap(css='#pl-done'); _tab(a, 'home'); a.yes(not a.count('#path .tick'), 'Today calls it done')
+    _play(a, 'guided', '[data-g=arrive]'); a.wait(185000); a.yes('Session finished' in a.text(), 'a whole one is not finished'); a.tap(css='#pl-done'); _tab(a, 'home'); a.yes(a.count('#path .tick') == 1, 'a whole one is not done on Today')
+
+
+def the_end_shows_today_joining_the_week(a):
+    "The end was a line of small words on an empty screen."
+    _with(a, ['2026-12-14'], '2026-12-15T09:41'); _play(a, 'breathe', '[data-b=quick]'); a.wait(66000)
+    a.yes(a.js("[...document.querySelectorAll('.md-wk i')].map(x => x.className).join()") == 'on,on now,,,,,', a.js("[...document.querySelectorAll('.md-wk i')].map(x => x.className).join()")); a.yes(a.js("document.querySelector('.md-sum').innerText").split() == ['1', 'minute'], 'the minute is not in the circle')
+
+
+def settings_during_a_session_can_be_seen(a):
+    "The gear, then Settings, opened them underneath the session: nothing seemed to happen."
+    a.open(); _play(a, 'guided', '[data-g=body]'); a.wait(20000); a.js("document.querySelector('[data-settings]').click()"); a.wait(900)
+    a.yes(a.js("getComputedStyle(document.querySelector('#play')).visibility") == 'hidden', 'the session lies over Settings'); was = a.js("document.querySelector('#pl-left').textContent"); a.wait(20000)
+    a.tap(css='#set [data-back]'); a.wait(900); a.yes(a.js("getComputedStyle(document.querySelector('#play')).visibility") == 'visible' and a.js("document.querySelector('#pl-left').textContent") == was, 'it did not wait'); a.tap('Resume'); a.wait(3000); a.yes(a.js("document.querySelector('#pl-left').textContent") != was, 'it does not go on')
+
+
+def one_in_the_morning_is_still_night(a):
+    "Somebody awake at one read Good morning."
+    a.open(at='2026-12-15T01:10'); a.yes('Good evening' in a.text() and 'For this evening' in a.text(), a.text()[:80])
+
+
+def the_photographs_are_not_made_anew(a):
+    "Every tap in Explore, and every session kept, emptied the photographs for a frame."
+    a.open(); a.js("window.__h = document.querySelector('.md-course img')"); _tab(a, 'explore'); a.js("window.__c = document.querySelector('#cats img')"); a.tap(css='[data-c=breathe]')
+    a.yes(a.js("__c.isConnected") and a.js("document.querySelector('#cats .on').getAttribute('data-c')") == 'breathe', 'Explore draws its six again'); _tab(a, 'home'); a.yes(a.js("__h.isConnected"), 'Today draws its own again')
+
+
+def the_timer_shows_its_start(a):
+    "Start lay under the tab bar when Timer was picked."
+    a.open(w=375, h=570); _tab(a, 'explore'); a.tap(css='[data-c=timer]', wait=1200); a.page.wait_for_timeout(600)
+    a.yes(a.js("document.querySelector('#t-go').getBoundingClientRect().bottom <= document.querySelector('#explore .ui-tabbar').getBoundingClientRect().top"), 'it still does')
+
+
+def what_helps_most_can_be_played(a):
+    "What you feel best after could only be read."
+    _with(a, [('2026-12-11', 'body', {'mood': 5}), ('2026-12-12', 'body', {'mood': 4})], '2026-12-15T09:41'); _tab(a, 'prog'); a.tap(css='#p-helps [data-again]'); a.yes(a.js("document.querySelector('#pl-t').innerText") == 'Body scan', 'nothing plays')
+
+
+def under_a_minute_is_never_nought(a):
+    "24 seconds made 0 min this week, and 1 minute in all was 1 minutes."
+    a.open(); _play(a, 'breathe', '[data-b=box]'); a.wait(24000); a.tap(css='#pl-end'); a.tap(css='#pl-done'); _tab(a, 'home'); a.yes('Under 1 of 10 min today' in a.text() and '\n0\n' not in a.text(), 'Today says nought')
+    _with(a, [('2026-12-15', 'quick', {'secs': 60})], '2026-12-15T09:41'); _tab(a, 'prog'); a.yes('minute in all' in a.text(), 'it says 1 minutes')
+
+
+def words_on_the_photograph_stay_white(a):
+    "Picking Stress turned every word on the photograph grey, and they stayed so."
+    a.open(); a.tap(css='[data-aim=stress]'); a.wait(3000); c = a.js("['#hello', '#home-date', '#course p', '#course h1'].map(q => getComputedStyle(document.querySelector(q)).color)")
+    a.yes(set(c) == {'rgb(255, 255, 255)'}, f'they are {c}')

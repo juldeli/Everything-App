@@ -644,8 +644,8 @@ def through(s, name, must, steps=('ask', 'design', 'code')):
             continue
         if ticked is None and parts_up():
             continue  # it came up while the lines above were looking: read it first, on the next time round
-        if p.locator('.q-none').count():
-            p.locator('.q-none').first.click()
+        if p.locator('.jn:not(.jn-waiting) .q-none').count():
+            p.locator('.jn:not(.jn-waiting) .q-none').first.click()
             continue
         for nm in ('Next', 'Not now', 'Add later', 'Done', 'Keep its own', 'Keep it'):
             b = p.get_by_role('button', name=nm, exact=True)

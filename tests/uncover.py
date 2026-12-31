@@ -26,6 +26,7 @@ moment what has really come: neither the number nor the words may say anything e
   python3 tests/uncover.py --engine=webkit       in the iPhone's own engine
   python3 tests/uncover.py --film=DIR --way=1    a film of a whole build, for the deck"""
 from shares import mine
+import asking
 import json, os, pathlib, re, subprocess, sys, time, traceback
 
 os.environ.setdefault('PORT', '9524')
@@ -293,6 +294,23 @@ def part_end(b):
         if p.page.evaluate("() => { const c = document.querySelector('.k-confetti'); if (!c || !c.width) return 0; return c.getContext('2d').getImageData(0, 0, c.width, c.height).data.some((x) => x) ? 1 : 0; }"): fault(name, 'there is confetti over it')
         if p.page.evaluate("() => localStorage.getItem('wait-at')"): fault(name, 'how far it had come is still kept')
         p.done(name)
+    # The box comes over the wait, which stays whole under it: the open app was seen through both (30 December 2026). A tap while the app is on its way up
+    # goes on from there; and what grows is drawn by the graphics chip, so no curve on it is written as linear().
+    p = phone(b, 2, hold=('code', 'check')); to_wait(p); p.page.wait_for_selector('.un'); f = feed(p); f.push(code_of('xmas')); f.end()
+    c = feed(p, 'check'); p.page.wait_for_timeout(1500)
+    p.page.evaluate('''() => { window.__b = []; const o = (q) => { const e = document.querySelector(q); return e ? +getComputedStyle(e).opacity : -1; }; let n = 0;
+      const see = () => { const g = document.querySelector('.un-grow.is-card'), r = g && g.getBoundingClientRect(), up = g && +getComputedStyle(g).opacity > .5;
+        __b.push({ paper: o('.bx-behind'), back: o('.un-back'), sheet: o('.un-front'), w: up ? r.width : 0, y: up ? r.y : 0, off: !!(g && g.classList.contains('is-off')), curves: g ? g.getAnimations().map((a) => a.effect.getTiming().easing).filter((x) => /^linear\\(/.test(x)) : [] });
+        if (up && ++n === 9) document.querySelector('.un-over').click(); __raf(see); }; see(); }''')
+    c.push(F.CHECKED); c.end(); finish(p)
+    g = p.page.evaluate('() => __b')
+    through = [x for x in g if .02 < x['paper'] < .98 and not x['off'] and min(x['back'], x['sheet']) < .98]
+    if through: fault('end, box', f'the app under it was seen through the paper in {len(through)} pictures: {through[0]}')
+    if any(x['curves'] for x in g): fault('end, box', f"a curve the page has to draw: {next(x['curves'] for x in g if x['curves'])[0][:40]}")
+    at = next((i for i, x in enumerate(g) if x['off'] and x['w']), 0)
+    if not at: fault('end, box', 'the tap did nothing')
+    elif abs(g[at]['w'] - g[at - 1]['w']) > 30: fault('end, box', f"tapped on its way up it leapt from {g[at - 1]['w']:.0f} to {g[at]['w']:.0f} wide")
+    p.done('end, box')
     say('end: the screens change under a picture of themselves, the page only grows and ends to the point where the app is, its name is there once and nothing is left over')
 
 
@@ -355,7 +373,7 @@ def part_cases(b):
     if p.page.locator('.un-over').count() or '#/t/' not in p.page.url: fault('cases', 'the phone was put away as it opened, and the app is not there')
     p.done('cases, put away')
     # Left in the middle of it: nothing of it follows them.
-    p = phone(b); to_wait(p); p.page.wait_for_selector('.un'); p.page.get_by_role('button', name='Stop').first.click(); p.page.wait_for_timeout(700)
+    p = phone(b); to_wait(p); p.page.wait_for_selector('.un'); asking.stop(p.page); p.page.wait_for_timeout(700)
     if p.page.locator('.un, .un-over').count(): fault('cases', 'they left, and the wait came with them')
     p.done('cases, left')
     say('cases: no signal, written again, a fault put right, ours with and without extras, a description, answers that come last, a phone put away or switched off, and left: each is right')
@@ -507,6 +525,7 @@ def part_bored(b):
         p = F.xmas(b, query='?i=t-secret&bored=1', hold=('code', 'check'))
         to_wait(p); f = feed(p); f.push(code[:9000])
         p.page.wait_for_selector('.bo-btn')
+        p.page.wait_for_function("() => !document.querySelector('.aq')")  # the last question has given way to the wait
         if p.page.locator('.bo').count(): fault('bored', 'the game started by itself')
         r = p.page.locator('.bo-btn').bounding_box(); s = p.page.locator('.un-sheet').bounding_box()
         if r['height'] < 44 or r['y'] + r['height'] > s['y'] - 6: fault('bored', f'the button is {r}, over a sheet at {s["y"]}')

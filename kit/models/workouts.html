@@ -127,11 +127,11 @@ MODEL: Hevy, Strong, Fitbod, Liftoff -->
 .wo-live { position: fixed; inset: 0; z-index: 30; display: flex; flex-direction: column; background: var(--bg); transform: translateY(100%); transition: transform var(--t-screen) var(--ease-sheet); box-shadow: 0 -8px 30px rgba(0, 0, 0, .12); }
 .wo-live.is-open { transform: none; }
 .wo-live[hidden] { display: none; }
-.wo-lbar { flex: none; position: relative; z-index: 3; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 8px; padding: calc(var(--safe-top) + 6px) var(--side) 8px; background: var(--bg); transition: box-shadow var(--t-tick) linear; }
+.wo-lbar { flex: none; position: relative; z-index: 3; display: grid; grid-template-columns: minmax(max-content, 1fr) minmax(0, auto) minmax(max-content, 1fr); align-items: center; gap: 8px; padding: calc(var(--safe-top) + 6px) var(--side) 8px; background: var(--bg); transition: box-shadow var(--t-tick) linear; }
 .wo-lbar.is-scrolled { box-shadow: 0 .5px 0 var(--line); }
 .wo-lbar .l { display: flex; align-items: center; gap: 6px; }
 .wo-lbar .r { display: flex; justify-content: flex-end; }
-.wo-lbar h2 { margin: 0; font: 600 17px/22px var(--ui-font); text-align: center; white-space: nowrap; }
+.wo-lbar h2 { margin: 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; font: 600 17px/22px var(--ui-font); text-align: center; white-space: nowrap; }
 .wo-lbar .ui-btn { height: 36px; padding: 0 16px; font-size: 17px; }
 .wo-iconbtn { width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; color: var(--ink); background: var(--fill); transition: transform var(--t-tick) var(--ease); }
 .wo-iconbtn:active { transform: scale(.9); transition-duration: 60ms; }
@@ -267,6 +267,7 @@ html.kb .wo-rest { visibility: hidden; transition-delay: 0s; } /* it lay over th
 .wo-wdh h1 { margin: 0; font: 800 28px/34px var(--ui-display); letter-spacing: -0.02em; }
 .wo-wdh p { margin: 4px 0 0; font: 400 15px/20px var(--ui-font); color: var(--ink2); }
 .wo-figs { display: grid; grid-template-columns: repeat(var(--n, 4), minmax(0, 1fr)); gap: 8px; padding: 18px var(--side) 0; }
+.wo-figs[style*='4'] { grid-template-columns: repeat(4, auto); justify-content: space-between; } /* a long weight ran into the figure beside it */
 .wo-fig small { display: block; font: 500 13px/18px var(--ui-font); color: var(--ink2); white-space: nowrap; }
 .wo-fig b { display: block; font: 700 20px/26px var(--ui-display); letter-spacing: -0.02em; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .wo-fig b em { font-style: normal; margin-left: 2px; font: 600 15px/19px var(--ui-font); letter-spacing: 0; color: var(--ink2); }
@@ -446,7 +447,11 @@ html.kb .wo-rest { visibility: hidden; transition-delay: 0s; } /* it lay over th
 .wo-ready .maps { display: grid; grid-template-columns: 1fr 1fr; gap: 0; }
 .wo-ready .maps .wo-body { width: 100%; }
 .wo-ready h3 { font: 700 17px/22px var(--ui-font); margin: 0; text-wrap: balance; }
+.wo-ready h3, .wo-ready p { overflow-wrap: anywhere; }
+.wo-ready #ready-go { width: 100%; }
+.wo-ready #ready-go + .ui-btn { width: 100%; margin-top: 8px; }
 .wo-ready p { font: 400 15px/20px var(--ui-font); color: var(--ink2); margin: 4px 0 0; }
+#ready .ui-btn { padding-left: 8px; padding-right: 8px; }
 .wo-rleg { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 8px; font: 500 13px/17px var(--ui-font); color: var(--ink2); }
 .wo-rleg span { display: inline-flex; align-items: center; gap: 5px; }
 .wo-rleg i { width: 9px; height: 9px; border-radius: 3px; }
@@ -751,6 +756,7 @@ html.kb .wo-rest { visibility: hidden; transition-delay: 0s; } /* it lay over th
         <div class="wo-stats" id="lv-stats"></div>
         <div id="lv-ex"></div>
         <div class="wo-lacts">
+          <button class="ui-btn block" type="button" id="lv-end" hidden>Finish workout</button>
           <button class="ui-btn block wo-xbtn" type="button" id="lv-add"></button>
           <button class="ui-btn plain block" type="button" id="lv-discard">Discard workout</button>
         </div>
@@ -1018,6 +1024,17 @@ html.kb .wo-rest { visibility: hidden; transition-delay: 0s; } /* it lay over th
   var workSets = function (it) { return it.sets.filter(function (s) { return s.t !== 'w'; }); };
   var doneSets = function (w) { var n = 0; w.ex.forEach(function (it) { it.sets.forEach(function (s) { if (s.done !== false) n++; }); }); return n; };
   var volOf = function (w) { var v = 0; w.ex.forEach(function (it) { var x = exOf(it.e); if (x.k !== 'w') return; it.sets.forEach(function (s) { if (s.done !== false && s.t !== 'w' && s.kg > 0 && s.reps > 0) v += s.kg * s.reps; }); }); return v; };
+  // the figure in the middle: the weight lifted, or for a workout with no weights its reps, or how far they went ("0 kg" said they had done nothing)
+  function midOf(ex, live) {
+    var w = { ex: ex }, vol = volOf(w), reps = repsOf(w), km = 0, any = false;
+    ex.forEach(function (it) { var x = exOf(it.e); if (x.k === 'w') any = true; if (x.k === 'd') it.sets.forEach(function (s) { if (s.done !== false) km += s.km || 0; }); });
+    var is = function (k) { return ex.some(function (it) { return exOf(it.e).k === k; }); };
+    if (vol > 0 || (any && (live || !reps)) || !ex.length) return ['Volume', comma(S.set.unit === 'lb' ? vol * LB : vol), wu()];
+    if (reps || (live && is('r'))) return ['Reps', comma(reps), ''];
+    return is('d') ? ['Distance', dshow(km), du()] : ['Exercises', ex.length, ''];
+  }
+  var repsOf = function (w) { var n = 0; w.ex.forEach(function (it) { it.sets.forEach(function (s) { if (s.done !== false && s.t !== 'w') n += s.reps || 0; }); }); return n; };
+  var midFig = function (ex) { var m = midOf(ex); return fig(m[0], m[1], m[2]); };
   var prsIn = function (w) { var n = 0; w.ex.forEach(function (it) { it.sets.forEach(function (s) { if (s.pr && s.pr.length) n++; }); }); return n; };
   var lastWith = function (e, skipId) { var L = sorted(); for (var i = 0; i < L.length; i++) { if (L[i].id === skipId) continue; for (var j = 0; j < L[i].ex.length; j++) if (L[i].ex[j].e === e) return { w: L[i], it: L[i].ex[j] }; } return null; };
   // the set to beat: same kind of set, same place among them, last time this exercise was done
@@ -1082,7 +1099,7 @@ html.kb .wo-rest { visibility: hidden; transition-delay: 0s; } /* it lay over th
   }
 
   /* ---------- weeks ---------- */
-  var monday = function (t) { var d = new Date(t); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - (d.getDay() + 6) % 7); return d.getTime(); };
+  var monday = function (t) { var d = new Date(t); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - (d.getDay() - UI.first + 7) % 7); return d.getTime(); }; // the day their week starts on: Sunday in America
   var inWeek = function (t, wk) { return t >= wk && t < wk + 7 * DAY + 3600e3; };
   function weekOf(wk) { return S.log.filter(function (w) { return inWeek(w.start, wk) && new Date(w.start) < new Date(wk + 7 * DAY); }); }
   // how many weeks reached the weekly goal, all told (22 December 2026): lifting needs its rest days, so nothing here counts
@@ -1123,12 +1140,12 @@ html.kb .wo-rest { visibility: hidden; transition-delay: 0s; } /* it lay over th
     $$('[data-appname]').forEach(function (el) { el.textContent = document.title || 'Workout Log'; });
     var wk = monday(Date.now()), list = weekOf(wk), goal = S.set.goal, n = list.length, mins = 0, vol = 0;
     list.forEach(function (w) { mins += (w.end - w.start) / 60000; vol += volOf(w); });
-    var days = '', L = ['M', 'T', 'W', 'T', 'F', 'S', 'S'], t = today();
+    var days = '', L = ['S', 'M', 'T', 'W', 'T', 'F', 'S'], t = today();
     for (var i = 0; i < 7; i++) {
       var key = ymd(new Date(wk + i * DAY + 3600e3)), on = list.some(function (w) { return ymd(new Date(w.start)) === key; });
-      days += '<span class="wo-day' + (on ? ' on' : '') + (key === t ? ' today' : '') + '"><b>' + L[i] + '</b><i></i></span>';
+      days += '<span class="wo-day' + (on ? ' on' : '') + (key === t ? ' today' : '') + '"><b>' + L[(i + UI.first) % 7] + '</b><i></i></span>';
     }
-    var sub = n ? dur(mins * 60000) + ' · ' + comma(S.set.unit === 'lb' ? vol * LB : vol) + ' ' + wu() + ' lifted' : 'Start one below, or make your own';
+    var sub = n ? dur(mins * 60000) + ' · ' + (vol ? comma(S.set.unit === 'lb' ? vol * LB : vol) + ' ' + wu() + ' lifted' : plural(list.reduce(function (a, w) { return a + doneSets(w); }, 0), 'set')) : 'Start one below, or make your own';
     // until the week's first workout it is the goal, never 0 of 3 (pick A, 21 December 2026)
     $('#week').innerHTML = '<div class="wo-wtop"><div><small>' + (n ? 'This week' : 'This week’s goal') + '</small><strong>' + (n ? n + '<em>of ' + goal + ' workouts</em>' : goal + '<em>' + (goal === 1 ? 'workout' : 'workouts') + '</em>') + '</strong><p>' + esc(sub) + '</p></div>' + PLATEPIC + '</div><div class="wo-days">' + days + '</div>';
     $('#week').setAttribute('aria-label', n ? 'This week: ' + n + ' of ' + goal + ' workouts' : 'This week’s goal: ' + plural(goal, 'workout'));
@@ -1187,7 +1204,7 @@ html.kb .wo-rest { visibility: hidden; transition-delay: 0s; } /* it lay over th
       }).join('') + '</div>';
     }).join('');
     var planAt = function (v) { var p = v.split(':'); return EXPLORE[+p[0]].items[+p[1]]; };
-    $$('#xp-list [data-xsave]').forEach(function (b) { b.onclick = function () { var p = planAt(b.getAttribute('data-xsave')); S.routines.push(fromPlan(p)); save(); renderHome(); b.textContent = 'Saved'; b.disabled = true; UI.toast(p.n + ' added to your routines'); }; });
+    $$('#xp-list [data-xsave]').forEach(function (b) { b.onclick = function () { var p = planAt(b.getAttribute('data-xsave')); S.routines.push(fromPlan(p)); save(); renderHome(); b.textContent = 'Saved'; b.disabled = true; UI.toast('Saved in your routines: ' + p.n); }; });
     $$('#xp-list [data-xgo]').forEach(function (b) { b.onclick = function () { var p = planAt(b.getAttribute('data-xgo')); startWorkout({ routine: fromPlan(p), plan: true }); }; });
     UI.push('xp');
   }
@@ -1374,6 +1391,8 @@ html.kb .wo-rest { visibility: hidden; transition-delay: 0s; } /* it lay over th
     A.ex.forEach(function (it, i) { h += exBlock(it, i); });
     if (!A.ex.length) h = '<div class="wo-lempty">' + ART.start + '<h3>Add your first exercise</h3><p>Pick from over 90, or make your own. Every set you tick is saved straight away.</p></div>';
     $('#lv-ex').innerHTML = h;
+    var over = !A.edit && A.ex.length > 0 && !current(); // every set is ticked: finishing is the next thing, not adding
+    $('#lv-end').hidden = !over; $('#lv-add').classList.toggle('gray', over);
     wireLive(); renderNow(); liveStats(); restUI();
   }
   // the set you are on, large: its numbers with a − and a +, and one button to finish it
@@ -1448,7 +1467,7 @@ html.kb .wo-rest { visibility: hidden; transition-delay: 0s; } /* it lay over th
       if (t.hasAttribute('data-xnote')) { A.ex[+t.getAttribute('data-xnote')].note = t.value.slice(0, 300); grow(t); save(); return; }
       if (!t.hasAttribute('data-f')) return;
       var p = at(t.getAttribute('data-s')), s = A.ex[p.i].sets[p.j], f = t.getAttribute('data-f');
-      if (f !== 'sec') s[f] = readField(f, t.value);
+      s[f] = readField(f, t.value);
       if (s.done) greys(p.i);
       renderNow(); liveStats(); save();
     };
@@ -1484,7 +1503,7 @@ html.kb .wo-rest { visibility: hidden; transition-delay: 0s; } /* it lay over th
     });
     var miss = needs[x.k].filter(function (f) { return f === 'kg' ? s.kg == null : !(s[f] > 0); });
     if (miss.length) { var inp = row && row.querySelector('[data-f="' + miss[0] + '"]'); if (inp) { inp.focus(); inp.classList.remove('shake'); void inp.offsetWidth; inp.classList.add('shake'); setTimeout(function () { inp.classList.remove('shake'); }, 520); } return; }
-    s.done = true; s.at = Date.now();
+    away(A); s.done = true; s.at = Date.now();
     // a record? only once there's history to beat
     delete s.pr;
     if (s.t !== 'w' && !A.edit) {
@@ -1493,11 +1512,12 @@ html.kb .wo-rest { visibility: hidden; transition-delay: 0s; } /* it lay over th
         var best = { kg: r.kg, rm: r.rm, vol: r.vol, reps: r.reps, sec: r.sec, km: r.km };
         A.ex.forEach(function (o, oi) { if (o.e !== it.e) return; o.sets.forEach(function (q, qj) { if ((oi === p.i && qj === p.j) || !q.done || q.t === 'w') return; if (x.k === 'w' && q.kg > 0 && q.reps > 0) { best.kg = Math.max(best.kg, q.kg); best.rm = Math.max(best.rm, e1rm(q.kg, q.reps)); best.vol = Math.max(best.vol, q.kg * q.reps); } best.reps = Math.max(best.reps, q.reps || 0); best.sec = Math.max(best.sec, q.sec || 0); best.km = Math.max(best.km, q.km || 0); }); });
         var pr = beats(x, s, best);
-        if (pr.length) { s.pr = pr; UI.toast('You set a personal record: ' + PRNAME[pr[0]].toLowerCase() + ' ' + prValue(x, pr[0], s)); }
+        if (pr.length) { s.pr = pr; UI.toast('A personal record. ' + PRNAME[pr[0]] + ': ' + (pr[0] === 'reps' ? s.reps : prValue(x, pr[0], s))); }
       }
     }
     save(); renderRow(p, true); greys(p.i); moveOn(); liveStats();
-    if (!A.edit && it.rest > 0 && UI.on('rest')) startRest(it.rest);
+    if (!A.edit && !current()) { if (A.rest) stopRest(); } // nothing left to rest for
+    else if (!A.edit && it.rest > 0 && UI.on('rest')) startRest(it.rest);
   }
   function moveOn() {
     var c = current(), was = $('#lv-ex .wo-xb.now'), from = was ? was.getAttribute('data-x') : '';
@@ -1507,7 +1527,7 @@ html.kb .wo-rest { visibility: hidden; transition-delay: 0s; } /* it lay over th
     parts(function (el, k, y) { at0[k] = y; });
     renderLive();
     var b = $('#lv-ex .wo-xb.now'), most = sc.clientHeight, todo = [];
-    if (b) sc.scrollTop = topOf(b);
+    if (b) sc.scrollTop = topOf(b); else if (!S.active.edit) sc.scrollTop = sc.scrollHeight;
     if (!sc.animate) return;
     if (calm()) { sc.animate([{ opacity: .4 }, { opacity: 1 }], 160); return; }
     parts(function (el, k, y) { todo.push([el, k in at0 ? Math.max(-most, Math.min(most, at0[k] - y)) : null]); });
@@ -1528,10 +1548,10 @@ html.kb .wo-rest { visibility: hidden; transition-delay: 0s; } /* it lay over th
   }
   function liveStats() {
     var A = S.active; if (!A) return;
-    var vol = 0, sets = 0;
-    A.ex.forEach(function (it) { var x = exOf(it.e); it.sets.forEach(function (s) { if (!s.done) return; sets++; if (x.k === 'w' && s.t !== 'w' && s.kg > 0 && s.reps > 0) vol += s.kg * s.reps; }); });
+    var sets = 0, mid = midOf(A.ex, true);
+    A.ex.forEach(function (it) { it.sets.forEach(function (s) { if (s.done) sets++; }); });
     var el = (A.edit ? (A.end - A.start) : (Date.now() - A.start)) / 1000;
-    $('#lv-stats').innerHTML = '<div><small>Duration</small><b id="lv-dur"' + (A.edit ? '' : ' class="on"') + '>' + (A.edit ? dur(el * 1000) : tfmt(el)) + '</b></div><div><small>Volume</small><b>' + comma(S.set.unit === 'lb' ? vol * LB : vol) + ' ' + wu() + '</b></div><div><small>Sets</small><b>' + sets + '</b></div>';
+    $('#lv-stats').innerHTML = '<div><small>Duration</small><b id="lv-dur"' + (A.edit ? '' : ' class="on"') + '>' + (A.edit ? dur(el * 1000) : tfmt(el)) + '</b></div><div><small>' + mid[0] + '</small><b>' + mid[1] + (mid[2] ? ' ' + mid[2] : '') + '</b></div><div><small>Sets</small><b>' + sets + '</b></div>';
   }
   $('#lv-scroll').addEventListener('scroll', function () { $('#lv-bar').classList.toggle('is-scrolled', this.scrollTop > 4); }, { passive: true });
 
@@ -1573,6 +1593,7 @@ html.kb .wo-rest { visibility: hidden; transition-delay: 0s; } /* it lay over th
   }
   setInterval(function () {
     var A = S.active; if (!A) return;
+    if (A.rest && Date.now() - A.rest.end > 6e5) { A.rest = null; save(); restUI(); } // over long ago, while the app was shut
     if (A.rest && A.rest.end <= Date.now()) { A.rest = null; save(); ding(); if (liveOpen) { var bar = $('#lv-rest'); bar.classList.add('ding'); setTimeout(function () { bar.classList.remove('ding'); }, 800); } UI.toast('Rest is over. Start your next set'); restUI(); }
     if (liveOpen) { var d = $('#lv-dur'); if (d && !A.edit) d.textContent = tfmt((Date.now() - A.start) / 1000); if (A.rest) restUI(); }
     else tickMini();
@@ -1583,7 +1604,7 @@ html.kb .wo-rest { visibility: hidden; transition-delay: 0s; } /* it lay over th
   function edited() {
     var A = S.active, w = S.log.filter(function (o) { return o.id === A.id; })[0];
     var flat = function (o) { return JSON.stringify(o.ex.map(function (it) { return [it.e, (it.note || '').trim(), it.rest, it.sets.filter(function (s) { return s.done !== false; }).map(function (s) { return [s.t || 'n', s.kg, s.reps, s.sec, s.km]; })]; })); };
-    return !w || flat(w) !== flat(A);
+    return !w || flat(w) !== flat(A) || (A.name || w.name) !== w.name || (A.note || '').trim() !== (w.note || '').trim();
   }
   $('#lv-min').onclick = function () {
     if (!S.active || !S.active.edit) { hideLive(); return; }
@@ -1599,6 +1620,7 @@ html.kb .wo-rest { visibility: hidden; transition-delay: 0s; } /* it lay over th
     if (A.edit) { S.active = null; save(); hideLive(); return; }
     ask({ t: 'Discard this workout?', p: 'Nothing from it will be saved.', ok: 'Discard workout', danger: true, no: 'Keep going', onOk: function () { S.active = null; save(); hideLive(function () { renderHome(); }); } });
   };
+  $('#lv-end').onclick = function () { $('#lv-finish').click(); };
   $('#lv-finish').onclick = function () {
     var A = S.active; if (!A) return;
     var done = 0, open = 0;
@@ -1624,13 +1646,18 @@ html.kb .wo-rest { visibility: hidden; transition-delay: 0s; } /* it lay over th
     var none = !t; if (none) t = A.start; // begun before ticks had a time
     var d = ago(t), day = d === 'Today' || d === 'Yesterday' ? d.toLowerCase() : 'on ' + nice(t);
     ask({ t: 'Is this workout over?', p: (none ? 'You started it ' : 'Your last set was ') + day + ' at ' + clock(t) + '.', ok: 'Yes, save it', no: 'No, carry on', onOk: function () { if (!liveOpen) openLive(); openSave(); },
-      onNo: function () { var gap = Date.now() - t; A.start += gap; A.ex.forEach(function (it) { it.sets.forEach(function (s) { if (s.at) s.at += gap; }); }); save(); if (liveOpen) liveStats(); } }); // the hours away are not training
+      onNo: function () { away(A); save(); if (liveOpen) liveStats(); } });
+  }
+  // three hours or more since the last set are not training: the clock goes on from there, whether they said so or swiped the question away
+  function away(A) {
+    var gap = Date.now() - (lastTick(A) || A.start); if (A.edit || gap < 3 * 36e5) return;
+    A.start += gap; A.ex.forEach(function (it) { it.sets.forEach(function (s) { if (s.at) s.at += gap; }); });
   }
   var SV = null;
   function svWrite() { var d = new Date(SV.start); $('#sv-d').value = ymd(d); $('#sv-tm').value = ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2); }
   function svFigs() {
     var o = SV.o; $('#sv-figs').style.setProperty('--n', o.prs ? 4 : 3);
-    $('#sv-figs').innerHTML = fig('Duration', SV.ms ? dur(SV.ms) : '–') + fig('Volume', comma(S.set.unit === 'lb' ? o.vol * LB : o.vol), wu()) + fig('Sets', o.sets) + (o.prs ? fig('Records', o.prs, '', 'gold') : '');
+    $('#sv-figs').innerHTML = fig('Duration', SV.ms ? dur(SV.ms) : '–') + midFig(o.ex) + fig('Sets', o.sets) + (o.prs ? fig('Records', o.prs, '', 'gold') : '');
   }
   $('#sv-d').oninput = $('#sv-tm').oninput = function () { var t = $('#sv-tm').value.split(':'), d = $('#sv-d').value ? parse($('#sv-d').value) : null; SV.on = true; if (d && t.length > 1) d.setHours(+t[0], +t[1]); SV.start = d && t.length > 1 ? d.getTime() : NaN; };
   $('#sv-len').oninput = function () {
@@ -1648,15 +1675,18 @@ html.kb .wo-rest { visibility: hidden; transition-delay: 0s; } /* it lay over th
     $('#sv-go').textContent = A.edit ? 'Save changes' : 'Save workout';
     $('#sv-name').value = A.name || timeName(A.start);
     $('#sv-note').value = A.note || '';
-    var vol = 0, sets = 0, prs = 0;
-    A.ex.forEach(function (it) { var x = exOf(it.e); it.sets.forEach(function (s) { if (!s.done) return; sets++; if (s.pr && s.pr.length) prs++; if (x.k === 'w' && s.t !== 'w' && s.kg > 0 && s.reps > 0) vol += s.kg * s.reps; }); });
-    SV.o = { vol: vol, sets: sets, prs: prs }; svFigs();
+    var sets = 0, prs = 0;
+    A.ex.forEach(function (it) { it.sets.forEach(function (s) { if (!s.done) return; sets++; if (s.pr && s.pr.length) prs++; }); });
+    SV.o = { ex: A.ex.map(function (it) { return { e: it.e, sets: it.sets.filter(function (s) { return s.done; }) }; }).filter(function (it) { return it.sets.length; }), sets: sets, prs: prs }; svFigs();
     var r = A.rid && S.routines.filter(function (x) { return x.id === A.rid; })[0], ch = !A.edit && changedFrom(r, A);
     $('#sv-upd-wrap').hidden = !ch;
     if (ch) { $('#sv-upd-t').textContent = 'Update "' + r.name + '"'; UI.sw($('#sv-upd'), false); }
     UI.sheet('sh-save');
     setTimeout(function () { if (!A.edit && !A.name) { var n = $('#sv-name'); try { n.focus(); n.select(); } catch (e) { /* fine */ } } }, 420);
   }
+  // the name and the note are kept as they type, for a call in the middle of it
+  $('#sv-name').oninput = function () { if (S.active) { S.active.name = this.value.trim().slice(0, 40); save(); } };
+  $('#sv-note').oninput = function () { if (S.active) { S.active.note = this.value.slice(0, 1000); save(); } };
   $('#sv-upd').onclick = function () { UI.sw(this, this.getAttribute('aria-checked') !== 'true'); };
   function fig(l, v, unit, cls) { return '<div class="wo-fig' + (cls ? ' ' + cls : '') + '"><small>' + esc(l) + '</small><b>' + esc(String(v)) + (unit ? '<em>' + esc(unit) + '</em>' : '') + '</b></div>'; }
   $('#sv-go').onclick = function () {
@@ -1692,8 +1722,9 @@ html.kb .wo-rest { visibility: hidden; transition-delay: 0s; } /* it lay over th
     var prev = w.rid ? S.log.filter(function (o) { return o.rid === w.rid && o.id !== w.id && o.start < w.start; }).sort(function (a, b) { return b.start - a.start; })[0] : null;
     var cmp = '';
     if (prev && volOf(prev) > 0 && vol > 0) { var d = vol - volOf(prev), dd = Math.round(Math.abs(S.set.unit === 'lb' ? d * LB : d)); cmp = d > 0 ? '<b>' + comma(dd) + ' ' + wu() + ' more</b> lifted than last time you did ' + esc(w.name) + '.' : d < 0 ? comma(dd) + ' ' + wu() + ' less than last time. Some days are lighter, and that\'s fine.' : 'The same volume as last time.'; }
+    else if (prev && !vol && !volOf(prev) && repsOf(prev) && repsOf(w)) { var dr = repsOf(w) - repsOf(prev), n2 = Math.abs(dr); cmp = dr > 0 ? '<b>' + plural(n2, 'more rep') + '</b> than last time you did ' + esc(w.name) + '.' : dr < 0 ? plural(n2, 'fewer rep') + ' than last time. Some days are lighter, and that\'s fine.' : 'The same number of reps as last time.'; }
     $('#done-body').innerHTML = ART.trophy + '<h2>Workout ' + n + ' done</h2><p>' + esc(w.name) + ' · ' + esc(nice(w.start)) + '</p>' +
-      '<div class="wo-figs" style="--n:3">' + fig('Duration', dur(w.end - w.start)) + fig('Volume', comma(S.set.unit === 'lb' ? vol * LB : vol), wu()) + fig('Sets', doneSets(w)) + '</div>' +
+      '<div class="wo-figs" style="--n:3">' + fig('Duration', dur(w.end - w.start)) + midFig(w.ex) + fig('Sets', doneSets(w)) + '</div>' +
       (prs.length ? '<div class="wo-h"><h2>' + plural(prs.length, 'record') + '</h2></div><div class="wo-card wo-prlist" style="margin-top:0">' + prs.slice(0, 6).map(function (p) { return '<div class="wo-prrow"><span class="ic">' + icon('medal') + '</span><span><b>' + esc(p.x.name) + '</b><small>' + esc(PRNAME[p.k]) + ' · ' + esc(prValue(p.x, p.k, p.s)) + '</small></span></div>'; }).join('') + '</div>' : '') +
       (cmp ? '<div class="wo-cmp">' + cmp + '</div>' : '') +
       (function () { var heat = {}; w.ex.forEach(function (it) { var x = exOf(it.e); x.p.forEach(function (m) { heat[m] = 1; }); x.s.forEach(function (m) { if (!heat[m]) heat[m] = .4; }); }); return Object.keys(heat).length ? '<div class="wo-h"><h2>Muscles worked</h2></div>' + mapsFor(heat) : ''; })() +
@@ -1705,7 +1736,7 @@ html.kb .wo-rest { visibility: hidden; transition-delay: 0s; } /* it lay over th
   }
   function saveAsRoutine(w) {
     var r = { id: uid(), name: w.name, ex: w.ex.map(function (it) { return { e: it.e, rest: it.rest, sets: it.sets.map(function (s) { return { t: s.t, kg: s.kg, reps: s.reps, sec: s.sec, km: s.km }; }) }; }) };
-    S.routines.push(r); save(); renderHome(); UI.toast(r.name + ' added to your routines');
+    S.routines.push(r); save(); renderHome(); UI.toast('Saved in your routines: ' + r.name);
   }
 
   /* ---------- picking exercises ---------- */
@@ -1878,10 +1909,10 @@ html.kb .wo-rest { visibility: hidden; transition-delay: 0s; } /* it lay over th
   }
   function openWorkout(id, quiet) {
     var w = S.log.filter(function (o) { return o.id === id; })[0]; if (!w) return;
-    var prs = prsIn(w), vol = volOf(w);
+    var prs = prsIn(w);
     $('#wd-navt').textContent = w.name;
     $('#wd-body').innerHTML = '<div class="wo-wdh"><h1>' + esc(w.name) + '</h1><p>' + esc(nice(w.start)) + ' · ' + clock(w.start) + '–' + clock(w.end) + '</p></div>' +
-      '<div class="wo-figs" style="--n:' + (prs ? 4 : 3) + '">' + fig('Duration', dur(w.end - w.start)) + fig('Volume', comma(S.set.unit === 'lb' ? vol * LB : vol), wu()) + fig('Sets', doneSets(w)) + (prs ? fig('Records', prs, '', 'gold') : '') + '</div>' +
+      '<div class="wo-figs" style="--n:' + (prs ? 4 : 3) + '">' + fig('Duration', dur(w.end - w.start)) + midFig(w.ex) + fig('Sets', doneSets(w)) + (prs ? fig('Records', prs, '', 'gold') : '') + '</div>' +
       (w.note ? '<div class="wo-wnote">' + esc(w.note) + '</div>' : '') +
       w.ex.map(function (it) { var x = exOf(it.e); return '<div class="wo-dx"><div class="wo-xh"><span class="wo-xic">' + eqIcon(x) + '</span><button type="button" class="wo-xname" data-openex="' + esc(it.e) + '">' + esc(x.name) + '</button></div>' + (it.note ? '<p class="wo-dxnote">' + esc(it.note) + '</p>' : '') + setTable(x, it.sets) + '</div>'; }).join('') +
       '<div class="wo-lacts"><button class="ui-btn block wo-xbtn" type="button" id="wd-again">' + icon('repeat') + 'Do this workout again</button></div><div style="height:36px"></div>';
@@ -2013,7 +2044,7 @@ html.kb .wo-rest { visibility: hidden; transition-delay: 0s; } /* it lay over th
       items.push({ label: new Date(wk).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }), v: Math.round(v), cls: i === 0 ? 'now' : '' });
     }
     var avg = cnt ? tot / cnt : 0;
-    $('#p-avg').textContent = all.length && wkA < wk0 ? 'Average ' + (PV.m === 'n' ? trim(avg, 1) : PV.m === 'time' ? dur(avg * 60000) : PV.m === 'vol' ? comma(avg) + ' ' + wu() : Math.round(avg) + ' sets') : '';
+    $('#p-avg').textContent = all.length && wkA < wk0 ? 'Average ' + (PV.m === 'n' ? trim(avg, 1) : PV.m === 'time' ? dur(avg * 60000) : PV.m === 'vol' ? comma(avg) + ' ' + wu() : Math.round(avg) + (Math.round(avg) === 1 ? ' set' : ' sets')) : '';
     UI.bars($('#p-bars'), { items: items, every: 3, goal: PV.m === 'n' ? S.set.goal : null, goalLabel: PV.m === 'n' ? 'Goal' : '', fmt: function (v) { return PV.m === 'time' ? dur(v * 60000) : PV.m === 'vol' ? (v >= 1000 ? trim(v / 1000, 1) + 'k' : String(v)) : String(v); }, height: 150 });
     // muscles: a main muscle counts a set, a helping one half
     var since = now - PV.days * DAY, sets = {};
@@ -2046,7 +2077,10 @@ html.kb .wo-rest { visibility: hidden; transition-delay: 0s; } /* it lay over th
   $$('#m-seg button').forEach(function (b) { b.onclick = function () { PV.days = +b.getAttribute('data-v'); $$('#m-seg button').forEach(function (c) { c.classList.toggle('on', c === b); }); renderProg(); }; });
 
   /* ---------- body weight ---------- */
+  // Somebody under 18 is not asked for their body weight or measurements; what is saved already stays theirs to see (data-who, 30 December 2026)
+  var YOUNG = root.getAttribute('data-who') === 'young';
   function renderWeight() {
+    var not = YOUNG && !S.body.length; $('#log-weight').parentNode.hidden = $('#p-weight').hidden = not; if (YOUNG && !S.meas.length) $('#meas-row').hidden = true;
     var L = S.body.slice().sort(function (a, b) { return a.d < b.d ? -1 : 1; }), el = $('#p-weight');
     if (!L.length) { el.innerHTML = '<div class="wo-card wo-chartcard"><p class="wo-pnote" style="margin:0">Weigh in now and then to see the line. Morning, before breakfast, is steadiest.</p></div>'; return; }
     var last = L[L.length - 1], first = L.filter(function (p) { return parse(p.d) >= Date.now() - 30 * DAY; })[0] || L[0], d = last.kg - first.kg;
@@ -2104,7 +2138,7 @@ html.kb .wo-rest { visibility: hidden; transition-delay: 0s; } /* it lay over th
       '<div class="ui-row" style="display:block;padding-top:12px;padding-bottom:14px"><span class="ui-row-title">Plates you have</span><div class="ui-chips" style="margin-top:10px">' + allPlates.map(function (p) { return '<button class="ui-chip' + (S.set.plates.indexOf(p) >= 0 ? ' on' : '') + '" type="button" data-plate="' + p + '">' + p + '</button>'; }).join('') + '</div></div>';
     $('#s-body').innerHTML = '<div class="ui-row"><span class="ui-row-main"><span class="ui-row-title">Measurements in</span></span>' + seg('s-l', [['cm', 'cm'], ['in', 'inches']], S.set.len) + '</div><button class="ui-row" type="button" id="s-mopen"><span class="ui-row-main"><span class="ui-row-title">Body measurements</span><span class="ui-row-sub">' + (S.meas.length ? plural(S.meas.length, 'day') + ' measured' : 'Waist, chest, arms, body fat and more') + '</span></span>' + icon('forward', 'ui-chev') + '</button>';
     $$('#s-l button').forEach(function (b) { b.onclick = function () { S.set.len = b.getAttribute('data-v'); save(); renderSet(); }; });
-    $('#s-mopen').onclick = openMeas;
+    $('#s-mopen').onclick = openMeas; $('#s-meas').hidden = YOUNG && !S.meas.length;
     $('#s-data').innerHTML = '<button class="ui-row" type="button" id="s-csv"><span class="ui-row-main"><span class="ui-row-title">Copy your log</span><span class="ui-row-sub">Every set, ready for a spreadsheet</span></span>' + icon('forward', 'ui-chev') + '</button><button class="ui-row" type="button" id="s-src"><span class="ui-row-main"><span class="ui-row-title">Sources</span><span class="ui-row-sub">Where the facts here come from</span></span>' + icon('forward', 'ui-chev') + '</button><button class="ui-row danger" type="button" id="s-wipe"><span class="ui-row-main"><span class="ui-row-title">Delete everything</span></span></button>'; $('#s-src').onclick = openSources;
     UI.sw($('#s-sound'), !!S.set.sound);
     $$('#s-w button').forEach(function (b) { b.onclick = function () { setUnit(b.getAttribute('data-v')); renderSet(); }; });
@@ -2210,12 +2244,21 @@ html.kb .wo-rest { visibility: hidden; transition-delay: 0s; } /* it lay over th
     var now = Date.now(), out = {};
     BIG.forEach(function (m) { out[m] = 1; });
     S.log.forEach(function (w) {
-      var age = (now - (w.end || w.start)) / 3600e3; if (age < 0 || age >= 72) return;
+      var age = (now - (w.end || w.start)) / 3600e3; if (age >= 72) return; age = Math.max(0, age);
       w.ex.forEach(function (it) { var x = exOf(it.e); if (!it.sets.some(function (st) { return st.t !== 'w' && st.done !== false; })) return; x.p.concat(x.s).forEach(function (m) { if (m in out) out[m] = Math.min(out[m], age / 72); }); });
     });
     return out;
   }
   var restTint = function (r) { return r >= 1 ? 'var(--done)' : r >= 1 / 3 ? 'var(--warm)' : 'var(--fail)'; };
+  // the routine whose turn it is: the one after the last they did, in their own order
+  function nextUp() {
+    var R = S.routines.filter(function (r) { return r.ex.length; }); if (!R.length) return null;
+    var at = -1, was = sorted().filter(function (w) { return w.rid && R.some(function (r) { return r.id === w.rid; }); })[0];
+    if (was) R.forEach(function (r, i) { if (r.id === was.rid) at = i; });
+    var r = R[(at + 1) % R.length], when = was && ago(was.start);
+    if (when) when = /^\d+ [A-Z]/.test(when) ? 'on ' + when : when.charAt(0).toLowerCase() + when.slice(1);
+    return { r: r, why: !was ? '' : R.length === 1 ? 'You last did it ' + when + '.' : 'You did ' + (R[at].name.length > 22 ? R[at].name.slice(0, 20).trim() + '…' : R[at].name) + ' ' + when + '.' };
+  }
   function renderReady() {
     var sec = $('#build-sec'); sec.hidden = !UI.on('build'); if (sec.hidden) return;
     var rec = recovery(), last = sorted()[0], heat = {};
@@ -2225,9 +2268,10 @@ html.kb .wo-rest { visibility: hidden; transition-delay: 0s; } /* it lay over th
     var head = since == null ? 'Nothing logged yet' : since === 0 ? 'You trained today' : since === 1 ? 'You trained yesterday' : since + ' days since your last workout';
     var names = tired.slice(0, 2).map(function (m) { return MUSCLES[m].toLowerCase(); });
     var line = !tired.length ? 'Nothing trained in the last 3 days. Pick anything, or let it build you a full-body workout.' : fresh.length + ' of ' + BIG.length + ' muscle groups not trained in the last 3 days. Most recent: ' + (tired.length > 2 ? names.join(', ') + ' and ' + (tired.length - 2) + ' more' : names.join(' and ')) + '.';
-    $('#ready-sub').textContent = 'From your log';
+    var up = nextUp(); $('#ready-sub').textContent = up ? 'From your routines' : 'From your log';
     var tint = function (m) { return restTint(rec[m]); };
-    $('#ready').innerHTML = '<div class="maps">' + bodySvg('front', heat, 'Front: how long ago each muscle was trained', tint) + bodySvg('back', heat, 'Back: how long ago each muscle was trained', tint) + '</div><div style="min-width:0"><h3>' + esc(head) + '</h3><p>' + esc(line) + '</p><div class="wo-rleg"><span><i style="background:var(--done)"></i>3 days or more</span><span><i style="background:var(--warm)"></i>1 to 3 days</span><span><i style="background:var(--fail)"></i>Last day</span></div><button class="ui-btn" type="button" id="build-go">' + icon('bolt', 'sm') + ' Build a workout</button></div>';
+    $('#ready').innerHTML = '<div class="maps">' + bodySvg('front', heat, 'Front: how long ago each muscle was trained', tint) + bodySvg('back', heat, 'Back: how long ago each muscle was trained', tint) + '</div><div style="min-width:0"><h3>' + esc(up ? up.r.name : head) + '</h3>' + (up ? '<p>' + plural(up.r.ex.length, 'exercise') + ', about ' + rtMins(up.r) + ' min.' + (up.why ? ' ' + esc(up.why) : '') + '</p>' : '<p>' + esc(line) + '</p>') + '<div class="wo-rleg"><span><i style="background:var(--done)"></i>3 days or more</span><span><i style="background:var(--warm)"></i>1 to 3 days</span><span><i style="background:var(--fail)"></i>Last day</span></div>' + (up ? '<button class="ui-btn" type="button" id="ready-go">Start routine</button>' : '') + '<button class="ui-btn' + (up ? ' gray' : '') + '" type="button" id="build-go">Build a workout</button></div>';
+    if (up) $('#ready-go').onclick = function () { startWorkout({ routine: up.r }); };
     $('#build-go').onclick = openBuild;
   }
 
@@ -2292,7 +2336,7 @@ html.kb .wo-rest { visibility: hidden; transition-delay: 0s; } /* it lay over th
     var name = BD.focus === 'fresh' ? 'Today\'s workout' : FOCUS.filter(function (f) { return f[0] === BD.focus; })[0][1];
     var plan = function () { return { id: uid(), name: name, ex: BD.list.map(function (it) { return { e: it.e, rest: S.set.rest, sets: planSets(it.e) }; }) }; };
     var st = $('#bd-start'); if (st) st.onclick = function () { var r = plan(); UI.close('sh-build'); setTimeout(function () { startWorkout({ routine: r, plan: true }); }, 280); };
-    var sv = $('#bd-save'); if (sv) sv.onclick = function () { var r = plan(), base = r.name, k = 2; while (S.routines.some(function (x) { return x.name === r.name; })) r.name = base + ' ' + k++; S.routines.push(r); save(); UI.close('sh-build'); renderHome(); UI.toast(r.name + ' added to your routines'); };
+    var sv = $('#bd-save'); if (sv) sv.onclick = function () { var r = plan(), base = r.name, k = 2; while (S.routines.some(function (x) { return x.name === r.name; })) r.name = base + ' ' + k++; S.routines.push(r); save(); UI.close('sh-build'); renderHome(); UI.toast('Saved in your routines: ' + r.name); };
   }
 
   /* ---------- badges: the plate club and milestones ---------- */

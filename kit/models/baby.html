@@ -273,6 +273,8 @@ html[data-growth="plain"] .bb-lines { display: none !important; }
 .bb-nx .k { color: var(--ink2); font: 400 15px/20px var(--ui-font); margin-bottom: 2px; } .bb-nx .k svg { width: 20px; height: 20px; } .bb-nx b { font: 750 26px/30px var(--ui-display); }
 .bb-nx small, .bb-next .note { color: var(--ink2); } .bb-next .note { font: 400 13px/17px var(--ui-font); }
 #home .bb-sec { margin-top: 24px; } #home .bb-sh { align-items: center; margin-bottom: 2px; } .bb-sh h2 { font: 700 20px/26px var(--ui-display); } .bb-day { padding: 0; margin-right: -8px; } .bb-day .ui-iconbtn { width: 44px; height: 44px; background: none; box-shadow: none; }
+/* a time a little while ago, in one tap */
+.bb-ago { margin-top: 8px; }
 .bb-sums { margin: 0 var(--side) 12px; font: 400 15px/20px var(--ui-font); color: var(--ink2); }
 .bb-dy { position: relative; height: 46px; border-radius: 14px; background: var(--surface); overflow: hidden; } .bb-dy i { position: absolute; top: 0; bottom: 0; border-radius: 5px; background: var(--c); } .bb-dy u { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--ink); }
 .bb-hr { display: flex; justify-content: space-between; margin: 6px 0 0; font: 600 13px/18px var(--ui-font); color: var(--ink2); font-variant-numeric: tabular-nums; }
@@ -330,7 +332,7 @@ html[data-growth="plain"] .bb-lines { display: none !important; }
         <div class="bb-top" style="padding-top:4px"><div class="bb-who"><h1 class="ui-largetitle" style="font-size:34px;line-height:41px">Insights</h1><p id="in-sub"></p></div></div>
         <div class="bb-sec" style="margin-top:18px"><div class="bb-ifigs" id="in-figs"></div></div>
         <div class="bb-sec"><div class="bb-sh"><h2>The last 7 days</h2><span>Midnight to midnight</span></div><div class="bb-panel bb-week"><div id="in-week"></div><div class="bb-legend"><span style="--c:var(--sleep)"><i></i>Sleep</span><span style="--c:var(--feed)"><i></i>Feed</span><span style="--c:var(--nappy)"><i></i>Nappy</span></div></div></div>
-        <div class="bb-sec"><div class="bb-sh"><h2>Sleep</h2><span id="in-sleep-s"></span></div><div class="bb-panel"><div id="in-sleep"></div></div></div>
+        <div class="bb-sec"><div class="bb-sh"><h2>Sleep</h2><span id="in-sleep-s"></span></div><div class="bb-panel"><div id="in-sleep"></div><div class="bb-legend"><span style="--c:#4a55b8"><i></i><b id="in-sl-n" style="font-weight:inherit"></b></span><span style="--c:#a9b5f3"><i></i>Day</span></div><p class="bb-pnote" id="in-sl-p" hidden></p></div></div>
         <div class="bb-sec"><div class="bb-sh"><h2>Feeds</h2><span id="in-feed-s"></span></div><div class="bb-panel"><div id="in-feed"></div></div></div>
         <div class="bb-sec"><div class="bb-sh"><h2>Nappies</h2><span id="in-nap-s"></span></div><div class="bb-panel"><div id="in-nap"></div><div class="bb-legend"><span style="--c:var(--nappy)"><i></i>Wet</span><span style="--c:#c08a1e"><i></i>Both</span><span style="--c:#7d4a1c"><i></i>Dirty</span></div></div></div>
         <div class="bb-sec"><div class="bb-sh"><h2>Growth</h2><span><button type="button" id="in-gr-open">Charts</button><button type="button" id="in-grow-add">Add</button></span></div><div class="bb-panel"><div id="in-grow"></div></div></div>
@@ -408,7 +410,7 @@ html[data-growth="plain"] .bb-lines { display: none !important; }
       <span class="bb-lab">What was in it</span>
       <div class="ui-seg" id="bo-what"><button type="button" data-v="formula">Formula</button><button type="button" data-v="breast milk">Breast milk</button></div>
     </div>
-    <span class="bb-lab">When it started</span><input class="ui-input" id="fd-when" type="datetime-local">
+    <span class="bb-lab">When it started</span><input class="ui-input" id="fd-when" type="datetime-local"><div class="ui-chips bb-ago" id="fd-ago"></div>
     <div id="fd-del-w" hidden><button class="ui-btn danger block" type="button" id="fd-del" style="margin-top:16px">Delete</button></div>
     <div style="height:18px"></div>
   </div></div>
@@ -421,7 +423,7 @@ html[data-growth="plain"] .bb-lines { display: none !important; }
   <div class="ui-sheet-body"><div class="ui-pad">
     <div class="bb-big" id="sl-big">0:00</div>
     <p class="bb-cap" id="sl-cap"></p>
-    <div><div><span class="bb-lab">Fell asleep</span><input class="ui-input" id="sl-from" type="datetime-local"></div><div><span class="bb-lab">Woke up</span><input class="ui-input" id="sl-to" type="datetime-local"></div></div>
+    <div><div><span class="bb-lab">Fell asleep</span><input class="ui-input" id="sl-from" type="datetime-local"><div class="ui-chips bb-ago" id="sl-ago"></div></div><div><span class="bb-lab">Woke up</span><input class="ui-input" id="sl-to" type="datetime-local"></div></div>
     <button class="ui-btn tinted block" type="button" id="sl-stop" style="margin-top:16px">Woke up now</button>
     <div id="sl-del-w" hidden><button class="ui-btn danger block" type="button" id="sl-del" style="margin-top:16px">Delete</button></div>
     <div style="height:18px"></div>
@@ -435,7 +437,7 @@ html[data-growth="plain"] .bb-lines { display: none !important; }
   <div class="ui-sheet-body"><div class="ui-pad">
     <span class="bb-lab" style="margin-top:0">Colour, if dirty</span><div class="bb-cols" id="np-cols"></div><p class="bb-cnote" id="np-note"></p>
     <div class="bb-nap" id="np-btns"></div>
-    <span class="bb-lab">When</span><input class="ui-input" id="np-when" type="datetime-local">
+    <span class="bb-lab">When</span><input class="ui-input" id="np-when" type="datetime-local"><div class="ui-chips bb-ago" id="np-ago"></div>
     <div id="np-del-w" hidden><button class="ui-btn danger block" type="button" id="np-del" style="margin-top:16px">Delete</button></div>
     <div style="height:18px"></div>
   </div></div>
@@ -476,8 +478,10 @@ html[data-growth="plain"] .bb-lines { display: none !important; }
 </div>
 <script type="application/json" id="ui-sources">
 [
-{"id":"nhs-fever","by":"NHS","title":"High temperature (fever) in children","for":"38 °C under 3 months, 39 °C from 3 to 6 months, and when to call 111 or 999"},
-{"id":"nhs-urgent-baby","by":"NHS","title":"When to get urgent medical help for babies and children under 5","for":"When to call 999 or go to A&E, and a temperature under 36 °C"},
+{"id":"aap-fever","by":"American Academy of Pediatrics (AAP)","title":"Fever: When to Call the Pediatrician","for":"100.4 °F under 3 months, and when to call","us":1},
+{"id":"aap-solids","by":"American Academy of Pediatrics (AAP)","title":"When Can Babies Start Solid Foods? Readiness & Feeding Tips","for":"One new food at a time, from around 6 months","us":1},
+{"id":"nhs-fever","by":"NHS","title":"High temperature (fever) in children","for":"38 °C under 3 months, 39 °C from 3 to 6 months, and when to get urgent help"},
+{"id":"nhs-urgent-baby","by":"NHS","title":"When to get urgent medical help for babies and children under 5","for":"Signs that need help at once, and a temperature under 36 °C"},
 {"id":"nhs-nappy","by":"NHS","title":"How to change your baby’s nappy","for":"What the colours can be, and when to talk to someone"},
 {"id":"nhs-jaundice","by":"NHS","title":"Jaundice in babies","for":"Pale or creamy poo"},
 {"id":"nhs-baby-allergies","by":"NHS","title":"Food allergies in babies and young children","for":"Which foods, one at a time, from around 6 months"},
@@ -503,16 +507,18 @@ html[data-growth="plain"] .bb-lines { display: none !important; }
   var dayEnd = function (k) { return dayStart(addDays(k, 1)); }; // the clocks change twice a year: a day is not always 24 hours
   var hm = UI.clock;
   // An American phone reads diaper and doctor; every other phone reads the words as they stand
-  var AM = !!host && host.sos === '911';
+  var AM = !!host && host.sos === '911', AWAY = !!host && host.sos === 'away'; // AWAY: neither there nor in the UK, so British words, and nobody's numbers, red book or health visitor
   var am = function (t) {
-    if (!AM) return t;
-    return UI.sos(String(t).replace(/an urgent GP or midwife appointment or call 111/g, 'an urgent appointment with your doctor').replace(/health visitor or GP|GP or health visitor|health visitor/g, 'doctor').replace(/the red book or /g, '').replace(/, which the red book’s charts are based on/g, '')
+    if (!AM && !AWAY) return t;
+    t = String(t).replace(/an urgent GP or midwife appointment or call 111/g, 'an urgent appointment with your doctor').replace(/health visitor or GP|GP or health visitor|health visitor/g, 'doctor').replace(/the red book or /g, '').replace(/, which the red book’s charts are based on/g, '');
+    return UI.sos(AWAY ? t.replace(/against the charts in the red book/g, 'against growth charts') : t
       .replace(/nappies/g, 'diapers').replace(/Nappies/g, 'Diapers').replace(/nappy/g, 'diaper').replace(/Nappy/g, 'Diaper').replace(/Soya/g, 'Soy').replace(/first holiday/g, 'first vacation'));
   };
   // a length of time never breaks across two lines
   var dur = function (ms) { var m = Math.max(0, Math.round(ms / MIN)); return m < 60 ? m + '\u00a0min' : Math.floor(m / 60) + 'h\u00a0' + pad(m % 60) + 'm'; };
   var clock = function (ms) { var s = Math.max(0, Math.floor(ms / 1000)), h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60); return (h ? h + ':' + pad(m) : m) + ':' + pad(s % 60); };
-  var ago = function (t) { var m = Math.round((Date.now() - t) / MIN); return m < 1 ? 'Just now' : m < 60 ? m + '\u00a0min ago' : Math.floor(m / 60) + 'h\u00a0' + pad(m % 60) + 'm ago'; };
+  var ago = function (t) { var m = Math.round((Date.now() - t) / MIN); return m < 1 ? 'Just now' : m < 60 ? m + '\u00a0min ago' : m < 1440 ? Math.floor(m / 60) + 'h\u00a0' + pad(m % 60) + 'm ago' : daysAgo(t); };
+  var daysAgo = function (t) { var n = Math.round((dayStart(ymd()) - dayStart(ymd(new Date(t)))) / DAY); return n < 2 ? 'Yesterday' : n + '\u00a0days ago'; };
   var local = function (t) { var d = new Date(t); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + 'T' + pad(d.getHours()) + ':' + pad(d.getMinutes()); };
   var fromLocal = function (v, fb) { var t = v ? new Date(v).getTime() : NaN; return isFinite(t) ? t : fb; };
   // A time still to come is no time for a log. More than 12 hours ahead (23:30 typed just after midnight) is the day before; nearer than that, null
@@ -523,6 +529,14 @@ html[data-growth="plain"] .bb-lines { display: none !important; }
     if (t === null) UI.need(sel, 'That time has not come yet'); return t;
   }
   var movedTo = function (sel, t) { return fromLocal($(sel).value, t) - t > HR ? ' for ' + (ymd(new Date(t)) === ymd() ? 'today' : 'yesterday') + ' at ' + hm(t) : ''; };
+  // "5 min ago" in one tap, where the phone's own wheel takes six; a second tap puts back what the box held
+  function agoChips(box, sel, show, after) {
+    var el = $(box), was = $(sel).value; el.hidden = !show; if (!show) { el.innerHTML = ''; return; }
+    el.innerHTML = [5, 15, 30].map(function (m) { return '<button class="ui-chip" type="button" data-ago="' + m + '" aria-pressed="false">' + m + '\u00a0min ago</button>'; }).join('');
+    var all = Array.prototype.slice.call(el.children), pick = function (b) { all.forEach(function (x) { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', x === b); }); };
+    all.forEach(function (b) { b.onclick = function () { var on = !b.classList.contains('on'); pick(on ? b : null); $(sel).value = on ? local(Date.now() - b.getAttribute('data-ago') * MIN + MIN / 2) : was; if (after) after(); }; });
+    $(sel).oninput = function () { pick(null); };
+  }
   var plural = function (n, w) { return n + ' ' + w + (n === 1 ? '' : 's'); };
 
   /* ---------- the drawings, made for this app ---------- */
@@ -594,7 +608,7 @@ html[data-growth="plain"] .bb-lines { display: none !important; }
   function feedDetail(e) {
     if (e.k === 'bottle') return vol(e.ml) + ' ' + (e.what || 'bottle');
     var l = Math.round((e.l || 0) / MIN), r = Math.round((e.r || 0) / MIN);
-    return (l ? 'L ' + l + 'm' : '') + (l && r ? ', ' : '') + (r ? 'R ' + r + 'm' : '') || 'Breastfeed';
+    return (l ? 'L ' + l + 'm' : '') + (l && r ? ', ' : '') + (r ? 'R ' + r + 'm' : '') || (e.l || e.r ? 'Under a minute' : 'Breastfeed');
   }
   function detail(e) {
     switch (e.k) {
@@ -603,7 +617,7 @@ html[data-growth="plain"] .bb-lines { display: none !important; }
       case 'nappy': return (({ wet: 'Wet', dirty: 'Dirty', both: 'Wet and dirty' })[e.what] || am('Nappy')) + (e.c && e.what !== 'wet' && COL[e.c] ? ', ' + COL[e.c][0].toLowerCase() : '');
       case 'pump': return 'L ' + vol(e.l || 0) + ', R ' + vol(e.r || 0);
       case 'solid': return (e.food || 'Food') + (e.al && e.al.length ? ' (' + e.al.map(function (a) { return alName(a).toLowerCase(); }).join(', ') + ')' : '') + (e.rx === 'help' ? ', a reaction' : e.rx === 'mild' ? ', a mild reaction' : e.react ? ', ' + e.react : '');
-      case 'med': return e.name || 'Medicine';
+      case 'med': return (e.name || 'Medicine') + (e.note ? ', ' + e.note : '');
       case 'temp': return US() ? Math.round((e.c * 9 / 5 + 32) * 10) / 10 + ' °F' : Math.round(e.c * 10) / 10 + ' °C';
       case 'grow': return [e.kg ? wtTxt(e.kg) : '', e.cm ? inTxt(e.cm) + ' long' : '', e.head ? 'head ' + inTxt(e.head) : ''].filter(Boolean).join(', ');
     }
@@ -636,9 +650,14 @@ html[data-growth="plain"] .bb-lines { display: none !important; }
   function renderNext() {
     var lf = last(isFeed), gap = feedGap(), sleeping = S.run.sleep, ls = lastSleep();
     var html = '<h2>Coming up</h2><div class="bb-nx">';
-    if (lf && gap) { var due = lf.t + gap, late = Date.now() > due; html += '<div><span class="k">' + bi('feed') + 'Next feed</span><b>' + (late ? 'Around now' : hm(due)) + '</b><small>' + (late ? 'It has been ' + dur(Date.now() - lf.t) : 'Or so') + '. Usually every ' + dur(gap) + '</small></div>'; }
+    // two days with nothing logged are a gap in the log, not a baby who has been awake or hungry for 49 hours
+    var old = function (t) { return Date.now() - t > 16 * HR; }, long = function (t) { return Date.now() - t < DAY ? dur(Date.now() - t) + ' ago' : daysAgo(t); };
+    if (S.run.breast) html += '<div><span class="k">' + bi('feed') + 'Feeding</span><b id="nx-fd">' + dur(breastTotal()) + '</b><small>Since ' + hm(S.run.breast.t) + '</small></div>';
+    else if (lf && old(lf.t)) html += '<div><span class="k">' + bi('feed') + 'Last feed</span><b>' + long(lf.t) + '</b><small>Log a feed to carry on</small></div>';
+    else if (lf && gap) { var due = lf.t + gap, late = Date.now() > due; html += '<div><span class="k">' + bi('feed') + 'Next feed</span><b>' + (late ? 'Around now' : hm(due)) + '</b><small>' + (late ? 'It has been ' + dur(Date.now() - lf.t) : 'Or so') + '. Usually every ' + dur(gap) + '</small></div>'; }
     else html += '<div><span class="k">' + bi('feed') + (lf ? 'Since last feed' : 'Next feed') + '</span><b>' + (lf ? dur(Date.now() - lf.t) : '—') + '</b><small>' + (lf ? 'At ' + hm(lf.t) + '. A few more and it shows the next' : 'Log a feed to start') + '</small></div>';
     if (sleeping) html += '<div><span class="k">' + bi('sleep') + 'Asleep</span><b id="nx-sl">' + dur(Date.now() - sleeping.t) + '</b><small>Since ' + hm(sleeping.t) + '</small></div>';
+    else if (ls && old(ls.end)) html += '<div><span class="k">' + bi('sleep') + 'Last sleep</span><b>' + long(ls.end) + '</b><small>Log a sleep to carry on</small></div>';
     else if (ls) {
       var ag = awakeGap(), awake = Date.now() - ls.end;
       html += ag ? '<div><span class="k">' + bi('sleep') + 'Next nap</span><b>' + (awake > ag ? 'Around now' : hm(ls.end + ag)) + '</b><small>Awake ' + dur(awake) + '. Usually ' + dur(ag) + ' between sleeps</small></div>'
@@ -673,7 +692,7 @@ html[data-growth="plain"] .bb-lines { display: none !important; }
     else openMore();
   }
   function startSleep() {
-    S.run.sleep = { t: Date.now() }; save(); renderHome(); startTick();
+    S.run.sleep = { t: Date.now() }; V.day = ymd(); save(); renderHome(); startTick();
     UI.toast('Sleep started at ' + hm(S.run.sleep.t), { undo: function () { delete S.run.sleep; save(); renderHome(); } });
   }
   function dayEvents(k) { var a = dayStart(k), b = dayEnd(k); return sorted().filter(function (e) { return (e.t >= a && e.t < b) || (e.k === 'sleep' && e.end && e.end > a && e.t < a); }); }
@@ -684,10 +703,11 @@ html[data-growth="plain"] .bb-lines { display: none !important; }
       .forEach(function (e) { var f = Math.max(e.t, to), t = Math.min(e.end, b); if (t > f) { ms += t - f; to = t; } });
     return ms;
   }
+  var a7 = function (k, h) { var d = parse(k); d.setHours(h); return d.getTime(); };
   function stats(k) {
     var a = dayStart(k), b = dayEnd(k), e = S.ev.filter(function (x) { return x.t >= a && x.t < b; });
     var feeds = e.filter(isFeed), ml = feeds.reduce(function (s, x) { return s + (S.set.vol === 'oz' ? Math.round((x.ml || 0) / 29.57 * 10) / 10 * 29.57 : x.ml || 0); }, 0) /* the ounces each one shows, added up: eight of 3 oz came to 24.1 */, np = e.filter(function (x) { return x.k === 'nappy'; });
-    return { feeds: feeds.length, ml: ml, sleep: sleepIn(a, Math.min(b, Date.now())), wet: np.filter(function (x) { return x.what !== 'dirty'; }).length, dirty: np.filter(function (x) { return x.what !== 'wet'; }).length, nappies: np.length };
+    return { feeds: feeds.length, ml: ml, sleep: sleepIn(a, Math.min(b, Date.now())), night: sleepIn(a, a7(k, 7)) + sleepIn(a7(k, 19), b), wet: np.filter(function (x) { return x.what !== 'dirty'; }).length, dirty: np.filter(function (x) { return x.what !== 'wet'; }).length, nappies: np.length };
   }
   // The days an average may count: of the last six, those with something logged, and the first only if the log began by six that morning.
   // half: the only one there is began part way through (yesterday); no days at all: only today so far
@@ -699,10 +719,15 @@ html[data-growth="plain"] .bb-lines { display: none !important; }
     var st = days.map(stats);
     return { n: st.length, half: half, avg: function (f) { return st.length ? st.reduce(function (s, x) { return s + f(x); }, 0) / st.length : 0; } };
   }
+  // each one is counted once: one wet and one of both read "2 wet, 1 dirty", which looks like three
+  function napSplit(s) {
+    var both = s.wet + s.dirty - s.nappies, p = [[s.wet - both, 'wet'], [s.dirty - both, 'dirty'], [both, both === s.nappies ? 'wet and dirty' : 'both']].filter(function (x) { return x[0]; });
+    return p.length === 1 ? (s.nappies > 1 ? 'all ' : '') + p[0][1] : p.map(function (x) { return x[0] + ' ' + x[1]; }).join(', ');
+  }
   function renderFigs() {
     var s = stats(V.day);
     $('#figs').hidden = !s.feeds && !s.sleep && !s.nappies; // no row of noughts before the first feed, sleep or nappy (22 December 2026)
-    $('#figs').textContent = [s.feeds ? plural(s.feeds, 'feed') + (s.ml ? ' (' + vol(s.ml) + ')' : '') : '', s.sleep ? dur(s.sleep) + ' asleep' : '', s.nappies ? am(s.nappies === 1 ? '1 nappy' : s.nappies + ' nappies') + ' (' + s.wet + ' wet, ' + s.dirty + ' dirty)' : ''].filter(Boolean).join(', ');
+    $('#figs').textContent = [s.feeds ? plural(s.feeds, 'feed') + (s.ml ? ' (' + vol(s.ml) + ')' : '') : '', s.sleep ? dur(s.sleep) + ' asleep' : '', s.nappies ? am(s.nappies === 1 ? '1 nappy' : s.nappies + ' nappies') + ' (' + napSplit(s) + ')' : ''].filter(Boolean).join(', ');
   }
   var hour = function (h) { return AM ? UI.clock(h * 60).replace(':00', '') : pad(h % 24); };
   function ribbon(k) {
@@ -751,6 +776,7 @@ html[data-growth="plain"] .bb-lines { display: none !important; }
       var a = $('#t-sleep'); if (a && S.run.sleep) a.textContent = clock(Date.now() - S.run.sleep.t) + ' asleep';
       var b = $('#t-feed'); if (b && S.run.breast) b.textContent = clock(breastTotal()) + ' feeding';
       var n = $('#nx-sl'); if (n && S.run.sleep) n.textContent = dur(Date.now() - S.run.sleep.t);
+      var nf = $('#nx-fd'); if (nf && S.run.breast) nf.textContent = dur(breastTotal());
       if ($('#sh-feed').classList.contains('is-open')) paintBreast();
       if ($('#sh-sleep').classList.contains('is-open') && F.sl && !F.sl.id) paintSleep();
     }, 1000);
@@ -769,6 +795,7 @@ html[data-growth="plain"] .bb-lines { display: none !important; }
     $('#fd-when').value = local(e ? e.t : (S.run.breast ? S.run.breast.t : Date.now()));
     $('#fd-man').hidden = !e || e.k !== 'breast'; $('#fd-manual').hidden = !!e; $('#fd-del-w').hidden = !e;
     if (e && e.k === 'breast') { $('#fd-ml').value = Math.round((e.l || 0) / MIN) || ''; $('#fd-mr').value = Math.round((e.r || 0) / MIN) || ''; } else { $('#fd-ml').value = ''; $('#fd-mr').value = ''; }
+    agoChips('#fd-ago', '#fd-when', !e);
     paintFeed(); UI.sheet('sh-feed', { onClose: function () { renderHome(); } }); startTick();
   }
   function paintFeed() {
@@ -778,7 +805,7 @@ html[data-growth="plain"] .bb-lines { display: none !important; }
   }
   function paintBreast() {
     var r = S.run.breast, ls = lastSide(), editing = !!F.e;
-    $('#fd-drop').hidden = editing || !r; $('#fd-manual').textContent = r && !editing ? 'Enter minutes' : 'Enter the minutes instead';
+    $('#fd-drop').hidden = editing || !r; $('#fd-ago').hidden = editing || !!r && F.kind === 'breast'; $('#fd-manual').textContent = r && !editing ? 'Enter minutes' : 'Enter the minutes instead';
     $('#fd-total').textContent = editing ? dur(((+$('#fd-ml').value || 0) + (+$('#fd-mr').value || 0)) * MIN) : clock(breastTotal());
     $('#fd-cap').textContent = editing ? 'Change the minutes below' : r && r.on ? 'Feeding on the ' + (r.on === 'L' ? 'left' : 'right') + '. Tap it to pause, the other to switch' : r ? 'Paused. Tap a side to carry on, or Save' : ls ? 'Last feed ended on the ' + (ls === 'L' ? 'left' : 'right') + '. Start on the ' + (ls === 'L' ? 'right' : 'left') : 'Tap a side to start its timer';
     $$('.bb-side').forEach(function (b) { var s = b.getAttribute('data-side'); b.classList.toggle('on', !!(r && r.on === s)); b.querySelector('.last').hidden = !(ls && ls === s && !r); b.disabled = editing; b.style.opacity = editing ? .45 : 1; });
@@ -811,7 +838,7 @@ html[data-growth="plain"] .bb-lines { display: none !important; }
   $('#fd-del').onclick = function () { var id = F.e.id; UI.close('sh-feed'); removeEv(id); };
   $('#fd-cancel').onclick = function () { UI.close('sh-feed'); };
   $('#fd-save').onclick = function () {
-    var e = F.e, when = whenOf('#fd-when', e ? e.t : S.run.breast && S.run.breast.t); if (when === null) return;
+    var e = F.e, when = whenOf('#fd-when', e ? e.t : S.run.breast && S.run.breast.t), ran = S.run.breast && Object.assign({}, S.run.breast); if (when === null) return;
     if (F.kind === 'bottle') {
       if (e && e.k !== 'bottle') { removeQuiet(e); e = null; }
       if (!e) { e = { id: uid(), k: 'bottle' }; S.ev.push(e); }
@@ -831,9 +858,15 @@ html[data-growth="plain"] .bb-lines { display: none !important; }
       e.t = when; e.l = l; e.r = r; e.end = when + l + r; e.last = side; delete e.ml; delete e.what;
       if (!F.e) delete S.run.breast;
     }
+    if (!F.e) V.day = ymd(new Date(when));
     save(); UI.close('sh-feed'); renderHome(); startTick();
-    UI.toast((F.e ? 'Feed updated' : 'Feed saved') + movedTo('#fd-when', when));
+    UI.toast((F.e ? 'Feed updated' : 'Feed saved') + movedTo('#fd-when', when) + (F.e ? '' : nth(e, 'feeds')), F.e ? undefined : { undo: undoNew(e, 'breast', ran) });
   };
+  function redraw() { renderHome(); if (UI.top() === 'ins') renderIns(); if (UI.top() === 'grow') renderGrow(); }
+  // the way back from something just logged; run: the timer it came from, which goes on as if it had never been stopped
+  function undoNew(e, k, run) { return function () { removeQuiet(e); if (k && run && !S.run[k]) S.run[k] = run; save(); redraw(); startTick(); }; }
+  // the list under the tiles shows the day the new thing went to, and the note says how many that makes today
+  function nth(e, what) { return ymd(new Date(e.t)) === ymd() ? '. ' + stats(ymd())[what] + ' today' : ''; }
   function removeQuiet(e) { var i = S.ev.indexOf(e); if (i >= 0) S.ev.splice(i, 1); }
 
   /* ---------- a sleep ---------- */
@@ -843,6 +876,7 @@ html[data-growth="plain"] .bb-lines { display: none !important; }
     $('#sl-t').textContent = e ? 'Edit sleep' : running ? 'Sleeping' : 'Add a sleep';
     $('#sl-from').value = local(F.sl.t); $('#sl-to').value = F.sl.end ? local(F.sl.end) : '';
     $('#sl-stop').hidden = !running; $('#sl-del-w').hidden = !running && !(e && e.id !== 'new'); $('#sl-del').textContent = running ? 'Not asleep' : 'Delete'; $('#sl-to').parentNode.style.opacity = running ? .5 : 1;
+    agoChips('#sl-ago', '#sl-from', !!running, paintSleep);
     paintSleep(); UI.sheet('sh-sleep', { onClose: function () { renderHome(); } }); startTick();
   }
   function paintSleep() {
@@ -850,7 +884,9 @@ html[data-growth="plain"] .bb-lines { display: none !important; }
     var a = box('#sl-from', F.sl.t), b = F.sl.id ? box('#sl-to', F.sl.end) : Date.now();
     var running = !F.sl.id && !F.sl.end && S.run.sleep;
     $('#sl-big').textContent = running ? clock(Date.now() - a) : dur(Math.max(0, b - a));
-    $('#sl-cap').textContent = running ? 'Asleep since ' + hm(a) : b > a ? hm(a) + ' to ' + hm(b) : 'Woke up must be after fell asleep';
+    // nobody pressed Woke up: it asks when, up here, and the button that would be turned down is away
+    var over = running && Date.now() - a > 16 * HR; $('#sl-stop').hidden = !running || over; $('#sl-to').parentNode.style.opacity = running && !over ? .5 : 1;
+    $('#sl-cap').textContent = over ? 'That is over 16 hours. When did they wake up?' : running ? 'Asleep since ' + hm(a) : b > a ? hm(a) + ' to ' + hm(b) : 'Woke up must be after fell asleep';
   }
   $('#sl-from').addEventListener('input', paintSleep); $('#sl-to').addEventListener('input', paintSleep);
   $('#sl-cancel').onclick = function () { UI.close('sh-sleep'); };
@@ -866,6 +902,7 @@ html[data-growth="plain"] .bb-lines { display: none !important; }
     var a = whenOf('#sl-from', F.sl.t); if (a === null) return;
     if (stopped && Date.now() - a < MIN) { dropSleep('Under a minute, so nothing was saved'); return; }
     var b = stopped ? Date.now() : $('#sl-to').value ? whenOf('#sl-to', F.sl.end) : NaN; if (b === null) return;
+    if (running && !isFinite(b) && Date.now() - a > 16 * HR) { UI.need('#sl-to'); return; } // the question stands at the top: a note would lie over Not asleep
     if (running && !isFinite(b)) { S.run.sleep.t = a; save(); UI.close('sh-sleep'); renderHome(); UI.toast('Still asleep, from ' + hm(a)); return; }
     if (!isFinite(b)) { UI.need('#sl-to', 'Add when they woke up'); return; }
     if (b <= a) { UI.need('#sl-to', 'Woke up must be after fell asleep'); return; }
@@ -875,8 +912,9 @@ html[data-growth="plain"] .bb-lines { display: none !important; }
     e.t = a; e.end = b;
     var over = S.ev.filter(function (x) { return x !== e && x.k === 'sleep' && x.end && x.t < b && x.end > a; })[0];
     if (running) delete S.run.sleep;
+    if (!F.sl.id || F.sl.id === 'new') V.day = ymd(new Date(b));
     save(); UI.close('sh-sleep'); renderHome(); startTick();
-    UI.toast('Sleep saved: ' + dur(e.end - e.t) + (over ? '. It overlaps the one from ' + hm(over.t) : ''));
+    UI.toast('Sleep saved: ' + dur(e.end - e.t) + (over ? '. It overlaps the one from ' + hm(over.t) : ''), F.sl === e ? undefined : { undo: undoNew(e, 'sleep', running ? { t: a } : null) });
   }
   $('#sl-save').onclick = function () { finishSleep(false); };
 
@@ -889,12 +927,13 @@ html[data-growth="plain"] .bb-lines { display: none !important; }
     $$('#np-btns [data-np]').forEach(function (b) { b.onclick = function () {
       var what = b.getAttribute('data-np'), when = whenOf('#np-when', NP && NP.t); if (when === null) return;
       var c = what === 'wet' ? '' : NPC;
-      if (NP) { NP.what = what; NP.t = when; NP.c = c; } else S.ev.push({ id: uid(), k: 'nappy', t: when, what: what, c: c });
+      var add = NP ? null : { id: uid(), k: 'nappy', t: when, what: what, c: c };
+      if (NP) { NP.what = what; NP.t = when; NP.c = c; } else { S.ev.push(add); V.day = ymd(new Date(when)); }
       save(); UI.close('sh-nappy'); renderHome();
       var worry = c && COL[c] && COL[c][3]();
-      UI.toast(worry ? COL[c][0] + ' poo: ' + am(worry) : (NP ? 'Changed to ' : '') + ({ wet: 'Wet', dirty: 'Dirty', both: 'Wet and dirty' })[what] + (NP ? '' : am(' nappy logged')) + (c ? ', ' + COL[c][0].toLowerCase() : '') + movedTo('#np-when', when), worry ? { ms: 9000 } : undefined);
+      UI.toast(worry ? COL[c][0] + ' poo: ' + am(worry) : (NP ? 'Changed to ' : '') + ({ wet: 'Wet', dirty: 'Dirty', both: 'Wet and dirty' })[what] + (NP ? '' : am(' nappy logged')) + (c ? ', ' + COL[c][0].toLowerCase() : '') + movedTo('#np-when', when) + (add ? nth(add, 'nappies') : ''), { ms: worry ? 9000 : 0, undo: add ? undoNew(add) : null });
     }; });
-    UI.sheet('sh-nappy');
+    agoChips('#np-ago', '#np-when', !e); UI.sheet('sh-nappy');
   }
   $('#np-cancel').onclick = function () { UI.close('sh-nappy'); };
   $('#np-del').onclick = function () { var id = NP.id; UI.close('sh-nappy'); removeEv(id); };
@@ -913,7 +952,7 @@ html[data-growth="plain"] .bb-lines { display: none !important; }
     if (k === 'solid') h = '<span class="bb-lab">What they had</span><input enterkeyhint="done" class="ui-input" id="lg-a" type="text" maxlength="40" value="' + esc(v.food || '') + '" placeholder="Mashed banana"><span class="bb-lab">How it went</span><div class="ui-seg" id="lg-react"><button type="button" data-v="loved it">Loved it</button><button type="button" data-v="ate some">Ate some</button><button type="button" data-v="not keen">Not keen</button></div>';
     if (k === 'solid') h += '<span class="bb-lab">Any of these in it?</span><div class="bb-als" id="lg-al">' + ALG.map(function (a) { var on = (v.al || []).indexOf(a[0]) >= 0; return '<button type="button" class="ui-chip' + (on ? ' on' : '') + '" data-al="' + a[0] + '" aria-pressed="' + on + '">' + a[1] + '</button>'; }).join('') + '</div>' +
       '<span class="bb-lab">Any reaction?</span><div class="ui-seg" id="lg-rx"><button type="button" data-v="none">None</button><button type="button" data-v="mild">Mild</button><button type="button" data-v="help">Bad</button></div><div id="lg-rxw"></div>';
-    if (k === 'med') h = '<span class="bb-lab">Medicine</span><input enterkeyhint="done" class="ui-input" id="lg-a" type="text" maxlength="40" value="' + esc(v.name || '') + '" placeholder="Name"><span class="bb-lab">How much was given</span><input enterkeyhint="done" class="ui-input" id="lg-b" type="text" maxlength="30" value="' + esc(v.note || '') + '" placeholder="As on the label"><p class="ui-footnote" style="margin-top:8px">Check the dose on the label or with your pharmacist.</p>';
+    if (k === 'med') h = '<span class="bb-lab">Medicine</span><input enterkeyhint="done" class="ui-input" id="lg-a" type="text" maxlength="40" value="' + esc(v.name || '') + '" placeholder="Name"><div class="ui-chips bb-ago" id="lg-meds"></div><p class="bb-pnote" id="lg-last" hidden></p><span class="bb-lab">How much was given</span><input enterkeyhint="done" class="ui-input" id="lg-b" type="text" maxlength="30" value="' + esc(v.note || '') + '" placeholder="As on the label"><p class="ui-footnote" style="margin-top:8px">Check the dose on the label or with your pharmacist.</p>';
     var box = function (id, lab, val, hint, step) { return '<div><span class="bb-lab">' + lab + '</span><input enterkeyhint="done" class="ui-input" id="' + id + '" type="text" inputmode="decimal" step="' + step + '" min="0" value="' + (val || '') + '" placeholder="' + hint + '"></div>'; };
     var f = k === 'temp' && US(), lb = k === 'grow' && LBS(), inch = function (cm) { return cm ? Math.round(cm / 2.54 * 100) / 100 : ''; }, oz = v.kg ? Math.round(v.kg * 352.74) / 10 : 0;
     if (k === 'temp') h = '<div id="lg-u"></div>' + box('lg-a', 'Temperature, ' + (f ? '°F' : '°C'), v.c ? (f ? Math.round((v.c * 9 / 5 + 32) * 10) / 10 : Math.round(v.c * 10) / 10) : '', f ? '98.6' : '37.0', '0.1') + '<div id="lg-warn"></div><button class="bb-srcb" type="button" data-srcs>See the sources</button>';
@@ -929,7 +968,20 @@ html[data-growth="plain"] .bb-lines { display: none !important; }
     if (k === 'grow') UI.units.choose('lg-u', [['kg', 'kg, cm'], ['lb', 'lb, in']], S.set.wt, function (u) { var now = Object.assign({}, e || {}, readGrow()); S.set.wt = u; save(); openLog(k, e, now); });
     if (k === 'temp') UI.units.choose('lg-u', [['c', '°C'], ['f', '°F']], f ? 'f' : 'c', function (u) { var c = readC(); S.set.tf = u === 'f'; save(); openLog(k, e, { c: c || '' }); });
     if (k === 'temp') { LG.was = v.c ? [$('#lg-a').value, v.c] : null; $('#lg-a').addEventListener('input', tempWarn); tempWarn(); $('#lg-body [data-srcs]').onclick = openSources; }
-    UI.sheet('sh-log'); if (!e) setTimeout(function () { var a = $('#lg-a'); if (a) try { a.focus({ preventScroll: true }); } catch (x) { /* fine */ } }, 360);
+    if (k === 'med') medChips(e);
+    UI.sheet('sh-log'); if (!e && !(k === 'med' && $('#lg-meds').children.length)) setTimeout(function () { var a = $('#lg-a'); if (a) try { a.focus({ preventScroll: true }); } catch (x) { /* fine */ } }, 360);
+  }
+  // the medicines given before, in one tap, and when each was last given and how much. The amount is only shown, never filled in: it is on the label
+  function medChips(e) {
+    var had = sorted().filter(function (x) { return x.k === 'med' && x.name && x !== e && x.t <= Date.now(); }), low = function (t) { return String(t).trim().toLowerCase(); }, seen = {}, names = had.filter(function (x) { var n = low(x.name); return seen[n] ? false : (seen[n] = 1); }).slice(0, 3), a = $('#lg-a');
+    var tell = function () {
+      var x = e ? null : had.filter(function (y) { return low(y.name) === low(a.value); })[0], p = $('#lg-last'); p.hidden = !x; p.textContent = x ? 'Last given ' + ago(x.t).toLowerCase() + (Date.now() - x.t < 2 * DAY ? ', at ' + hm(x.t) : '') + (x.note ? ': ' + x.note : '') : '';
+      $$('#lg-meds button').forEach(function (b, i) { var on = low(names[i].name) === low(a.value); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
+    };
+    $('#lg-meds').innerHTML = e ? '' : names.map(function (x) { return '<button class="ui-chip" type="button" style="max-width:100%"><span style="overflow:hidden;text-overflow:ellipsis">' + esc(x.name) + '</span></button>'; }).join('');
+    $('#lg-meds').hidden = !!e || !names.length;
+    $$('#lg-meds button').forEach(function (b, i) { b.onclick = function () { a.value = low(a.value) === low(names[i].name) ? '' : names[i].name; tell(); }; });
+    a.addEventListener('input', tell); tell();
   }
   function weeksOld() { return S.baby && S.baby.born ? (Date.now() - parse(S.baby.born).getTime()) / DAY / 7 : 99; }
   // What the NHS says at each age, said as theirs: "High temperature (fever) in children" has 111 for a baby under 3 months at 38 °C
@@ -937,6 +989,12 @@ html[data-growth="plain"] .bb-lines { display: none !important; }
   // same, so both are given (22 December 2026). Nothing is worked out here: the two numbers are the NHS's.
   function tempSay(c) {
     var w = weeksOld();
+    // In America and Canada the first, the third and the time it may last are the pediatricians' own (AAP, read on 30 December 2026).
+    if (AM && c >= 38 && w < 13) return ['Under 3 months with 38 °C or more', 'Call your doctor right away, day or night. That is what the American Academy of Pediatrics says. If they seem very unwell, call 911.'];
+    if (AM && c >= 39 && w < 26) return ['3 to 6 months with 39 °C or more', 'Call your doctor right away. If they seem very unwell, call 911.'];
+    if (AM && c >= 38) return ['38 °C or more counts as a fever', 'The American Academy of Pediatrics says to call your doctor if it lasts more than 24 hours in a child under 2, if there is another sign like a rash or trouble breathing, or if they seem very ill. In an emergency, call 911.'];
+    if (AWAY && c >= 38 && w < 26 && (w < 13 || c >= 39)) return [w < 13 ? 'Under 3 months with 38 °C or more' : '3 to 6 months with 39 °C or more', 'Get medical help straight away: call your doctor now. If they seem very unwell, call your local emergency number.'];
+    if (AWAY && c >= 38) return ['38 °C or more counts as a high temperature', 'Call your doctor if it has lasted 5 days, if there is another sign like a rash, or if you’re worried. In an emergency, call your local emergency number.'];
     if (c >= 38 && w < 13) return ['Under 3 months with 38 °C or more', 'The NHS says to get medical help straight away: call 111 now. If they seem very unwell, call 999 or go to A&E.'];
     if (c >= 39 && w < 26) return ['3 to 6 months with 39 °C or more', 'The NHS says to get medical help straight away: call 111 now. If they seem very unwell, call 999 or go to A&E.'];
     if (c >= 38) return ['The NHS counts 38 °C or more as a high temperature', 'It says to call 111 if it has lasted 5 days, if there is another sign like a rash, or if you’re worried. In an emergency, call 999.'];
@@ -958,11 +1016,11 @@ html[data-growth="plain"] .bb-lines { display: none !important; }
     if (k === 'temp') { d.c = readC(); if (!(d.c >= 30 && d.c <= 44)) { UI.need(a, 'Add the temperature in ' + (US() ? '°F' : '°C')); return; } }
     if (k === 'grow') { d = readGrow(); if (!d.kg && !d.cm && !d.head) { UI.need(a, 'Add a weight, length or head size'); return; } }
     var when = whenOf('#lg-when', LG.e && LG.e.t); if (when === null) return;
-    var e = LG.e; if (!e) { e = { id: uid(), k: k }; S.ev.push(e); }
+    var e = LG.e; if (!e) { e = { id: uid(), k: k }; S.ev.push(e); if (UI.top() === 'home') V.day = ymd(new Date(when)); }
     Object.keys(d).forEach(function (x) { e[x] = d[x]; }); e.t = when;
     save(); UI.close('sh-log'); renderHome(); if (UI.top() === 'ins') renderIns(); if (UI.top() === 'grow') renderGrow();
-    UI.toast(KIND[k].name + (LG.e ? ' updated' : ' saved') + movedTo('#lg-when', when));
-    var ts = k === 'temp' ? tempSay(d.c) : null; if (ts && (d.c < 36 || (d.c >= 38 && weeksOld() < 13) || (d.c >= 39 && weeksOld() < 26))) setTimeout(function () { UI.toast(UI.sos(heatIn(ts[0]) + (d.c < 36 ? '. Check twice more within 10 minutes. If it is still that low, call 999 or go to A&E.' : '. The NHS says to get medical help straight away: call 111 now.')), { ms: 9000 }); }, 600);
+    UI.toast(KIND[k].name + (LG.e ? ' updated' : ' saved') + movedTo('#lg-when', when), LG.e ? undefined : { undo: undoNew(e) });
+    var ts = k === 'temp' ? tempSay(d.c) : null; if (ts && (d.c < 36 || (d.c >= 38 && weeksOld() < 13) || (d.c >= 39 && weeksOld() < 26))) setTimeout(function () { UI.toast(UI.sos(heatIn(ts[0]) + (d.c < 36 ? '. Check twice more within 10 minutes. If it is still that low, call 999 or go to A&E.' : AM ? '. Call your doctor right away.' : AWAY ? '. Call your doctor now.' : '. The NHS says to get medical help straight away: call 111 now.')), { ms: 9000 }); }, 600);
     if (k === 'solid' && d.rx === 'help') setTimeout(function () { UI.toast(UI.sos('Swelling or trouble breathing: call 999 now'), { ms: 9000 }); }, 600);
   };
 
@@ -1001,8 +1059,11 @@ html[data-growth="plain"] .bb-lines { display: none !important; }
     $('#in-week').innerHTML = '<svg viewBox="0 0 ' + W + ' ' + H + '" aria-hidden="true">' + g + '</svg>';
     var st = days.map(function (k) { return { k: k, s: stats(k) }; }), lab = function (k) { return k === today ? 'Today' : parse(k).toLocaleDateString('en-GB', { weekday: 'narrow' }); };
     var W6 = wholeDays(), say = function (f, unit, by) { var v = Math.round(W6.avg(f) * by) / by; return !v ? '' : W6.half ? v + unit + ' yesterday' : 'About ' + v + unit + ' a day'; };
-    UI.bars($('#in-sleep'), { items: st.map(function (x) { return { label: lab(x.k), v: x.s.sleep / HR, parts: [{ v: 1, color: 'var(--sleep)' }] }; }), fmt: function (v) { return (Math.round(v * 10) / 10) + 'h'; }, height: 120 });
-    $('#in-sleep-s').textContent = say(function (s) { return s.sleep / HR; }, 'h', 10);
+    UI.bars($('#in-sleep'), { items: st.map(function (x) { return { label: lab(x.k), v: x.s.sleep / HR, parts: [{ v: x.s.sleep - x.s.night, color: '#a9b5f3' }, { v: x.s.night, color: '#4a55b8' }].filter(function (p) { return p.v > 0; }) }; }), fmt: function (v) { return (Math.round(v * 10) / 10) + 'h'; }, height: 120 });
+    var slp = W6.avg(function (s) { return s.sleep; }), ngt = W6.avg(function (s) { return s.night; }), oc = function (h) { return AM ? hour(h) : pad(h) + ':00'; };
+    $('#in-sleep-s').textContent = !slp ? '' : W6.half ? dur(slp) + ' yesterday' : 'About ' + dur(slp) + ' a day';
+    $('#in-sl-n').textContent = 'Night, ' + oc(19) + ' to ' + oc(7);
+    $('#in-sl-p').hidden = !slp; $('#in-sl-p').textContent = (W6.half ? 'Yesterday: ' : 'About ') + dur(ngt) + ' at night and ' + dur(slp - ngt) + ' in the day.';
     UI.bars($('#in-feed'), { items: st.map(function (x) { return { label: lab(x.k), v: x.s.feeds, parts: [{ v: 1, color: 'var(--feed)' }] }; }), height: 110 });
     $('#in-feed-s').textContent = say(function (s) { return s.feeds; }, '', 1);
     UI.bars($('#in-nap'), { items: st.map(function (x) { return { label: lab(x.k), v: x.s.nappies, parts: [{ v: x.s.nappies - x.s.wet, color: '#7d4a1c' }, { v: x.s.wet + x.s.dirty - x.s.nappies, color: '#c08a1e' }, { v: x.s.nappies - x.s.dirty, color: 'var(--nappy)' }].filter(function (p) { return p.v; }) }; }), height: 110 });
@@ -1057,7 +1118,7 @@ html[data-growth="plain"] .bb-lines { display: none !important; }
     $('#np-cols').innerHTML = Object.keys(COL).map(function (k) { var on = NPC === k; return '<button type="button" data-c="' + k + '" style="--c:' + COL[k][1] + '"' + (k === 'pale' || k === 'yellow' ? ' class="light"' : '') + ' aria-pressed="' + on + '" aria-label="' + COL[k][0] + '">' + icon('check') + '</button>'; }).join('');
     var n = $('#np-note'), c = COL[NPC];
     if (!c) n.innerHTML = '';
-    else { var w = c[3](); n.innerHTML = w ? '<span class="bb-warn" style="display:block;margin:0"><b>' + esc(c[0]) + ':</b> ' + esc(am(w)) + '</span>' : esc(c[2] || (NPC === 'black' ? 'A baby’s first poo is sticky and greenish-black, says the NHS.' : '')); }
+    else { var w = c[3](); n.innerHTML = w ? '<span class="bb-warn" style="display:block;margin:0"><b>' + esc(c[0]) + ':</b> ' + esc(am(w)) + '</span>' : esc(am(c[2] || (NPC === 'black' ? 'A baby’s first poo is sticky and greenish-black, says the NHS.' : ''))); }
     $$('#np-cols [data-c]').forEach(function (b) { b.onclick = function () { var k = b.getAttribute('data-c'); NPC = NPC === k ? '' : k; paintCols(); }; });
   }
 
@@ -1070,7 +1131,7 @@ html[data-growth="plain"] .bb-lines { display: none !important; }
     var n = Object.keys(first).length;
     $('#in-al-s').textContent = n + ' of ' + ALG.length + ' tried';
     $('#in-al-b').innerHTML = '<div class="bb-alg">' + ALG.map(function (a) { var t = first[a[0]], r = rx[a[0]]; return '<div class="' + (r ? 'rx' : t ? 'on' : '') + '"><b>' + esc(a[1]) + '</b><small>' + (r ? 'A reaction' : t ? new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) : 'Not yet') + '</small></div>'; }).join('') + '</div>' +
-      am('<p class="bb-pnote">The NHS says to offer these from around 6 months, one at a time, so you can spot any reaction. If there is an allergy or eczema in the family, talk to your GP or health visitor first. Log a food with Solids and pick what was in it.</p>');
+      am('<p class="bb-pnote">' + (AM ? 'The American Academy of Pediatrics says to start one new food at a time, from around 6 months,' : 'The NHS says to offer these from around 6 months, one at a time,') + ' so you can spot any reaction. If there is an allergy or eczema in the family, talk to your GP or health visitor first. Log a food with Solids and pick what was in it.</p>');
   }
 
   /* ---------- insights: the figures that matter most ---------- */
@@ -1192,7 +1253,7 @@ html[data-growth="plain"] .bb-lines { display: none !important; }
 
   /* ---------- Sources: the pages the health facts here come from, each opened by our own page (host.open) ---------- */
   function openSources() {
-    var H = window.host, go = !!(H && typeof H.open === 'function'), list = JSON.parse($('#ui-sources').textContent).filter(function (s) { return !PLAIN || !/growth$/.test(s.id); }).map(function (s) { if (PLAIN && s.id === 'nhs-baby-weight') s.for = 'Weight in the first 3 weeks'; return s; });
+    var H = window.host, go = !!(H && typeof H.open === 'function'), list = JSON.parse($('#ui-sources').textContent).filter(function (s) { return (AM || !s.us) && (!PLAIN || !/growth$/.test(s.id)); }).map(function (s) { if (PLAIN && s.id === 'nhs-baby-weight') s.for = 'Weight in the first 3 weeks'; return s; });
     $('#src-say').textContent = "The health facts here come from these pages, in our own shorter words. The rest is counted from what you log. Checked in December 2026.";
     $('#src-list').innerHTML = list.map(function (s) {
       var row = '<span class="ui-row-main"><span class="ui-row-title">' + esc(s.title) + '</span><span class="ui-row-sub">' + esc(s.by + '. ' + s.for) + '</span></span>';
@@ -1260,7 +1321,7 @@ html[data-growth="plain"] .bb-lines { display: none !important; }
   UI.onDay(function (t, was) { if (V.day === was) V.day = t; renderHome(); if (UI.top() === 'ins') renderIns(); });
   document.addEventListener('visibilitychange', function () { if (!document.hidden && UI.top() === 'home') renderHome(); });
   setInterval(function () { if (!document.hidden && UI.top() === 'home' && !$('.ui-sheet.is-open')) { renderNext(); renderTiles(); } }, 60000);
-  if (AM) { // the words that stand in the page itself
+  if (AM || AWAY) { // the words that stand in the page itself
     var tw = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT), tn; while ((tn = tw.nextNode())) { if (!/^(SCRIPT|STYLE)$/.test(tn.parentNode.nodeName) && am(tn.data) !== tn.data) tn.data = am(tn.data); }
     $$('[aria-label], [data-confirm]').forEach(function (e) { ['aria-label', 'data-confirm'].forEach(function (a) { if (e.hasAttribute(a)) e.setAttribute(a, am(e.getAttribute(a))); }); });
   }

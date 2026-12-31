@@ -88,6 +88,8 @@ const newName = (): string => btoa(String.fromCharCode(...crypto.getRandomValues
 
 const looking = (): boolean => typeof document === 'undefined' || !document.hidden;
 const online = (): boolean => typeof navigator === 'undefined' || navigator.onLine !== false;
+/** Whether what is under way could be handed over this moment (handOn). */
+export const canHand = (): boolean => known() && online();
 /** Waits until that is so, or until they stop. Looked at twice a second. */
 const until = (so: () => boolean, signal?: AbortSignal): Promise<void> =>
   new Promise((r) => {

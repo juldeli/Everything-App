@@ -4,7 +4,7 @@ import '../sheets.css';
 import { useEffect, useRef, useState } from 'react';
 import { STORE } from '../config';
 import { needsCare } from '../lib/ai';
-import { hushAlerts } from '../lib/alerts';
+import { hushAlerts, wakeAlerts } from '../lib/alerts';
 import { send as post } from '../lib/post';
 import { Drawing } from './Moment';
 import { RemoveSheet } from './RemoveSheet';
@@ -141,7 +141,7 @@ export function HiddenApp({ tool }: { tool: Tool }) {
         </div>
       </div>
       <div className="scr-foot">
-        <Slab tone="acc" size="lg" onClick={() => (hideApp(tool.id, false), track('app_hidden', { on: false }))}>
+        <Slab tone="acc" size="lg" onClick={() => (hideApp(tool.id, false), wakeAlerts(tool), track('app_hidden', { on: false }))}>
           Show again
         </Slab>
         <Slab

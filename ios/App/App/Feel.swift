@@ -175,7 +175,8 @@ final class EverythingAllows: CAPInstancePlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "camera", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "cover", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "screen", returnType: CAPPluginReturnPromise),
-        CAPPluginMethod(name: "opened", returnType: CAPPluginReturnPromise)
+        CAPPluginMethod(name: "opened", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "kept", returnType: CAPPluginReturnPromise)
     ]
 
     @objc func camera(_ call: CAPPluginCall) {
@@ -188,6 +189,24 @@ final class EverythingAllows: CAPInstancePlugin, CAPBridgedPlugin {
         DispatchQueue.main.async {
             Cover.wanted = on
             call.resolve()
+        }
+    }
+
+    /// Everything our page keeps in files (src/lib/files.ts), in one answer. It asked for each file by itself, and every start waited for as many
+    /// questions and answers as there were things kept (30 December 2026). A file that cannot be read is left out, as there. `full`: how many there are.
+    @objc func kept(_ call: CAPPluginCall) {
+        guard let dir = call.getString("dir"), !dir.contains("/"), !dir.contains("..") else { return call.reject("no folder") }
+        DispatchQueue.global(qos: .userInitiated).async {
+            let files = FileManager.default
+            guard let home = files.urls(for: .documentDirectory, in: .userDomainMask).first,
+                  let all = try? files.contentsOfDirectory(at: home.appendingPathComponent(dir), includingPropertiesForKeys: nil) else { return call.reject("no folder") }
+            var names: [String] = [], texts: [String] = []
+            for f in all where f.pathExtension == "json" {
+                guard let t = try? String(contentsOf: f, encoding: .utf8) else { continue }
+                names.append(f.lastPathComponent)
+                texts.append(t)
+            }
+            call.resolve(["names": names, "texts": texts])
         }
     }
 

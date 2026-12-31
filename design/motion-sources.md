@@ -16,7 +16,7 @@ Julian's rule (voice, 23 December 2026): no animation is written from scratch. E
 | The wait: the percentage rolls | `?wait=1`, `2` | NumberFlow, https://github.com/barvian/number-flow | 0.6.2, MIT (its times and curve) |
 | The wait: the line of words changes; the part that went in last, with its picture | `?wait=1`, `2`; `2` | Motion Primitives, TextLoop, link above | 0.1.0, MIT (20 points, the row its own height of 64; 0.3 seconds) |
 | The wait: a part that is in lights up, three sparks | `?wait=1`, `2` | Magic UI, SparklesText, https://github.com/magicuidesign/magicui | MIT (its star, 0.8 seconds) |
-| Questions and Customise: the next question coming in, the sheet and the keyboard's lift, the picture growing or shrinking | `?qs=1`, `2`; `?cust=1` | Motion, link above: a spring with the numbers of SwiftUI's default one (response 0.55, damping 1), from Apple's own page on SwiftUI animation | `motion` 15.0.3, MIT |
+| Questions and Customise: the next question coming in, the picture growing or shrinking | `?qs=1`, `2`; `?cust=1` | Motion, link above: a spring with the numbers of SwiftUI's default one (response 0.55, damping 1), from Apple's own page on SwiftUI animation | `motion` 15.0.3, MIT |
 | The same: a part arriving in the app, a card flying up for a choice that has no place there | the same | Motion's own spring generator (`spring()`, written out as CSS for the sealed page) with SwiftUI's `.snappy` (0.5 seconds, 0.15 bounce) | `motion` 15.0.3, MIT |
 | The same: one picture of the app giving way to the next, a tick, a tile | the same | a plain fade of 0.2 seconds, the time given on Photoroom's own page about its editing screen | none needed |
 | The wait: a picture of what they answered comes into full colour once it is in | `?wait=2` | Motion, link above: a spring on how faint it is | `motion` 15.0.3, MIT, bounce 0 |
@@ -26,6 +26,8 @@ Julian's rule (voice, 23 December 2026): no animation is written from scratch. E
 | Something they sent us has arrived: an envelope with our seal folds itself into a paper plane, flies off, and "Sent" lands with our orange full stop | live (`src/pieces/Plane.tsx`) | "Letter turns into paper plane and flies away" by Farfique, https://lottiefiles.com/free-animation/letter-turns-into-paper-plane-and-flies-away-NmNBTibGSk ; player lottie-web, https://github.com/airbnb/lottie-web ; springs from Motion, link above | Lottie Simple License (FL 9.13.21, its text is beside the file in `src/moments/`); lottie-web 5.13.0, light build, MIT; `motion` 15.0.3, MIT. Ours: the colours, the line, the speed, the words |
 | An app is removed: a sheet goes through a shredder, then "Removed" with our orange full stop | 0.94 (`src/pieces/Moment.tsx`) | "Delete Files Loop" by El, https://lottiefiles.com/free-animation/delete-files-loop-smOtlKTRMZ ; player and springs as for the plane | Lottie Simple License; ours: the speed, the words |
 | An app is ready: a box opens, their own app rises out of it drawn in ink lines, "NAME is ready", then it grows until it is the app | 0.96 (`src/pieces/Uncover.tsx`) | "Empty Box by ClxZero" by Clx, https://lottiefiles.com/free-animation/empty-box-by-clxzero-td5klDsdvk ; player and springs as for the plane | Lottie Simple License (`public/licences.txt`) |
+| The same: how it rises out of the box, and how it grows into the app | live | Motion's spring (0.6 seconds, bounce 0.25) written out in plain steps (`spring` in `src/lib/rise.ts`); then the phone's own curve for a page that opens, 0.54 seconds, cubic-bezier(.32, .72, 0, 1) (`src/moves.css`) | MIT |
+| The last question gives way to the wait: tray and bar, then the phone (`Gives` in `src/screens/Journey.tsx`) | live | a plain fade, 0.3 seconds | none needed |
 | A page written in an app is saved: a page and a pencil, once a day | 0.96 (`src/pieces/Moment.tsx`) | "Notes" by Petr Slobodzian, https://lottiefiles.com/free-animation/notes-uefbTxpIFg ; player and springs as for the plane | Lottie Simple License (`public/licences.txt`) |
 | A goal for the day is met: a marker draws a ring round the number, in the app's own colour, once a day | 0.96 (`src/pieces/Moment.tsx`) | "Red Marker Circle" by David Demarco, https://lottiefiles.com/free-animation/red-marker-circle-2tVNpk6jEe ; player and springs as for the plane | Lottie Simple License (`public/licences.txt`) |
 | A change is being made: an hourglass turns beside the words | 0.96 (`src/pieces/Customise.tsx`) | "Hourglass 2" by Tsync, https://lottiefiles.com/free-animation/hourglass-2-P0OXuZEU5x ; player and springs as for the plane | Lottie Simple License (`public/licences.txt`) |
@@ -45,6 +47,8 @@ Julian's rule (voice, 23 December 2026): no animation is written from scratch. E
 | The same, where two words have little in common: the old goes up, the new comes from under it | the same | Motion Primitives, TextLoop, https://github.com/ibelick/motion-primitives | 0.1.0, MIT |
 | An app comes off the screen in your hand and lands in its card | `Stage`, `src/lib/flight.ts` | Apple's zoom transition (WWDC 2024, 10145) and "Designing Fluid Interfaces" (WWDC 2018, 803): from the finger's own speed, and it can be caught on its way | the spring above |
 | Sheets go at the speed of the finger | `src/lib/pull.ts`, `dragSheet` in `kit/v1/kit.js` | the same talk (where the speed would carry it, at a scroll view's 0.998, says whether it closes); Ionic's sheet curve | MIT |
+| Customise up and down; with the keyboard | `src/customise.css` | Ionic's sheet curve, 0.42 and 0.28 seconds, as our other sheets; the keyboard's own 0.25 seconds and curve, as the rest of the iPhone app (`src/styles.css`) | MIT |
+| The dark behind a sheet lightens as it is pulled | `src/lib/pull.ts` | an iPhone's own sheets; the kit's `dragSheet` did it already | none needed |
 
 ## The first screen: a wish becomes the app (29 December 2026; `src/lib/rise.ts`, `src/rise.css`)
 | Move | Taken from | Version, licence |
@@ -60,6 +64,8 @@ Julian's rule (voice, 23 December 2026): no animation is written from scratch. E
 | Move | What it is |
 |---|---|
 | Screens in from the right and back, a sheet up and down, a card or list closing up | an iPhone's own push: cubic-bezier(.32, .72, 0, 1), the curve Ionic uses for it (MIT, link above) |
+| The same, turned round half way (`turn` in `src/lib/router.ts`) | the same curve, 0.32 seconds |
+| The swipe back under the finger, from You and the first screen (`src/lib/edge.ts`) | Apple's spring, flick and distance behind, as for the pages inside You (`src/lib/glide.ts`) |
 | A thing settling into place | cubic-bezier(.22, 1, .36, 1), from unslop by Damir Sokolovsky (@heydamir), https://github.com/heydamir/unslop, commit 7b01aa9, CC BY 4.0: keep the credit |
 | Fades: tips, notes, a new name, a picture giving way to the app | a plain fade, 0.15 to 0.25 seconds |
 
@@ -68,6 +74,8 @@ Julian's rule (voice, 23 December 2026): no animation is written from scratch. E
 |---|---|---|
 | An app that has no card to come out of (just made, reported, locked), opening and closing | `src/moves.css`, `vt-size`, `vt-less` | the move between screens is Ionic's (`?mv=1`) |
 | The menu when a card is held; the card that shrinks as it is removed | `Home.tsx`, `h-pop`, `h-lift-in` | Motion `AnimatePresence`, with the library look |
+| The first screen makes room for the keyboard (30 December 2026) | `src/pieces/RiseStage.tsx` | FLIP by place alone, Paul Lewis, https://aerotwist.com/blog/flip-your-animations/ (as `src/lib/flight.ts`), in the time and curve the app already had for the keyboard |
+| The steps of the age question | `step` in `src/lib/router.ts` | the move between screens, as it is |
 | Sheets that drag | `src/ui/kit.tsx` | `react-modal-sheet` 5.7.1, MIT, once tried beside ours on the same path |
 | The steps of making an app, the picture building up, the percentage | `Journey.tsx`, `jn-`, `mv-step` | the build and wait looks (`?wait=`, `?qs=`): Motion and NumberFlow |
 | Customise: the line that crosses the app when a change lands, and is pulled back | `src/pieces/Customise.tsx`, `Before` (`?cust=1`, off) | Motion Primitives' ImageComparison takes its place, as in `?wait=1`. Today it is our own code on Motion's `animate`: the 0.6 seconds are read off Picsart's film, the three seconds it waits are ours |
@@ -87,6 +95,9 @@ Julian's rule (voice, 23 December 2026): no animation is written from scratch. E
 | Working | animate-spin | Tailwind CSS 4.3.5 (MIT), https://tailwindcss.com |
 | Loading | its sweep | react-loading-skeleton 3.5.0 (MIT) |
 | The body and its muscles (Workouts) | none | react-native-body-highlighter 3.2.0 (MIT) |
+| A row goes, or is back with Undo: what is under it closes up or makes room (30 December 2026) | FLIP on place alone, the kit's own 240 ms and `--ease`; the row that is back fades in | Paul Lewis, https://aerotwist.com/blog/flip-your-animations/ (as `src/lib/flight.ts`) |
+| A page pulled back by its edge goes on at the finger's speed | the curve of the sheets, `carry` in `kit/v1/kit.js` | WWDC 2018, 803, as the sheets above |
+| Bars come up from under their line | the same 560 ms and `--ease` as before, by place in place of height | none needed |
 
 Licences: `kit/v1/vendor/LICENSES-movements.txt`, `kit/models/LICENSE-body.txt`. The springs are one plain curve each since 29 December, within two hundredths of motion's own all the way (`scripts/smooth-check.mjs`): an iPhone runs a written-out one (`linear()`) by script, never on its graphics chip. Still our own, for Julian to judge: the parts of drawings that sway (`ui-sway` and seven more), confetti in four apps, the breathing circle, the wave and two scan lines.
 

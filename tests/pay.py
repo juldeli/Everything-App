@@ -114,7 +114,7 @@ class Phone(ready.Phone):
     def hash(self):
         return self.page.evaluate("location.hash.replace(/^#\\/?/, '')")
 
-    def text(self, sel='#app .scr'):
+    def text(self, sel='#app .scr:visible'):
         return plain(self.page.inner_text(sel))
 
     def has(self, sel, wait=4000):
@@ -680,7 +680,7 @@ class Iphone(native.Phone):
             return json.dumps({'ok': True, 'on': True, **self.left, 'plan': bool(b.get('shop'))})
         return {'ok': True, 'key': True, 'ai': True} if which == 'ai' else {'ok': True}
 
-    def text(self, sel='#app .scr'):
+    def text(self, sel='#app .scr:visible'):
         return plain(self.page.inner_text(sel))
 
     def press(self, name):
@@ -751,7 +751,7 @@ def part_phone(browser):
     # Nothing at the shop for a while: what was last known holds.
     p.page.evaluate('__set({ on: false })')
     p.page.reload()
-    p.page.wait_for_selector('.scr')
+    p.page.wait_for_selector('.scr:visible')
     p.wait(900)
     p.go('t/app00')
     p.wait(900)
@@ -797,7 +797,7 @@ def part_phone(browser):
     if 'It needs a yes from a parent or carer' not in p.text('.k-toast') or p.read('plan'): fault('phone, a parent', f'with a yes still to come it says "{p.text(".k-toast")}", and the plan is {p.read("plan")}')
     p.page.evaluate("__buy('com.juldeli.everything.yearly')")
     p.page.reload()
-    p.page.wait_for_selector('.scr')
+    p.page.wait_for_selector('.scr:visible')
     p.go('t/app00')
     try: p.page.wait_for_selector('.ap-frame', timeout=5000)
     except Exception: fault('phone, a parent', f'the yes has come, and the app is still locked: {p.text()[:160]}')

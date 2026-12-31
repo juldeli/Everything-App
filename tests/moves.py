@@ -20,7 +20,8 @@ not move for a browser that is driven by a test, unless its link says ?moves=1, 
             wholly the app's page, never one through the other; the two have the main thing in the same place; the box only ever grows, or shrinks;
             it begins as the screen that was there and ends as the one that comes
   swipe     a screen the phone's own swipe has already moved is not moved again
-  over      a second move begun in the middle of the first: nothing jumps, and the last one asked for is where it ends
+  over      a second move begun in the middle of the first: it turns round where it is, and the last one asked for is where it ends; and a tap while they move
+            is heard
   sheets    every sheet comes and goes the way it should: no step back, nothing of another size after it has landed
   steps     the steps of making an app: the page is never empty between two of them
   made      from the wait to the app that has just been made: it is there soon after the page is
@@ -223,8 +224,21 @@ def back(s): return lambda: s.p.evaluate('() => history.back()')
 def around(s, apple=False):
     p = s.p
     s.seen()
+    s.p.evaluate("() => { document.querySelector('.lb-stage').kept = 1; document.querySelectorAll('.lb-stage iframe').forEach((e) => { e.kept = 1; }); }")
     move(s, 'library to You', tap(s, '[aria-label="You and settings"]'))
     move(s, 'You to library', back(s))
+    new = s.p.evaluate("() => [...document.querySelectorAll('.lb-stage iframe')].filter((e) => !e.kept).length")
+    yes(not new, f'You to library: {new} of the apps on the cards began again')
+    yes(s.p.evaluate("() => { const e = document.querySelector('.lb-stage'); return !!e && e.kept === 1 && !e.hidden && e.offsetHeight > 0; }"), 'You to library: the library was made anew, and a tap on Back waited for it')
+    # Behind You it keeps its size and its layout, not drawn: or all of it is laid out again between a tap on Back and the first picture that moves.
+    p.evaluate("() => { window.__sized = []; document.querySelectorAll('.lb-stage iframe').forEach((e) => new ResizeObserver(() => __sized.push(e.offsetWidth)).observe(e)); }")
+    p.wait_for_timeout(300)  # timing: the move this test watches is over by then
+    p.evaluate("() => { __sized.length = 0; location.hash = '#/you'; }")
+    p.wait_for_timeout(1300)  # timing: the move this test watches is over by then
+    yes(p.evaluate("() => { const e = document.querySelector('.lb-stage'), r = e.getBoundingClientRect(); return e.hidden && r.width > 300 && !e.checkVisibility({ visibilityProperty: true, contentVisibilityAuto: true }); }"), 'library to You: the library behind it is seen, or has no size')
+    p.evaluate("() => history.back()")
+    p.wait_for_timeout(1300)  # timing: the move this test watches is over by then
+    yes(not p.evaluate('() => window.__sized.length'), f'You to library: the apps on the cards were laid out again {p.evaluate("() => window.__sized.length")} times')
     if apple:
         move(s, 'library to How your apps are kept safe', lambda *_: s.p.evaluate("location.hash = '#/safe'"))
         move(s, 'How your apps are kept safe to library', back(s))
@@ -392,6 +406,14 @@ def part_swipe(b, o):
     s.end('swipe')
 
 
+TURN = """([act, then, at, ms]) => new Promise((ok) => { const n = window.__vts.length, seen = [], t0 = performance.now(); let went = 0, done = 0; (0, eval)(act);
+  const x = (k) => { const c = getComputedStyle(document.documentElement, `::view-transition-${k}(root)`).transform; return c && c !== 'none' ? new DOMMatrix(c).e : 0; };
+  (function f() { const t = performance.now() - t0, v = window.__vts[n], on = v && v.ready && !v.done; seen.push([t, on ? x('old') : null, on ? x('new') : null]);
+    if (!went && v && v.ready && performance.now() - v.began >= at) { went = performance.now() - t0; if (/history/.test(then)) addEventListener('hashchange', () => { went = performance.now() - t0; }, { once: true }); /* the browser goes back a moment after it is asked */ (0, eval)(then); }
+    else if (went && !done && !document.documentElement.dataset.vt) done = t;
+    t < ms || (!done && t < 8000 && at < ms) ? requestAnimationFrame(f) : ok({ went, done, seen, vts: window.__vts.slice(n), at: location.hash || '#/', lib: !!document.querySelector('.h-ban') && !document.querySelector('.lb-stage[hidden]'), you: !!document.querySelector('.y2') }); })(); })"""
+
+
 def part_over(b, o):
     s = Phone(b, **o)
     s.seen()
@@ -416,24 +438,85 @@ def part_over(b, o):
         if jump >= 9 and not again: tries.insert(0, -ms)
         else: yes(jump < 9, f'over {ms}: it jumps by {jump:.1f} points in a thousandth of a second, twice')
         p.wait_for_timeout(600)
-    # A page of ours, left before it has come: the first move is finished quickly, and the next starts from there.
-    tries = [30, 120, 260]
-    while tries:
-        ms, late = abs(tries[0]), tries.pop(0) < 0
-        r = p.evaluate("""(ms) => new Promise((ok) => { const n = window.__vts.length; document.querySelector('[aria-label="You and settings"]').click();
-          const t0 = performance.now(); let gone = false;
-          (function f() { const t = performance.now() - t0; if (!gone && t > ms) { gone = true; history.back(); } const v = window.__vts.slice(n); t < 2200 || (t < 9000 && (v.length < 2 || v.some((x) => !x.done && !x.err))) ? requestAnimationFrame(f) : ok({ vts: v, at: location.hash, lib: !!document.querySelector('.h-ban') }); })(); })""", ms)
-        v = r['vts']
-        yes(r['lib'], f'over, You, {ms}: it ends on the wrong screen ({r["at"]})')
-        yes(len(v) == 2 and all(x['done'] and not x['err'] for x in v), f'over, You, {ms}: {len(v)} moves: {v}')
-        if len(v) == 2:
-            yes(v[1]['at'] >= v[0]['ended'] - 1, f'over, You, {ms}: the second began {v[0]["ended"] - v[1]["at"]:.0f} ms before the first had ended, which jumps to its end')
-            # By the machine's own pace (24 December 2026): the same page waited 50 to 670 ms here with how busy the machine was and nothing else. Taking the
-            # picture of the two pages is 450 ms of work on a quiet one; one that needs longer for that may be as much slower here. And it must be late twice.
-            wait, may = v[1]['at'] - v[0]['began'] - ms, 420 * max(1, (v[0]['began'] - v[0]['at']) / 450)
-            if wait >= may and not late: tries.insert(0, -ms)
-            else: yes(wait < may, f'over, You, {ms}: going back was left waiting {wait:.0f} ms, twice, where this machine may take {may:.0f}')
-        p.wait_for_timeout(600)
+    # A page of ours, left before it has come (or gone): the two pages turn round where they are, at once, and it is one move (30 December 2026: it came all the
+    # way in first, and then a second move began).
+    you, home = "document.querySelector('[aria-label=\"You and settings\"]').click()", "document.querySelector('.y2-back').click()"
+    late = 700 if b.browser_type.name == 'chromium' else 1000  # the cloud's WebKit draws every picture by itself
+    for what, act, then, lands, at0 in (('You', you, home, '#/', '#/'), ('You, by the phone\'s own way back', you, 'history.back()', '#/', '#/'), ('the library', home, you, '#/you', '#/you')):
+        for ms in (0, 60, 150, 240):
+            for go in (1, 2):  # a machine that leaves pictures out is asked once more
+                p.evaluate('(h) => { if (location.hash !== h) location.hash = h; }', at0)
+                p.wait_for_timeout(1500)  # timing: the move this test watches is over by then
+                r = p.evaluate(TURN, [act, then, ms, 1600])
+                v, x = r['vts'], [q for q in r['seen'] if q[0] >= r['went'] and q[1] is not None]
+                front = [q[2] if what != 'the library' else q[1] for q in x]  # where the page in front is: out is the whole width
+                out = [b - a for a, b in zip(front, front[1:])]
+                wrong = max((-d if what != 'the library' else d for d in out), default=0)
+                took = r['done'] - r['went']
+                if (wrong > 45 or took > late) and go == 1: continue
+                break
+            where = f'over, {what}, {ms}'
+            yes(r['at'] == lands and r['lib'] == (lands == '#/') and r['you'] == (lands != '#/'), f'{where}: it ends on the wrong screen ({r["at"]}, library {r["lib"]}, You {r["you"]})')
+            yes(len(v) == 1 and not v[0]['err'], f'{where}: {len(v)} moves, where one turns round: {v}')
+            yes(wrong <= 45, f'{where}: the page in front went on by {wrong:.0f} points after it was asked back')
+            yes(took <= late, f'{where}: it was back after {took:.0f} ms, twice')
+    p.wait_for_timeout(600)  # timing: the move this test watches is over by then
+    # The next move is a whole one: nothing of a turned one is left on it.
+    p.evaluate("() => { location.hash = '#/' }")
+    p.wait_for_timeout(1500)  # timing: the move this test watches is over by then
+    r = p.evaluate(TURN, [you, '0', 5000, 1500])
+    first = next((q for q in r['seen'] if q[1] is not None), [0, 0, 0])
+    yes(first[2] > 300 and first[1] > -20, f'over: the move after one that was turned begins at {first}')
+    # A finger while they move, which is slowed down so that it is in the middle: Back turns it round, anything else is done when the screen is there, and
+    # the second of two quick taps does nothing (on Back, it opened the first screen).
+    p.wait_for_timeout(900)  # timing: the move this test watches is over by then
+    spot = lambda q: p.evaluate("(q) => { const r = document.querySelector(q).getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }", q)
+    back_at = spot('.y2-back')
+    row = p.evaluate("() => { const e = [...document.querySelectorAll('.y2 [role=switch], .y2 button')].find((x) => x.matches('[role=switch]') && x.getBoundingClientRect().bottom < innerHeight - 8); if (!e) return null; e.id = e.id || 'sw'; const r = e.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }")
+    p.evaluate("() => { location.hash = '#/' }")
+    p.wait_for_timeout(1500)  # timing: the move this test watches is over by then
+    you_at = spot('[aria-label="You and settings"]')
+    p.evaluate("() => { window.__c = []; document.addEventListener('click', (e) => { const b = e.target.closest && e.target.closest('button, a'); if (b) __c.push(b.getAttribute('aria-label') || b.textContent.trim().slice(0, 30)); }, true); }")
+    half = lambda: (p.wait_for_function("() => document.documentElement.dataset.vt && window.__pics().some((a) => Number(a.currentTime) > 0)", timeout=8000), p.wait_for_timeout(420))  # timing: the move this test watches is over by then
+    slow = lambda on: p.evaluate("(on) => { clearInterval(window.__slow); if (on) window.__slow = setInterval(() => window.__pics().forEach((a) => { if (a.playbackRate === 1) a.playbackRate = 0.1; }), 4); }", on)
+    def finger(at): p.touchscreen.tap(*at)
+    slow(True)
+    finger(you_at)
+    half()
+    finger(back_at)
+    p.wait_for_timeout(200)  # timing: the move this test watches is over by then
+    yes(p.evaluate('() => location.hash') in ('', '#/'), f'over: a tap on Back while You comes in was lost: {p.evaluate("() => [location.hash, window.__c]")}')
+    slow(False)
+    p.wait_for_timeout(5000)  # timing: the move this test watches is over by then
+    finger(you_at)
+    p.wait_for_timeout(1500)  # timing: the move this test watches is over by then
+    if row is None: yes(o['size'][1] < 700, 'over: no switch on You to tap')  # (the smallest phone shows none before it is scrolled)
+    else:
+        p.evaluate("() => { location.hash = '#/' }")
+        p.wait_for_timeout(1500)  # timing: the move this test watches is over by then
+        p.evaluate('() => { window.__c = []; }')
+        slow(True)
+        finger(you_at)
+        half()
+        slow(False)
+        finger(row)
+        p.wait_for_timeout(1500)  # timing: the move this test watches is over by then
+        yes(len(p.evaluate('() => window.__c')) == 2, f'over: a tap on a switch while You comes in was lost: {p.evaluate("() => window.__c")}')
+    p.evaluate("() => { window.__down = []; addEventListener('pointerdown', (e) => window.__down.push(e.timeStamp), true); }")
+    for at, ends in ((back_at, '#/'), (you_at, '#/you')):
+        for go in range(5):  # the cloud's WebKit can take half a second to bring the second tap: that is not two quick taps, so it is asked again
+            p.evaluate("(h) => { location.hash = h; window.__down = []; }", '#/you' if ends == '#/' else '#/')
+            p.wait_for_timeout(1500)  # timing: the move this test watches is over by then
+            finger(at)
+            p.wait_for_timeout([140, 90, 60, 30, 5][go])  # timing: the gap between two quick taps, shorter each time
+            finger(at)
+            p.wait_for_timeout(1800)  # timing: the move this test watches is over by then
+            t = p.evaluate('() => window.__down')
+            gap = t[1] - t[0] if len(t) == 2 else 9999
+            if gap < 330: break
+        end = p.evaluate('() => location.hash') or '#/'
+        if gap >= 330: print(f'     over: two quick taps came {gap:.0f} ms apart on this machine, five times: not judged')
+        else: yes(end == ends, f'over: two quick taps on one button, {gap:.0f} ms apart, end at {end}, not at {ends}')
     s.end('over')
 
 
@@ -453,10 +536,9 @@ def part_sheets(b, o):
         for name, sel in sheets:
             where = f'{o["tag"]} {q} sheet {name}'
             if not p.locator(sel).count(): continue
-            # Customise rises with the phone's own spring (lib/spring.ts, PUSH: response 0.55), which is at rest after nine tenths of a second; a sheet of
-            # the kit's slides in 420 ms, and out in 280.
+            # Every sheet of ours, Customise too since 30 December 2026: up in 420 ms, away in 280.
             cust = name == 'Customise'
-            took, rest, sheet, wrap, shut = (1300, 950, '.cu-sheet', '.cu', '.cu-head [aria-label=Close]') if cust else (800, 480, '.k-sheet', '.k-sheet-wrap', '.k-sheet-wrap [aria-label=Close]')
+            took, rest, sheet, wrap, shut = (800, 480, '.cu-sheet', '.cu', '.cu-head [aria-label=Close]') if cust else (800, 480, '.k-sheet', '.k-sheet-wrap', '.k-sheet-wrap [aria-label=Close]')
             for way, act in (('comes', f"document.querySelector('{sel}').click()"), ('goes', f"[...document.querySelectorAll('{shut}')].pop().click()")):
                 a = [x for x in p.evaluate(SHEET, [took, act, sheet, wrap]) if 'top' in x]
                 gaps = sorted(y['t'] - x['t'] for x, y in zip(a, a[1:]))
@@ -490,16 +572,15 @@ def part_steps(b, o):
     p.evaluate("() => { location.hash = '#/start' }")
     p.wait_for_selector('.h-ask textarea', timeout=9000)
     p.locator('.h-ask textarea').fill('a press-up counter')
-    p.locator('.h-send').tap()
+    p.locator('button.h-send').tap()
     p.wait_for_selector('.q-look:not(.jn-ghost)', timeout=20000)
     p.wait_for_timeout(1200)
     ims = [s.shot()]
     for k in range(6):
-        pick = p.evaluate("() => { const e = ['.q-look:not(.jn-ghost)', '.q-opt', '.q-font'].map((q) => [...document.querySelectorAll(q)].filter((x) => x.offsetWidth)[0]).find(Boolean); if (!e) return ''; e.setAttribute('data-pick', ''); return e.className; }")
+        pick = p.evaluate("() => { const f = window.__first = () => ['.q-look:not(.jn-ghost)', '.q-opt', '.q-font'].map((q) => [...document.querySelectorAll(q)].filter((x) => x.offsetWidth)[0]).find(Boolean); return f() ? f().className : ''; }")
         if not pick: break
         was = p.evaluate("() => { const h = [...document.querySelectorAll('.q-ask, .q-step h2:not(.sr-only), .jn-waiting .un-name')].pop(); return h ? h.textContent.slice(0, 30) : ''; }")
-        a = p.evaluate(STEPS, [900, "document.querySelector('[data-pick]').click()"])
-        p.evaluate("() => document.querySelectorAll('[data-pick]').forEach((e) => e.removeAttribute('data-pick'))")
+        a = p.evaluate(STEPS, [900, 'window.__first().click()'])
         gone = [x for x in a if x['o'] < 0.3]
         last = a[-1]['say']
         yes(len(gone) <= 1, f'{o["tag"]} steps, {was!r} to {last!r}: nothing can be read on {len(gone)} frames, {gone[0]["t"] if gone else 0} to {gone[-1]["t"] if gone else 0} ms')
@@ -528,7 +609,7 @@ def part_made(b, o):
     p.evaluate("""() => { window.__m = []; const t0 = performance.now(); (function f() { const a = document.querySelector('.scr.ap .ap-frame'); const on = !!document.querySelector('.scr.ap'); if (on) window.__m.push([performance.now(), a ? +getComputedStyle(a).opacity : 0, document.documentElement.dataset.vt || '']); requestAnimationFrame(f); })(); }""")
     # A look tapped in the very moment it is there counts like any other (29 December 2026: until the page had been drawn it was forgotten again).
     p.evaluate("() => { const o = new MutationObserver(() => { const e = document.querySelector('.q-look:not(.jn-ghost)'); if (e) { o.disconnect(); window.__was = document.querySelector('.q-ask')?.textContent; e.click(); } }); o.observe(document.body, { childList: true, subtree: true }); }")
-    p.locator('.h-send').tap()
+    p.locator('button.h-send').tap()
     t0 = time.time()
     while time.time() - t0 < 45 and not p.evaluate("() => location.hash.startsWith('#/t/')"):
         p.evaluate("""() => { const e = ['.q-look:not(.jn-ghost)', '.q-opt', '.q-font', '.q-chip', '.q-none'].map((q) => [...document.querySelectorAll(q)].filter((x) => x.offsetWidth)[0]).find(Boolean); const w = document.querySelector('.q-ask')?.textContent; if (e && window.__was !== w) { window.__was = w; e.click(); } else { const go = [...document.querySelectorAll('.q-foot button:not(.k-icon), .q-foot button, .scr-foot .k-slab')].filter((x) => !x.disabled && !x.classList.contains('jn-typebar')).pop(); if (go) go.click(); } }""")

@@ -114,6 +114,8 @@ svg.ui-i.sm { width: 18px; height: 18px; } svg.ui-i.lg { width: 28px; height: 28
 .ui-screen.is-under { transform: translateX(-28%); filter: brightness(.94); pointer-events: none; }
 .ui-screen.is-in { transform: translateX(100%); }
 :root[data-dark] .ui-screen.is-under { filter: brightness(.7); }
+/* What is on its way out takes no more taps, and lets none through to what is under it: a second tap on Save kept the thing twice (30 December 2026). */
+.ui-screen.is-in > *, .ui-sheet:not(.is-open) > * { pointer-events: none; }
 .ui-scroll { flex: 1; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; padding-bottom: calc(32px + var(--safe-bottom)); scrollbar-width: none; }
 .ui-scroll::-webkit-scrollbar { display: none; }
 .has-tabbar .ui-scroll { padding-bottom: calc(96px + var(--safe-bottom)); }
@@ -211,6 +213,8 @@ button.ui-card:active { transform: scale(.98); transition-duration: 60ms; }
 }
 .ui-btn:active { transform: scale(.97); opacity: .86; transition-duration: 60ms; }
 .ui-btn[disabled] { opacity: .38; pointer-events: none; }
+/* with the phone's larger text a button takes a second line before it leaves its card (30 December 2026: Shopping's first one left the phone). :where, so an app's own size wins */
+.ui-btn:where(:root[data-big] *):where(:not(.sm, .md)) { height: auto; min-height: 48px; max-width: 100%; padding-top: 8px; padding-bottom: 8px; white-space: normal; }
 .ui-btn.block { display: flex; width: 100%; }
 .ui-btn.md { height: 44px; padding: 0 18px; font-size: 16px; }
 .ui-btn.sm { height: 34px; padding: 0 14px; font: 600 15px/20px var(--ui-font); border-radius: min(var(--r-btn), 999px); }
@@ -300,6 +304,7 @@ textarea.ui-input { height: auto; min-height: 120px; padding: 12px 14px; resize:
 .ui-backdrop.is-open { opacity: 1; }
 /* While it fades out it no longer catches taps: a tap straight after closing a sheet reaches what is under it. */
 .ui-backdrop:not(.is-open) { pointer-events: none; }
+.ui-spot { position: fixed; z-index: 59; width: 96px; height: 96px; margin: -48px 0 0 -48px; } /* the second of two quick taps beside a sheet ends here (kit.js, backdrop) */
 .ui-sheet {
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 41; max-height: calc(100% - 44px - var(--safe-top));
   display: flex; flex-direction: column; background: var(--surface2); border-radius: 32px 32px 0 0;
@@ -473,9 +478,9 @@ html.ui-still .ui-dots .new i { animation: none; }
 /* ---------- bars by day (UI.bars) and a line over time (UI.line) ---------- */
 .ui-bars-plot { position: relative; display: flex; align-items: flex-end; gap: var(--bar-gap, 10px); border-bottom: 1px solid var(--line); }
 .ui-bars-col { position: relative; flex: 1 1 0; min-width: 0; height: 100%; display: flex; align-items: flex-end; }
-.ui-bars-col > i { display: flex; flex-direction: column-reverse; width: 100%; height: 0; max-width: 40px; margin: 0 auto; min-height: 0; border-radius: 8px 8px 0 0; background: var(--accent); overflow: hidden; transition: height 560ms var(--ease); }
+.ui-bars-col > i { display: flex; flex-direction: column-reverse; width: 100%; max-width: 40px; margin: 0 auto; min-height: 0; border-radius: 8px 8px 0 0; background: var(--accent); overflow: hidden; transform-origin: 50% 100%; }
 .ui-bars-col > i.nil, .ui-bars-col > i:has(> em) { background: none; } /* the bar's own colour never shows round the edge of its parts */
-.ui-bars.is-in .ui-bars-col > i { height: var(--h); }
+.ui-bars.is-up .ui-bars-col { overflow: hidden; } /* it comes up from under the line (UI.bars) */
 .ui-bars-col > i > em { display: block; width: 100%; min-height: 0; }
 .ui-bars-col > i > em + em { border-bottom: 1.5px solid var(--surface); }
 .ui-bars-col.over > i { background: var(--warn); }
@@ -562,14 +567,18 @@ html.ui-still .ui-dots .new i { animation: none; }
 /* Switching tabs fades the new screen in, and a pane chosen with a segmented control slides in from the side it was
    chosen on (UI.show, UI.panes): nothing snaps (Julian, 16 December: "no animations, just nothing"). */
 @keyframes ui-fade { from { opacity: 0; } }
+@keyframes ui-tab-in { from { opacity: var(--o, 0); } }
+@keyframes ui-tab-out { from { opacity: var(--o, 1); } to { opacity: 0; } }
 @keyframes ui-pane-r { from { opacity: 0; transform: translateX(28px); } }
 @keyframes ui-pane-l { from { opacity: 0; transform: translateX(-28px); } }
-.ui-screen.ui-enter { animation: ui-fade 240ms cubic-bezier(.2, .7, .3, 1) both; z-index: 1; }
-.ui-screen[hidden].ui-leaving { display: flex !important; pointer-events: none; } /* stays underneath while the next tab arrives */
+.ui-screen.ui-enter { animation: ui-tab-in 240ms cubic-bezier(.2, .7, .3, 1) both; z-index: 1; }
+.ui-screen[hidden].ui-leaving { display: flex !important; pointer-events: none; z-index: -1; } /* stays underneath while the next tab arrives */
+.ui-screen.ui-leaving.ui-enter { z-index: 0; } /* and one that was itself still coming in lies between the two */
+.ui-screen.ui-leaving.ui-out { animation: ui-tab-out 240ms cubic-bezier(.2, .7, .3, 1) both; z-index: 2; }
 .ui-pane.from-r { animation: ui-pane-r var(--m-smooth) both; }
 .ui-pane.from-l { animation: ui-pane-l var(--m-smooth) both; }
 html.ui-still .ui-screen.ui-enter, html.ui-still .ui-pane.from-r, html.ui-still .ui-pane.from-l { animation: none; }
-@media (prefers-reduced-motion: reduce) { .ui-screen.ui-enter, .ui-pane.from-r, .ui-pane.from-l { animation: ui-fade 120ms linear both; } }
+@media (prefers-reduced-motion: reduce) { .ui-screen.ui-leaving.ui-out { animation-duration: 120ms; } .ui-screen.ui-enter, .ui-pane.from-r, .ui-pane.from-l { animation: ui-fade 120ms linear both; } }
 @media (hover: hover) { button.ui-row:hover, .ui-choice:hover { background: var(--fill); } .ui-btn:hover { filter: brightness(1.04); } }
 .ui-hide { display: none !important; }
 }
@@ -643,8 +652,8 @@ html[data-setlook=cards] .ui-settings .ui-row-icon.ui-tile.is-bad { background: 
 :root[data-dark] .ui-seg-thumb { background: var(--fill2); }
 .ui-seg.has-thumb button.on { background: transparent; box-shadow: none; }
 .ui-seg button:active { transform: scale(.96); transition: transform 60ms; }
-.ui-chip.on.is-new { animation: ui-pop var(--m-bouncy); }
-html.ui-still .ui-chip.on.is-new { animation: none; } /* checks measure a chosen chip at rest (21 Dec: the walk caught it mid-pop; must sit outside the kit layer, like the pop) */
+.ui-chip.on.is-new, .ui-tick.on.is-new { animation: ui-pop var(--m-bouncy); }
+html.ui-still .ui-chip.on.is-new, html.ui-still .ui-tick.on.is-new { animation: none; } /* checks measure a chosen chip at rest (21 Dec: the walk caught it mid-pop; must sit outside the kit layer, like the pop) */
 @keyframes ui-pop { from { transform: scale(.9); } }
 .ui-rolled-up { animation: ui-roll-up var(--m-snappy); }
 .ui-rolled-down { animation: ui-roll-down var(--m-snappy); }
@@ -653,7 +662,7 @@ html.ui-still .ui-chip.on.is-new { animation: none; } /* checks measure a chosen
 .ui-switch { transition: background-color 220ms ease; }
 .ui-row-value, .ui-figure b { transition: color 200ms ease; }
 button:not(:disabled):active svg.ui-i { transition: transform 80ms; }
-@media (prefers-reduced-motion: reduce) { .ui-seg-thumb { transition: none; } .ui-chip.on.is-new, .ui-rolled-up, .ui-rolled-down { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .ui-seg-thumb, .ui-ring .bar, .ui-wring .b { transition: none; } .ui-chip.on.is-new, .ui-tick.on.is-new, .ui-rolled-up, .ui-rolled-down { animation: none; } }
 
 /* Inside Everything, the home bar floats at the top right (0.43): the nav bar leaves it room and its title sits on the
    left; nothing tall enough to reach under it. kit.js moves anything else out of its way. */
@@ -1066,7 +1075,8 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
   // decimals too. Why, and the same lines for our own pages: src/lib/num.ts.
   function num(v, measured) {
     if (typeof v === 'number') return isFinite(v) ? v : null;
-    var s = String(v == null ? '' : v).replace(/[\u2212\u2013]/g, '-'), m = /(?:\d|[.,](?=\d))(?:[\d.,]|['\u2019\s](?=\d{3}(?!\d)))*/.exec(s); if (!m) return null;
+    var s = String(v == null ? '' : v).replace(/[\u0660-\u0669\u06f0-\u06f9\u0966-\u096f\uff10-\uff19]/g, function (c) { var n = c.charCodeAt(0); return (n >> 4 === 0x96 ? n - 6 : n) & 15; }) // Arabic, Persian, Hindi and Japanese digits
+      .replace(/\u066b/g, '.').replace(/\u066c/g, '').replace(/[\u2212\u2013]/g, '-'), m = /(?:\d|[.,](?=\d))(?:[\d.,]|['\u2019\s](?=\d{3}(?!\d)))*/.exec(s); if (!m) return null;
     var t = m[0].replace(/['\u2019\s]/g, '').replace(/[.,]+$/, ''), c = t.split(',').length - 1, p = t.split('.').length - 1;
     if (c && p) t = t.lastIndexOf(',') > t.lastIndexOf('.') ? t.replace(/\./g, '').replace(',', '.') : t.replace(/,/g, '');
     else if (c > 1 && !/^\d{1,3}(,\d{2,3})*,\d{3}$/.test(t)) return null;
@@ -1122,6 +1132,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
   // An app saves every measure in kilos, grams, centimetres, metres, kilometres, millilitres or °C, and shows it the person's way: the phone's own to begin with
   // (host.units, src/lib/units.ts), then whichever they pick here, kept with the app. 26 December 2026: somebody was asked for his height in centimetres.
   var AMERICA = !!window.host && host.sos === '911'; // for clocks and calendars: somebody in Leeds who weighs in pounds still reads 14:30
+  var FIRST = AMERICA ? 0 : 1; // the day their week starts on: 0 Sunday, 1 Monday
   var WAY = window.host && /^(us|uk)$/.test(host.units) ? host.units : 'metric';
   // kind: [the metric unit, the other one, how many of it in one, its decimals, true where the UK has the other one too]
   var MEASURE = { weight: ['kg', 'lb', 2.20462, 0], food: ['g', 'oz', 1 / 28.3495, 1], height: ['cm', 'ft', 1 / 30.48, 0, true], length: ['cm', 'in', 1 / 2.54, 1], room: ['m', 'ft', 3.28084, 0], distance: ['km', 'mi', 0.621371, 1, true], drink: ['ml', 'fl oz', 1 / 29.5735, 0], heat: ['°C', '°F', 1.8, 0] };
@@ -1133,7 +1144,10 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
   // £, $ or €: the phone's own (host.money), which the person can change wherever an app lets them pick
   var money = { local: function () { return window.host && /^[$€]$/.test(host.money) ? host.money : '£'; } };
   // Who to call, in words written for the UK, for a phone from there (host.sos, src/lib/units.ts; 26 December 2026: a parent there was told to call 111)
+  // 'away' is a phone from anywhere else but the UK: no number of ours is right there, so it says who to call and never a number (30 December 2026: 111 and 999 in Australia).
   function sos(t) {
+    if (window.host && host.sos === 'away') return String(t).replace(/Samaritans(?: (?:free )?on)? 116 123/g, 'a helpline where you live').replace(/ Outside the UK, call your local emergency number\./g, '')
+      .replace(/999 or go to A&E|\b999\b/g, 'your local emergency number').replace(/your GP or NHS 111|\b(?:NHS )?111\b/g, 'your doctor').replace(/\bGP surgery\b/g, 'doctor’s surgery').replace(/\bGPs\b/g, 'doctors').replace(/\bGP\b/g, 'doctor');
     if (!window.host || host.sos !== '911') return t;
     return String(t).replace(/Samaritans(?: (?:free )?on)? 116 123/g, '988, free, any time').replace(/your GP or NHS 111|\b(NHS )?111\b/g, function (m, a, i, all) { return /or $/.test(all.slice(0, i)) || /call $/i.test(all.slice(0, i)) || /GP/.test(m) ? 'your doctor' : m; })
       .replace(/999 or go to A&E/g, '911 or go to the emergency room').replace(/\b999\b/g, '911').replace(/ Outside the UK, call your local emergency number\./g, '').replace(/\bGPs\b/g, 'doctors').replace(/\bGP\b/g, 'doctor');
@@ -1182,8 +1196,9 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
   /* ---------------- screens ---------------- */
   var stack = [];
   function $(id) { return typeof id === 'string' ? doc.getElementById(id) : id; }
+  // Only the last time it left counts: closed, opened and closed again within half a second, the first closing put the page away while it still slid (30 December 2026).
   function after(el, ms, fn) {
-    var done = false, finish = function () { if (done) return; done = true; el.removeEventListener('transitionend', onEnd); fn(); };
+    var n = el._left = (el._left || 0) + 1, done = false, finish = function () { if (done) return; done = true; el.removeEventListener('transitionend', onEnd); if (el._left === n) fn(); };
     var onEnd = function (e) { if (e.target === el) finish(); };
     el.addEventListener('transitionend', onEnd); setTimeout(finish, ms + 60);
   }
@@ -1195,17 +1210,22 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
     var s = doc.querySelector('.ui-app > .ui-screen:not([hidden])') || doc.querySelector('.ui-screen:not([hidden])');
     if (s && s.id) { stack = [s.id]; watchNav(s); }
   }
+  function gone(x) { clearTimeout(x._leave); x.classList.remove('ui-leaving', 'ui-out', 'ui-enter'); }
   function show(id) {
-    var was = stack[stack.length - 1];
+    var was = stack[stack.length - 1], see = function (x) { return x && /ui-(enter|out)/.test(x.className) ? +getComputedStyle(x).opacity : 1; };
+    var half = was && was !== id && stack.length === 1 ? see($(was)) : 1, mine = $(id).classList.contains('ui-out') ? see($(id)) : 0; // read before either is put away
     stack.forEach(function (s) { var e = $(s); if (e) { e.hidden = true; e.inert = false; e.style.zIndex = ''; e.classList.remove('is-under', 'is-in'); } });
     var old = was && was !== id && stack.length === 1 ? $(was) : null;
     stack = [id]; var el = $(id); el.hidden = false; el.inert = false; watchNav(el); told();
     // another tab: the new screen fades in rather than snapping (first open and the same tab again stay still)
     if (was && was !== id && el) {
       // The one they leave stays underneath until the new one is there: with it gone at once the page was empty for a moment (30 December 2026). It counts as hidden all the while.
-      [].forEach.call(doc.querySelectorAll('.ui-leaving'), function (x) { x.classList.remove('ui-leaving'); });
-      if (old && old !== el) { old.classList.add('ui-leaving'); clearTimeout(old._leave); old._leave = setTimeout(function () { old.classList.remove('ui-leaving'); }, 300); }
-      el.classList.remove('ui-enter'); void el.offsetWidth; el.classList.add('ui-enter'); clearTimeout(el._enter); el._enter = setTimeout(function () { el.classList.remove('ui-enter'); }, 400);
+      // Tapped again half way it goes on from there: back to the one underneath, the one on top fades out from where it is; on to a third, both stay under it (30 December 2026: the page blinked).
+      var back = half < 1 && el.classList.contains('ui-leaving') && !mine;
+      if (half === 1) [].forEach.call(doc.querySelectorAll('.ui-leaving'), function (x) { if (x !== old) gone(x); });
+      clearTimeout(el._leave); el.classList.remove('ui-leaving', 'ui-out', 'ui-enter');
+      if (old && old !== el) { old.classList.add('ui-leaving'); if (back) { old.classList.remove('ui-enter'); old.style.setProperty('--o', half); old.classList.add('ui-out'); } clearTimeout(old._leave); old._leave = setTimeout(function () { gone(old); }, back ? 250 : 300); }
+      if (!back) { el.style.setProperty('--o', mine); void el.offsetWidth; el.classList.add('ui-enter'); clearTimeout(el._enter); el._enter = setTimeout(function () { el.classList.remove('ui-enter'); }, 400); }
     }
     if (toastEl && toastEl.classList.contains('is-open')) placeToast();
     return el;
@@ -1282,14 +1302,15 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
     if (quiet) { void el.offsetWidth; el.style.transition = ''; if (prev) prev.style.transition = ''; }
     return el;
   }
-  function pop() {
+  function pop(how) {
     seed();
     if (stack.length < 2) return;
     var id = stack.pop(), el = $(id), prev = $(stack[stack.length - 1]);
-    el.style.transform = ''; prev.style.transform = ''; prev.inert = false; told();
+    if (how && how.ms) { el.style.transition = 'transform ' + how.css; prev.style.transition = 'transform ' + how.css + ', filter ' + how.css; setTimeout(function () { if (!prev._held) prev.style.transition = ''; if (!el._held) el.style.transition = ''; }, how.ms + 60); }
+    el.style.transform = ''; prev.style.transform = ''; prev.style.filter = ''; prev.inert = false; told();
     el.classList.add('is-in'); prev.classList.remove('is-under'); if (toastEl && toastEl.classList.contains('is-open')) placeToast();
     // hide it once it has slid away, unless it was opened again meanwhile
-    after(el, msOf('--t-screen'), function () { if (stack.indexOf(id) < 0) { el.hidden = true; el.style.zIndex = ''; el.classList.remove('is-in'); } });
+    after(el, msOf('--t-screen'), function () { if (stack.indexOf(id) < 0) { el.hidden = true; el.style.zIndex = ''; el.classList.remove('is-in'); } snugSoon(); /* the page beneath, once it stands still and nothing lies on it */ });
   }
   function top() { seed(); return stack[stack.length - 1]; }
   function watchNav(el) {
@@ -1302,29 +1323,44 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
       nav.classList.toggle('is-scrolled', sc.scrollTop > edge);
     }, { passive: true });
   }
+  // How fast the finger was at the end, in points a millisecond, from the last 90 of them: [[place, time], ...]
+  function speed(last, now) { var a = last[0], z = last[last.length - 1]; return a && z[1] > a[1] && now - z[1] < 90 ? (z[0] - a[0]) / (z[1] - a[1]) : 0; }
+  // The rest of the way at the speed of the finger: the start of the curve is as steep as the finger was fast, (speed x time) / way to go.
+  function carry(v, way, out) {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return null;
+    var ms = out ? 300 : 420, k = way ? Math.max(1, Math.min(6, v * ms / way)) : 1, x1 = Math.min(0.3, 0.9 / k);
+    return { ms: ms, css: ms + 'ms cubic-bezier(' + x1.toFixed(3) + ', ' + (x1 * k).toFixed(3) + ', ' + (out ? '.3, 1' : '.1, 1') + ')' };
+  }
   // swipe from the left edge to go back, following the finger
   (function () {
-    var sx = 0, sy = 0, el = null, prev = null, w = 0, on = false, t0 = 0, lastX = 0;
+    var sx = 0, sy = 0, el = null, prev = null, w = 0, on = false, had = 0, dx = 0, dim = 1, last = [];
     doc.addEventListener('touchstart', function (e) {
       if (stack.length < 2 || e.touches.length !== 1 || doc.querySelector('.ui-sheet.is-open')) return;
       var x = e.touches[0].clientX; if (x > 24) return;
       el = $(stack[stack.length - 1]); prev = $(stack[stack.length - 2]); w = el.offsetWidth;
-      sx = x; sy = e.touches[0].clientY; lastX = x; t0 = Date.now(); on = false;
+      sx = x; sy = e.touches[0].clientY; dx = 0; last = []; on = false;
     }, { passive: true });
     doc.addEventListener('touchmove', function (e) {
       if (!el) return;
-      var dx = e.touches[0].clientX - sx, dy = e.touches[0].clientY - sy;
-      if (!on) { if (Math.abs(dy) > Math.abs(dx) || dx < 6) { if (Math.abs(dy) > 10) el = null; return; } on = true; el.style.transition = prev.style.transition = 'none'; }
-      lastX = e.touches[0].clientX; var f = Math.max(0, Math.min(1, dx / w));
-      el.style.transform = 'translateX(' + (f * 100) + '%)'; prev.style.transform = 'translateX(' + (-28 + 28 * f) + '%)';
+      var x = e.touches[0].clientX, dy = e.touches[0].clientY - sy;
+      if (!on) {
+        if (Math.abs(dy) > Math.abs(x - sx) || x - sx < 6) { if (Math.abs(dy) > 10) el = null; return; }
+        // From where the page is, also when it is caught while it still slides in
+        var m = getComputedStyle(el).transform; had = m && m !== 'none' ? Math.max(0, new DOMMatrixReadOnly(m).m41) : 0;
+        on = true; sx = x; el._held = prev._held = true; el.style.transition = prev.style.transition = 'none'; dim = root.hasAttribute('data-dark') ? 0.7 : 0.94;
+      }
+      last = last.filter(function (k) { return e.timeStamp - k[1] < 90; }); last.push([x, e.timeStamp]);
+      dx = Math.max(0, Math.min(w, had + x - sx)); var f = dx / w;
+      el.style.transform = 'translateX(' + (f * 100) + '%)'; prev.style.transform = 'translateX(' + (-28 + 28 * f) + '%)'; prev.style.filter = 'brightness(' + (dim + (1 - dim) * f).toFixed(3) + ')';
     }, { passive: true });
-    var end = function () {
+    var end = function (e) {
       if (!el) return; var cur = el, pr = prev; el = null;
       if (!on) return;
-      cur.style.transition = pr.style.transition = '';
-      var dx = lastX - sx, v = dx / Math.max(1, Date.now() - t0);
-      if (dx > w * 0.35 || v > 0.6) { requestAnimationFrame(function () { pop(); }); }
-      else { cur.style.transform = ''; pr.style.transform = ''; }
+      cur._held = pr._held = false; void cur.offsetWidth; cur.style.transition = pr.style.transition = '';
+      // As a sheet: where the finger's speed would carry it says whether it goes back, and it goes on at that speed.
+      var v = speed(last, e.timeStamp), out = e.type === 'touchend' && dx + v * 499 > w / 2;
+      if (out) { var how = carry(v, w - dx, true); requestAnimationFrame(function () { pop(how); }); }
+      else { cur.style.transform = pr.style.transform = pr.style.filter = ''; }
     };
     doc.addEventListener('touchend', end); doc.addEventListener('touchcancel', end);
     window.addEventListener('blur', end);
@@ -1334,8 +1370,8 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
   var openSheets = [];
   // For VoiceOver and a keyboard: an open sheet is where they are, what is under it cannot be wandered into, and closing it
   // puts them back on the button that opened it (the last one tapped: an iPhone does not focus a button when it is tapped).
-  var tapped = null, veiled = null;
-  doc.addEventListener('click', function (e) { tapped = e.target && e.target.closest ? e.target.closest('button, a, [role="button"]') : null; }, true);
+  var tapped = null, tapAt = 0, veiled = null;
+  doc.addEventListener('click', function (e) { tapped = e.target && e.target.closest ? e.target.closest('button, a, [role="button"]') : null; tapAt = Date.now(); }, true);
   function into(el) {
     el.setAttribute('aria-modal', 'true'); if (!el.hasAttribute('tabindex')) el.tabIndex = -1;
     if (!el._from) el._from = tapped;
@@ -1350,7 +1386,11 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
   }
   function backdrop() {
     var b = doc.querySelector('.ui-backdrop');
-    if (!b) { b = doc.createElement('div'); b.className = 'ui-backdrop'; b.hidden = true; doc.body.appendChild(b); b.addEventListener('click', function () { slipped(openSheets[openSheets.length - 1]); closeSheet(); }); }
+    if (!b) { b = doc.createElement('div'); b.className = 'ui-backdrop'; b.hidden = true; doc.body.appendChild(b); b.addEventListener('click', function (e) {
+      // the second of two quick taps neither closes the sheet under this one nor lands on what is behind: for a moment that spot takes none, and any other does (30 December 2026)
+      if (e.detail) { var spot = doc.createElement('div'); spot.className = 'ui-spot'; spot.style.left = e.clientX + 'px'; spot.style.top = e.clientY + 'px'; spot.onclick = function (x) { x.stopPropagation(); }; doc.body.appendChild(spot); setTimeout(function () { spot.remove(); }, 350); }
+      slipped(openSheets[openSheets.length - 1]); closeSheet();
+    }); }
     return b;
   }
   function openSheet(id, opts) {
@@ -1406,13 +1446,11 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
       if (openSheets.length === 1) { var b = backdrop(); b.style.transition = 'none'; b.style.opacity = String(Math.max(0, 1 - dy / el.offsetHeight)); }
     };
     var end = function (e) {
-      if (!on) return; on = false; el.classList.remove('is-drag'); var b = backdrop(); b.style.transition = b.style.opacity = '';
-      var a = last[0], z = last[last.length - 1], v = z[1] > a[1] && e.timeStamp - z[1] < 90 ? (z[0] - a[0]) / (z[1] - a[1]) : 0, h = el.offsetHeight, out = dy + v * 499 > h / 2;
-      // The start of the curve is as steep as the finger was fast: (speed x time) / way to go.
-      var ms = out ? 300 : 420, way = out ? h * 1.05 - dy : -dy, k = way ? Math.max(1, Math.min(6, v * ms / way)) : 1, x1 = Math.min(0.3, 0.9 / k);
-      if (!matchMedia('(prefers-reduced-motion: reduce)').matches) el.style.transition = 'transform ' + ms + 'ms cubic-bezier(' + x1.toFixed(3) + ', ' + (x1 * k).toFixed(3) + ', ' + (out ? '.3, 1' : '.1, 1') + ')';
+      if (!on) return; on = false; el.classList.remove('is-drag'); var b = backdrop();
+      var v = speed(last, e.timeStamp), h = el.offsetHeight, out = dy + v * 499 > h / 2, how = carry(v, out ? h * 1.05 - dy : -dy, out);
+      void b.offsetWidth; el.style.transition = how ? 'transform ' + how.css : ''; b.style.transition = how ? 'opacity ' + how.css : ''; b.style.opacity = ''; // the dark goes with it, in the same time
       if (out) { slipped(el); closeSheet(el); } else el.style.transform = '';
-      setTimeout(function () { if (!on) el.style.transition = ''; }, ms + 60);
+      if (how) setTimeout(function () { if (!on) el.style.transition = b.style.transition = ''; }, how.ms + 60);
     };
     el.querySelectorAll('.ui-sheet-grab, .ui-sheet-head').forEach(function (h) {
       h.addEventListener('pointerdown', start); h.addEventListener('pointermove', move);
@@ -1459,6 +1497,17 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
   /* ---------------- toast with Undo ---------------- */
   var toastEl = null, toastTimer = 0, toastAt = 0;
   // Where the toast sits: above a tab bar, above a short open sheet (never over its buttons), and a floating button moves up out of its way.
+  // How far up the screen a bar of the app's own reaches that stands at its foot (Countdowns' dock, a rest timer): 0 without one. The tab bar and the round
+  // button are the kit's own and have their places. offsetTop, so a screen or a bar that is still sliding counts as where it is going.
+  function barTop(sc) {
+    var most = 0;
+    [].forEach.call(sc.children, function (e) {
+      if (!e.offsetHeight || e.offsetHeight > 130 || e.offsetWidth < sc.offsetWidth * 0.5 || e.matches('.ui-tabbar, .ui-tabadd, .ui-fab, .ui-toast, .ui-nav')) return;
+      var st = getComputedStyle(e); if (!/absolute|fixed/.test(st.position) || st.visibility === 'hidden' || st.pointerEvents === 'none' || +st.opacity === 0) return;
+      var up = sc.offsetHeight - e.offsetTop; if (up - e.offsetHeight < 110 && up > most) most = up;
+    });
+    return most;
+  }
   function placeToast() {
     if (!toastEl) return;
     seed();
@@ -1468,7 +1517,8 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
     toastEl.classList.toggle('up', !!(onTop && onTop.classList.contains('has-tabbar') && !onTop.classList.contains('no-tabs')) && !sh);
     toastEl.classList.toggle('over-float', !!(onTop && onTop.querySelector('.ui-tabbar.float')));
     var top = sh ? window.innerHeight - sh.offsetHeight : 0;
-    toastEl.style.bottom = sh && top > 110 ? (window.innerHeight - top + 10) + 'px' : '';
+    var bar = sh || !onTop ? 0 : barTop(onTop);
+    toastEl.style.bottom = sh && top > 110 ? (window.innerHeight - top + 10) + 'px' : bar ? (bar + 8) + 'px' : '';
     if (gone) { void toastEl.offsetWidth; toastEl.style.transition = ''; }
     var fab = on && !sh && onTop ? onTop.querySelector('.ui-fab:not(.in-bar)') : null, lift = fab ? toastEl.offsetHeight + 10 : 0;
     doc.querySelectorAll('.ui-fab').forEach(function (f) { f.style.translate = f === fab && lift ? '0 -' + lift + 'px' : ''; });
@@ -1497,13 +1547,14 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
       var gone = Math.abs(dx) > Math.min(90, el.offsetWidth * 0.3) || dy > 28;
       if (!gone) { el.style.transform = ''; el.style.opacity = ''; toastTimer = setTimeout(hideToast, 2200); return; }
       el.style.transform = axis === 'x' ? 'translate(' + (dx > 0 ? 120 : -120) + '%,0)' : 'translateY(140%)'; el.style.opacity = '0';
-      setTimeout(function () { hideToast(); el.style.transition = 'none'; el.style.transform = ''; el.style.opacity = ''; void el.offsetWidth; el.style.transition = ''; }, 260);
+      var mine = toastAt;
+      setTimeout(function () { if (mine === toastAt) hideToast(); /* a newer one is not taken along (30 December 2026) */ el.style.transition = 'none'; el.style.transform = ''; el.style.opacity = ''; void el.offsetWidth; el.style.transition = ''; }, 260);
     };
     el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end); el.addEventListener('lostpointercapture', end);
   }
   // The app has no room left and nothing was kept: whatever it was about to say ("Added") is not true, and the page round it says so instead (28 December 2026).
   var fullAt = 0;
-  addEventListener('host-full', function () { fullAt = Date.now(); if (toastEl && fullAt - toastAt < 1500) hideToast(); });
+  addEventListener('host-full', function () { fullAt = Date.now(); if (toastEl) hideToast(); /* however long the save took: a slow phone answered after 1.5 seconds and "added" stayed (30 December 2026) */ });
   function toast(text, opts) {
     opts = opts || {};
     if (Date.now() - fullAt < 1200) return;
@@ -1511,7 +1562,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
     toastEl.innerHTML = '<span></span>' + (opts.undo ? '<button type="button">' + esc(opts.label || 'Undo') + '</button>' : '');
     toastEl.firstChild.textContent = text;
     var btn = toastEl.querySelector('button');
-    if (btn) btn.addEventListener('click', function () { hideToast(); opts.undo(); });
+    var was = going; if (btn) btn.addEventListener('click', function () { hideToast(); if (was && was.sc.isConnected) make(was, -1, opts.undo); else opts.undo(); });
     clearTimeout(toastTimer); toastAt = Date.now();
     placeToast(); void toastEl.offsetWidth; toastEl.classList.add('is-open'); placeToast();
     toastTimer = setTimeout(hideToast, opts.ms || 3800);
@@ -1525,6 +1576,44 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
   }
 
   /* ---------------- rows that swipe left to delete ---------------- */
+  // What stood under a row that goes moves up into its place, and makes room again on Undo. The app draws its list afresh, so the new page is put where the old
+  // one stood and let go (FLIP, Paul Lewis; as lib/flight.ts). Only place and see-through, so the phone's graphics chip does it.
+  var going = null;
+  function foot(sc) { var a = sc.children, b = 0; for (var i = 0; i < a.length; i++) { var r = a[i].getBoundingClientRect(); if (r.height) b = Math.max(b, r.bottom); } return b + sc.scrollTop; }
+  function make(go, by, fn) {
+    var sc = go.sc, was = foot(sc), top = sc.scrollTop; fn();
+    if (!sc.isConnected || !sc.getClientRects().length || root.classList.contains('ui-still') || matchMedia('(prefers-reduced-motion: reduce)').matches || !sc.animate) return;
+    var d = was - foot(sc), up = top - sc.scrollTop, // up: a page scrolled to its end that got shorter came down by so much
+      how = { duration: 240, easing: 'cubic-bezier(.2, .8, .2, 1)' }, n = 0;
+    if (d * by <= 0 || Math.abs(d) > innerHeight || up < 0 || up > Math.max(0, d) + 1) return; // nothing went, or the page is another one
+    if (sc.getAnimations && sc.getAnimations({ subtree: true }).some(function (x) { return x.transitionProperty === 'transform' && !x.effect.target.matches('.ui-swipe-row, button'); })) return; // the app moves them itself (to-do, shopping)
+    if (by > 0) go.all.forEach(function (g) { if (g.b - g.y <= d + 3) go.at = g; }); // the row alone, or with the box and the heading that stood round it alone
+    var at = go.at.y - sc.scrollTop, tops = go.at.tops, slide = function (c, px) { if (px) { n++; c.animate({ translate: ['0 ' + px + 'px', '0 0'] }, how); } };
+    var back = function (c) { n++; c._back = true; c.animate({ opacity: [0, 1] }, how).onfinish = function () { c._back = false; }; };
+    (function walk(e, k) {
+      for (var i = 0; i < e.children.length && n < 60; i++) {
+        var c = e.children[i], r = c.getBoundingClientRect(); if (!r.height || r.top > innerHeight + Math.abs(d) || r.bottom < -Math.abs(d)) continue;
+        if (r.bottom <= at + 1) slide(c, -up); // above it
+        else if (r.top < at - 1 || k < tops.length && Math.abs(r.top + sc.scrollTop - tops[k]) < 1.5) walk(c, k + 1); // the box it stood in
+        else if (d < 0 && r.bottom <= at - d + 1) back(c); // the row that is back
+        else slide(c, d - up);
+      }
+    })(sc, 0);
+  }
+  function take(wrap, fn) {
+    var sc = wrap.closest('.ui-scroll, .ui-sheet-body'); if (!sc) return fn();
+    var tops = [], all = [], put = function (from, to, inside) { var y = from.getBoundingClientRect().top + sc.scrollTop; all.push({ y: y, b: to.getBoundingClientRect().bottom + sc.scrollTop, tops: tops.slice(0, inside) }); };
+    for (var e = wrap.parentElement; e && e !== sc; e = e.parentElement) tops.unshift(e.getBoundingClientRect().top + sc.scrollTop);
+    var el = wrap, k = tops.length; put(wrap, wrap, k);
+    while (el !== sc) {
+      var p = el.parentElement, n = [].filter.call(p.children, function (c) { return c.offsetHeight; }).length, h = el.previousElementSibling, head = h && h.offsetHeight && h.offsetHeight < 60 && !h.matches('.ui-swipe') && !h.querySelector('.ui-swipe');
+      if (head) put(h, el, k);
+      if (p === sc || n > (head ? 2 : 1)) break;
+      el = p; k--; put(el, el, k);
+    }
+    going = { sc: sc, all: all, at: all[0] };
+    try { make(going, 1, fn); } finally { going = null; }
+  }
   function swipeRow(wrap, onDelete) {
     var row = wrap.querySelector('.ui-swipe-row'), act = wrap.querySelector('.ui-swipe-act');
     var x0 = 0, y0 = 0, dx = 0, base = 0, on = false, axis = '';
@@ -1538,13 +1627,13 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
     var end = function () {
       if (!on) return; on = false; row.style.transition = '';
       if (axis !== 'x') return;
-      if (dx < -wrap.offsetWidth * 0.55) { row.style.transform = 'translateX(-100%)'; setTimeout(function () { onDelete(); }, 180); return; }
+      if (dx < -wrap.offsetWidth * 0.55) { row.style.transform = 'translateX(-100%)'; setTimeout(function () { take(wrap, onDelete); }, 180); return; }
       row._open = dx < -48; row.style.transform = row._open ? 'translateX(-96px)' : '';
       row._swiped = Date.now(); if (!row._open) shut();
     };
     row.addEventListener('pointerup', end); row.addEventListener('pointercancel', end);
     row.addEventListener('click', function (e) { if (row._swiped && Date.now() - row._swiped < 300) { e.stopPropagation(); e.preventDefault(); } else if (row._open) { e.stopPropagation(); e.preventDefault(); row._open = false; row.style.transform = ''; shut(); } }, true);
-    act.addEventListener('click', function () { onDelete(); });
+    act.addEventListener('click', function () { take(wrap, onDelete); });
   }
 
   /* ---------------- a flash card: tap to flip, swipe right for know, left for still learning ---------------- */
@@ -1607,7 +1696,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
     var mo = toDate(o.month), m = new Date(mo.getFullYear(), mo.getMonth(), 1), now = new Date(), today = ymd(now);
     if (o.sel != null) o.sel = dayKey(o.sel);
     var atNow = !o.future && m.getFullYear() === now.getFullYear() && m.getMonth() === now.getMonth();
-    var first = o.first === 0 || o.first === 1 ? o.first : AMERICA ? 0 : 1; // the day a week starts on: 0 Sunday, 1 Monday
+    var first = o.first === 0 || o.first === 1 ? o.first : FIRST; // the day a week starts on: 0 Sunday, 1 Monday
     var lead = (m.getDay() + 7 - first) % 7, n = new Date(m.getFullYear(), m.getMonth() + 1, 0).getDate(), cells = '';
     for (var i = 0; i < lead; i++) cells += '<span></span>';
     for (var d = 1; d <= n; d++) {
@@ -1630,7 +1719,15 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
     var sc = el.closest('.ui-screen, .ui-sheet') || doc.body, same = sc.getElementsByClassName(el.classList[0] || 'ui-ring');
     return kind + ' ' + sc.id + ' ' + el.className + ' ' + [].indexOf.call(same, el) + '/' + same.length;
   }
-  function seenAs(key, el, val) { if (el.isConnected && el.getClientRects().length) DRAWN[key] = val; } // one drawn on a screen nobody sees has not been seen
+  function seenAs(key, el, val, from, ms) { if (el.isConnected && el.getClientRects().length) { DRAWN[key] = val; RUNS[key] = ms ? [from, val, performance.now(), ms] : null; } } // one drawn on a screen nobody sees has not been seen
+  // Where it is now: drawn again while it still fills it goes on from there (30 December 2026: two taps within half a second, and the ring leapt to where the first one was going).
+  var RUNS = {};
+  function lastAt(key) {
+    var r = RUNS[key], k = r ? (performance.now() - r[2]) / r[3] : 1; if (k >= 1) return DRAWN[key];
+    var a = 0, b = 1, m = 0; for (var i = 0; i < 14; i++) { m = (a + b) / 2; if (0.6 * m * (1 - m) * (1 - m) + 0.6 * m * m * (1 - m) + m * m * m < k) a = m; else b = m; } // cubic-bezier(.2, .8, .2, 1), --ease
+    k = 2.4 * m * (1 - m) * (1 - m) + 3 * m * m * (1 - m) + m * m * m;
+    var mix = function (x, y) { return x + (y - x) * k; }; return r[1].map ? r[1].map(function (y, j) { return mix(r[0][j] || 0, y); }) : mix(r[0], r[1]);
+  }
   // fill(name, el, to, put): the same for a bar of an app's own. put(x) puts it at x; it starts from where it was last seen under that name.
   function fill(name, el, to, put) {
     if (!el) return;
@@ -1640,21 +1737,23 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
   function ring(el, frac, size, width, color) {
     size = size || 120; width = width || 10; var r = (size - width) / 2, c = 2 * Math.PI * r;
     frac = Math.max(0, Math.min(1, frac)) || 0;
-    var key = drawnKey('ring', el), from = DRAWN[key] || 0;
+    var key = drawnKey('ring', el), from = lastAt(key) || 0;
     var inner = el.querySelector(':scope > div');
     var label = inner ? inner.outerHTML : '';
     el.style.width = el.style.height = size + 'px';
     el.innerHTML = '<svg width="' + size + '" height="' + size + '" viewBox="0 0 ' + size + ' ' + size + '"><circle class="track" cx="' + size / 2 + '" cy="' + size / 2 + '" r="' + r + '" stroke-width="' + width + '"/><circle class="bar" cx="' + size / 2 + '" cy="' + size / 2 + '" r="' + r + '" stroke-width="' + width + '" stroke-dasharray="' + c + '" stroke-dashoffset="' + c * (1 - from) + '"' + (color ? ' style="stroke:' + color + '"' : '') + '/></svg>' + label;
     var bar = el.querySelector('.bar');
     if (from) bar.style.transitionDuration = '420ms'; // on from where it was is a short way
-    requestAnimationFrame(function () { requestAnimationFrame(function () { if (from !== frac) bar.style.strokeDashoffset = c * (1 - frac); seenAs(key, el, frac); }); });
+    requestAnimationFrame(function () { requestAnimationFrame(function () { if (from !== frac) bar.style.strokeDashoffset = c * (1 - frac); seenAs(key, el, frac, from, from ? 420 : 560); }); });
   }
   function count(el, to, ms, fmt) {
     var show = fmt || function (v) { return Math.round(v); };
-    var from = parseFloat(el.getAttribute('data-n')); if (isNaN(from)) from = parseFloat(el.textContent) || 0; to = Number(to) || 0; el.setAttribute('data-n', to);
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches || from === to) { el.textContent = show(to); return; }
-    var t0 = performance.now(), d = ms || 620;
-    var step = function (now) { var k = Math.max(0, Math.min(1, (now - t0) / d)) /* a frame may be stamped before t0: 0 to 40 showed -303 (24 December 2026) */, e = 1 - Math.pow(1 - k, 3); el.textContent = show(from + (to - from) * e); if (k < 1) requestAnimationFrame(step); };
+    // Counted on from what it says now, not from where the last tap was taking it; the kit's own watching leaves the figures in between alone (30 December 2026)
+    var run = el._count, from = run ? run.at : parseFloat(el.getAttribute('data-n')); if (isNaN(from)) from = parseFloat(el.textContent) || 0; to = Number(to) || 0; el.setAttribute('data-n', to);
+    if (run && run.to === to) { run.show = show; el.textContent = show(run.at); return; }
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches || from === to) { el._count = null; el.textContent = show(to); return; }
+    var t0 = performance.now(), d = ms || 620, me = el._count = { at: from, to: to, show: show };
+    var step = function (now) { if (el._count !== me) return; var k = Math.max(0, Math.min(1, (now - t0) / d)) /* a frame may be stamped before t0: 0 to 40 showed -303 (24 December 2026) */, e = 1 - Math.pow(1 - k, 3); me.at = from + (to - from) * e; var t = String(me.show(me.at)); if (el.textContent !== t) el.textContent = t; if (k < 1) requestAnimationFrame(step); else { setTimeout(function () { if (el._count === me) el._count = null; }, 0); snugSoon(); } };
     requestAnimationFrame(step);
   }
 
@@ -1664,7 +1763,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
   //     day its freeze covered shows a snowflake}. Days still to come cannot be tapped.
   function week(el, o) {
     var sel = dayKey(o.sel) || ymd(), p = (dayKey(o.end) || sel).split('-'), d = new Date(+p[0], +p[1] - 1, +p[2]), today = ymd();
-    var mon = new Date(d); if (o.end) mon.setDate(d.getDate() - 6); else mon.setDate(d.getDate() - (d.getDay() + 6) % 7);
+    var mon = new Date(d); if (o.end) mon.setDate(d.getDate() - 6); else mon.setDate(d.getDate() - (d.getDay() + 7 - FIRST) % 7);
     var W = ['S', 'M', 'T', 'W', 'T', 'F', 'S'], html = '', r = 17, c = 2 * Math.PI * r;
     for (var i = 0; i < 7; i++) {
       var day = new Date(mon); day.setDate(mon.getDate() + i);
@@ -1694,12 +1793,13 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
      Whole days are counted by number (day 0 is Thursday 1 January 1970), so the clocks changing never moves one. */
   function dayNo(k) { var p = String(k).split('-'); return Math.round(Date.UTC(+p[0], +p[1] - 1, +p[2]) / 864e5); }
   function noDay(n) { return new Date(n * 864e5).toISOString().slice(0, 10); }
-  function weekNo(n) { return Math.floor((n + 3) / 7); } // Monday to Sunday
+  function weekNo(n, first) { return Math.floor((n + 4 - first) / 7); } // Monday to Sunday, or Sunday to Saturday in America: as every week on the page is drawn
   function dayName(n) { return new Date(n * 864e5).toLocaleDateString('en-GB', { weekday: 'long', timeZone: 'UTC' }); }
   // UI.streak(days, o) works out the run from the days something was logged. days: a list ('YYYY-MM-DD', a Date or a time;
   // any order, repeats are fine) or an object keyed by day. Any entry counts. Each week, Monday to Sunday, one freeze covers
   // one missed day; a second missed day in the same week ends the run. Today is not missed until it is over. o.off(key) ->
-  // true for a day it is not meant for (a habit for weekdays): it neither counts nor breaks. Nothing is saved: it is read
+  // true for a day it is not meant for (a habit for weekdays): it neither counts nor breaks. o.first: the day their week starts on, 0 Sunday or
+  // 1 Monday, where the app lets them pick it; UI.dots and UI.milestone go by the same. Nothing is saved: it is read
   // afresh from the app's own entries, so the history, the best run and the total are never lost.
   // -> { n: days in the run now, best: the longest run, total: days with an entry, first: the first of them or '', today: is
   //      there one today, spare: is this week's freeze still there, frozen: the day it kept in this run this week or '',
@@ -1707,7 +1807,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
   //      'off' | '' (before the first) }
   function streak(days, o) {
     o = o || {};
-    var t = dayNo(ymd()), wk = weekNo(t), on = {}, mark = {}, used = {}, first = null, from = 0, total = 0, n = 0, best = 0;
+    var first1 = o.first === 0 || o.first === 1 ? o.first : FIRST, t = dayNo(ymd()), wk = weekNo(t, first1), on = {}, mark = {}, used = {}, first = null, from = 0, total = 0, n = 0, best = 0;
     (Array.isArray(days) ? days : Object.keys(days || {}).filter(function (k) { return days[k]; })).forEach(function (d) {
       var x = dayNo(typeof d === 'string' ? d.slice(0, 10) : d == null ? '' : ymd(toDate(d))); if (!(x <= t) || on[x]) return; // a day to come never counts
       on[x] = true; total++; if (first == null || x < first) first = x;
@@ -1716,13 +1816,13 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
       if (on[d]) { mark[d] = 'done'; if (!n) from = d; n++; if (n > best) best = n; continue; }
       if (d === t) break;
       if (o.off && o.off(noDay(d))) { mark[d] = 'off'; continue; }
-      if (n && used[weekNo(d)] == null) { used[weekNo(d)] = d; mark[d] = 'freeze'; continue; }
+      if (n && used[weekNo(d, first1)] == null) { used[weekNo(d, first1)] = d; mark[d] = 'freeze'; continue; }
       mark[d] = 'missed'; n = 0;
     }
-    var ice = used[wk], r = { n: n, best: best, total: total, first: first == null ? '' : noDay(first), today: !!on[t], spare: ice == null, frozen: n && ice > from ? noDay(ice) : '',
+    var ice = used[wk], r = { week: first1, n: n, best: best, total: total, first: first == null ? '' : noDay(first), today: !!on[t], spare: ice == null, frozen: n && ice > from ? noDay(ice) : '',
       state: function (k) { var x = dayNo(dayKey(k)); return x > t ? 'next' : mark[x] || (x !== t ? '' : o.off && o.off(noDay(t)) ? 'off' : 'today'); } };
     r.note = !n ? (best > 1 ? 'Your best run is ' + best + ' days' : '') : r.frozen ? 'Your freeze covered ' + (ice === t - 1 ? 'yesterday' : dayName(ice)) :
-      !r.spare ? 'This week\u2019s freeze is used, and a new one comes on Monday' : 'Miss a day ' + (weekNo(t + 1) === wk ? 'this' : 'next') + ' week and your freeze keeps the run going';
+      !r.spare ? 'This week\u2019s freeze is used, and a new one comes on ' + (first1 ? 'Monday' : 'Sunday') : 'Miss a day ' + (weekNo(t + 1, first1) === wk ? 'this' : 'next') + ' week and your freeze keeps the run going';
     return r;
   }
   // UI.dots(el, run, o) draws this week, Monday to Sunday, as seven dots: done, a freeze, missed, today (a ring until there
@@ -1732,10 +1832,10 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
   var DOTSAY = { done: 'done', freeze: 'a freeze', missed: 'missed', today: 'nothing yet', next: 'to come', off: 'a day off', '': 'before you started' };
   function dots(el, run, o) {
     el = $(el); if (!el) return; o = o || {};
-    var t = dayNo(ymd()), mon = t - (t + 3) % 7, html = '', say = [], was = el._now;
+    var f1 = run.week === 0 || run.week === 1 ? run.week : FIRST, t = dayNo(ymd()), mon = t - (t + 4 - f1) % 7, html = '', say = [], was = el._now;
     for (var i = 0; i < 7; i++) {
       var st = run.state(noDay(mon + i)), now = mon + i === t;
-      html += '<span class="' + (st || 'before') + (now ? ' now' : '') + (now && was === 'today' && st === 'done' ? ' new' : '') + '"><i>' + (st === 'done' ? icon(o.icon || 'check') : st === 'freeze' ? icon('snow') : '') + '</i>' + (o.bare ? '' : '<b>' + 'MTWTFSS'.charAt(i) + '</b>') + '</span>';
+      html += '<span class="' + (st || 'before') + (now ? ' now' : '') + (now && was === 'today' && st === 'done' ? ' new' : '') + '"><i>' + (st === 'done' ? icon(o.icon || 'check') : st === 'freeze' ? icon('snow') : '') + '</i>' + (o.bare ? '' : '<b>' + 'SMTWTFS'.charAt((i + f1) % 7) + '</b>') + '</span>';
       say.push(dayName(mon + i) + ' ' + DOTSAY[st]); if (now) el._now = st;
     }
     if (!el.classList.contains('ui-dots')) el.classList.add('ui-dots');
@@ -1764,7 +1864,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
         }
         mileEl.querySelector('.ui-mile-ic').innerHTML = icon((o && o.icon) || 'check');
         mileEl.querySelector('.ui-mile-n').textContent = hit[0] + ' days'; mileEl.querySelector('.ui-mile-t').textContent = hit[1];
-        mileEl.querySelector('.ui-mile-p').textContent = run.spare ? run.note + '.' : 'This week\u2019s freeze is used. You get a new one on Monday.';
+        mileEl.querySelector('.ui-mile-p').textContent = run.spare ? run.note + '.' : 'This week\u2019s freeze is used. You get a new one on ' + ((run.week == null ? FIRST : run.week) ? 'Monday' : 'Sunday') + '.';
         openSheet(mileEl);
       };
       setTimeout(open, 700);
@@ -1788,15 +1888,21 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
     items.forEach(function (x) {
       var h = (x.v || 0) / top * 100, inner = '';
       if (x.parts && x.parts.length && x.v) inner = x.parts.map(function (pt) { return '<em style="flex:' + Math.max(0, pt.v) * 1000 + ';background:' + (pt.color || pt.c || 'var(--accent)') + '"></em>'; }).join('');
-      html += '<span class="ui-bars-col' + (x.cls ? ' ' + x.cls : '') + '" title="' + esc(x.label + ': ' + fmt(x.v || 0)) + '"><i style="--h:' + h.toFixed(2) + '%"' + (x.v ? '' : ' class="nil"') + '>' + inner + '</i></span>';
+      html += '<span class="ui-bars-col' + (x.cls ? ' ' + x.cls : '') + '" title="' + esc(x.label + ': ' + fmt(x.v || 0)) + '"><i style="height:' + h.toFixed(2) + '%"' + (x.v ? '' : ' class="nil"') + '>' + inner + '</i></span>';
     });
     html += '</div><div class="ui-bars-x" style="--bar-gap:' + gap + '">' + items.map(function (x, i) { return '<span>' + (shown(i) ? esc(x.label) : '') + '</span>'; }).join('') + '</div>';
     el.classList.add('ui-bars');
-    var key = drawnKey('bars', el), was = DRAWN[key], now = items.map(function (x) { return ((x.v || 0) / top * 100).toFixed(2) + '%'; }), same = was && was.length === now.length;
-    el.classList.toggle('is-in', !!same); el.innerHTML = html;
-    var is = [].slice.call(el.querySelectorAll('.ui-bars-col > i'));
-    if (same) is.forEach(function (x, i) { x.style.setProperty('--h', was[i]); x.style.transitionDuration = '420ms'; });
-    requestAnimationFrame(function () { requestAnimationFrame(function () { if (same) is.forEach(function (x, i) { x.style.setProperty('--h', now[i]); }); el.classList.add('is-in'); seenAs(key, el, now); }); });
+    var key = drawnKey('bars', el), was = lastAt(key), now = items.map(function (x) { return +((x.v || 0) / top * 100).toFixed(2); }), same = was && was.length === now.length;
+    if (!same) was = now.map(function () { return 0; });
+    el.innerHTML = html;
+    // Each stands at its height from the start and comes up from under the line by its place alone, which the phone's graphics chip does; its height was worked out by the page 60 times a second (30 December 2026).
+    var is = [].slice.call(el.querySelectorAll('.ui-bars-col > i')), ms = same ? 420 : 560, moves = !matchMedia('(prefers-reduced-motion: reduce)').matches && now.some(function (h, i) { return h !== was[i]; });
+    clearTimeout(el._up); el.classList.toggle('is-up', moves);
+    if (moves) is.forEach(function (x, i) { var h = now[i], w = was[i]; if (h !== w) x.style.transform = h > w ? 'translateY(' + ((h - w) / h * 100).toFixed(2) + '%)' : h ? 'scaleY(' + (w / h).toFixed(4) + ')' : ''; });
+    requestAnimationFrame(function () { requestAnimationFrame(function () {
+      if (moves) { is.forEach(function (x) { if (x.style.transform) { x.style.transition = 'transform ' + ms + 'ms var(--ease)'; x.style.transform = 'none'; } }); el._up = setTimeout(function () { el.classList.remove('is-up'); is.forEach(function (x) { x.style.transition = x.style.transform = ''; }); }, ms + 80); }
+      seenAs(key, el, now, was, moves ? ms : 0);
+    }); });
   }
 
   // its numbers are shadcn's and Framework7's (both MIT): a line of 2, light lines across only, the figures on the far side, no dots on a long one
@@ -2088,17 +2194,38 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
     }
     return null;
   }
+  // What only moves the page about: no word on it is another, so nothing is fitted afresh for it (30 December 2026: a tab was fitted two or three times while it
+  // faded in, 0.2 s each on a slow phone).
+  var MOVES = /(^|\s)(ui-enter|ui-leaving|ui-out|is-new|is-in|is-under|is-up|is-sw|is-drag|from-[rl]|ui-rolled-up|ui-rolled-down)(?=\s|$)/g;
+  function plainly(m) {
+    var t = m.target, c = t.nodeType === 1 ? t : t.parentElement; if (!c) return true;
+    if (c._count) return true;
+    if (m.type !== 'attributes') return false;
+    if (m.attributeName === 'hidden') return t.hidden && /(^|\s)ui-(screen|sheet|backdrop)(\s|$)/.test(t.className);
+    var clean = function (s) { return String(s || '').replace(MOVES, '').replace(/\s+/g, ' ').trim(); }, a = clean(m.oldValue), b = clean(t.getAttribute('class'));
+    return a === b || t.classList.contains('ui-backdrop') || t.classList.contains('ui-toast') && !t.classList.contains('is-open');
+  }
+  // still fading in by a move of ours: read as it will be, not half seen (words on a tab half way in were made darker, and pale again after)
+  function fading(e) { return e._back || e.classList.contains('ui-nav-title') || /ui-enter|ui-rise|from-[rl]|ui-rolled/.test(e.getAttribute('class') || '') && !!e.getAnimations && e.getAnimations().length > 0; }
+  function inSight(e) { return e.nodeType === 1 && (e.hidden || e.classList.contains('ui-leaving')) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT; }
   function readable() {
     // our own changes never animate (a colour fading in would be measured half way and undone), so each element we touch
     // has its transitions held off until its style has settled
-    var held = [];
+    var held = [], again = false, runs = new Map(), sliding = function (e) { var h = e.closest('.ui-screen, .ui-sheet'); if (!h || !h.getAnimations) return false; if (!runs.has(h)) runs.set(h, h.getAnimations().length > 0); return runs.get(h); };
     function hold(e) { if (e._rdHeld) return; e._rdHeld = e.style.transition || ' '; e.style.transition = 'none'; held.push(e); }
-    var done = doc.querySelectorAll('[data-kit-rd]');
+    var done = doc.querySelectorAll('[data-kit-rd]'), had = new Set(done);
     for (var i = 0; i < done.length; i++) { hold(done[i]); if (done[i]._rdOwn && done[i].style.color === done[i]._rdSet) done[i].style.color = done[i]._rdOwn; else if (done[i].style.color === done[i]._rdSet) done[i].style.removeProperty('color'); if (done[i].getAttribute('data-kit-rd') === 'o') done[i].style.removeProperty('opacity'); if (done[i].getAttribute('data-kit-rd') === 'w') done[i].style.removeProperty('background-color'); done[i].removeAttribute('data-kit-rd'); }
     var deep = doc.querySelectorAll('[data-kit-rf]'), ai = doc.documentElement.hasAttribute('data-ai');
     for (i = 0; i < deep.length; i++) { hold(deep[i]); deep[i].style.removeProperty('background-color'); deep[i].removeAttribute('data-kit-rf'); }
-    var w = doc.createTreeWalker(doc.body, NodeFilter.SHOW_TEXT), seen = new Set(), n;
+    // The boxes the words stand in are the same few for all of them: each is read once.
+    var box = new Map(), read = function (b) {
+      var x = box.get(b); if (x) return x; var s = getComputedStyle(b), o = parseFloat(s.opacity), p = false;
+      for (var q = 0; q < 2 && !p; q++) { var ps = getComputedStyle(b, q ? '::after' : '::before'); if (ps && ps.content !== 'none' && ps.content !== 'normal' && ps.display !== 'none') { var pc = rdRgba(ps.backgroundColor); p = !!pc && pc.a >= 0.5; } }
+      x = { pic: !!s.backgroundImage && s.backgroundImage !== 'none', o: o >= 0 && o < 1 && !fading(b) ? o : 1, c: rdRgba(s.backgroundColor), p: p }; box.set(b, x); return x;
+    };
+    var w = doc.createTreeWalker(doc.body, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT, { acceptNode: inSight }), seen = new Set(), n;
     while ((n = w.nextNode())) {
+      if (n.nodeType !== 3) continue;
       if (!/[\p{L}\p{N}]/u.test(n.nodeValue)) continue;
       var el = n.parentElement; if (!el || seen.has(el)) continue; seen.add(el);
       if (el.closest('svg, script, style, [disabled], [aria-disabled="true"], [data-rd-off]') || !el.getClientRects().length) continue;
@@ -2108,21 +2235,23 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
       if (el.classList.contains('ui-nav-title') && !el.closest('.is-scrolled, .show-title')) continue;
       var lay = [], pic = false, up = 1, fill = null;
       for (var b = el; b && b.nodeType === 1; b = b.parentElement) {
-        var s2 = getComputedStyle(b); if (s2.backgroundImage && s2.backgroundImage !== 'none') { pic = true; break; }
-        if (b !== el) { var ob = parseFloat(s2.opacity); if (ob >= 0 && ob < 1) up *= ob; }
+        var s2 = read(b); if (s2.pic) { pic = true; break; }
+        if (b !== el) up *= s2.o;
         // a fill drawn by a ::before or ::after behind the words counts too (the chosen day's disc in the week rings was
         // missed, so white on green was "fixed" to dark grey: fresh-eyes review, 21 Dec)
-        var pf = rdPseudoFill(b, el); if (pf) { lay.push(pf); if (pf.a >= 0.95) break; }
-        var c = rdRgba(s2.backgroundColor); if (c && c.a > 0) { lay.push(c); if (c.a >= 0.95) { fill = b; break; } }
+        var pf = s2.p && rdPseudoFill(b, el); if (pf) { lay.push(pf); if (pf.a >= 0.95) break; }
+        var c = s2.c; if (c && c.a > 0) { lay.push(c); if (c.a >= 0.95) { fill = b; break; } }
       }
       if (pic) continue;
       var bg = { r: 255, g: 255, b: 255, a: 1 }; for (var k = lay.length - 1; k >= 0; k--) bg = rdOnto(lay[k], bg);
-      var fc = rdRgba(st.color); if (!fc) continue; var op = parseFloat(st.opacity); if (!(op >= 0)) op = 1; if (up < 0.3) continue; var fa = fc.a; fc.a = fa * op * up; var fg = rdOnto(fc, bg);
+      var fc = rdRgba(st.color); if (!fc) continue; var op = parseFloat(st.opacity); if (!(op >= 0) || op < 1 && fading(el)) op = 1; if (up < 0.3) continue; var fa = fc.a; fc.a = fa * op * up; var fg = rdOnto(fc, bg);
       var fs = parseFloat(st.fontSize), wt = parseInt(st.fontWeight, 10) || 400, need = (fs >= 24 || (fs >= 18.66 && wt >= 700)) ? 3 : 4.5;
       if (rdCr(fg, bg) >= need) continue;
       // something drawn behind the words (not their own box) is a picture: leave it to the eye
       var r = el.getClientRects()[0], x = (r.left + r.right) / 2, y = (r.top + r.bottom) / 2, drawn = false;
-      if (x >= 0 && y >= 0 && x < innerWidth && y < innerHeight) {
+      // Not on the screen yet, on a page that is on its way: what is drawn behind the words cannot be asked for. Once it stands (words on a picture were made dark on their way in, 30 December 2026).
+      if (!(x >= 0 && y >= 0 && x < innerWidth && y < innerHeight)) { if (!had.has(el) && sliding(el)) { again = true; continue; } }
+      else {
         var under = doc.elementsFromPoint(x, y);
         var mine = false; for (var u = 0; u < under.length && !drawn; u++) { var q = under[u]; if (q === el) mine = true; if (q === fill) break;
           if (mine && !q.contains(el) && !el.contains(q)) { var qf = rdRgba(getComputedStyle(q).backgroundColor); if (qf && qf.a > 0.5) { drawn = true; break; } } // a level of water, a coloured bar: not one of the boxes they stand in (30 December 2026)
@@ -2135,13 +2264,13 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
       if (wash && wash.a > 0 && wash.a < 0.5 && lay.length > 1 && lay[0].a === wash.a && !el.style.backgroundColor && op === 1) {
         var bare = { r: 255, g: 255, b: 255, a: 1 }, thin = null; for (var k2 = lay.length - 1; k2 >= 1; k2--) bare = rdOnto(lay[k2], bare);
         for (var wa = wash.a - 0.02; wa >= 0.06 && !thin; wa -= 0.02) { var wb = rdOnto({ r: wash.r, g: wash.g, b: wash.b, a: wa }, bare); if (rdCr(rdOnto(fc, wb), wb) >= need + 0.05) thin = wa; }
-        if (thin) { hold(el); el.style.setProperty('background-color', 'rgba(' + Math.round(wash.r) + ',' + Math.round(wash.g) + ',' + Math.round(wash.b) + ',' + thin.toFixed(2) + ')'); el.setAttribute('data-kit-rd', 'w'); continue; }
+        if (thin) { hold(el); el.style.setProperty('background-color', 'rgba(' + Math.round(wash.r) + ',' + Math.round(wash.g) + ',' + Math.round(wash.b) + ',' + thin.toFixed(2) + ')'); el.setAttribute('data-kit-rd', 'w'); box.delete(el); continue; }
       }
       // white words that nearly read on a strong colour turned black ("Red's go" on red). In an app the AI wrote the colour goes a
       // little deeper instead, as real apps do, and every white word on it reads (26 December 2026)
       if (ai && fill && fill !== doc.body && lay.length === 1 && op === 1 && up === 1 && fc.a > 0.9 && rdLum(fc) > 0.85 && rdCr(fg, bg) >= 3 && !fill.style.backgroundColor) {
         var dp = null; for (var d1 = 0.02; d1 <= 0.2 && !dp; d1 += 0.02) { var db = { r: bg.r * (1 - d1), g: bg.g * (1 - d1), b: bg.b * (1 - d1), a: 1 }; if (rdCr(fg, db) >= need + 0.05) dp = db; }
-        if (dp) { hold(fill); fill.style.setProperty('background-color', 'rgb(' + Math.floor(dp.r) + ',' + Math.floor(dp.g) + ',' + Math.floor(dp.b) + ')'); fill.setAttribute('data-kit-rf', ''); continue; }
+        if (dp) { hold(fill); fill.style.setProperty('background-color', 'rgb(' + Math.floor(dp.r) + ',' + Math.floor(dp.g) + ',' + Math.floor(dp.b) + ')'); fill.setAttribute('data-kit-rf', ''); box.delete(fill); continue; }
       }
       var dark = { r: 0, g: 0, b: 0, a: 1 }, light = { r: 255, g: 255, b: 255, a: 1 };
       var to = rdCr(dark, bg) >= rdCr(light, bg) ? dark : light;
@@ -2161,10 +2290,15 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
     }
     held.forEach(function (e) { void getComputedStyle(e).color; });
     held.forEach(function (e) { e.style.transition = e._rdHeld === ' ' ? '' : e._rdHeld; e._rdHeld = null; });
+    if (again) setTimeout(snugSoon, 420);
   }
   // a colour or fill the app animates is measured again once it has arrived
-  doc.addEventListener('transitionend', function (e) { if (/color|opacity|background/.test(e.propertyName || '')) snugSoon(); }, true);
-  doc.addEventListener('animationend', function () { snugSoon(); }, true);
+  doc.addEventListener('transitionend', function (e) {
+    var t = e.target; if (!/color|opacity|background/.test(e.propertyName || '') || t.matches('.ui-backdrop:not(.is-open), .ui-toast, .ui-nav, .ui-nav-title')) return;
+    if (e.propertyName === 'opacity' && tapped && tapped.contains(t) && Date.now() - tapAt < 700) return; // a button that lights up again after a press
+    snugSoon();
+  }, true);
+  doc.addEventListener('animationend', function (e) { if (!/^ui-/.test(e.animationName || '')) snugSoon(); }, true);
   // Words show in full (the law: nothing ends in "…"). Words set to cut short that would be cut are first set a little
   // smaller (down to 86%), then allowed onto a second line; a clamp of lines that would hide words is lifted. Worked out
   // afresh on every pass, so a shorter name later goes back to its own size.
@@ -2177,12 +2311,15 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
     var g = doc.createRange(); g.selectNodeContents(e);
     return g.getBoundingClientRect().width > e.getBoundingClientRect().width - parseFloat(st.paddingLeft) - parseFloat(st.paddingRight) - parseFloat(st.borderLeftWidth) - parseFloat(st.borderRightWidth) + 0.05;
   }
+  // The size of an element's letters as it would be written. With the phone's larger text an iPhone gives the size after it has grown: written back like
+  // that it grew once more, and long words left their buttons (30 December 2026). doc.__says: bigText in src/lib/native.ts.
+  function grown(st) { return doc.__says ? (parseFloat(st.getPropertyValue('-webkit-text-size-adjust')) || 100) / 100 : 1; }
   function fitWords() {
     var done = doc.querySelectorAll('[data-kit-fit]');
     for (var i = 0; i < done.length; i++) { var d = done[i]; ['font-size', 'white-space', 'text-overflow', 'overflow', '-webkit-line-clamp', 'display', 'height', 'max-height', 'line-height'].forEach(function (p) { d.style.removeProperty(p); }); d.removeAttribute('data-kit-fit'); }
-    var all = doc.body.getElementsByTagName('*'), list = [];
-    for (var j = 0; j < all.length; j++) {
-      var e = all[j]; if (!e.firstChild || e.closest('svg, [data-fit-off], [data-rd-off]')) continue;
+    var walk = doc.createTreeWalker(doc.body, NodeFilter.SHOW_ELEMENT, { acceptNode: inSight }), list = [], e; // what is put away is not looked at
+    while ((e = walk.nextNode())) {
+      if (!e.firstChild || e.closest('svg, [data-fit-off], [data-rd-off]')) continue;
       var st = getComputedStyle(e), clamp = st.webkitLineClamp && st.webkitLineClamp !== 'none';
       if (st.textOverflow !== 'ellipsis' && !clamp) continue;
       if (!e.getClientRects().length) continue;
@@ -2196,15 +2333,17 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
         e.setAttribute('data-kit-fit', ''); return;
       }
       if (!wide(e, st)) return;
-      var fs = parseFloat(st.fontSize), lh = st.lineHeight;
-      for (var k = 0.96; k >= 0.855 && fs * k >= 10.5; k -= 0.02) {
+      var big = grown(st), fs = parseFloat(st.fontSize) / big, lh = parseFloat(st.lineHeight) / big, k;
+      for (k = 0.96; k >= 0.855 && fs * k >= 10.5; k -= 0.02) {
         e.style.setProperty('font-size', (fs * k).toFixed(2) + 'px'); e.setAttribute('data-kit-fit', '');
         if (!wide(e, st)) return;
       }
       e.style.setProperty('font-size', Math.max(Math.min(fs, 10.5), fs * 0.92).toFixed(2) + 'px');
       e.style.setProperty('white-space', 'normal'); e.style.setProperty('text-overflow', 'clip'); e.style.setProperty('overflow', 'visible');
-      if (lh !== 'normal' && parseFloat(lh) > fs * 1.5) e.style.setProperty('line-height', '1.25');
+      if (lh > fs * 1.5) e.style.setProperty('line-height', '1.25');
       if (parseFloat(st.height) && st.display !== 'inline') e.style.setProperty('height', 'auto');
+      // one long word has no second line to go to: larger letters give back what they grew by, and no more
+      if (doc.__big > 100) for (k = 0.9; k >= 0.855 * 100 / doc.__big && e.scrollWidth > e.clientWidth; k -= 0.03) e.style.setProperty('font-size', (fs * k).toFixed(2) + 'px');
     });
   }
   // Every control gives a finger room (the law of tap targets: 44 points, Apple's minimum). A small control with nothing
@@ -2216,7 +2355,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
     // a text box with no box drawn round it (a big title field in a sheet) counts as a control too (21 Dec)
     var ts = doc.querySelectorAll('button, a[href], [role="button"], input:not([type]), input[type=text], input[type=search], input[type=email], input[type=number], input[type=tel], input[type=url]'), todo = [];
     for (var j = 0; j < ts.length; j++) {
-      var e = ts[j]; if (e.closest('svg, [data-tapfit-off], [data-rd-off], .ui-swipe-act') || (e.parentElement && e.parentElement.closest('button, a[href], [role="button"]'))) continue;
+      var e = ts[j]; if (e.closest('[hidden], .ui-leaving, svg, [data-tapfit-off], [data-rd-off], .ui-swipe-act') || (e.parentElement && e.parentElement.closest('button, a[href], [role="button"]'))) continue;
       var st = getComputedStyle(e); if (st.display === 'none' || st.position === 'absolute' || st.position === 'fixed') continue;
       var r = e.getBoundingClientRect(); if (!r.width || !r.height || (r.width >= 44 && r.height >= 44)) continue;
       var pbg = e.parentElement ? rdRgba(getComputedStyle(e.parentElement).backgroundColor) : null; if (pbg && pbg.a > 0.05 && e.parentElement.getBoundingClientRect().height < 50 && e.parentElement.children.length > 1 && [].every.call(e.parentElement.children, function (k) { return k.tagName === 'BUTTON'; })) continue; // a segment of a filled control
@@ -2226,7 +2365,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
       todo.push([e, st, r]);
     }
     var all = [];
-    for (var a = 0; a < ts.length; a++) { var ra = ts[a].getBoundingClientRect(); if (ra.width && ra.height) all.push([ts[a], ra]); }
+    for (var a = 0; a < ts.length; a++) { var ra = ts[a].getBoundingClientRect(); if (ra.width && ra.height && !ts[a].closest('.ui-leaving')) all.push([ts[a], ra]); }
     todo.forEach(function (x) {
       var e = x[0], st = x[1], r = x[2], dy = Math.max(0, (44 - r.height) / 2), dx = Math.max(0, (44 - r.width) / 2);
       // never grow into another control: stop half way to the nearest one
@@ -2268,7 +2407,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
     was = t.value; setTimeout(function () { if (doc.activeElement === t && t.value === was) t.blur(); }, 0);
   });
   function snugWatch() {
-    try { new MutationObserver(snugSoon).observe(doc.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['hidden', 'class'] }); } catch (e) { /* old browser: the padding stays */ }
+    try { new MutationObserver(function (m) { if (!m.every(plainly)) snugSoon(); }).observe(doc.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeOldValue: true, attributeFilter: ['hidden', 'class'] }); } catch (e) { /* old browser: the padding stays */ }
     window.addEventListener('resize', snugSoon); snugSoon();
   }
 
@@ -2341,7 +2480,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
         if (/^(settings|options)$/i.test(label) && el.matches('button,a,[role=button]')) { el.classList.add('ui-host-hide'); if (!el.dataset.hostid) el.dataset.hostid = 'h' + (++hostN); el.dataset.hostlabel = 'Settings'; return; }
         var need = h.r.right - (x0 - 6); if (need <= 0) return;
         // A big title that runs under it gets a little smaller, never below 24 points.
-        var fs = parseFloat(getComputedStyle(el).fontSize) || 0;
+        var cs = getComputedStyle(el), fs = parseFloat(cs.fontSize) / grown(cs) || 0;
         if (fs >= 22 && !el.matches('input,select') && h.r.width > 90) {
           var ext = function () { var rr = hostRect(el); return rr.right; }, f = fs; while (f > 22 && hostHits(x0, top, W).some(function (q) { return q.el === el; })) { f -= 1; el.style.fontSize = f + 'px'; }
           if (!hostHits(x0, top, W).some(function (q) { return q.el === el; })) return;
@@ -2353,7 +2492,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
           // Still under the bar: the title gets a little smaller (never below 24 points); then a button that is not the
           // app's main action (add, new, log) moves into the bar's menu, by its own name.
           var w = el.closest('.ui-hosttitle'), t = w && w.querySelector('h1, .ui-largetitle'), still = function () { return hostHits(x0, top, W).some(function (q) { return q.el === el; }); };
-          var shrink = function (min) { if (!t) return; var f2 = parseFloat(getComputedStyle(t).fontSize) || 0; while (f2 > min && still()) { f2 -= 1; t.style.fontSize = f2 + 'px'; } };
+          var shrink = function (min) { if (!t) return; var cs = getComputedStyle(t), f2 = parseFloat(cs.fontSize) / grown(cs) || 0; while (f2 > min && still()) { f2 -= 1; t.style.fontSize = f2 + 'px'; } };
           shrink(28); if (!still()) return;
           if (!/\b(add|new|log|start)\b|\d/i.test(label) && label.length <= 24) { el.classList.add('ui-host-hide'); if (!el.dataset.hostid) el.dataset.hostid = 'h' + (++hostN); el.dataset.hostlabel = label.charAt(0).toUpperCase() + label.slice(1); if (t) { var keep = t.style.fontSize; t.style.fontSize = ''; if (hostHits(x0, top, W).some(function (q) { return q.el === t || (q.el.closest && q.el.closest('.ui-hosttitle') === w); })) t.style.fontSize = keep; } return; }
           shrink(22);
@@ -2504,9 +2643,9 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
   // (anything with class ui-roll or ui-bignum, or data-roll).
   // A chosen chip pops when it is tapped, not each time its screen is shown.
   doc.addEventListener('click', function (e) {
-    var b = e.target && e.target.closest ? e.target.closest('.ui-chip') : null; if (!b) return;
-    var r = b.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
-    setTimeout(function () { var at = b.isConnected ? b : doc.elementFromPoint(x, y), c = at && at.closest ? at.closest('.ui-chip.on') : null; if (!c) return; c.classList.add('is-new'); setTimeout(function () { c.classList.remove('is-new'); }, 700); }, 0);
+    var b = e.target && e.target.closest ? e.target.closest('.ui-chip, .ui-tick, .ui-rows [data-tap], .ui-rows [data-lead]') : null; if (b && !b.matches('.ui-chip, .ui-tick')) b = b.querySelector('.ui-tick'); if (!b) return;
+    var r = b.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2, tick = b.classList.contains('ui-tick'); if (tick && b.classList.contains('on')) return;
+    setTimeout(function () { var at = b.isConnected ? b : doc.elementFromPoint(x, y), c = at && at.closest ? at.closest(tick ? '.ui-tick.on' : '.ui-chip.on') : null; if (!c) return; c.classList.add('is-new'); setTimeout(function () { c.classList.remove('is-new'); }, 700); }, 0);
   }, true);
   function segThumbs() {
     var segs = doc.querySelectorAll('.ui-seg');
@@ -2514,8 +2653,10 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
       var sg = segs[i], on = sg.querySelector('button.on'); if (!sg.offsetParent) continue;
       var th = sg.querySelector(':scope > .ui-seg-thumb');
       if (!on) { if (th) th.style.opacity = '0'; continue; }
-      if (!th) { th = doc.createElement('span'); th.className = 'ui-seg-thumb'; th.setAttribute('aria-hidden', 'true'); sg.appendChild(th); sg.classList.add('has-thumb'); /* last, so that the first child stays the first choice for an app that counts them */ th.style.transition = 'none'; }
-      var x = on.offsetLeft, w = on.offsetWidth;
+      if (!th) { th = doc.createElement('span'); th.className = 'ui-seg-thumb'; th.setAttribute('aria-hidden', 'true'); th._k = drawnKey('seg', sg); sg.appendChild(th); sg.classList.add('has-thumb'); /* last, so that the first child stays the first choice for an app that counts them */ th.style.transition = 'none'; }
+      var x = on.offsetLeft, w = on.offsetWidth, p = th._x === undefined && Date.now() - tapAt < 400 ? DRAWN[th._k] : null;
+      if (p && p[0] !== x) { th.style.transform = 'translateX(' + p[0] + 'px)'; th.style.width = p[1] + 'px'; void th.offsetWidth; th.style.transition = ''; } // the app drew its picker afresh at the tap: it slides all the same
+      DRAWN[th._k] = [x, w];
       if (th._x !== x || th._w !== w) { th.style.transform = 'translateX(' + x + 'px)'; th.style.width = w + 'px'; th.style.opacity = '1'; th._x = x; th._w = w; if (th.style.transition === 'none') { void th.offsetWidth; th.style.transition = ''; } }
     }
   }
@@ -2537,6 +2678,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
       var n = muts[i].target, el = n.nodeType === 1 ? n : n.parentElement;
       el = el && el.closest ? el.closest('.ui-roll, .ui-bignum, [data-roll]') : null;
       if (!el || seen.indexOf(el) >= 0) continue; seen.push(el);
+      if (el._count || el.querySelector && [].some.call(el.querySelectorAll('[data-n]'), function (x) { return x._count; })) { rollWas.set(el, el.textContent); continue; } // it counts: one movement, not two
       var txt = el.textContent, was = rollWas.get(el), now = Date.now(), last = el._rollAt || 0; rollWas.set(el, txt);
       if (was === undefined || was === txt) continue;
       el._rollAt = now; if (now - last < 1500) continue; // a clock ticking: no roll every second
@@ -2547,7 +2689,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
   }
   function motionWatch() {
     try {
-      new MutationObserver(function (m) { rolls(m); listsIn(); requestAnimationFrame(function () { sides(); segThumbs(); }); }).observe(doc.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['class', 'hidden'] });
+      new MutationObserver(function (m) { if (m.every(function (x) { var c = x.target.nodeType === 1 ? x.target : x.target.parentElement; if (!c || !c._count) return false; if (rollWas) rollWas.set(c, c.textContent); return true; })) return; rolls(m); listsIn(); requestAnimationFrame(function () { sides(); segThumbs(); }); }).observe(doc.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['class', 'hidden'] });
     } catch (e) { /* old browser: no motion */ }
     window.addEventListener('resize', segThumbs); setTimeout(function () { sides(); segThumbs(); }, 50);
     $$all('.ui-roll, .ui-bignum, [data-roll]').forEach(function (el) { if (rollWas) rollWas.set(el, el.textContent); });
@@ -2687,7 +2829,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
 
   // The address of one of our pictures: a photo (ph-sea, ph-snow: Poly Haven, CC0) or an object (as in obj3), for an <img> or a background.
   function asset(name) { return (doc.documentElement.getAttribute('data-kit3d') || 'kit3d/').replace(/\/?$/, '/') + name + '.webp'; }
-  window.UI = { clock: clock, look: function () { try { window.dispatchEvent(new Event('ui-look')); } catch (e) { /* fine */ } }, fill: fill, num: num, onDay: onDay, bell: bell, wall: wall, units: units, sos: sos, money: money, obj3: obj3, asset: asset, face: face, rows: rows, chips: chips, form: form, drop: drop, on: featOn, features: function () { return FEATS.map(function (f) { return { id: f.id, label: f.label, on: !OFF[f.id] }; }); }, confirm: confirmSheet, need: need, ymd: ymd, calendar: calendar, week: week, streak: streak, dots: dots, milestone: milestone, bars: bars, line: line, theme: theme, palette: palette, contrast: contrast, icon: icon, store: store, show: show, panes: panes, push: push, pop: pop, top: top, sheet: openSheet, close: closeSheet, awake: awake, copy: copy, toast: toast, saved: saved, reached: reached, swipeRow: swipeRow, deck: deck, ring: ring, count: count, esc: esc, say: say, canSay: canSay, sw: sw, stack: function () { return stack.slice(); } };
+  window.UI = { clock: clock, first: FIRST, look: function () { try { window.dispatchEvent(new Event('ui-look')); } catch (e) { /* fine */ } }, fill: fill, num: num, onDay: onDay, bell: bell, wall: wall, units: units, sos: sos, money: money, obj3: obj3, asset: asset, face: face, rows: rows, chips: chips, form: form, drop: drop, on: featOn, features: function () { return FEATS.map(function (f) { return { id: f.id, label: f.label, on: !OFF[f.id] }; }); }, confirm: confirmSheet, need: need, ymd: ymd, calendar: calendar, week: week, streak: streak, dots: dots, milestone: milestone, bars: bars, line: line, theme: theme, palette: palette, contrast: contrast, icon: icon, store: store, show: show, panes: panes, push: push, pop: function () { pop(); }, top: top, sheet: openSheet, close: closeSheet, awake: awake, copy: copy, toast: toast, saved: saved, reached: reached, swipeRow: swipeRow, deck: deck, ring: ring, count: count, esc: esc, say: say, canSay: canSay, sw: sw, stack: function () { return stack.slice(); } };
   theme();
   if (doc.body) sprite(); else doc.addEventListener('DOMContentLoaded', sprite);
   doc.addEventListener('DOMContentLoaded', function () { setTimeout(seed, 0); });
@@ -2730,7 +2872,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
 .sk-step b { display: block; font: 600 17px/22px var(--ui-font); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sk-step small { display: block; font: 400 15px/20px var(--ui-font); color: var(--ink2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sk-step.done b { color: var(--ink3); text-decoration: line-through; text-decoration-color: var(--ink3); }
-.sk-tick { width: 30px; height: 30px; border-radius: 50%; flex: none; display: grid; place-items: center; color: #fff; box-shadow: inset 0 0 0 2px var(--fill2); transition: background var(--t-tick) linear, box-shadow var(--t-tick) linear, transform 160ms cubic-bezier(.3, 1.6, .5, 1); }
+.sk-tick { width: 30px; height: 30px; border-radius: 50%; flex: none; display: grid; place-items: center; color: #fff; box-shadow: inset 0 0 0 2px var(--fill2); transition: background var(--t-tick) linear, box-shadow var(--t-tick) linear, transform var(--m-snappy); }
 .sk-tick svg { width: 17px; height: 17px; opacity: 0; transition: opacity var(--t-tick) linear; }
 .sk-step.done .sk-tick { background: var(--am); box-shadow: none; transform: scale(1.06); }
 .sk-rt.pm .sk-step.done .sk-tick { background: var(--pm); }
@@ -2767,8 +2909,9 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
 
 /* the first open */
 .sk-hello { margin: 18px var(--side) 0; padding: 18px; border-radius: 24px; background: var(--surface); box-shadow: var(--shadow); }
-.sk-hello svg.art { display: block; width: 100%; height: 132px; }
+.sk-hello svg.art { display: block; width: 100%; height: 100px; }
 .sk-hello h3 { margin: 12px 0 4px; font: 700 20px/25px var(--ui-display); }
+.sk-hello.plan h3 { margin-top: 0; }
 .sk-hello p { margin: 0 0 14px; font: 400 15px/21px var(--ui-font); color: var(--ink2); }
 .sk-tpl { display: flex; align-items: center; gap: 12px; width: 100%; padding: 12px 14px; border-radius: 16px; background: var(--fill); text-align: left; color: var(--ink); }
 .sk-tpl + .sk-tpl { margin-top: 8px; }
@@ -2916,20 +3059,21 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
 .sk-pbar i.now { box-shadow: inset 0 0 0 2px var(--am); } .pm .sk-pbar i.now { box-shadow: inset 0 0 0 2px var(--pm); }
 .sk-pstep { margin-top: 12px; font: 600 15px/19px var(--ui-font); color: var(--ink2); }
 .sk-part { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 12px 0 16px; }
-.sk-part .art { width: clamp(150px, 28vh, 220px); height: clamp(150px, 28vh, 220px); border-radius: 50%; display: grid; place-items: center; }
+.sk-part .art { width: clamp(130px, 24vh, 200px); height: clamp(130px, 24vh, 200px); border-radius: 50%; display: grid; place-items: center; }
 .sk-part .art .bt { width: 48%; height: auto; }
 .sk-part h2 { margin: 16px 0 0; font: 800 28px/33px var(--ui-display); letter-spacing: -0.02em; }
 .sk-part .nm { margin-top: 2px; font: 500 17px/22px var(--ui-font); color: var(--ink2); }
 .sk-part .how { margin: 12px 0 0; max-width: 340px; font: 400 17px/24px var(--ui-font); color: var(--ink); }
 .sk-timer { margin-top: 14px; display: flex; flex-direction: column; align-items: center; gap: 10px; }
 .sk-timer .ui-ring > div { font: 800 22px/1 var(--ui-display); font-variant-numeric: tabular-nums; }
-.sk-pacts { display: grid; grid-template-columns: 56px minmax(0, 1fr) 76px; gap: 10px; align-items: center; }
+.sk-pacts { position: sticky; bottom: calc(var(--safe-bottom) + 18px); background: var(--bg); box-shadow: 0 0 0 8px var(--bg), 0 26px 0 8px var(--bg); display: grid; grid-template-columns: 56px minmax(0, 1fr) 76px; gap: 10px; align-items: center; }
 .sk-pacts.one { grid-template-columns: minmax(0, 1fr); }
 .sk-pacts .ui-btn { height: 54px; }
 .sk-pacts #pl-done, .sk-pacts #pl-home { background: var(--am); } .pm .sk-pacts #pl-done, .pm .sk-pacts #pl-home { background: var(--pm); }
 .sk-pdone { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 20px 0; }
 .sk-pdone .burst { width: 104px; height: 104px; border-radius: 50%; display: grid; place-items: center; background: var(--am); color: #fff; box-shadow: 0 0 0 12px var(--am-soft); animation: sk-pop var(--m-bouncy) both; }
 .pm .sk-pdone .burst { background: var(--pm); box-shadow: 0 0 0 12px var(--pm-soft); }
+.sk-pdone .burst.none, .pm .sk-pdone .burst.none { background: var(--accent-soft); color: var(--accent); box-shadow: none; }
 .sk-pdone .burst svg { width: 52px; height: 52px; }
 .sk-pdone h2 { margin: 26px 0 0; font: 800 28px/33px var(--ui-display); letter-spacing: -0.02em; }
 .sk-pdone p { margin: 6px 0 0; font: 400 17px/23px var(--ui-font); color: var(--ink2); }
@@ -2985,8 +3129,8 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
 /* building a routine on the first open */
 .sk-tpl.hi { background: var(--accent-soft); margin-bottom: 4px; }
 .sk-tpl.hi .bts { width: 28px; justify-content: center; color: var(--accent); }
-.sk-qhint { margin: 8px 2px 0; font: 400 13px/18px var(--ui-font); color: var(--ink2); }
-.sk-hello .sk-lab { margin: 16px 2px 8px; }
+.sk-qhint, .sk-hello p.sk-qhint { margin: 8px 0 0; font: 400 13px/18px var(--ui-font); color: var(--ink2); }
+.sk-hello .sk-lab { margin: 16px 0 8px; }
 .sk-plan h4 { display: flex; align-items: center; gap: 8px; margin: 14px 0 4px; font: 700 15px/20px var(--ui-font); }
 .sk-plan h4 svg.ui-i { width: 18px; height: 18px; }
 .sk-plan h4.am { color: var(--am); } .sk-plan h4.pm { color: var(--pm); }
@@ -3088,6 +3232,16 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
 /* the small way to where a fact comes from: as high as a finger, in line with the words above it */
 .sk-srcb { display: block; min-height: 44px; margin: 0 0 -8px; padding: 0 12px 0 0; font: 600 15px/20px var(--ui-font); color: var(--accent); }
 
+/* moving a step: the lines at its side are held and dragged */
+.sk-ew { display: flex; align-items: center; background: var(--surface); }
+.sk-ew + .sk-ew { border-top: 1px solid var(--line); }
+.sk-ew .sk-er { flex: 1; min-width: 0; padding-right: 0; }
+.sk-ew.is-drag { position: relative; z-index: 2; border-top-color: transparent; border-radius: 16px; box-shadow: 0 8px 24px rgba(58, 27, 34, .16); }
+.sk-ew.is-back { position: relative; z-index: 2; transition: transform var(--m-snappy); }
+.sk-grip { width: 48px; height: 64px; flex: none; display: grid; place-items: center; color: var(--ink3); touch-action: none; cursor: grab; }
+.sk-grip svg.ui-i { width: 20px; height: 20px; }
+@media (prefers-reduced-motion: reduce) { .sk-ew.is-back { transition: none; } }
+
 /* ---------- its calm look (his yes to all 34, 25 December 2026): morning or evening, each step a wide card with a picture of the bottle and one big circle to tick ---------- */
 :root { --shadow: none; --am: var(--accent); --pm: var(--accent); --am-soft: var(--accent-soft); --pm-soft: var(--accent-soft); }
 .sk-top h1 { font: 650 32px/38px var(--ui-font); letter-spacing: -0.025em; } .sk-top p { margin: 0; font: 400 17px/22px var(--ui-font); }
@@ -3099,17 +3253,19 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
 .sk-step .bt { width: 76px; height: 76px; padding: 5px; box-sizing: border-box; border-radius: 18px; background: color-mix(in srgb, var(--accent) 15%, var(--surface)); }
 .sk-step b { font: 650 19px/24px var(--ui-font); white-space: normal; } .sk-step small { font: 400 15px/20px var(--ui-font); white-space: normal; } .sk-step.done b { color: inherit; text-decoration: none; }
 .sk-tick { width: 32px; height: 32px; } .sk-tick svg { width: 18px; height: 18px; } .sk-step:active { transform: scale(.985); }
-.sk-rt-foot { padding: 4px 4px 0; border: 0; font: 400 15px/20px var(--ui-font); color: var(--ink2); } .sk-rt-empty { padding: 8px 4px; }
+.sk-rt-foot { padding: 4px 0 0; border: 0; font: 400 15px/20px var(--ui-font); color: var(--ink2); } .sk-rt-empty { padding: 8px 0; }
 .sk-rt .sk-alldone { background: none; color: var(--accent); }
 .sk-go { display: flex; gap: 10px; margin-top: 14px; } .sk-go .ui-btn { height: 50px; padding: 0 18px; font: 600 17px/1 var(--ui-font); border-radius: 25px; } .sk-go .sk-start { flex: 1; gap: 8px; background: var(--accent); color: var(--accent-ink); } .sk-go .ui-btn:only-child { flex: 1; }
-.sk-note, .sk-note.sun, .sk-note.ok { margin: 16px var(--side) 0; padding: 0 4px; background: none; border-radius: 0; } .sk-note svg.ui-i { color: var(--accent); } .sk-note b { font: 600 17px/22px var(--ui-font); }
+.sk-note, .sk-note.sun, .sk-note.ok { margin: 16px var(--side) 0; padding: 0; background: none; border-radius: 0; } .sk-note svg.ui-i { color: var(--accent); } .sk-note b { font: 600 17px/22px var(--ui-font); }
 .sk-week { margin-top: 24px; } .sk-sh h2 { font: 650 20px/26px var(--ui-font); }
 .sk-tpl .bts .bt { width: 30px; height: 36px; margin-left: -8px; } .sk-hero { background: var(--surface); } .sk-hero .bt { width: 150px; height: 150px; }
-.sk-part .art { background: var(--surface); } .sk-part .art .bt { width: 76%; height: 76%; }
+.sk-part .art { background: var(--surface); grid-template: minmax(0, 1fr) / minmax(0, 1fr); } .sk-part .art .bt { width: 76%; height: 76%; }
 .sk-pr .bt { width: 52px; height: 52px; } .sk-er .bt { width: 44px; height: 44px; } .sk-sc .bt { width: 48px; height: 48px; } .sk-sc.one > .bt { flex: none; } .sk-pl .bt, .sk-pdr .bt { width: 40px; height: 40px; } .sk-ty .bt { width: 44px; height: 44px; }
 .sk-pcard { background: var(--surface); } .sk-pcard img.art { width: 62px; height: 62px; flex: none; object-fit: contain; }
 .sk-tip .ic { background: none; width: 26px; height: 26px; } .sk-tip .ic svg.ui-i { width: 24px; height: 24px; }
 #t-title { font: 700 34px/41px var(--ui-display); }
+/* a small phone: picture, words and timer all stand above Done */
+@media (max-height: 700px) { .sk-part { padding: 4px 0 8px; } .sk-part .art { width: 96px; height: 96px; } .sk-part h2 { margin-top: 8px; } .sk-part .how { margin-top: 8px; } .sk-timer { flex-direction: row; margin-top: 10px; } }
 </style>
 </head>
 <body>
@@ -3181,7 +3337,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
         <button class="ui-row" type="button" id="st-gp"><span class="ui-row-main"><span class="ui-row-title">When to see a pharmacist or GP</span><span class="ui-row-sub">Signs it’s worth asking</span></span></button>
         <button class="ui-row" type="button" id="s-src"><span class="ui-row-main"><span class="ui-row-title">Sources</span><span class="ui-row-sub">Where the health facts here come from</span></span></button>
         <button class="ui-row" type="button" id="st-copy"><span class="ui-row-main"><span class="ui-row-title">Copy my routine</span><span class="ui-row-sub">As a list, morning and evening</span></span></button>
-        <button class="ui-row danger" type="button" id="st-wipe" data-confirm="Your routine, your products and your diary. You can undo it straight after."><span class="ui-row-main"><span class="ui-row-title">Delete everything</span></span></button>
+        <button class="ui-row danger" type="button" id="st-wipe" data-confirm="Your routine, products and diary, and what you said about your skin. You can undo it straight after."><span class="ui-row-main"><span class="ui-row-title">Delete everything</span></span></button>
       </div></div>
       <p class="sk-explain" style="margin-top:16px">The heads-ups about actives are general guidance, not medical advice. For a skin condition, ask a pharmacist or your GP. What you save stays on this phone.<span id="st-sent"> Only<!--lines>--> <span id="st-ask">a question you type, or</span><!--<lines--> a photo of a pack<!--lines>--><span id="st-ask2">,</span><!--<lines--> is sent to Claude.</span></p>
     </div></div>
@@ -3293,20 +3449,23 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
   async function saidNo() { try { return !!host && (await host.get('host:no')) === true; } catch (e) { return false; } }
   /*<lines*/
   var DEMO = root.getAttribute('data-demo') === '1';
+  // Under 18 no routine is made with retinol or a glycolic acid (30 December 2026). A product they add themselves stays: a doctor may have given it.
+  var YOUNG = root.getAttribute('data-who') === 'young', GROWN = ['lines', 'texture', 'dull'];
   var uid = function () { return Math.random().toString(36).slice(2, 10); };
   var today = function () { return ymd(new Date()); };
   var addDays = function (k, n) { var d = new Date(k + 'T12:00'); d.setDate(d.getDate() + n); return ymd(d); };
   var between = function (a, b) { return Math.round((new Date(b + 'T12:00') - new Date(a + 'T12:00')) / 864e5); };
   var dow = function (k) { return new Date(k + 'T12:00').getDay(); };
-  var nice = function (k, o) { return new Date(k + 'T12:00').toLocaleDateString('en-GB', o || { weekday: 'long', day: 'numeric', month: 'long' }); };
+  var nice = function (k, o) { return new Date(k + 'T12:00').toLocaleDateString(US ? 'en-US' : 'en-GB', o || { weekday: 'long', day: 'numeric', month: 'long' }); };
+  var WEEK = [0, 1, 2, 3, 4, 5, 6].map(function (i) { return (i + (UI.first === 0 ? 0 : 1)) % 7; }), inWeek = function (a, b) { return WEEK.indexOf(a) - WEEK.indexOf(b); };
   var WD = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'], WDL = ['Sundays', 'Mondays', 'Tuesdays', 'Wednesdays', 'Thursdays', 'Fridays', 'Saturdays'];
 
-  /* ---------- what kinds of product there are, in the order they go on ---------- */
+  /* ---------- what kinds of product there are, in the order they go on. A mask is rinsed off, so it goes before anything that stays on ---------- */
   var TYPES = {
     cleanser: ['Cleanser', 1, 'both', '#9fc6e6', 'pump'], exfoliant: ['Exfoliant', 2, 'pm', '#b7dccb', 'bottle'], toner: ['Toner', 3, 'both', '#cbbbe9', 'bottle'],
     essence: ['Essence', 4, 'both', '#bfe0f0', 'bottle'], serum: ['Serum', 5, 'both', '#f2bfa8', 'dropper'], treatment: ['Treatment', 6, 'pm', '#e3a9c9', 'dropper'],
     eye: ['Eye cream', 7, 'both', '#ead6c3', 'tube'], moisturiser: ['Moisturiser', 8, 'both', '#f2ddca', 'jar'], oil: ['Face oil', 9, 'pm', '#f3cf7e', 'dropper'],
-    spf: ['Sunscreen', 10, 'am', '#ffd76e', 'tube'], mask: ['Mask', 11, 'pm', '#bccca7', 'jar']
+    spf: ['Sunscreen', 10, 'am', '#ffd76e', 'tube'], mask: ['Mask', 1.5, 'pm', '#bccca7', 'jar']
   };
   var ACT = [['ret', 'Retinol', 'A retinoid. Use it at night, eased in, with sunscreen by day.'], ['aha', 'AHA', 'An exfoliating acid, like glycolic or lactic. It helps dead skin cells come away. Use it at night.'], ['bha', 'BHA', 'Salicylic acid, used on spots and blackheads.'], ['vitc', 'Vitamin C', 'An antioxidant. Usually in the morning, under sunscreen.'], ['bp', 'Benzoyl peroxide', 'Used on spots. It can dry the skin, and it bleaches fabric.'], ['nia', 'Niacinamide', 'Vitamin B3, used on spots, shine and uneven tone.'], ['aze', 'Azelaic acid', 'Used on spots, redness and the marks spots leave.'], ['ha', 'Hyaluronic acid', 'Holds water in the skin. Moisturiser goes on top.'], ['pep', 'Peptides', 'Short chains of amino acids, often in creams for fine lines.'], ['cer', 'Ceramides', 'Fats of a kind found in skin, often in moisturisers.'], ['pha', 'PHA', 'An exfoliating acid, often in products for sensitive skin.']];
   var actName = function (k) { var a = ACT.filter(function (x) { return x[0] === k; })[0]; return a ? a[1] : k; };
@@ -3317,7 +3476,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
 
   /* ---------- drawings: a product in its own shape and colour, and faces for the skin ---------- */
   var SHOT = { essence: 'toner', treatment: 'serum', oil: 'serum', eye: 'cream', moisturiser: 'cream', mask: 'cream' };
-  function bottle(type) { var k = TYPES[type] ? type : 'serum'; return '<span class="bt"><img alt="" src="' + UI.asset('skin-' + (SHOT[k] || k)) + '"></span>'; }
+  function bottle(type) { var k = TYPES[type] ? type : 'serum'; return '<span class="bt"><img alt="" decoding="sync" src="' + UI.asset('skin-' + (SHOT[k] || k)) + '"></span>'; }
   function face(r, cls) { return UI.face(r, 'var(--s' + r + ')', cls || 'f'); }
   var SI = { shelf: '<path d="M4 20h16"/><path d="M6 20V10.5h4V20M13 20v-6h5v6"/><path d="M7 10.5V8h2v2.5M14.5 14v-1.6h2V14"/>', sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M5.5 18.5l1.7-1.7M16.8 7.2l1.7-1.7"/>', moon: '<path d="M19 14.6A7.6 7.6 0 0 1 9.4 5 7.6 7.6 0 1 0 19 14.6z"/>', warn: '<path d="M12 4L2.8 19.5h18.4z"/><path d="M12 10v4.4M12 17v.2"/>', up: '<path d="M12 19V6M7 11l5-5 5 5"/>', down: '<path d="M12 5v13M7 13l5 5 5-5"/>', bang: '<path d="M12 6.5v7"/><path d="M12 17.5v.1"/>', bulb: '<path d="M9.2 18h5.6M10.2 21h3.6"/><path d="M12 3a6 6 0 0 0-3.6 10.8c.8.6 1.2 1.4 1.2 2.2h4.8c0-.8.4-1.6 1.2-2.2A6 6 0 0 0 12 3z"/>' };
   function si(n) { return '<svg class="ui-i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + SI[n] + '</svg>'; }
@@ -3336,7 +3495,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
     lines: ['Fine lines', 'Sunscreen every day, and retinol at night, eased in.', ['ret', 'pep'], { type: 'treatment', name: 'Retinol', act: ['ret'], am: false, days: 'ease' }],
     eyes: ['Under eyes', 'A light eye cream can soften dry skin there.', ['eye'], { type: 'eye', name: 'Eye cream' }]
   };
-  var GOALS = [['breakouts', 'Breakouts'], ['redness', 'Redness'], ['dry', 'Dryness'], ['oil', 'Shine'], ['spots', 'Dark spots'], ['dull', 'Dullness'], ['texture', 'Texture'], ['lines', 'Fine lines']];
+  var GOALS = [['breakouts', 'Breakouts'], ['redness', 'Redness'], ['dry', 'Dryness'], ['oil', 'Shine'], ['spots', 'Dark spots'], ['dull', 'Dullness'], ['texture', 'Texture'], ['lines', 'Fine lines']].filter(function (g) { return !YOUNG || GROWN.indexOf(g[0]) < 0; });
   var SKINS = [['Dry', 'Feels tight, can flake'], ['Oily', 'Shiny all over by midday'], ['Combination', 'Oily T-zone, drier cheeks'], ['Normal', 'Rarely a bother'], ['Sensitive', 'Stings or goes red easily']];
   var ZONES = [['forehead', 'Forehead'], ['nose', 'Nose'], ['lcheek', 'Left cheek'], ['rcheek', 'Right cheek'], ['chin', 'Chin'], ['jaw', 'Jawline']];
   var ZHINT = {
@@ -3471,16 +3630,28 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
     [/^aqua\b|^water\b|^eau\b/, 'Water', 'The base of most products.', '', []]
   ];
 
+  /* ---------- a phone from the United States: its own words and who to call ---------- */
+  var US = !!host && host.sos === '911', WORDS = [['The NHS says to use sunscreen of at least factor 30, with 4 stars or more for UVA.', 'Use sunscreen of at least SPF 30.'], ['The NHS suggests salicylic acid or benzoyl peroxide', 'Salicylic acid or benzoyl peroxide is often used'], [', says the NHS', ''], ['The NHS says at least factor 30.', 'At least SPF 30.'], [' In the UK it’s prescribed.', ''], ['When to call 999', 'When to call for help'], ['Factor 30', 'SPF 30'], ['oisturis', 'oisturiz'], ['colour', 'color'], ['Sulphur', 'Sulfur'], ['Liquorice', 'Licorice']];
+  var say = function (t) { if (!US) return t; WORDS.forEach(function (w) { t = t.split(w[0]).join(w[1]); }); return UI.sos(t); };
+  if (US) {
+    [TYPES, ACT, NEEDS, ZHINT, HOW, TIPS, INGR].forEach(function walk(o) { Object.keys(o).forEach(function (k) { if (typeof o[k] === 'string') o[k] = say(o[k]); else if (o[k] && typeof o[k] === 'object' && !(o[k] instanceof RegExp)) walk(o[k]); }); });
+    $$('#set .ui-row-title, #set .sk-explain').forEach(function (e) { [].forEach.call(e.childNodes, function (n) { if (n.nodeType === 3) n.nodeValue = say(n.nodeValue); }); });
+  }
+
   /* ---------- what is kept ---------- */
   var S;
   try { S = await UI.store.get(KEY); } catch (e) { S = null; }
   if (!S || typeof S !== 'object') S = {};
-  S.set = Object.assign({ skin: '', ease: true, conc: [], preg: false }, S.set || {});
+  var SET0 = function () { return { skin: '', ease: true, conc: [], preg: false }; };
+  S.set = Object.assign(SET0(), S.set || {});
   S.checks = Array.isArray(S.checks) ? S.checks : [];
   S.chat = Array.isArray(S.chat) ? S.chat : [];
   S.prods = Array.isArray(S.prods) ? S.prods : [];
   S.done = S.done && typeof S.done === 'object' ? S.done : {};
   S.diary = S.diary && typeof S.diary === 'object' ? S.diary : {};
+  var OLDPLAN = !S.due; // the first opening since days are kept: the ones gone by had every other night, acid or not
+  S.due = S.due && typeof S.due === 'object' ? S.due : {}; // which steps each past day had, by id
+  S.ord = S.ord && typeof S.ord === 'object' ? S.ord : {}; // their own order, for am and pm
   var save = function () { UI.store.set(KEY, S); };
 
   /* ---------- example content, for a look at it only ---------- */
@@ -3525,22 +3696,55 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
     if (d === 'all') return true;
     if (Array.isArray(d)) return d.indexOf(dow(k)) >= 0;
     if (d === 'alt') return n % 2 === 0;
-    if (d === 'ease') { var w = Math.floor(n / 7); if (w < 2) return [1, 4].indexOf(dow(k)) >= 0; if (w < 4) return [1, 3, 5].indexOf(dow(k)) >= 0; return n % 2 === 0; }
+    if (d === 'ease') { var w = Math.floor(n / 7); if (w < 2) return [1, 4].indexOf(dow(k)) >= 0; if (w < 4) return [1, 3, 5].indexOf(dow(k)) >= 0; return easedOn(p, n); }
     return true;
+  }
+  // Every other night, and never on a night with an exfoliating acid: it waits for the next free one, so our own plan never earns our own warning
+  function acidNights(p) {
+    var out = []; if ((p.act || []).indexOf('ret') < 0) return out;
+    S.prods.forEach(function (q) { if (q.id !== p.id && q.status === 'use' && q.pm && Array.isArray(q.days) && (q.act || []).some(function (a) { return a === 'aha' || a === 'bha'; })) q.days.forEach(function (d) { if (out.indexOf(d) < 0) out.push(d); }); });
+    return out.length < 7 ? out : [];
+  }
+  function easedOn(p, n) {
+    var no = acidNights(p); if (OLDPLAN || !no.length) return n % 2 === 0;
+    var d0 = dow(p.start), last = -1; for (var i = 28; i <= n; i++) if (last < i - 1 && no.indexOf((d0 + i) % 7) < 0) last = i;
+    return last === n;
   }
   function schedText(p, k) {
     var d = p.days || 'all';
     if (d === 'all') return 'Every day';
     if (d === 'alt') return 'Every other day';
-    if (Array.isArray(d)) return d.length === 7 ? 'Every day' : d.slice().sort(function (a, b) { return ((a + 6) % 7) - ((b + 6) % 7); }).map(function (x) { return WD[x]; }).join(', ');
+    if (Array.isArray(d)) return d.length === 7 ? 'Every day' : d.slice().sort(inWeek).map(function (x) { return WD[x]; }).join(', ');
     var w = Math.floor(between(p.start || today(), k || today()) / 7);
+    if (w >= 4 && acidNights(p).length) { var n = 0, a = k || today(); for (var i = 0; i < 14; i++) if (due(p, addDays(a, i), 'pm')) n++; return 'About ' + Math.round(n / 2) + ' nights a week'; }
     return w < 2 ? 'Easing in: 2 nights a week' : w < 4 ? 'Easing in: 3 nights a week' : 'Every other night';
   }
-  function order(a, b) { return (TYPES[a.type] || TYPES.serum)[1] - (TYPES[b.type] || TYPES.serum)[1] || String(a.name).localeCompare(b.name); }
-  function steps(k, when) { return S.prods.filter(function (p) { return due(p, k, when); }).sort(order); }
+  // an oil or balm cleanser goes before the one you wash with, and a mask you sleep in goes last
+  function place(p) { var n = String(p.name || ''); return p.type === 'cleanser' && /\b(oil|balm)\b(?![- ]?(free|control))/i.test(n) ? 0.5 : p.type === 'mask' && /overnight|sleep/i.test(n) ? 11 : (TYPES[p.type] || TYPES.serum)[1]; }
+  function order(a, b) { return place(a) - place(b) || String(a.name).localeCompare(b.name); }
+  // their own order for a morning or an evening, once they have moved a step; one added since goes where it would by itself
+  function sorted(list, when) {
+    var own = S.ord[when]; list = list.slice().sort(order); if (!Array.isArray(own)) return list;
+    var at = function (p) { return own.indexOf(p.id); }, out = list.filter(function (p) { return at(p) >= 0; }).sort(function (a, b) { return at(a) - at(b); });
+    list.forEach(function (p) { if (at(p) >= 0) return; var i = out.findIndex(function (q) { return order(p, q) < 0; }); out.splice(i < 0 ? out.length : i, 0, p); });
+    return out;
+  }
+  var byId = function (id) { return S.prods.filter(function (p) { return p.id === id; })[0]; };
+  // The steps of a day. One that has been keeps the steps it had (S.due), so a change of plan counts from today on.
+  function ids(k, when) {
+    var was = k < today() && S.due[k];
+    if (was) { var t = ticks(k, when); return (was[when] || []).filter(function (id) { return byId(id) || t.indexOf(id) >= 0; }); }
+    return S.prods.filter(function (p) { return due(p, k, when); }).map(function (p) { return p.id; });
+  }
+  function steps(k, when) { return sorted(ids(k, when).map(byId).filter(Boolean), when); }
+  function keepDays() {
+    var t = today(), n = 0; if (!S.prods.length) return;
+    for (var k = firstDay(); k < t; k = addDays(k, 1)) if (!S.due[k]) { S.due[k] = { am: ids(k, 'am'), pm: ids(k, 'pm') }; n++; }
+    if (n) save();
+  }
   function ticks(k, when) { return ((S.done[k] || {})[when]) || []; }
-  function frac(k) { var a = steps(k, 'am'), b = steps(k, 'pm'), n = a.length + b.length; if (!n) return null; var t = ticks(k, 'am'), u = ticks(k, 'pm'); return (a.filter(function (p) { return t.indexOf(p.id) >= 0; }).length + b.filter(function (p) { return u.indexOf(p.id) >= 0; }).length) / n; }
-  function full(k, when) { var st = steps(k, when), t = ticks(k, when); return st.length > 0 && st.every(function (p) { return t.indexOf(p.id) >= 0; }); }
+  function frac(k) { var n = 0, d = 0; ['am', 'pm'].forEach(function (w) { var t = ticks(k, w); ids(k, w).forEach(function (id) { n++; if (t.indexOf(id) >= 0) d++; }); }); return n ? d / n : null; }
+  function full(k, when) { var st = ids(k, when), t = ticks(k, when); return st.length > 0 && st.every(function (id) { return t.indexOf(id) >= 0; }); }
   // days in a row with any step ticked; the kit gives one missed day a week a freeze (22 December 2026)
   function run(but) { return UI.streak(Object.keys(S.done).filter(function (k) { var d = S.done[k] || {}; return k !== but && ((d.am || []).length || (d.pm || []).length); })); }
   function expiry(p) { if (!p.opened || !p.pao) return null; var d = new Date(p.opened + 'T12:00'); d.setMonth(d.getMonth() + p.pao); return ymd(d); }
@@ -3560,29 +3764,45 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
   function weekClashes() {
     var seen = {}, out = [];
     for (var i = 0; i < 7; i++) { var k = addDays(today(), i); ['am', 'pm'].forEach(function (w) { clashes(steps(k, w), w).forEach(function (c) { var key = c[0] + w; if (!seen[key]) { seen[key] = { c: c, days: [] }; out.push(seen[key]); } seen[key].days.push(dow(k)); }); }); }
-    return out.map(function (x) { var d = x.days.sort(function (a, b) { return ((a + 6) % 7) - ((b + 6) % 7); }); return [x.c[0], (d.length >= 7 ? 'Every day' : d.length === 1 ? 'On ' + WDL[d[0]] : 'On ' + d.map(function (q) { return WD[q]; }).join(', ')) + '. ' + x.c[1]]; });
+    return out.map(function (x) { var d = x.days.sort(inWeek); return [x.c[0], (d.length >= 7 ? 'Every day' : d.length === 1 ? 'On ' + WDL[d[0]] : 'On ' + d.map(function (q) { return WD[q]; }).join(', ')) + '. ' + x.c[1]]; });
   }
 
   /* ---------- today ---------- */
+  // Until four in the morning it is still last night, while last night's evening is not finished
+  var small = function () { return new Date().getHours() < 4; };
+  function openDay() { var t = today(), y = addDays(t, -1); return small() && steps(y, 'pm').length && !full(y, 'pm') ? y : t; }
   var SEL = today(), PLANV = false;
   var SHOW = 'am', PICKW = false; // morning or evening: by the clock, until they pick
+  function renderHead() {
+    var t = today(), r = run(), sk = $('#t-streak'), late = small() && SEL === addDays(t, -1) && SHOW === 'pm';
+    var L0 = steps(SEL, SHOW), k0 = ticks(SEL, SHOW), n0 = L0.filter(function (p) { return k0.indexOf(p.id) >= 0; }).length;
+    $('#t-date').textContent = (SEL === t || late ? (L0.length ? (n0 === L0.length ? 'All done' : n0 + ' of ' + L0.length + ' done') : nice(SEL)) : nice(SEL)) + (r.state(SEL) === 'freeze' ? '. Your freeze covered it.' : '');
+    $('#t-title').textContent = SEL === t ? 'Skincare' : late ? 'Last night' : SEL === addDays(t, -1) ? 'Yesterday' : nice(SEL, { weekday: 'long' });
+    sk.hidden = r.n < 2; sk.textContent = r.n + ' days'; sk.setAttribute('role', 'img'); sk.setAttribute('aria-label', r.n + ' days in a row');
+    UI.week($('#t-week'), { sel: SEL, frac: frac, run: r, onTap: function (k) { SEL = k; renderToday(); }, onWeek: function (d) { var k = addDays(SEL, 7 * d); SEL = k > t ? t : k; renderToday(); } });
+  }
+  function bindSteps() {
+    $$('#today [data-tick]').forEach(function (b) { b.onclick = function (ev) { ev.stopPropagation(); tick(b.getAttribute('data-w'), b.getAttribute('data-tick')); }; });
+    $$('#today [data-step]').forEach(function (b) { b.onclick = function () { tick(b.getAttribute('data-w'), b.getAttribute('data-step')); }; });
+    $$('#today [data-edit]').forEach(function (b) { b.onclick = function () { openRoutine(b.getAttribute('data-edit')); }; });
+    $$('#today [data-play]').forEach(function (b) { b.onclick = function () { openPlay(b.getAttribute('data-play')); }; });
+  }
+  // Said beside every retinoid, once, in one line (30 December 2026). With "Pregnant or breastfeeding" on, the app's own warnings say it.
+  var RETSAY = 'Not if you’re pregnant or trying to be. Ask your doctor or pharmacist.';
+  var isRet = function (p) { return (p.act || []).indexOf('ret') >= 0; };
+  function retLine(list, cls) { return !S.set.preg && list.some(isRet) ? '<p class="' + (cls || 'sk-explain') + '">Retinol: ' + RETSAY.charAt(0).toLowerCase() + RETSAY.slice(1) + '</p>' : ''; }
   function renderToday() {
     var t = today(); if (SEL > t) SEL = t;
-    var r = run(), sk = $('#t-streak');
-    if (!PICKW) SHOW = new Date().getHours() >= 15 ? 'pm' : 'am';
-    var L0 = steps(SEL, SHOW), k0 = ticks(SEL, SHOW), n0 = L0.filter(function (p) { return k0.indexOf(p.id) >= 0; }).length;
-    $('#t-date').textContent = (SEL === t ? (L0.length ? (n0 === L0.length ? 'All done' : n0 + ' of ' + L0.length + ' done') : nice(t)) : nice(SEL)) + (r.state(SEL) === 'freeze' ? '. Your freeze covered it.' : '');
-    $('#t-title').textContent = SEL === t ? 'Skincare' : SEL === addDays(t, -1) ? 'Yesterday' : nice(SEL, { weekday: 'long' });
-    sk.hidden = r.n < 2; sk.textContent = r.n + ' days'; sk.setAttribute('role', 'img'); sk.setAttribute('aria-label', r.n + ' days in a row');
+    if (!PICKW) SHOW = new Date().getHours() >= 15 || (small() && SEL === addDays(t, -1)) ? 'pm' : 'am';
+    renderHead();
     /*lines>*/
     $('#t-ask').hidden = !(UI.on('check') && canAsk());
     /*<lines*/
-    UI.week($('#t-week'), { sel: SEL, frac: frac, run: r, onTap: function (k) { SEL = k; renderToday(); }, onWeek: function (d) { var k = addDays(SEL, 7 * d); SEL = k > t ? t : k; renderToday(); } });
     var html = '', more = '';
     if (!S.prods.some(function (p) { return p.status === 'use'; })) html += helloCard();
     else {
       html += '<div class="ui-seg sk-half" id="t-half">' + ['am', 'pm'].map(function (w) { return '<button type="button" data-half="' + w + '"' + (w === SHOW ? ' class="on"' : '') + '>' + (w === 'am' ? 'Morning' : 'Evening') + '</button>'; }).join('') + '</div>' + routineCard(SHOW);
-      if (S.set.preg && S.prods.some(function (p) { return p.status === 'use' && (p.act || []).indexOf('ret') >= 0; })) html += '<div class="sk-note">' + si('warn') + '<span><b>Retinoids and pregnancy</b><span>The advice is to avoid them in pregnancy, to be on the safe side. Ask your midwife, GP or pharmacist about yours, also if you’re breastfeeding.</span></span></div>';
+      if (S.set.preg && S.prods.some(function (p) { return p.status === 'use' && (p.act || []).indexOf('ret') >= 0; })) html += '<div class="sk-note">' + si('warn') + '<span><b>Retinoids and pregnancy</b><span>' + say('The advice is to avoid them in pregnancy, to be on the safe side. Ask your midwife, GP or pharmacist about yours, also if you’re breastfeeding.') + '</span></span></div>';
       if (UI.on('clash')) {
         var notes = clashes(steps(SEL, 'pm'), 'pm').concat(clashes(steps(SEL, 'am'), 'am'));
         notes.forEach(function (n) { html += '<div class="sk-note" data-f="clash">' + si('warn') + '<span><b>' + esc(n[0]) + '</b><span>' + esc(n[1]) + '</span></span></div>'; });
@@ -3596,57 +3816,65 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
       if (SEL === t) more += '<div class="sk-tip"><span class="ic">' + si('bulb') + '</span><div><b>Tip of the day</b><p id="t-tipx">' + esc(tipToday()) + '</p><button type="button" id="t-tip">Another tip</button></div></div>';
     }
     $('#t-body').innerHTML = html; $('#t-more').innerHTML = more + '<div style="height:8px"></div>';
-    $$('#t-body [data-half]').forEach(function (b) { b.onclick = function () { SHOW = b.getAttribute('data-half'); PICKW = true; renderToday(); }; });
+    $$('#t-body [data-half]').forEach(function (b) { b.onclick = function () {
+      var w = b.getAttribute('data-half'); PICKW = true; if (w === SHOW) return; SHOW = w;
+      $$('#t-half button').forEach(function (x) { x.classList.toggle('on', x === b); }); $('#t-body .sk-rt').outerHTML = routineCard(w); $('#t-body .sk-rt').classList.add('ui-pane', w === 'pm' ? 'from-r' : 'from-l'); bindSteps(); renderHead();
+    }; });
     $$('#today [data-tpl]').forEach(function (b) { b.onclick = function () { template(b.getAttribute('data-tpl')); }; });
-    $$('#today [data-tick]').forEach(function (b) { b.onclick = function (ev) { ev.stopPropagation(); tick(b.getAttribute('data-w'), b.getAttribute('data-tick')); }; });
-    $$('#today [data-step]').forEach(function (b) { b.onclick = function () { tick(b.getAttribute('data-w'), b.getAttribute('data-step')); }; });
-    $$('#today [data-edit]').forEach(function (b) { b.onclick = function () { openRoutine(b.getAttribute('data-edit')); }; });
-    $$('#today [data-play]').forEach(function (b) { b.onclick = function () { openPlay(b.getAttribute('data-play')); }; });
+    bindSteps();
     $$('#today [data-qr]').forEach(function (b) { b.onclick = function () { openEntry(SEL, +b.getAttribute('data-qr')); }; });
     $$('#today [data-ring]').forEach(function (rg) { UI.ring(rg, +rg.getAttribute('data-ring'), 46, 5, rg.getAttribute('data-col')); });
     var lg = $('#today [data-log]'); if (lg) lg.onclick = function () { openEntry(lg.getAttribute('data-log')); };
     var ck = $('#t-check'); if (ck) ck.onclick = takePhoto;
     var la = $('#t-last'); if (la) la.onclick = function () { var L = photoList(), x = L[L.length - 1]; if (L.length >= 2) { CMP = null; renderCmp(); UI.push('cmp'); } else if (S.diary[x.k]) openEntry(x.k); else openCheckResult(x.check); };
     var tp = $('#t-tip'); if (tp) tp.onclick = function () { tipOff++; var x = $('#t-tipx'); x.textContent = tipToday(); x.classList.remove('ui-rise'); void x.offsetWidth; x.classList.add('ui-rise'); };
-    $$('#today [data-qs]').forEach(function (b) { b.onclick = function () { var v = b.getAttribute('data-qs'); S.set.skin = S.set.skin === v ? '' : v; save(); renderToday(); }; });
+    $$('#today [data-qs]').forEach(function (b) { b.onclick = function () { var v = b.getAttribute('data-qs'); S.set.skin = S.set.skin === v ? '' : v; save(); $$('#today [data-qs]').forEach(function (x) { x.classList.toggle('on', x.getAttribute('data-qs') === S.set.skin); }); $('#t-skinsay').textContent = skinSay(); }; });
     $$('#today [data-qc]').forEach(function (b) { b.onclick = function () { var v = b.getAttribute('data-qc'), i = S.set.conc.indexOf(v); if (i >= 0) S.set.conc.splice(i, 1); else S.set.conc.push(v); save(); b.classList.toggle('on', i < 0); }; });
     var bp = $('#t-plan'); if (bp) bp.onclick = function () { PLANV = true; renderToday(); var c = $('.sk-hello'); if (c) c.scrollIntoView({ block: 'start', behavior: 'smooth' }); };
     var rd = $('#t-redo'); if (rd) rd.onclick = function () { PLANV = false; renderToday(); };
     var us = $('#t-use'); if (us) us.onclick = function () {
       var made = plan().map(function (o) { var p = mkStep(o); delete p.why; return p; });
-      S.prods = S.prods.concat(made); PLANV = false; save(); renderAll();
+      S.prods = S.prods.concat(made); PLANV = false; save(); renderAll(); toTop();
       UI.toast('Routine created. Add your own products to it', { undo: function () { S.prods = S.prods.filter(function (p) { return made.indexOf(p) < 0; }); save(); renderAll(); } });
     };
   }
+  // the steps just made are at the top, and the button that made them is far down
+  function toTop() { $('#today .ui-scroll').scrollTop = 0; $('#t-body').classList.remove('ui-rise'); void $('#t-body').offsetWidth; $('#t-body').classList.add('ui-rise'); }
+  // its line is always there, so the questions under it stay where they are
+  function skinSay() { var x = SKINS.filter(function (s) { return s[0] === S.set.skin; })[0]; return x ? x[1] : 'Not sure? Leave it open.'; }
   function helloCard() {
-    var P = prof(), html = '<div class="sk-hello"><svg class="art" viewBox="0 0 320 132" preserveAspectRatio="xMidYMid meet" aria-hidden="true">' + UI.obj3('lotion', 320, 132, .85) + '</svg>';
+    var P = prof(), html = '<div class="sk-hello' + (PLANV ? ' plan' : '') + '">' + (PLANV ? '' : '<svg class="art" viewBox="0 0 320 132" preserveAspectRatio="xMidYMid meet" aria-hidden="true">' + UI.obj3('lotion', 320, 132, .85) + '</svg>');
     if (PLANV) {
       var pl = plan(), am = pl.filter(function (o) { return stepWhen(o).am; }), pm = pl.filter(function (o) { return stepWhen(o).pm; }), row = function (o) { return '<div class="sk-pl">' + bottle(o.type) + '<div><b>' + esc(o.name) + '</b><small>' + esc(whyText(o)) + '</small></div></div>'; };
       var goals = P.conc.map(function (g) { return NEEDS[g] ? NEEDS[g][0].toLowerCase() : ''; }).filter(Boolean);
       html += '<h3>Your routine</h3><p>' + esc((P.type ? 'For ' + P.type.toLowerCase() + ' skin' : 'The basics, done well') + (goals.length ? ', working on ' + (goals.length > 1 ? goals.slice(0, -1).join(', ') + ' and ' + goals[goals.length - 1] : goals[0]) : '') + '. The steps go in the right order; swap in your own products any time.') + '</p>' +
         '<div class="sk-plan"><h4 class="am">' + si('sun') + 'Morning</h4>' + am.map(row).join('') + '<h4 class="pm">' + si('moon') + 'Evening</h4>' + pm.map(row).join('') + '</div>' +
-        (P.preg ? '<p class="sk-qhint">No retinoids, as you’re pregnant or breastfeeding.</p>' : '') + (P.type === 'Sensitive' ? '<p class="sk-qhint">Patch test anything new, and start one active at a time.</p>' : '') +
+        retLine(pl, 'sk-qhint') + (P.preg ? '<p class="sk-qhint">No retinoids, as you’re pregnant or breastfeeding.</p>' : '') + (P.type === 'Sensitive' ? '<p class="sk-qhint">Patch test anything new, and start one active at a time.</p>' : '') +
         '<button class="ui-btn block" type="button" id="t-use" style="margin-top:16px">Use this routine</button><button class="ui-btn plain block" type="button" id="t-redo" style="margin-top:4px">Change my answers</button>';
     } else {
       html += '<h3>Build your routine</h3><p>Two quick questions and we’ll put together the steps for your skin, in the right order.</p>' +
-        '<div class="sk-lab">Your skin type</div><div class="ui-chips">' + SKINS.map(function (s) { return '<button type="button" class="ui-chip' + (P.type === s[0] ? ' on' : '') + '" data-qs="' + s[0] + '">' + s[0] + '</button>'; }).join('') + '</div>' + (P.type ? '<p class="sk-qhint">' + esc(SKINS.filter(function (s) { return s[0] === P.type; })[0][1]) + '</p>' : '') +
+        '<div class="sk-lab">Your skin type</div><div class="ui-chips">' + SKINS.map(function (s) { return '<button type="button" class="ui-chip' + (P.type === s[0] ? ' on' : '') + '" data-qs="' + s[0] + '">' + s[0] + '</button>'; }).join('') + '</div>' + '<p class="sk-qhint" id="t-skinsay">' + esc(skinSay()) + '</p>' +
         '<div class="sk-lab">What would you like to work on?</div><div class="ui-chips">' + GOALS.map(function (g) { return '<button type="button" class="ui-chip' + (P.conc.indexOf(g[0]) >= 0 ? ' on' : '') + '" data-qc="' + g[0] + '">' + g[1] + '</button>'; }).join('') + '</div>' +
         '<button class="ui-btn block" type="button" id="t-plan" style="margin-top:18px">Build my routine</button>' +
         '<div class="sk-lab" style="margin-top:24px">Or start simple</div>' +
-        [['basic', 'The basics', 'Cleanser, moisturiser, and sunscreen in the morning', ['cleanser', 'moisturiser', 'spf']], ['serum', 'Basics and a serum', 'Adds a hydrating serum, morning and evening', ['cleanser', 'serum', 'moisturiser', 'spf']], ['ret', 'With retinol, eased in', 'Adds retinol at night, two nights a week to start', ['cleanser', 'treatment', 'moisturiser', 'spf']]].map(function (x) { return '<button type="button" class="sk-tpl" data-tpl="' + x[0] + '"><span class="bts">' + x[3].map(function (ty) { return bottle(ty); }).join('') + '</span><div><b>' + x[1] + '</b><small>' + x[2] + '</small></div></button>'; }).join('') +
+        [['basic', 'The basics', say('Cleanser, moisturiser, and sunscreen in the morning'), ['cleanser', 'moisturiser', 'spf']], ['serum', 'Basics and a serum', 'Adds a hydrating serum, morning and evening', ['cleanser', 'serum', 'moisturiser', 'spf']], ['ret', 'With retinol, eased in', 'Adds retinol at night, two nights a week to start. ' + RETSAY, ['cleanser', 'treatment', 'moisturiser', 'spf']]].filter(function (x) { return !YOUNG || x[0] !== 'ret'; }).map(function (x) { return '<button type="button" class="sk-tpl" data-tpl="' + x[0] + '"><span class="bts">' + x[3].map(function (ty) { return bottle(ty); }).join('') + '</span><div><b>' + x[1] + '</b><small>' + x[2] + '</small></div></button>'; }).join('') +
         '<button type="button" class="sk-tpl" data-tpl="own"><span class="bts" style="width:28px;justify-content:center;color:var(--accent)">' + icon('add') + '</span><div><b>Add my own products</b><small>One at a time, with when you use each</small></div></button>';
     }
     return html + '</div>';
   }
   function routineCard(w) {
     var list = steps(SEL, w), tk = ticks(SEL, w), n = list.filter(function (p) { return tk.indexOf(p.id) >= 0; }).length, all = list.length && n === list.length;
-    var later = S.prods.filter(function (p) { return p.status === 'use' && (w === 'am' ? p.am : p.pm) && !due(p, SEL, w); });
+    var later = S.prods.filter(function (p) { return p.status === 'use' && (w === 'am' ? p.am : p.pm) && list.indexOf(p) < 0; });
     var nextOf = function (p) { for (var i = 1; i <= 14; i++) { var k = addDays(SEL, i); if (due(p, k, w)) return i === 1 ? (w === 'pm' ? 'tomorrow night' : 'tomorrow') : WD[dow(k)]; } return ''; };
     return '<div class="sk-rt ' + w + '">' +
       list.map(function (p, i) { var on = tk.indexOf(p.id) >= 0; return '<div class="sk-step' + (on ? ' done' : '') + '" data-step="' + p.id + '" data-w="' + w + '">' + bottle(p.type) + '<div><b>' + esc(TYPES[p.type] ? TYPES[p.type][0] : 'Step') + '</b><small>' + esc(p.name === (TYPES[p.type] || [])[0] ? (p.days === 'ease' ? schedText(p, SEL) : 'Your ' + TYPES[p.type][0].toLowerCase()) : p.name) + '</small></div><button type="button" class="sk-tick" data-tick="' + p.id + '" data-w="' + w + '" aria-pressed="' + on + '" aria-label="' + esc(TYPES[p.type] ? TYPES[p.type][0] : 'Step') + ' done">' + icon('check') + '</button></div>'; }).join('') +
       (!list.length && !later.length ? '<div class="sk-rt-empty">Add a step and it shows here, in the right order.</div>' : '') +
+      retLine(list.concat(later), 'sk-rt-foot') +
       (later.length ? '<div class="sk-rt-foot">Not ' + (w === 'am' ? 'today' : 'tonight') + ': ' + later.map(function (p) { var nx = nextOf(p); return esc(p.name) + (nx ? ' (' + nx + ')' : ''); }).join(', ') + '</div>' : '') +
-      '<div class="sk-go">' + (list.length && !all ? '<button type="button" class="ui-btn sk-start" data-play="' + w + '">' + icon('play') + 'Start, step by step</button>' : '') + '<button type="button" class="ui-btn gray" data-edit="' + w + '">Edit steps</button></div></div>';
+      goRow(w, list.length && !all) + '</div>';
+  }
+  function goRow(w, more) {
+    return '<div class="sk-go">' + (more ? '<button type="button" class="ui-btn sk-start" data-play="' + w + '">' + icon('play') + 'Start, step by step</button>' : '') + '<button type="button" class="ui-btn gray" data-edit="' + w + '">Edit steps</button></div>';
   }
   // The sheet at 3, 7, 30 and 100 days, once each. It waits until they have stopped ticking, and never breaks into the
   // step-by-step player: a routine is several taps, and only the last of them is the end of it.
@@ -3655,7 +3883,12 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
   function tick(w, id) {
     var d = S.done[SEL] = S.done[SEL] || { am: [], pm: [] }; d[w] = d[w] || [];
     var i = d[w].indexOf(id); if (i >= 0) d[w].splice(i, 1); else d[w].push(id);
-    var was = full(SEL, w) && i < 0; save(); renderToday();
+    var all = full(SEL, w), was = all && i < 0, row = $('#t-body [data-step="' + id + '"]'); save();
+    // only the row and the counts change: drawing the page again made every picture blink
+    if (!row) renderToday(); else {
+      row.classList.toggle('done', i < 0); row.querySelector('.sk-tick').setAttribute('aria-pressed', String(i < 0)); renderHead();
+      if (all === !!$('#t-body [data-play]')) { $('#t-body .sk-go').outerHTML = goRow(w, !all); bindSteps(); }
+    }
     if (was) UI.toast(w === 'am' ? 'Morning routine completed' : 'Evening routine completed');
     if (i < 0 && SEL === today()) mile();
   }
@@ -3667,7 +3900,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
     var list = [mk('cleanser'), mk('moisturiser'), mk('spf')];
     if (k === 'serum') list.splice(1, 0, mk('serum', { name: 'Hydrating serum', act: ['ha'] }));
     if (k === 'ret') list.splice(1, 0, mk('treatment', { name: 'Retinol', act: ['ret'], am: false, days: 'ease' }));
-    S.prods = S.prods.concat(list); save(); renderAll();
+    S.prods = S.prods.concat(list); save(); renderAll(); toTop();
     UI.toast('Routine created. Add your own products to it');
   }
 
@@ -3675,24 +3908,48 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
   var RT = 'am';
   function openRoutine(w) { RT = w; renderRoutine(); UI.push('rt'); }
   function renderRoutine() {
-    var w = RT, list = S.prods.filter(function (p) { return p.status === 'use' && (w === 'am' ? p.am : p.pm); }).sort(order), t = today();
+    var w = RT, list = sorted(S.prods.filter(function (p) { return p.status === 'use' && (w === 'am' ? p.am : p.pm); }), w), t = today();
     $('#rt-t').textContent = w === 'am' ? 'Morning' : 'Evening';
     var html = '<div class="ui-head"><h1 class="ui-largetitle">' + (w === 'am' ? 'Morning' : 'Evening') + ' routine</h1><p class="ui-subhead">' + (list.length ? list.length + ' step' + (list.length === 1 ? '' : 's') + ', in the order they go on' : 'No steps yet') + '</p></div>';
-    if (list.length) html += '<div class="sk-sec" style="margin-top:18px"><div class="sk-ed">' + list.map(function (p, i) { return '<button type="button" class="sk-er" data-p="' + p.id + '"><span class="no">' + (i + 1) + '</span>' + bottle(p.type, p.col) + '<div><b>' + esc(p.name) + '</b><small>' + esc((TYPES[p.type] || [''])[0]) + ' · ' + esc(schedText(p, t)) + '</small></div>' + icon('forward').replace('class="ui-i"', 'class="ui-i chev"') + '</button>'; }).join('') + '</div></div>';
+    if (list.length) html += '<div class="sk-sec" style="margin-top:18px"><div class="sk-ed">' + list.map(function (p, i) { return '<div class="sk-ew" data-id="' + p.id + '"><button type="button" class="sk-er" data-p="' + p.id + '"><span class="no">' + (i + 1) + '</span>' + bottle(p.type, p.col) + '<div><b>' + esc(p.name) + '</b><small>' + esc((TYPES[p.type] || [''])[0]) + ' · ' + esc(schedText(p, t)) + '</small></div></button><span class="sk-grip" role="button" tabindex="-1" aria-label="Drag to move ' + esc(p.name) + '">' + (list.length > 1 ? icon('list') : icon('forward')) + '</span></div>'; }).join('') + '</div></div>' + retLine(list);
     if (list.some(function (p) { return (p.days || 'all') !== 'all'; })) {
-      var mon = addDays(t, -((dow(t) + 6) % 7));
-      html += '<div class="sk-sec"><div class="sk-sh"><h2>This week</h2></div><div class="sk-wk"><span></span>' + [1, 2, 3, 4, 5, 6, 0].map(function (d) { return '<span>' + WD[d][0] + '</span>'; }).join('') +
+      var mon = addDays(t, -WEEK.indexOf(dow(t)));
+      html += '<div class="sk-sec"><div class="sk-sh"><h2>This week</h2></div><div class="sk-wk"><span></span>' + WEEK.map(function (d) { return '<span>' + WD[d][0] + '</span>'; }).join('') +
         list.filter(function (p) { return (p.days || 'all') !== 'all'; }).map(function (p) { return '<span class="lab">' + esc((TYPES[p.type] || [''])[0]) + '</span>' + [0, 1, 2, 3, 4, 5, 6].map(function (i) { return '<i class="' + (due(p, addDays(mon, i), w) ? 'on ' + w : '') + '"></i>'; }).join(''); }).join('') + '</div></div>';
     }
     var wc = weekClashes().filter(function (c) { return true; });
     if (UI.on('clash') && wc.length) html += '<div class="sk-sec" data-f="clash">' + wc.map(function (c) { return '<div class="sk-note">' + si('warn') + '<span><b>' + esc(c[0]) + '</b><span>' + esc(c[1]) + '</span></span></div>'; }).join('') + '</div>';
     var gp = gaps().filter(function (g) { return stepWhen(g.step)[w]; });
-    if (gp.length) html += '<div class="sk-sec"><div class="sk-sh"><h2>For your skin</h2></div><div class="sk-why">' + gp.map(function (g, i) { return '<div class="sk-wy"><span class="dot sug">' + icon('add') + '</span><span><b>' + esc(g.t) + '</b><span>' + esc(g.say) + '</span><button type="button" class="sk-addsug" data-sug="' + i + '">Add ' + esc(g.step.name.replace(/ \(.*\)$/, '').replace(/, SPF.*$/, '')) + '</button></span></div>'; }).join('') + '</div>' + (hasProf() ? '' : '<p class="sk-explain">Tell us your skin type and what you’d like to work on in Settings for more.</p>') + '</div>';
-    html += '<div class="sk-act"><button class="ui-btn block" type="button" id="rt-new">' + icon('add') + 'Add a step</button></div><p class="sk-explain">Steps go on from thinnest to thickest: cleanser, toner, serums, moisturiser, then sunscreen in the morning.</p><div style="height:24px"></div>';
+    if (gp.length) html += '<div class="sk-sec"><div class="sk-sh"><h2>For your skin</h2></div><div class="sk-why">' + gp.map(function (g, i) { return '<div class="sk-wy"><span class="dot sug">' + icon('add') + '</span><span><b>' + esc(g.t) + '</b><span>' + esc(g.say + (/retinol/i.test(g.say) ? ' Retinol: ' + RETSAY.charAt(0).toLowerCase() + RETSAY.slice(1) : '')) + '</span><button type="button" class="sk-addsug" data-sug="' + i + '">Add ' + esc(g.step.name.replace(/ \(.*\)$/, '').replace(/, SPF.*$/, '')) + '</button></span></div>'; }).join('') + '</div>' + (hasProf() ? '' : '<p class="sk-explain">Tell us your skin type and what you’d like to work on in Settings for more.</p>') + '</div>';
+    html += '<div class="sk-act"><button class="ui-btn block" type="button" id="rt-new">' + icon('add') + 'Add a step</button></div><p class="sk-explain">' + say('Steps go on from thinnest to thickest: cleanser, toner, serums, moisturiser, then sunscreen in the morning.') + (list.length > 1 ? ' To move a step, hold the lines at its side and drag it.' : '') + '</p>' + (S.ord[w] ? '<button class="sk-srcb" type="button" id="rt-ours" style="margin:0 var(--side)">Put them back in our order</button>' : '') + '<div style="height:24px"></div>';
     $('#rt-body').innerHTML = html;
     $$('#rt-body [data-sug]').forEach(function (b) { b.onclick = function () { addStep(gp[+b.getAttribute('data-sug')].step); renderRoutine(); }; });
     $$('#rt-body [data-p]').forEach(function (b) { b.onclick = function () { openProduct(b.getAttribute('data-p'), true); }; });
     $('#rt-new').onclick = function () { openProduct(null, false, RT); };
+    $$('#rt-body .sk-ew').forEach(function (row) { if (list.length > 1) grip(row); else row.querySelector('.sk-grip').onclick = function () { openProduct(row.getAttribute('data-id'), true); }; });
+    var ou = $('#rt-ours'); if (ou) ou.onclick = function () { var was = S.ord[RT], w = RT; delete S.ord[w]; save(); renderAll(); UI.toast('Back in our order', { undo: function () { S.ord[w] = was; save(); renderAll(); } }); };
+  }
+  // A step is moved by the lines at its side (the way of our interval timer). The one it passes slides over to make room.
+  var still = function () { return matchMedia('(prefers-reduced-motion: reduce)').matches; };
+  function grip(row) {
+    var g = row.querySelector('.sk-grip'), y0 = 0, on = false, h = 0, moved = false;
+    var swap = function (x, by) { if (x.animate && !still()) x.animate([{ transform: 'translateY(' + by + 'px)' }, { transform: 'none' }], { duration: 240, easing: 'cubic-bezier(.267, .149, .238, 1)' }); $$('#rt-body .sk-ew .no').forEach(function (n, i) { n.textContent = i + 1; }); };
+    g.addEventListener('pointerdown', function (e) { on = true; moved = false; y0 = e.clientY; h = row.offsetHeight; row.classList.remove('is-back'); row.classList.add('is-drag'); try { g.setPointerCapture(e.pointerId); } catch (x) { /* fine */ } e.preventDefault(); });
+    g.addEventListener('pointermove', function (e) {
+      if (!on) return; var dy = e.clientY - y0, prev = row.previousElementSibling, next = row.nextElementSibling; if (Math.abs(dy) > 4) moved = true;
+      // the neighbour is moved, not the held row: a row taken out of the page and put back lets go of the finger
+      while (dy > h / 2 && next) { row.before(next); y0 += h; dy -= h; swap(next, h); next = row.nextElementSibling; }
+      while (dy < -h / 2 && (prev = row.previousElementSibling)) { row.after(prev); y0 -= h; dy += h; swap(prev, -h); }
+      row.style.transform = 'translateY(' + dy + 'px)';
+    });
+    var end = function () {
+      if (!on) return; on = false; row.classList.remove('is-drag'); row.classList.add('is-back'); row.style.transform = '';
+      if (!moved) { UI.toast('Hold the lines and drag to move a step'); return; }
+      var now = $$('#rt-body .sk-ew').map(function (r) { return r.getAttribute('data-id'); }), was = sorted(now.map(byId), RT).map(function (p) { return p.id; });
+      if (now.join() === was.join()) return;
+      S.ord[RT] = now; save(); renderToday(); setTimeout(function () { if (!on && !$('#rt').hidden) renderRoutine(); }, 440);
+    };
+    g.addEventListener('pointerup', end); g.addEventListener('pointercancel', end);
   }
 
   /* ---------- products ---------- */
@@ -3744,7 +4001,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
       html += '<div class="sk-sec" data-f="shelf"><div class="sk-sh"><h2>Since you opened it</h2></div><div class="sk-life"><div class="ui-progress"><i style="width:' + Math.max(2, Math.min(100, used / life * 100)) + '%;background:' + (et[0] === 'bad' ? 'var(--bad)' : et[0] === 'warn' ? 'var(--warn)' : 'var(--accent)') + '"></i></div><p><span>Opened ' + nice(p.opened, { day: 'numeric', month: 'short' }) + '</span><span>' + et[1] + '</span></p></div></div>';
     }
     html += '<div class="sk-sec"><div class="ui-figures"><div class="ui-figure"><b>' + n + '</b><span>Times used</span></div>' + (p.price ? '<div class="ui-figure"><b>' + UI.money.local() + (+p.price).toFixed(2) + '</b><span>It cost</span></div><div class="ui-figure"><b>' + UI.money.local() + (p.price / Math.max(1, n)).toFixed(2) + '</b><span>A use</span></div>' : '<div class="ui-figure"><b>' + (p.opened ? between(p.opened, p.fin || today()) : 0) + '</b><span>Days open</span></div>') + '</div></div>';
-    if ((p.act || []).length) html += '<div class="sk-sec"><div class="sk-sh"><h2>' + (UI.on('shelf') && p.ing && p.ing.length ? 'Good to know' : 'What’s in it') + '</h2></div><div class="sk-alist">' + p.act.map(function (a) { var x = ACT.filter(function (q) { return q[0] === a; })[0]; return x ? '<div class="sk-ar"><b>' + esc(x[1]) + '</b><span>' + esc(x[2]) + '</span></div>' : ''; }).join('') + '</div></div>';
+    if ((p.act || []).length) html += '<div class="sk-sec"><div class="sk-sh"><h2>' + (UI.on('shelf') && p.ing && p.ing.length ? 'Good to know' : 'What’s in it') + '</h2></div><div class="sk-alist">' + p.act.map(function (a) { var x = ACT.filter(function (q) { return q[0] === a; })[0]; return x ? '<div class="sk-ar"><b>' + esc(x[1]) + '</b><span>' + esc(x[2] + (a === 'ret' && !(p.ing && p.ing.length && UI.on('shelf')) ? ' ' + RETSAY : '')) + '</span></div>' : ''; }).join('') + '</div></div>';
     html += '<div class="sk-act">' + (p.status === 'new' ? '<button class="ui-btn block" type="button" id="pd-open">Opened it today</button>' : '') + (p.status === 'use' ? '<button class="ui-btn gray block" type="button" id="pd-fin">I’ve finished it</button>' : '') + (p.status === 'done' ? '<button class="ui-btn block" type="button" id="pd-again">Using it again</button>' : '') + '<button class="ui-btn danger block" type="button" id="pd-del" data-confirm="This product, from your routine and your shelf. You can undo it straight after.">Delete it</button></div><div style="height:28px"></div>';
     $('#pd-body').innerHTML = html;
     $$('#pd-body [data-ring]').forEach(function (rg) { UI.ring(rg, +rg.getAttribute('data-ring'), 84, 9, rg.getAttribute('data-col')); });
@@ -3761,12 +4018,13 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
   /* ---------- adding or changing a product ---------- */
   var PF = null;
   function openProduct(id, fromPage, when, status) {
+    newDay();
     var p = id ? S.prods.filter(function (x) { return x.id === id; })[0] : null;
     PF = p ? JSON.parse(JSON.stringify(p)) : { id: null, name: '', brand: '', type: 'serum', act: [], am: when ? when === 'am' : true, pm: when ? when === 'pm' : true, days: 'all', start: today(), opened: status === 'new' ? null : today(), pao: 12, price: null, status: status === 'new' ? 'new' : 'use' };
     if (!p && when) { PF.am = when === 'am'; PF.pm = when === 'pm'; }
-    PF.isNew = !p;
+    PF.isNew = !p; PF.typed = undefined;
     $('#pf-t').textContent = p ? 'Edit product' : 'Add a product';
-    renderPF(); UI.sheet('sh-prod');
+    renderPF(); UI.sheet('sh-prod', { onClose: forget });
   }
   function renderPF() {
     var p = PF, body = $('#pf-body'), sc = body.parentNode, y = sc.scrollTop;
@@ -3775,15 +4033,15 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
       '<div class="sk-lab">Brand (if you like)</div><input enterkeyhint="done" class="ui-input" id="pf-brand" type="text" maxlength="30" placeholder="Brand" value="' + esc(p.brand || '') + '">' +
       '<div class="sk-lab">When you use it</div><div class="ui-seg" id="pf-when"><button type="button" data-v="am"' + (p.am && !p.pm ? ' class="on"' : '') + '>Morning</button><button type="button" data-v="pm"' + (p.pm && !p.am ? ' class="on"' : '') + '>Evening</button><button type="button" data-v="both"' + (p.am && p.pm ? ' class="on"' : '') + '>Both</button></div>' +
       '<div class="sk-lab">How often</div><div class="ui-chips" id="pf-days">' + [['all', 'Every day'], ['alt', 'Every other day'], ['some', 'Some days'], ['ease', 'Ease in']].map(function (x) { var on = x[0] === 'some' ? Array.isArray(p.days) : p.days === x[0]; return '<button type="button" class="ui-chip' + (on ? ' on' : '') + '" data-dv="' + x[0] + '">' + x[1] + '</button>'; }).join('') + '</div>' +
-      (Array.isArray(p.days) ? '<div class="sk-wds">' + [1, 2, 3, 4, 5, 6, 0].map(function (d) { return '<button type="button" data-wd="' + d + '"' + (p.days.indexOf(d) >= 0 ? ' class="on"' : '') + '>' + WD[d][0] + '</button>'; }).join('') + '</div>' : '') +
+      (Array.isArray(p.days) ? '<div class="sk-wds">' + WEEK.map(function (d) { return '<button type="button" data-wd="' + d + '"' + (p.days.indexOf(d) >= 0 ? ' class="on"' : '') + '>' + WD[d][0] + '</button>'; }).join('') + '</div>' : '') +
       (p.days === 'ease' ? '<p class="sk-explain" style="margin:10px 0 0">A slow start: two nights a week for two weeks, then three, then every other night. If the pack says something else, follow the pack.</p>' : '') +
-      '<div class="sk-lab">What’s in it</div><div class="ui-chips" id="pf-act">' + ACT.map(function (a) { return '<button type="button" class="ui-chip' + ((p.act || []).indexOf(a[0]) >= 0 ? ' on' : '') + '" data-act="' + a[0] + '">' + a[1] + '</button>'; }).join('') + '</div>' +
+      '<div class="sk-lab">What’s in it</div><div class="ui-chips" id="pf-act">' + ACT.map(function (a) { return '<button type="button" class="ui-chip' + ((p.act || []).indexOf(a[0]) >= 0 ? ' on' : '') + '" data-act="' + a[0] + '">' + a[1] + '</button>'; }).join('') + '</div>' + (isRet(p) ? '<p class="sk-qhint">' + RETSAY + '</p>' : '') +
       '<div class="sk-lab">How you use it (if you like)</div><input enterkeyhint="done" class="ui-input" id="pf-how" type="text" maxlength="140" placeholder="Like: two pumps, on damp skin" value="' + esc(p.how || '') + '">' +
       '<div data-f="shelf"><div class="sk-lab">Opened</div><div class="ui-chips" id="pf-open">' + [['new', 'Not yet'], ['today', 'Today'], ['other', 'Another day']].map(function (x) { var on = x[0] === 'new' ? p.status === 'new' : x[0] === 'today' ? p.status !== 'new' && p.opened === today() : p.status !== 'new' && p.opened && p.opened !== today(); return '<button type="button" class="ui-chip' + (on ? ' on' : '') + '" data-op="' + x[0] + '">' + x[1] + '</button>'; }).join('') + '</div>' +
-      (p.status !== 'new' && p.opened && p.opened !== today() ? '<input class="ui-input" type="date" id="pf-od" value="' + p.opened + '" max="' + today() + '" style="margin-top:10px">' : '') +
+      (p.status !== 'new' && p.opened && p.opened !== today() ? '<input class="ui-input" type="date" id="pf-od" aria-label="The day you opened it" value="' + p.opened + '" max="' + today() + '" style="margin-top:10px">' : '') +
       '<div class="sk-lab">Use within, once open</div><div class="ui-chips" id="pf-pao">' + [3, 6, 12, 24].map(function (m) { return '<button type="button" class="ui-chip' + (p.pao === m ? ' on' : '') + '" data-pao="' + m + '">' + m + ' months</button>'; }).join('') + '<button type="button" class="ui-chip' + (!p.pao ? ' on' : '') + '" data-pao="0">Not sure</button></div>' +
       '<p class="sk-explain" style="margin:8px 0 0">It’s the little open jar on the pack, like 12M.</p>' +
-      '<div class="sk-lab">Price (if you like)</div><input enterkeyhint="done" class="ui-input" id="pf-price" type="text" inputmode="decimal" maxlength="7" placeholder="' + UI.money.local() + '" value="' + (p.price == null ? '' : esc(p.price)) + '"></div>' +
+      '<div class="sk-lab">Price (if you like)</div><input enterkeyhint="done" class="ui-input" id="pf-price" type="text" inputmode="decimal" maxlength="7" placeholder="' + UI.money.local() + '" value="' + (p.typed != null ? esc(p.typed) : p.price == null ? '' : esc(p.price)) + '"></div>' +
       (!p.isNew ? '<button class="ui-btn danger block" type="button" id="pf-del" style="margin-top:22px">Delete this product</button>' : '') + '<div style="height:20px"></div>';
     body.innerHTML = html; sc.scrollTop = y;
     $$('[data-ty]', body).forEach(function (b) { b.onclick = function () { var k = b.getAttribute('data-ty'), T = TYPES[k], was = TYPES[p.type]; if (!p.name || (was && p.name === was[0])) p.name = ''; p.type = k; if (p.isNew) { p.am = T[2] !== 'pm'; p.pm = T[2] !== 'am'; } renderPF(); }; });
@@ -3793,35 +4051,78 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
     $$('#pf-when [data-v]', body).forEach(function (b) { b.onclick = function () { var v = b.getAttribute('data-v'); p.am = v !== 'pm'; p.pm = v !== 'am'; renderPF(); }; });
     $$('#pf-days [data-dv]', body).forEach(function (b) { b.onclick = function () { var v = b.getAttribute('data-dv'); p.days = v === 'some' ? (Array.isArray(p.days) ? p.days : [1, 3, 5]) : v; if (v === 'ease') p.start = today(); renderPF(); }; });
     $$('[data-wd]', body).forEach(function (b) { b.onclick = function () { var d = +b.getAttribute('data-wd'), i = p.days.indexOf(d); if (i >= 0) { if (p.days.length > 1) p.days.splice(i, 1); } else p.days.push(d); renderPF(); }; });
-    $$('[data-act]', body).forEach(function (b) { b.onclick = function () { var a = b.getAttribute('data-act'), i = p.act.indexOf(a); if (i >= 0) p.act.splice(i, 1); else { p.act.push(a); if (p.isNew && S.set.ease && (a === 'ret' || a === 'aha' || a === 'bha') && p.days === 'all') { p.days = a === 'ret' ? 'ease' : [2, 5]; if (p.am && p.pm) p.am = false; } } renderPF(); }; });
+    $$('[data-act]', body).forEach(function (b) { b.onclick = function () { var a = b.getAttribute('data-act'), i = p.act.indexOf(a); if (i >= 0) p.act.splice(i, 1); else { p.act.push(a); if (p.isNew && S.set.ease && (a === 'ret' || a === 'aha' || a === 'bha') && p.days === 'all') { p.days = a === 'ret' ? 'ease' : [2, 6]; if (p.am && p.pm) p.am = false; } } renderPF(); }; });
     $$('[data-op]', body).forEach(function (b) { b.onclick = function () { var v = b.getAttribute('data-op'); if (v === 'new') { p.status = 'new'; p.opened = null; } else { if (p.status === 'new') p.status = 'use'; p.opened = v === 'today' ? today() : addDays(today(), -7); } renderPF(); }; });
     var od = $('#pf-od'); if (od) od.onchange = function () { if (od.value) p.opened = od.value > today() ? today() : od.value; };
     $$('[data-pao]', body).forEach(function (b) { b.onclick = function () { p.pao = +b.getAttribute('data-pao') || null; renderPF(); }; });
-    $('#pf-price').oninput = function () { var v = UI.num(this.value); p.price = v > 0 ? Math.round(v * 100) / 100 : null; };
+    $('#pf-price').oninput = function () { p.typed = this.value; var v = UI.num(this.value); p.price = v > 0 ? Math.round(v * 100) / 100 : null; };
     var d = $('#pf-del'); if (d) d.onclick = function () { var real = S.prods.filter(function (x) { return x.id === p.id; })[0], i = S.prods.indexOf(real); if (i < 0) return; S.prods.splice(i, 1); save(); UI.close('sh-prod'); if (UI.top() === 'pd') UI.pop(); renderAll(); UI.toast(real.name + ' deleted', { undo: function () { S.prods.splice(i, 0, real); save(); renderAll(); } }); };
+  }
+  // A step we put there that is still only a name ("Rich moisturiser"): their own product takes its place, or they had two moisturisers.
+  // A serum, a treatment or an exfoliant only when it holds the same thing.
+  function stepOf(o) {
+    if (o.status !== 'use') return null;
+    var l = S.prods.filter(function (p) { return p.type === o.type && p.status === 'use' && !p.opened && !p.brand && !p.price && !p.ing && !p.how && (['cleanser', 'moisturiser', 'spf', 'eye'].indexOf(p.type) >= 0 || (p.act || []).some(function (a) { return (o.act || []).indexOf(a) >= 0; })); });
+    return l.length === 1 ? l[0] : null;
   }
   $('#pf-save').onclick = function () {
     var p = PF;
+    if ($('#pf-price').value.trim() && UI.num($('#pf-price').value) == null) { UI.need('#pf-price', 'Type the price in numbers'); return; }
     if (!p.am && !p.pm) p.am = true;
     if (!(p.name || '').trim()) p.name = TYPES[p.type][0];
-    var out = { id: p.id || uid(), name: p.name.trim().slice(0, 40), brand: (p.brand || '').trim().slice(0, 30), type: p.type, act: p.act, am: p.am, pm: p.pm, days: p.days, start: p.start || today(), opened: p.status === 'new' ? null : (p.opened || today()), pao: p.pao || null, price: p.price, status: p.status, fin: p.fin || null, col: p.col || null, ing: p.ing || null, how: (p.how || '').trim().slice(0, 140) };
+    var out = { id: p.id || uid(), name: p.name.trim().slice(0, 40), brand: (p.brand || '').trim().slice(0, 30), type: p.type, act: p.act, am: p.am, pm: p.pm, days: p.days, start: p.start || today(), opened: p.status === 'new' ? null : (p.opened || today()), pao: p.pao || null, price: p.price, status: p.status, fin: p.fin || null, col: p.col || null, ing: p.ing || null, how: (p.how || '').trim().slice(0, 140), ingAi: p.ingAi };
     var old = S.prods.filter(function (x) { return x.id === out.id; })[0];
-    if (old) S.prods[S.prods.indexOf(old)] = out; else S.prods.push(out);
+    var step = old ? null : stepOf(out), nid = out.id;
+    if (step) { out.id = step.id; S.prods[S.prods.indexOf(step)] = out; } // the same id: its ticks, its days and its place stay
+    else if (old) S.prods[S.prods.indexOf(old)] = out; else S.prods.push(out);
     save(); UI.close('sh-prod'); renderAll(); if (UI.top() === 'pd') renderProductPage();
-    { if (!old) UI.toast(out.name + ' added to your ' + (out.status === 'new' ? 'shelf' : out.am && out.pm ? 'morning and evening' : out.am ? 'morning' : 'evening')); }
+    if (step) UI.toast(out.name + ' is now your ' + TYPES[out.type][0].toLowerCase(), { label: 'Keep both', undo: function () { var i = S.prods.indexOf(out); if (i < 0) return; S.prods.splice(i, 1, step); out.id = nid; S.prods.push(out); save(); renderAll(); } });
+    else { if (!old) UI.toast(out.name + ' added to your ' + (out.status === 'new' ? 'shelf' : out.am && out.pm ? 'morning and evening' : out.am ? 'morning' : 'evening')); }
   };
+
+  /* ---------- half done when the phone rings: there again when they come back within the hour (30 December 2026) ---------- */
+  var HALF = 'skincare:draft';
+  function forget() { UI.store.set(HALF, null); }
+  function stash() {
+    var up = function (id) { return $(id).classList.contains('is-open'); }, o = up('#sh-prod') ? { prod: PF } : up('#sh-entry') ? { entry: EN, days: DRAFT } : null;
+    if (o) { o.at = Date.now(); UI.store.set(HALF, o); }
+  }
+  ['input', 'click'].forEach(function (k) { $('#pf-body').addEventListener(k, stash); $('#en-body').addEventListener(k, stash); });
+  function stashPlay(id) { UI.store.set(HALF, { play: { k: SEL, w: PL.w, id: id, end: PL.end }, at: Date.now() }); }
+  async function bringBack() {
+    var o = null; try { o = await UI.store.get(HALF); } catch (e) { o = null; }
+    if (!o || typeof o !== 'object') return;
+    if (!(Math.abs(Date.now() - o.at) < 36e5) || UI.top() !== 'today' || document.querySelector('.ui-sheet.is-open')) { forget(); return; }
+    var p = o.prod, e = o.entry, pl = o.play;
+    if (p && TYPES[p.type] && Array.isArray(p.act) && (!p.id || byId(p.id))) { PF = p; $('#pf-t').textContent = p.id ? 'Edit product' : 'Add a product'; renderPF(); UI.sheet('sh-prod', { onClose: forget }); }
+    else if (e && /^\d{4}-\d{2}-\d{2}$/.test(e.k) && Array.isArray(e.c)) { EN = e; DRAFT = o.days || {}; renderEntry(); UI.sheet('sh-entry', { onClose: forget }); }
+    else if (pl && (pl.k === today() || pl.k === openDay())) {
+      SEL = pl.k; SHOW = pl.w === 'pm' ? 'pm' : 'am'; PICKW = true; var list = steps(SEL, SHOW).map(function (x) { return x.id; }), i = list.indexOf(pl.id); if (i < 0) { forget(); return; }
+      PL = { w: SHOW, ids: list, i: i, end: +pl.end || 0, done: false }; ready(); renderToday(); UI.push('play', { quiet: true }); renderPlay();
+    } else forget();
+  }
 
   /* ---------- the skin diary ---------- */
   var EN = null;
   function openEntry(k, r) {
     var e = S.diary[k];
     EN = { k: k, r: r || (e && e.r) || null, c: e ? (e.c || []).slice() : [], f: e ? (e.f || []).slice() : [], z: e ? (e.z || []).slice() : [], note: e ? e.note || '' : '', ph: e && e.ph ? e.ph : null, had: !!e };
-    renderEntry(); UI.sheet('sh-entry');
+    DRAFT = {}; renderEntry(); UI.sheet('sh-entry', { onClose: forget });
+  }
+  // Another day picked in the sheet: what that day already has is shown, never written over. New words go along to a day with nothing in it.
+  var DRAFT = {};
+  function entryDay(k) {
+    if (k === EN.k) return;
+    var e = S.diary[k], blank = { r: null, c: [], f: [], z: [], note: '', ph: null };
+    var from = DRAFT[k] || e || (EN.had ? blank : EN); if (from !== EN) DRAFT[EN.k] = EN;
+    EN = { k: k, r: from.r, c: (from.c || []).slice(), f: (from.f || []).slice(), z: (from.z || []).slice(), note: from.note || '', ph: from.ph || null, had: !!e, moved: true };
+    renderEntry();
   }
   function renderEntry() {
     var e = EN, t = today(), body = $('#en-body'), sc = body.parentNode, y = sc.scrollTop;
     $('#en-t').textContent = e.k === t ? 'Your skin today' : nice(e.k, { weekday: 'long', day: 'numeric', month: 'short' });
-    var html = '<div class="sk-lab" style="margin-top:6px">When</div><div class="ui-chips"><button type="button" class="ui-chip' + (e.k === t ? ' on' : '') + '" data-ek="' + t + '">Today</button><button type="button" class="ui-chip' + (e.k === addDays(t, -1) ? ' on' : '') + '" data-ek="' + addDays(t, -1) + '">Yesterday</button><button type="button" class="ui-chip' + (e.k < addDays(t, -1) ? ' on' : '') + '" data-ek="other">Another day</button></div>' + (e.k < addDays(t, -1) ? '<input class="ui-input" type="date" id="en-date" value="' + e.k + '" max="' + t + '" style="margin-top:10px">' : '') +
+    var html = '<div class="sk-lab" style="margin-top:6px">When</div><div class="ui-chips"><button type="button" class="ui-chip' + (e.k === t ? ' on' : '') + '" data-ek="' + t + '">Today</button><button type="button" class="ui-chip' + (e.k === addDays(t, -1) ? ' on' : '') + '" data-ek="' + addDays(t, -1) + '">Yesterday</button><button type="button" class="ui-chip' + (e.k < addDays(t, -1) ? ' on' : '') + '" data-ek="other">Another day</button></div>' + (e.k < addDays(t, -1) ? '<input class="ui-input" type="date" id="en-date" aria-label="Which day" value="' + e.k + '" max="' + t + '" style="margin-top:10px">' : '') +
+      (e.had && e.moved ? '<p class="sk-qhint">You’ve noted this day already. Here it is, to change.</p>' : '') +
       '<div class="sk-lab">How is it?</div>' + faces(e.r, 'data-er') +
       '<div class="sk-lab">Anything you noticed</div><div class="ui-chips">' + CONC.map(function (c) { return '<button type="button" class="ui-chip' + (e.c.indexOf(c[0]) >= 0 ? ' on' : '') + '" data-ec="' + c[0] + '">' + c[1] + '</button>'; }).join('') + '</div>' +
       (e.c.indexOf('breakouts') >= 0 ? '<div class="sk-lab">Where? Tap as if looking in a mirror</div><div class="sk-mapedit">' + faceMap(e.z, { edit: true }) + '</div>' : '') +
@@ -3830,20 +4131,31 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
       '<div class="sk-lab">A note</div><textarea class="ui-input" id="en-note" rows="3" maxlength="300" placeholder="Like a new cleanser, or a late night" style="height:auto;padding:12px 14px">' + esc(e.note) + '</textarea>' +
       (e.had ? '<button class="ui-btn danger block" type="button" id="en-del" style="margin-top:20px">Delete this day</button>' : '') + '<div style="height:20px"></div>';
     body.innerHTML = html; sc.scrollTop = y;
-    $$('[data-ek]', body).forEach(function (b) { b.onclick = function () { var v = b.getAttribute('data-ek'); EN.k = v === 'other' ? addDays(t, -2) : v; var old = S.diary[EN.k]; if (old && !EN.r) { EN.r = old.r; EN.c = (old.c || []).slice(); EN.f = (old.f || []).slice(); EN.z = (old.z || []).slice(); EN.note = old.note || ''; EN.ph = old.ph || null; EN.had = true; } renderEntry(); }; });
-    var dt = $('#en-date'); if (dt) dt.onchange = function () { if (dt.value) { EN.k = dt.value > t ? t : dt.value; renderEntry(); } };
-    $$('[data-er]', body).forEach(function (b) { b.onclick = function () { EN.r = +b.getAttribute('data-er'); renderEntry(); }; });
+    $$('[data-ek]', body).forEach(function (b) { b.onclick = function () { var v = b.getAttribute('data-ek'); if (v !== 'other') entryDay(v); else if (EN.k >= addDays(t, -1)) entryDay(addDays(t, -2)); }; });
+    var dt = $('#en-date'); if (dt) dt.onchange = function () { if (dt.value) entryDay(dt.value > t ? t : dt.value); };
+    $$('[data-er]', body).forEach(function (b) { b.onclick = function () { EN.r = +b.getAttribute('data-er'); $$('[data-er]', body).forEach(function (x) { x.classList.toggle('on', x === b); }); }; });
     $$('[data-ec]', body).forEach(function (b) { b.onclick = function () { var k = b.getAttribute('data-ec'), i = EN.c.indexOf(k); if (i >= 0) EN.c.splice(i, 1); else EN.c.push(k); if (k === 'breakouts') renderEntry(); else b.classList.toggle('on', i < 0); }; });
     $$('[data-zone]', body).forEach(function (b) { b.addEventListener('click', function () { var z = b.getAttribute('data-zone'), i = EN.z.indexOf(z); if (i >= 0) EN.z.splice(i, 1); else EN.z.push(z); $$('[data-zone="' + z + '"]', body).forEach(function (q) { q.classList.toggle('on', i < 0); }); }); });
     $$('[data-ef]', body).forEach(function (b) { b.onclick = function () { var k = b.getAttribute('data-ef'), i = EN.f.indexOf(k); if (i >= 0) EN.f.splice(i, 1); else EN.f.push(k); b.classList.toggle('on', i < 0); }; });
     $('#en-note').oninput = function () { EN.note = this.value; };
-    var ph = $('#en-ph'); if (ph) ph.onclick = async function () { var r = null; try { r = await host.photo(); } catch (x) { r = null; } if (r && r.thumb) { EN.ph = { id: r.id || null, thumb: r.thumb }; renderEntry(); } };
-    var d = $('#en-del'); if (d) d.onclick = function () { var k = EN.k, old = S.diary[k]; delete S.diary[k]; save(); UI.close('sh-entry'); renderAll(); UI.toast('Entry deleted', { undo: function () { S.diary[k] = old; save(); renderAll(); } }); };
+    var ph = $('#en-ph'); if (ph) ph.onclick = async function () { var r = null; try { r = await host.photo(); } catch (x) { r = null; } if (r && r.thumb) { EN.ph = { id: r.id || null, thumb: r.thumb }; renderEntry(); stash(); } };
+    var d = $('#en-del'); if (d) d.onclick = function () { var k = EN.k, old = S.diary[k]; delete S.diary[k]; save(); var o = others()[0]; if (o) { entryDay(o); delete DRAFT[k]; } else UI.close('sh-entry'); renderAll(); UI.toast('Entry deleted', { undo: function () { S.diary[k] = old; save(); renderAll(); } }); };
   }
+  var sameDay = function (e) { var o = S.diary[e.k], s = function (x) { return JSON.stringify([x.r, x.c || [], x.f || [], x.z || [], (x.note || '').trim(), x.ph || null]); }; return !!o && s(o) === s(e); };
+  // the other days filled in on this visit and not saved yet
+  var others = function () { return Object.keys(DRAFT).filter(function (d) { var e = DRAFT[d]; return d !== EN.k && !sameDay(e) && (e.r || e.c.length || e.f.length || e.ph || (e.note || '').trim()); }); };
   $('#en-save').onclick = function () {
     if (!EN.r) { UI.need($('#en-body .sk-faces'), 'Pick how your skin is'); return; }
-    S.diary[EN.k] = { r: EN.r, c: EN.c, f: EN.f, z: EN.c.indexOf('breakouts') >= 0 ? EN.z : [], note: (EN.note || '').trim(), ph: EN.ph };
-    save(); UI.close('sh-entry'); renderAll(); UI.toast('Added to your diary');
+    // words for another day with no face picked: that day is shown, or they were lost
+    var bare = others().filter(function (d) { return !DRAFT[d].r; })[0];
+    if (bare) { entryDay(bare); UI.need($('#en-body .sk-faces'), 'Pick how your skin is ' + (bare === today() ? 'today' : 'on ' + nice(bare, { weekday: 'long' })) + ' too'); return; }
+    var k = EN.k, old = S.diary[k], was = {}, put = function (e) { was[e.k] = S.diary[e.k]; S.diary[e.k] = { r: e.r, c: e.c, f: e.f, z: e.c.indexOf('breakouts') >= 0 ? e.z : [], note: (e.note || '').trim(), ph: e.ph }; };
+    // another day noted or changed on this visit is kept too, not only the one on show
+    delete DRAFT[k]; others().forEach(function (d) { put(DRAFT[d]); });
+    put(EN); var n = Object.keys(was).length;
+    save(); UI.close('sh-entry'); renderAll();
+    if (n > 1) UI.toast(n + ' days saved', { undo: function () { Object.keys(was).forEach(function (d) { if (was[d]) S.diary[d] = was[d]; else delete S.diary[d]; }); save(); renderAll(); } });
+    else if (old) UI.toast('Diary changed', { undo: function () { S.diary[k] = old; save(); renderAll(); } }); else UI.toast('Added to your diary');
   };
   var CAL = new Date();
   function renderDiary() {
@@ -3875,22 +4187,24 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
   /* ---------- insights ---------- */
   function renderInsights() {
     var t = today(), days = [], amD = 0, pmD = 0, amN = 0, pmN = 0;
-    for (var i = 0; i < 30; i++) { var k = addDays(t, -i); if (k < firstDay()) break; days.push(k); if (steps(k, 'am').length) { amN++; if (full(k, 'am')) amD++; } if (steps(k, 'pm').length) { pmN++; if (full(k, 'pm')) pmD++; } }
+    for (var i = 0; i < 30; i++) { var k = addDays(t, -i); if (k < firstDay()) break; days.push(k); var over = k !== t && k !== firstDay(); if (full(k, 'am')) { amN++; amD++; } else if (over && ids(k, 'am').length) amN++; if (full(k, 'pm')) { pmN++; pmD++; } else if (over && ids(k, 'pm').length) pmN++; }
+    // today, and the day they began, count once done: a morning is not missed while it is still to come, or when it was over before they started
+    var kept = function (d, n) { return n ? d + ' of ' + n + ' day' + (n === 1 ? '' : 's') : 'Starts with your first'; };
     $('#in-sub').textContent = days.length ? days.length === 1 ? 'Your first day' : 'Your last ' + days.length + ' days' : '';
     var html = '';
     if (!S.prods.length && !S.checks.length) { $('#in-body').innerHTML = '<div class="ui-empty"><div class="mark"><svg viewBox="0 0 96 96" aria-hidden="true">' + UI.obj3('bar-chart', 96, 96, 1) + '</svg></div><h2 class="ui-title3">Progress starts with a routine</h2><p class="ui-subhead">Tick off your steps and note your skin, and this fills up.</p></div>'; return; }
     // selfies kept from before: the pictures and their days, never a level or a score
     var OLD = S.checks.filter(function (c) { return c.thumb || c.sum; }).slice(-8);
     if (OLD.length) html += '<div class="sk-sec" style="margin-top:18px"><div class="sk-sh"><h2>Earlier selfies</h2><span>' + S.checks.length + '</span></div><div class="sk-thumbs">' + OLD.map(function (c) { return '<button type="button" data-ck="' + c.id + '" aria-label="The selfie from ' + esc(nice(c.d, { day: 'numeric', month: 'long' })) + '"><img alt="" src="' + esc(c.thumb || dataSvg(portrait(0))) + '">' + esc(nice(c.d, { day: 'numeric', month: 'short' })) + '</button>'; }).join('') + '</div></div>';
-    if (S.prods.length) html += '<div class="sk-sec" style="margin-top:' + (OLD.length ? 26 : 18) + 'px"><div class="sk-rings"><div><div class="ui-ring" data-ring="' + (amN ? amD / amN : 0) + '" data-col="var(--am)"><div>' + (amN ? Math.round(amD / amN * 100) + '%' : '–') + '</div></div><b>Mornings</b><small>' + amD + ' of ' + amN + ' days</small></div><div><div class="ui-ring" data-ring="' + (pmN ? pmD / pmN : 0) + '" data-col="var(--pm)"><div>' + (pmN ? Math.round(pmD / pmN * 100) + '%' : '–') + '</div></div><b>Evenings</b><small>' + pmD + ' of ' + pmN + ' days</small></div></div></div>';
+    if (S.prods.length) html += '<div class="sk-sec" style="margin-top:' + (OLD.length ? 26 : 18) + 'px"><div class="sk-rings"><div><div class="ui-ring" data-ring="' + (amN ? amD / amN : 0) + '" data-col="var(--am)"><div>' + (amN ? Math.round(amD / amN * 100) + '%' : '–') + '</div></div><b>Mornings</b><small>' + kept(amD, amN) + '</small></div><div><div class="ui-ring" data-ring="' + (pmN ? pmD / pmN : 0) + '" data-col="var(--pm)"><div>' + (pmN ? Math.round(pmD / pmN * 100) + '%' : '–') + '</div></div><b>Evenings</b><small>' + kept(pmD, pmN) + '</small></div></div></div>';
     if (S.prods.length) html += '<div class="sk-sec"><div class="sk-sh"><h2>Days you kept it up</h2></div><div class="sk-cal" id="in-cal"></div></div>';
     var ks = Object.keys(S.diary).filter(function (k) { return k > addDays(t, -60); });
     if (UI.on('diary') && ks.length) {
       var cnt = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 }; ks.forEach(function (k) { cnt[S.diary[k].r]++; });
-      html += '<div class="sk-sec" data-f="diary"><div class="sk-sh"><h2>Your skin</h2><span>' + ks.length + ' days noted</span></div><div class="sk-dist">' + [5, 4, 3, 2, 1].map(function (r) { var p = Math.round(cnt[r] / ks.length * 100); return '<div class="sk-dr">' + face(r, 'x') + '<span>' + RATE[r] + '</span><i><em style="width:' + p + '%;background:var(--s' + r + ')"></em></i><b>' + p + '%</b></div>'; }).join('') + '</div></div>';
+      html += '<div class="sk-sec" data-f="diary"><div class="sk-sh"><h2>Your skin</h2><span>' + ks.length + ' day' + (ks.length === 1 ? '' : 's') + ' noted</span></div><div class="sk-dist">' + [5, 4, 3, 2, 1].map(function (r) { var p = Math.round(cnt[r] / ks.length * 100); return '<div class="sk-dr">' + face(r, 'x') + '<span>' + RATE[r] + '</span><i><em style="width:' + p + '%;background:var(--s' + r + ')"></em></i><b>' + p + '%</b></div>'; }).join('') + '</div></div>';
       var help = [], avg = function (list) { return list.reduce(function (a, k) { return a + S.diary[k].r; }, 0) / list.length; };
       FACT.forEach(function (f) { var w = ks.filter(function (k) { return (S.diary[k].f || []).indexOf(f[0]) >= 0; }), wo = ks.filter(function (k) { return (S.diary[k].f || []).indexOf(f[0]) < 0; }); if (w.length >= 3 && wo.length >= 3) help.push([f[1], avg(w) - avg(wo), w.length]); });
-      var after = ks.filter(function (k) { return full(addDays(k, -1), 'pm'); }), skip = ks.filter(function (k) { return steps(addDays(k, -1), 'pm').length && !full(addDays(k, -1), 'pm'); });
+      var after = ks.filter(function (k) { return full(addDays(k, -1), 'pm'); }), skip = ks.filter(function (k) { return ids(addDays(k, -1), 'pm').length && !full(addDays(k, -1), 'pm'); });
       if (after.length >= 3 && skip.length >= 2) help.unshift(['The morning after your evening routine', avg(after) - avg(skip), after.length]);
       help = help.filter(function (h) { return Math.abs(h[1]) >= 0.25; }).sort(function (a, b) { return Math.abs(b[1]) - Math.abs(a[1]); }).slice(0, 5);
       if (help.length) html += '<div class="sk-sec" data-f="diary"><div class="sk-sh"><h2>What seems to matter</h2></div><div class="sk-help">' + help.map(function (h) { return '<div class="sk-hr"><span>' + esc(h[0]) + '<small>' + h[2] + ' days</small></span><b class="' + (h[1] > 0 ? 'up' : 'dn') + '">' + si(h[1] > 0 ? 'up' : 'down') + (h[1] > 0 ? 'Better days' : 'Worse days') + '</b></div>'; }).join('') + '</div><p class="sk-explain">How your skin was on those days, against the rest. A pattern, not proof.</p></div>';
@@ -3907,7 +4221,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
       if (top.length) html += '<div class="sk-sec" data-f="diary"><div class="sk-sh"><h2>Noticed most</h2></div><div class="ui-figures">' + top.slice(0, 3).map(function (c) { return '<div class="ui-figure"><b>' + cc[c] + '</b><span>' + esc(lbl(CONC, c)) + '</span></div>'; }).join('') + '</div></div>';
     }
     var used = S.prods.filter(function (p) { return p.status !== 'new'; }).map(function (p) { var n = 0; days.forEach(function (k) { var d = S.done[k] || {}; if ((d.am || []).indexOf(p.id) >= 0) n++; if ((d.pm || []).indexOf(p.id) >= 0) n++; }); return [p, n]; }).filter(function (x) { return x[1]; }).sort(function (a, b) { return b[1] - a[1]; }).slice(0, 3);
-    if (used.length) html += '<div class="sk-sec"><div class="sk-sh"><h2>Used most</h2></div><div class="sk-plist">' + used.map(function (x) { return '<div class="sk-pr">' + bottle(x[0].type, x[0].col) + '<div><b>' + esc(x[0].name) + '</b><small>' + x[1] + ' time' + (x[1] === 1 ? '' : 's') + ' in ' + days.length + ' days</small></div></div>'; }).join('') + '</div></div>';
+    if (used.length) html += '<div class="sk-sec"><div class="sk-sh"><h2>Used most</h2></div><div class="sk-plist">' + used.map(function (x) { return '<div class="sk-pr">' + bottle(x[0].type, x[0].col) + '<div><b>' + esc(x[0].name) + '</b><small>' + x[1] + ' time' + (x[1] === 1 ? '' : 's') + ' in ' + days.length + ' day' + (days.length === 1 ? '' : 's') + '</small></div></div>'; }).join('') + '</div></div>';
     var ef = UI.on('diary') ? effects() : [];
     if (ef.length) html += '<div class="sk-sec" data-f="diary"><div class="sk-sh"><h2>What seems to help</h2></div><div class="sk-plist">' + ef.map(function (x) { return '<button type="button" class="sk-pr" data-pp="' + x.p.id + '">' + bottle(x.p.type, x.p.col) + '<div><b>' + esc(x.p.name) + '</b><small>Good skin days: ' + Math.round(x.b * 100) + '% before, ' + Math.round(x.a * 100) + '% since</small></div><b class="sk-eff2' + (x.a > x.b ? '' : ' dn') + '">' + si(x.a > x.b ? 'up' : 'down') + '</b></button>'; }).join('') + '</div><p class="sk-explain">From your diary, in the weeks before and after you started each one. A pattern, not proof.</p></div>';
     $('#in-body').innerHTML = html + '<div style="height:16px"></div>';
@@ -3916,7 +4230,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
     $$('#in-body [data-ring]').forEach(function (rg) { UI.ring(rg, +rg.getAttribute('data-ring'), 96, 10, rg.getAttribute('data-col')); });
     if ($('#in-cal')) UI.calendar($('#in-cal'), { month: new Date(), mark: function (k) { if (k < firstDay() || k > t) return ''; var a = full(k, 'am'), b = full(k, 'pm'); return a && b ? 'both' : a || b ? 'half' : ''; } });
   }
-  function firstDay() { var k = today(); S.prods.forEach(function (p) { if (p.start && p.start < k) k = p.start; }); Object.keys(S.done).forEach(function (d) { if (d < k) k = d; }); return k; }
+  function firstDay() { var k = today(); S.prods.forEach(function (p) { if (p.start && p.start < k) k = p.start; }); Object.keys(S.done).concat(Object.keys(S.due)).forEach(function (d) { if (d < k) k = d; }); return k; }
 
   /* ---------- settings ---------- */
   function renderSet() {
@@ -3932,15 +4246,15 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
   $('#st-gp').onclick = function () { UI.sheet('sh-gp'); };
   $('#st-copy').onclick = function () {
     var t = today(), lines = [];
-    ['am', 'pm'].forEach(function (w) { var list = S.prods.filter(function (p) { return p.status === 'use' && (w === 'am' ? p.am : p.pm); }).sort(order); lines.push(w === 'am' ? 'Morning' : 'Evening'); list.forEach(function (p, i) { lines.push((i + 1) + '. ' + (TYPES[p.type] || [''])[0] + ': ' + p.name + (p.brand ? ' (' + p.brand + ')' : '') + ((p.days || 'all') !== 'all' ? ', ' + schedText(p, t).toLowerCase() : '')); }); if (!list.length) lines.push('Nothing yet'); lines.push(''); });
+    ['am', 'pm'].forEach(function (w) { var list = sorted(S.prods.filter(function (p) { return p.status === 'use' && (w === 'am' ? p.am : p.pm); }), w); lines.push(w === 'am' ? 'Morning' : 'Evening'); list.forEach(function (p, i) { lines.push((i + 1) + '. ' + (TYPES[p.type] || [''])[0] + ': ' + p.name + (p.brand ? ' (' + p.brand + ')' : '') + ((p.days || 'all') !== 'all' ? ', ' + schedText(p, t).toLowerCase() : '')); }); if (!list.length) lines.push('Nothing yet'); lines.push(''); });
     $('#tx-text').value = lines.join('\n').trim(); UI.sheet('sh-text');
   };
   $('#tx-copy').onclick = function () { var ta = $('#tx-text'); ta.select(); var ok = false; try { ok = document.execCommand('copy'); } catch (e) { ok = false; } if (navigator.clipboard) navigator.clipboard.writeText(ta.value).then(function () { UI.toast('Copied'); }, function () { UI.toast(ok ? 'Copied' : 'Couldn’t copy. Select the text instead'); }); else UI.toast(ok ? 'Copied' : 'Couldn’t copy. Select the text instead'); };
-  $('#st-wipe').onclick = function () { var keep = JSON.stringify(S); S.prods = []; S.done = {}; S.diary = {}; S.checks = []; S.chat = []; save(); UI.pop(); renderAll(); UI.toast('Everything deleted', { undo: function () { S = JSON.parse(keep); save(); renderAll(); } }); };
+  $('#st-wipe').onclick = function () { var keep = JSON.stringify(S); S.prods = []; S.done = {}; S.due = {}; S.ord = {}; S.diary = {}; S.checks = []; S.chat = []; S.set = SET0(); PLANV = false; save(); UI.pop(); renderAll(); UI.toast('Everything deleted', { undo: function () { S = JSON.parse(keep); save(); renderAll(); if (!$('#set').hidden) renderSet(); } }); };
 
 
   /* ---------- their skin, and what a routine needs for it ---------- */
-  function prof() { return { type: S.set.skin || '', conc: (S.set.conc || []).slice(), preg: !!S.set.preg }; }
+  function prof() { return { type: S.set.skin || '', conc: (S.set.conc || []).filter(function (g) { return !YOUNG || GROWN.indexOf(g) < 0; }), preg: !!S.set.preg }; }
   var hasProf = function () { var P = prof(); return !!(P.type || P.conc.length); };
   function inUseActs(when) { var a = []; S.prods.forEach(function (p) { if (p.status === 'use' && (!when || (when === 'am' ? p.am : p.pm))) (p.act || []).forEach(function (x) { if (a.indexOf(x) < 0) a.push(x); }); }); return a; }
   function covered(g) {
@@ -3973,7 +4287,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
       if (a === 'bha' && withAct(['aha', 'pha'])) { var x = withAct(['aha', 'pha']); x.name = s.name; x.act = ['bha']; x.why.push(w); return; }
       add(s, w);
     });
-    add({ type: 'moisturiser', name: P.type === 'Oily' ? 'Light gel moisturiser' : P.type === 'Dry' ? 'Rich moisturiser' : 'Moisturiser' });
+    add({ type: 'moisturiser', name: say(P.type === 'Oily' ? 'Light gel moisturiser' : P.type === 'Dry' ? 'Rich moisturiser' : 'Moisturiser') });
     add({ type: 'spf', name: 'Sunscreen, SPF 30 or higher', pm: false });
     return out.sort(function (a, b) { return (TYPES[a.type] || TYPES.serum)[1] - (TYPES[b.type] || TYPES.serum)[1]; });
   }
@@ -3984,7 +4298,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
   // what is missing from the routine they have, for what they want to work on
   function gaps() {
     var out = [], seen = {};
-    if (!S.prods.some(function (p) { return p.status === 'use' && p.type === 'spf' && p.am; })) out.push({ g: 'spf', t: 'Sunscreen every morning', say: 'The last step of the morning. The NHS says at least factor 30.', step: { type: 'spf', name: 'Sunscreen, SPF 30 or higher', pm: false } });
+    if (!S.prods.some(function (p) { return p.status === 'use' && p.type === 'spf' && p.am; })) out.push({ g: 'spf', t: 'Sunscreen every morning', say: say('The last step of the morning. The NHS says at least factor 30.'), step: { type: 'spf', name: 'Sunscreen, SPF 30 or higher', pm: false } });
     prof().conc.forEach(function (g) { var s = stepFor(g); if (!s || covered(g) || seen[s.name]) return; seen[s.name] = 1; out.push({ g: g, t: 'For your ' + NEEDS[g][0].toLowerCase(), say: NEEDS[g][1], step: s }); });
     return out;
   }
@@ -4025,10 +4339,11 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
     if (filters) found.push({ n: 'Sunscreen filters', say: filters + ' UV filter' + (filters === 1 ? '' : 's') + ': it protects from the sun.', raw: '', pos: 99, flag: '', act: '', good: false });
     var why = [], sens = P.type === 'Sensitive', dryT = P.type === 'Dry';
     var has = function (re) { return found.some(function (f) { return re.test(f.n); }); };
-    if (P.preg && acts.indexOf('ret') >= 0) why.push(['bad', 'Not for now', 'The advice is to avoid retinoids in pregnancy, to be on the safe side. Ask your midwife, GP or pharmacist, also if you’re breastfeeding.']);
+    if (P.preg && acts.indexOf('ret') >= 0) why.push(['bad', 'Not for now', say('The advice is to avoid retinoids in pregnancy, to be on the safe side. Ask your midwife, GP or pharmacist, also if you’re breastfeeding.')]);
+    else if (acts.indexOf('ret') >= 0) why.push(['warn', 'Has a retinoid', RETSAY]);
     Object.keys(helps).forEach(function (g) { why.push(['good', 'Often used for ' + NEEDS[g][0].toLowerCase(), helps[g].join(', ')]); });
     var hold = /Hyaluronic|Glycerin|Ceramides|Squalane|Shea|Urea|Panthenol/, soft = /Centella|Panthenol|Oat|Allantoin|Ceramides|Aloe|Beta-glucan/, named = function (re) { return found.filter(function (f) { return re.test(f.n); }).map(function (f) { return f.n; }).slice(0, 3).join(', '); };
-    if (dryT && has(hold) && !helps.dry) why.push(['good', 'Moisturising, for dry skin', named(hold)]);
+    if (dryT && has(hold) && !helps.dry) why.push(['good', say('Moisturising, for dry skin'), named(hold)]);
     if (sens && has(soft)) why.push(['good', 'Often in products for sensitive skin', named(soft)]);
     if (flags.frag.length) why.push(['warn', 'Has a scent', 'Some people are allergic to fragrance. (' + flags.frag.slice(0, 3).join(', ') + ')']);
     else if (found.length) why.push(['good', 'No scent we know of', 'None of the scents we know are on its list.']);
@@ -4054,10 +4369,12 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
   // which of their products this one shouldn't share a routine with
   function routineClashes(acts, when) {
     if (!acts.length) return [];
-    var me = { id: '__me', act: acts }, out = [];
+    // one thing of its own against one of yours, never two of its own: that put a warning on a plain cleanser
+    var out = [], one = function (a) { return { act: [a] }; };
     (when ? [when] : ['am', 'pm']).forEach(function (w) {
-      var others = S.prods.filter(function (p) { return p.status === 'use' && (w === 'am' ? p.am : p.pm); });
-      others.forEach(function (o) { clashes([me, o], w).forEach(function (c) { if (c[0].indexOf('morning') < 0 && !out.some(function (x) { return x[0] === o.name; })) out.push([o.name, c[1]]); }); });
+      S.prods.filter(function (p) { return p.status === 'use' && (w === 'am' ? p.am : p.pm); }).forEach(function (o) {
+        acts.forEach(function (a) { (o.act || []).forEach(function (b) { clashes([one(a), one(b)], w).forEach(function (c) { if (c[0].indexOf('morning') < 0 && !out.some(function (x) { return x[0] === o.name; })) out.push([o.name, c[1]]); }); }); });
+      });
     });
     return out;
   }
@@ -4126,6 +4443,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
     html += analysisHtml(an, false) + (r.ai ? BYAI : '');
     var cl = routineClashes(an.acts, whenFor(an.acts));
     if (UI.on('clash') && S.prods.some(function (p) { return p.status === 'use'; })) html += '<div class="sk-sec" data-f="clash"><div class="sk-sh"><h2>With your routine</h2></div>' + (cl.length ? cl.map(function (c) { return '<div class="sk-note">' + si('warn') + '<span><b>Not with your ' + esc(c[0]) + '</b><span>' + esc(c[1]) + '</span></span></div>'; }).join('') : '<div class="sk-note ok">' + icon('check') + '<span><b>Goes with what you use</b><span>Nothing in it clashes with your routine.</span></span></div>') + '</div>';
+    if (UI.on('clash') && an.acts.indexOf('ret') >= 0 && (an.acts.indexOf('aha') >= 0 || an.acts.indexOf('bha') >= 0)) html += '<div class="sk-note" data-f="clash">' + si('warn') + '<span><b>Retinol and an acid in one</b><span>It has both, and both can dry and irritate the skin.</span></span></div>';
     html += '<div class="sk-full"><button class="ui-fold" type="button" aria-expanded="false">Full list, as printed' + icon('forward') + '</button><div class="ui-grow"><div><p>' + esc(r.ing.join(', ')) + '</p></div></div></div>';
     html += '<div class="sk-act"><button class="ui-btn block" type="button" id="pc-add">' + icon('add') + 'Add to my products</button><button class="ui-btn gray block" type="button" id="pc-again">Check another</button></div><p class="sk-explain">A guide to what’s in it, not medical advice. Try anything new on a small patch first.</p><div style="height:28px"></div>';
     $('#pc-body').innerHTML = html;
@@ -4141,7 +4459,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
   var canPhoto = function () { return UI.on('photos') && UI.on('diary') && !!(host && typeof host.photo === 'function'); };
   async function takePhoto() {
     var r = null; try { r = await host.photo(); } catch (e) { r = null; } if (!r || !r.thumb) return;
-    openEntry(today()); EN.ph = { id: r.id || null, thumb: r.thumb }; renderEntry();
+    openEntry(today()); EN.ph = { id: r.id || null, thumb: r.thumb }; renderEntry(); stash();
   }
   var zoneWords = function (z) { var n = []; z.forEach(function (q) { var w = q === 'lcheek' || q === 'rcheek' ? 'cheeks' : q === 'jaw' ? 'jawline' : q; if (n.indexOf(w) < 0) n.push(w); }); return n.length > 1 ? n.slice(0, -1).join(', ') + ' and ' + n[n.length - 1] : n[0] || ''; };
   var SCID = null;
@@ -4175,12 +4493,16 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
 
   /* ---------- a routine, step by step ---------- */
   var PL = null, PLT = null;
+  // the pictures of the steps are read before they are needed, or each new step stood empty for a moment
+  function ready() { PL.pics = PL.ids.map(function (id) { var i = new Image(); i.src = bottle((byId(id) || {}).type).match(/src="([^"]+)"/)[1]; return i; }); }
   function openPlay(w) {
     var list = steps(SEL, w); if (!list.length) return;
     var tk = ticks(SEL, w), first = 0; for (var i = 0; i < list.length; i++) if (tk.indexOf(list[i].id) < 0) { first = i; break; }
-    PL = { w: w, ids: list.map(function (p) { return p.id; }), i: first, end: 0, dur: 0, done: false };
+    PL = { w: w, ids: list.map(function (p) { return p.id; }), i: first, end: 0, done: false }; ready();
     renderPlay(); UI.push('play');
   }
+  // left by the button or by a swipe: nothing to come back to
+  new MutationObserver(function () { if ($('#play').classList.contains('is-in') && UI.top() !== 'play') { stopTimer(); forget(); } }).observe($('#play'), { attributes: true, attributeFilter: ['class'] });
   function stopTimer() { if (PLT) { clearInterval(PLT); PLT = null; } }
   function setRing(el, frac) { var bar = el.querySelector('.bar'); if (!bar) return; var c = +bar.getAttribute('stroke-dasharray') || 0; bar.style.transition = 'stroke-dashoffset 260ms linear'; bar.style.strokeDashoffset = c * (1 - Math.max(0, Math.min(1, frac))); }
   function chime() { try { var C = window.AudioContext || window.webkitAudioContext; if (!C) return; var c = chime.c || (chime.c = new C()); [659.3, 987.8].forEach(function (f, i) { var o = c.createOscillator(), g = c.createGain(), t = c.currentTime + i * 0.16; o.type = 'sine'; o.frequency.value = f; g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.18, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.9); o.connect(g); g.connect(c.destination); o.start(t); o.stop(t + 1); }); } catch (e) { /* no sound here */ } }
@@ -4193,34 +4515,40 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
     var bar = '<div class="sk-pbar">' + list.map(function (p, i) { return '<i class="' + (tk.indexOf(p.id) >= 0 ? 'on' : '') + (i === PL.i && !PL.done ? ' now' : '') + '"></i>'; }).join('') + '</div>';
     var html;
     if (PL.done || !list.length) {
+      forget();
       var n = list.filter(function (p) { return tk.indexOf(p.id) >= 0; }).length, all = n === list.length && list.length, st = run().n;
-      html = bar + '<div class="sk-pdone"><div class="burst">' + icon('check') + '</div><h2>' + (all ? (w === 'am' ? 'Morning done' : 'Evening done') : n + ' of ' + list.length + ' done') + '</h2><p>' + (all ? (st >= 2 ? st + ' days in a row. ' : '') + (w === 'am' ? 'Have a good day.' : 'Sleep well.') : 'The rest can wait. Every step counts.') + '</p>' +
-        '<div class="sk-pdl">' + list.map(function (p) { var on = tk.indexOf(p.id) >= 0, T = TYPES[p.type] || TYPES.serum; return '<div class="sk-pdr' + (on ? '' : ' skip') + '">' + bottle(p.type, p.col) + '<span><b>' + esc(T[0]) + '</b><small>' + esc(p.name) + '</small></span><em>' + (on ? icon('check') : 'Skipped') + '</em></div>'; }).join('') + '</div></div><div class="sk-pacts one"><button class="ui-btn block" type="button" id="pl-home">Back to today</button></div>';
+      html = bar + '<div class="sk-pdone">' + (n ? '<div class="burst">' + icon('check') : '<div class="burst none">' + si(w === 'am' ? 'sun' : 'moon')) + '</div><h2>' + (!n ? 'Nothing ticked yet' : all ? (w === 'am' ? 'Morning done' : 'Evening done') : n + ' of ' + list.length + ' done') + '</h2><p>' + (all ? (st >= 2 ? st + ' days in a row. ' : '') + (w === 'am' ? 'Have a good day.' : 'Sleep well.') : !n ? 'You skipped every step. Go back if you did any.' : 'The rest can wait. Every step counts.') + '</p>' +
+        '<div class="sk-pdl">' + list.map(function (p) { var on = tk.indexOf(p.id) >= 0, T = TYPES[p.type] || TYPES.serum; return '<div class="sk-pdr' + (on ? '' : ' skip') + '">' + bottle(p.type, p.col) + '<span><b>' + esc(T[0]) + '</b><small>' + esc(p.name) + '</small></span><em>' + (on ? icon('check') : 'Skipped') + '</em></div>'; }).join('') + '</div></div><div class="sk-pacts one">' + (n || !list.length ? '' : '<button class="ui-btn gray block" type="button" id="pl-first">Go to the first step</button>') + '<button class="ui-btn block" type="button" id="pl-home">Back to today</button></div>';
     } else {
+      stashPlay(list[PL.i].id);
       var p = list[PL.i], T = TYPES[p.type] || TYPES.serum, H = HOW[p.type] || HOW.serum, on = tk.indexOf(p.id) >= 0;
       var how = p.how ? p.how : H[0] + ((p.act || []).indexOf('ret') >= 0 && p.type !== 'treatment' ? ' Use it on dry skin.' : '');
       var wait = p.how ? 0 : H[1];
-      html = bar + '<div class="sk-pstep">Step ' + (PL.i + 1) + ' of ' + list.length + '</div><div class="sk-part"><div class="art">' + bottle(p.type, p.col).replace('class="bt"', 'class="bt ui-bob"') + '</div><h2>' + esc(T[0]) + '</h2><div class="nm">' + esc(p.name === T[0] ? (p.brand || 'Your ' + T[0].toLowerCase()) : p.name) + '</div><p class="how">' + esc(how) + '</p>' +
+      html = bar + '<div class="sk-pstep">Step ' + (PL.i + 1) + ' of ' + list.length + '</div><div class="sk-part"><div class="art">' + bottle(p.type, p.col).replace('class="bt"', 'class="bt ui-bob"') + '</div><h2>' + esc(T[0]) + '</h2><div class="nm">' + esc(p.name === T[0] ? (p.brand || 'Your ' + T[0].toLowerCase()) : p.name) + '</div><p class="how">' + esc(how) + '</p>' + retLine([p], 'sk-qhint') +
         (wait ? '<div class="sk-timer"><div class="ui-ring" id="pl-ring" data-col="' + (w === 'am' ? 'var(--am)' : 'var(--pm)') + '"><div id="pl-left">' + (wait >= 60 ? Math.round(wait / 60) + ':00' : wait + 's') + '</div></div><button type="button" class="ui-btn gray sm" id="pl-time">' + icon('timer') + esc(H[2] || 'Start the timer') + '</button></div>' : '') + '</div>' +
         '<div class="sk-pacts"><button type="button" class="ui-btn gray" id="pl-back"' + (PL.i ? '' : ' disabled') + ' aria-label="Back a step">' + icon('back') + '</button><button type="button" class="ui-btn" id="pl-done">' + icon('check') + (on ? 'Done, next' : 'Done') + '</button><button type="button" class="ui-btn gray" id="pl-skip" aria-label="Skip this step">Skip</button></div>';
     }
     $('#pl-body').innerHTML = html;
-    var home = $('#pl-home'); if (home) home.onclick = function () { UI.pop(); renderAll(); };
+    var home = $('#pl-home'); if (home) home.onclick = function () { UI.pop(); newDay(); renderAll(); };
+    var fs = $('#pl-first'); if (fs) fs.onclick = function () { PL.done = false; PL.i = 0; renderPlay(); };
     var rg = $('#pl-ring'); if (rg) UI.ring(rg, 1, 92, 8, rg.getAttribute('data-col'));
     var nextOpen = function (from) { for (var j = from; j < list.length; j++) if (ticks(SEL, w).indexOf(list[j].id) < 0) return j; return -1; };
-    var go = function (j) { if (j < 0 || j >= list.length) { PL.done = true; } else PL.i = j; renderPlay(); };
-    var dn = $('#pl-done'); if (dn) dn.onclick = function () { var p = list[PL.i]; var d = S.done[SEL] = S.done[SEL] || { am: [], pm: [] }; d[w] = d[w] || []; if (d[w].indexOf(p.id) < 0) d[w].push(p.id); save(); if (SEL === today()) mile(); var j = nextOpen(PL.i + 1); if (j < 0) j = nextOpen(0); go(j); };
+    var go = function (j) { PL.end = 0; if (j < 0 || j >= list.length) { PL.done = true; } else PL.i = j; renderPlay(); };
+    var dn = $('#pl-done'); if (dn) dn.onclick = function () { var p = list[PL.i]; var d = S.done[SEL] = S.done[SEL] || { am: [], pm: [] }; d[w] = d[w] || []; if (d[w].indexOf(p.id) < 0) d[w].push(p.id); save(); renderToday(); if (SEL === today()) mile(); var j = nextOpen(PL.i + 1); if (j < 0) j = nextOpen(0); go(j); };
     var sk = $('#pl-skip'); if (sk) sk.onclick = function () { go(PL.i + 1 < list.length ? PL.i + 1 : -1); };
     var bk = $('#pl-back'); if (bk) bk.onclick = function () { if (PL.i > 0) go(PL.i - 1); };
-    var tm = $('#pl-time'); if (tm) tm.onclick = function () {
-      var p = list[PL.i], dur = (HOW[p.type] || HOW.serum)[1]; PL.end = Date.now() + dur * 1000; tm.disabled = true;
-      PLT = setInterval(function () {
+    var tm = $('#pl-time'), count = function (late) {
+      var dur = (HOW[list[PL.i].type] || HOW.serum)[1], beat = function () {
         var left = Math.max(0, PL.end - Date.now()), el = $('#pl-left'), r2 = $('#pl-ring'); if (!el || !r2 || UI.top() !== 'play') { stopTimer(); return; }
         var s = Math.ceil(left / 1000); el.textContent = s >= 60 ? Math.floor(s / 60) + ':' + ('0' + (s % 60)).slice(-2) : s + 's';
         setRing(r2, left / (dur * 1000));
-        if (!left) { stopTimer(); chime(); el.textContent = 'Ready'; tm.innerHTML = icon('check') + 'Time’s up'; }
-      }, 250);
+        if (!left) { stopTimer(); if (!late) chime(); el.textContent = 'Ready'; tm.innerHTML = icon('check') + 'Time’s up'; }
+        late = false;
+      };
+      tm.disabled = true; PLT = setInterval(beat, 250); beat();
     };
+    if (tm) tm.onclick = function () { PL.end = Date.now() + (HOW[list[PL.i].type] || HOW.serum)[1] * 1000; stashPlay(list[PL.i].id); count(false); };
+    if (tm && PL.end) count(true); // back after leaving: it ran on
   }
 
   /*lines>*/
@@ -4239,7 +4567,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
     S.chat.forEach(function (m) { if (m.me) { cur = { q: m.t, a: null }; pairs.push(cur); } else if (cur) cur.a = m.t; });
     if (ASKB && pairs.length) pairs[pairs.length - 1].busy = true;
     if (pairs.length) html += '<div class="sk-chat">' + pairs.reverse().map(function (x) { return '<div class="sk-q">' + esc(x.q) + '</div>' + (x.busy ? '<div class="sk-a"><span class="sk-busy"><i></i><i></i><i></i></span></div>' : x.a != null ? '<div class="sk-a">' + esc(x.a) + '</div>' : ''); }).join('') + '</div>';
-    html += '<p class="sk-explain" style="margin:16px 0 0">Only the question you type is sent to Claude, never your routine, your diary or your photos. Anthropic deletes what we send within 30 days. Written by AI, so it can be wrong. It isn’t medical advice: for a skin problem, ask a pharmacist or your GP.</p><div style="height:16px"></div>';
+    html += '<p class="sk-explain" style="margin:16px 0 0">Only the question you type is sent to Claude, never your routine, your diary or your photos. Anthropic deletes what we send within 30 days. Written by AI, so it can be wrong. It isn’t medical advice: for a skin problem, ask a pharmacist or ' + (US ? 'your doctor' : 'your GP') + '.</p><div style="height:16px"></div>';
     $('#ak-body').innerHTML = html;
     $('#ak-clear').hidden = !S.chat.length || ASKB;
     var q = $('#ak-q'), go = $('#ak-go');
@@ -4282,7 +4610,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
     var H = window.host, go = !!(H && typeof H.open === 'function'), list = JSON.parse($('#ui-sources').textContent);
     $('#src-say').textContent = "The health facts here come from these pages, in our own shorter words. The rest is counted from what you log. Checked in December 2026.";
     $('#src-list').innerHTML = list.map(function (s) {
-      var row = '<span class="ui-row-main"><span class="ui-row-title">' + esc(s.title) + '</span><span class="ui-row-sub">' + esc(s.by + '. ' + s.for) + '</span></span>';
+      var row = '<span class="ui-row-main"><span class="ui-row-title">' + esc(s.title) + '</span><span class="ui-row-sub">' + esc(say((s.by === 'NHS' && US ? 'NHS, the UK’s health service' : s.by) + '. ' + s.for)) + '</span></span>';
       return go ? '<button class="ui-row" type="button" data-src="' + esc(s.id) + '">' + row + icon('forward', 'ui-chev') + '</button>' : '<div class="ui-row">' + row + '</div>';
     }).join('');
     $$('#src-list [data-src]').forEach(function (b) { b.onclick = function () { H.open(b.getAttribute('data-src')); }; });
@@ -4301,7 +4629,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
   $$('[data-si]').forEach(function (s) { s.outerHTML = si(s.getAttribute('data-si')); });
   $$('[data-tab]').forEach(function (b) { b.onclick = function () { tab(b.getAttribute('data-tab')); }; });
   $$('[data-settings]').forEach(function (b) { b.innerHTML = icon('settings'); b.onclick = function () { renderSet(); UI.push('set'); }; });
-  $$('[data-back]').forEach(function (b) { b.insertAdjacentHTML('afterbegin', icon('back') + '<span>Back</span>'); b.onclick = function () { stopTimer(); UI.pop(); renderAll(); }; });
+  $$('[data-back]').forEach(function (b) { b.insertAdjacentHTML('afterbegin', icon('back') + '<span>Back</span>'); b.onclick = function () { stopTimer(); UI.pop(); newDay(); renderAll(); }; });
   $$('[data-close]').forEach(function (b) { b.onclick = function () { UI.close(b.getAttribute('data-close')); }; });
   $('#sh-add').innerHTML = icon('add'); $('#sh-add').onclick = function () { openProduct(null, false, null, SEG === 'new' ? 'new' : 'use'); };
   $('#dy-add').innerHTML = icon('add');
@@ -4309,7 +4637,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
   $('#t-ask').innerHTML = icon('chat'); $('#t-ask').onclick = openAsk; $('#st-ask').hidden = $('#st-ask2').hidden = !canAsk(); $('#st-sent').hidden = !canSnap() && !canAsk();
   $('#ak-clear').onclick = function () { var keep = S.chat.slice(); S.chat = []; save(); renderAsk(); UI.toast('Chat cleared', { undo: function () { S.chat = keep; save(); renderAsk(); } }); };
   /*<lines*/
-  $('#gp-body').innerHTML = '<p class="sk-explain" style="margin:4px 0 12px">This app gives general guidance. Ask a pharmacist or your GP if:</p><div class="sk-why">' + [
+  $('#gp-body').innerHTML = say('<p class="sk-explain" style="margin:4px 0 12px">This app gives general guidance. Ask a pharmacist or your GP if:</p><div class="sk-why">' + [
     ['Your spots are deep, painful or leaving scars', 'See your GP. They can prescribe stronger treatments than you can buy.'],
     ['You’ve tried treating spots and they aren’t getting better', 'A pharmacist can suggest something else, or see your GP.'],
     ['Your skin is hot, swollen and red', 'It can be a sign of infection. Redness can be harder to see on brown and black skin.'],
@@ -4317,13 +4645,16 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
     ['A mole changes size, shape or colour, or it’s painful, itchy, bleeding or crusty', 'See your GP.'],
     ['You’re pregnant or breastfeeding', 'Check any treatment with your midwife, GP or pharmacist first.'],
     ['Your skin is getting you down', 'Your GP can help with that too.']
-  ].map(function (x) { return '<div class="sk-wy"><span class="dot warn">' + si('bang') + '</span><span><b>' + esc(x[0]) + '</b><span>' + esc(x[1]) + '</span></span></div>'; }).join('') + '</div><div class="sos">If your throat or tongue swells, or you find it hard to breathe, call 999. Outside the UK, call your local emergency number.</div><button class="sk-srcb" type="button" data-srcs>See the sources</button><div style="height:16px"></div>';
+  ].map(function (x) { return '<div class="sk-wy"><span class="dot warn">' + si('bang') + '</span><span><b>' + esc(x[0]) + '</b><span>' + esc(x[1]) + '</span></span></div>'; }).join('') + '</div><div class="sos">If your throat or tongue swells, or you find it hard to breathe, call 999. Outside the UK, call your local emergency number.</div><button class="sk-srcb" type="button" data-srcs>See the sources</button><div style="height:16px"></div>');
   $('#gp-body [data-srcs]').onclick = function () { UI.close('sh-gp'); setTimeout(openSources, 240); };
   UI.bell(function () { return PLT ? { at: PL.end, say: 'Time’s up. On to the next step.', here: true } : null; });
   var lastDay = today();
-  document.addEventListener('visibilitychange', function () { if (document.hidden) return; if (today() !== lastDay) { lastDay = today(); SEL = today(); } renderToday(); });
+  // a routine begun before midnight is finished on the day it was begun
+  function newDay() { if (today() === lastDay || UI.top() === 'play') return; lastDay = today(); keepDays(); SEL = openDay(); PICKW = false; }
+  document.addEventListener('visibilitychange', function () { if (document.hidden) return; newDay(); renderToday(); });
+  keepDays(); OLDPLAN = false; SEL = openDay();
   try { renderAll(); } catch (e) { console.error(e); }
-  UI.show('today');
+  UI.show('today'); bringBack();
 })();
 </script>
 </body>

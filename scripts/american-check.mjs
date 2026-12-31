@@ -34,6 +34,8 @@ async function read(phone) {
       const page = await M.loadModel(id);
       for (const f of (page && F.featuresOf(page)) || []) put(`the parts of ${id}`, [f.label, f.say, partShort(id, f.id, f.label)]);
     }
+    const { MODEL_TOUR, tourOf } = await at('/src/lib/tour.ts');
+    for (const id of Object.keys(MODEL_TOUR)) put(`the tips of ${id}`, tourOf(await M.loadModel(id))?.tips.map((t) => t.say)); // 30 December 2026
     const { EXAMPLES, cardsFor } = await at('/src/lib/examples.ts');
     for (const who of ['adult', 'teen', 'u13']) for (const c of cardsFor({ made: [], age: who }, 99)) put('an idea', c.words);
     const { STARTERS, suggest } = await at('/src/lib/suggest.ts');
@@ -49,12 +51,19 @@ async function read(phone) {
     for (const a of RISE_APPS) put('the first screen', a.words);
     const O = await at('/src/lib/ours.ts');
     for (const id of O.OURS_KINDS) for (const l of O.oursAsBrief(id).split('\n').filter(Boolean).map((x) => JSON.parse(x))) put(`the looks of ${id}`, [l.name, l.line, l.alt, l.what]);
-    return { out: [...new Set(out)], pics: RISE_APPS.map((a) => a.pics || a.key), keys: RISE_APPS.map((a) => a.key) };
+    const doc = (await at('/src/lib/make.ts')).peekDoc('<!DOCTYPE html><html><head></head><body><script>1</script></body></html>', {});
+    return { sos: (await at('/src/lib/units.ts')).sosHere(), told: /sos:'(\w*)'/.exec(doc)?.[1], days: doc.includes('P.toLocaleDateString='), out: [...new Set(out)], pics: RISE_APPS.map((a) => a.pics || a.key), keys: RISE_APPS.map((a) => a.key) };
   } finally { await server.close(); }
 }
 
 const us = await read(US);
 const gb = await read(GB);
+// Who an app is told to call, and which way round a picture of it writes a day (30 December 2026).
+const au = await read({ language: 'en-AU', languages: ['en-AU'] });
+for (const [who, r, sos, days] of [['an American', us, '911', true], ['a British', gb, '', false], ['an Australian', au, 'away', false]]) {
+  if (r.sos !== sos || r.told !== sos) problems.push(`${who} phone's apps are told "${r.told}" about who to call, not "${sos}"`);
+  if (r.days !== days) problems.push(`the picture of an app on ${who} phone writes its days the ${days ? 'British' : 'American'} way`);
+}
 for (const l of us.out) if (BRITISH.test(l.slice(l.indexOf(': ') + 2))) problems.push(`on an American phone, ${l}`);
 if (us.out.length < 500) problems.push(`only ${us.out.length} pieces of text were read: something this looks through has moved`);
 if (!gb.out.some((l) => /nappies/.test(l)) || !gb.out.some((l) => /revision/i.test(l))) problems.push('a British phone has lost its British words');

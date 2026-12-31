@@ -96,7 +96,7 @@ def p_age(b):
         elif not any(k == 'ai' for k, _ in w.sent): fault(where, 'our server was not asked whether the AI may be used')
         # Never put twice: not on the next start, and not when the age has to be asked again.
         w.page.reload()
-        w.page.wait_for_selector('.scr')
+        w.page.wait_for_selector('.scr:visible')
         w.wait(500)
         is_(where + ', opened again', (asked(w), w.page.locator('.scr.age').count()), (0, 0))
         close(w, where)

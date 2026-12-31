@@ -161,7 +161,8 @@ MODEL: Countdown: Event Countdown, Countdown, Countdown Star, Days, TimeCount, C
 .cd-icons { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; }
 .cd-icons button { aspect-ratio: 1; border-radius: 14px; display: grid; place-items: center; background: var(--fill); color: var(--ink); }
 .cd-icons button svg.ui-i { width: 24px; height: 24px; }
-.cd-icons button.on { background: var(--c, var(--accent)); color: #fff; }
+.cd-icons button > svg:not(.ui-i) { width: 30px; height: 30px; }
+.cd-icons button.on { background: color-mix(in srgb, var(--c, var(--accent)) 17%, var(--surface)); box-shadow: inset 0 0 0 2px var(--c, var(--accent)); }
 .cd-two { display: flex; gap: 10px; }
 .cd-two > * { flex: 1; min-width: 0; }
 .cd-more { padding: 22px var(--side) 0; }
@@ -291,6 +292,8 @@ MODEL: Countdown: Event Countdown, Countdown, Countdown Star, Days, TimeCount, C
 .cd-top.over .cd-rb { background: rgba(12, 24, 40, .3); color: #fff; -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
 .cd-next { width: 100%; min-height: clamp(270px, 46vh, 348px); margin: 0; padding: calc(var(--safe-top) + 66px) 22px 20px; border-radius: 0; }
 .cd-next::after { background: linear-gradient(rgba(8, 24, 44, .14), transparent 34%, rgba(8, 24, 44, .22)); }
+/* its colour runs on from the strip above it with no line between them; a photo keeps its shade */
+.cd-next:not(.ph)::after { background: linear-gradient(transparent 62%, rgba(8, 24, 44, .16)); }
 .cd-next.ph::before { background: linear-gradient(rgba(8, 24, 44, .42), transparent 30%, rgba(8, 24, 44, .68)); }
 .cd-next .art { right: 18px; top: auto; bottom: 74px; opacity: 1; }
 .cd-next .art svg { display: block; width: 112px; height: 112px; }
@@ -334,6 +337,12 @@ MODEL: Countdown: Event Countdown, Countdown, Countdown Star, Days, TimeCount, C
 .cd-sec { padding-top: 26px; font: 700 20px/26px var(--ui-font); letter-spacing: -.018em; }
 .cd-dock .rd.add { background: var(--accent); color: var(--on-accent, #fff); }
 .cd-hero .big-ic > svg { width: 72px; height: 72px; }
+/* the day itself: its picture out of its box, large, over one word */
+#one.here .cd-hero { padding-top: 56px; }
+#one.here .cd-hero .big-ic { width: 168px; height: 168px; background: none; box-shadow: none; }
+#one.here .cd-hero .big-ic > svg { width: 160px; height: 160px; }
+#one.here .cd-hero .big-ic svg.ui-i { width: 104px; height: 104px; }
+#one.here .cd-since { margin-top: 18px; text-wrap: balance; }
 .cd-qtile .ic { background: none; } .cd-qtile .ic > svg { width: 30px; height: 30px; }
 </style>
 </head>
@@ -421,15 +430,15 @@ MODEL: Countdown: Event Countdown, Countdown, Countdown Star, Days, TimeCount, C
   <div class="ui-sheet-head"><button class="ui-navbtn" type="button" id="e-cancel">Cancel</button><h2 id="e-t">New countdown</h2><button class="ui-navbtn strong" type="button" id="e-save">Save</button></div>
   <div class="ui-sheet-body"><div class="ui-pad">
     <div class="cd-preview" id="e-prev"></div>
-    <span class="cd-lab">What are you counting down to?</span>
-    <input enterkeyhint="done" class="ui-input" id="e-name" type="text" maxlength="40" placeholder="Holiday, a birthday, an exam…" autocomplete="off">
+    <span class="cd-lab" id="e-namelab">What are you counting down to?</span>
+    <input enterkeyhint="done" class="ui-input" id="e-name" type="text" aria-labelledby="e-namelab" maxlength="40" placeholder="Holiday, a birthday, an exam…" autocomplete="off">
     <div class="cd-quick" id="e-quick"></div>
-    <div id="e-upw"><div class="ui-list" style="margin:16px 0 0"><div class="ui-row"><span class="ui-row-main"><span class="ui-row-title">Count up instead</span><span class="ui-row-sub">The days since it happened, with milestones</span></span><button class="ui-switch" type="button" role="switch" id="e-up" aria-label="Count up instead"></button></div></div></div>
     <span class="cd-lab" id="e-whenlab">When</span>
-    <div class="cd-two"><input class="ui-input" id="e-date" type="date"><input class="ui-input" id="e-time" type="time"></div>
+    <div class="cd-two"><input class="ui-input" id="e-date" type="date" aria-label="Day"><input class="ui-input" id="e-time" type="time" aria-label="Time, if it has one"></div>
+    <div id="e-upw"><div class="ui-list" style="margin:16px 0 0"><div class="ui-row"><span class="ui-row-main"><span class="ui-row-title">Count up instead</span><span class="ui-row-sub">The days since it happened, with milestones</span></span><button class="ui-switch" type="button" role="switch" id="e-up" aria-label="Count up instead"></button></div></div></div>
     <div id="e-repw"><span class="cd-lab">Comes round again</span>
     <div class="ui-seg" id="e-rep"><button type="button" data-v="">Never</button><button type="button" data-v="y">Every year</button><button type="button" data-v="m">Month</button><button type="button" data-v="w">Week</button></div></div>
-    <div id="e-born-w" hidden><span class="cd-lab">Born in (to show their age)</span><input enterkeyhint="done" class="ui-input" id="e-born" type="number" inputmode="numeric" min="1900" max="2100" placeholder="Optional, like 1990"></div>
+    <div id="e-born-w" hidden><span class="cd-lab">Born in (to show their age)</span><input enterkeyhint="done" class="ui-input" id="e-born" type="number" aria-label="Born in" inputmode="numeric" min="1900" max="2100" placeholder="Optional, like 1990"></div>
     <div id="e-tagw"><span class="cd-lab">Group</span>
     <div class="ui-chips" id="e-tag"></div></div>
     <span class="cd-lab" id="e-collab">Colour</span>
@@ -439,7 +448,7 @@ MODEL: Countdown: Event Countdown, Countdown, Countdown Star, Days, TimeCount, C
     <span class="cd-lab">Picture</span>
     <div class="cd-icons" id="e-ic"></div>
     <span class="cd-lab">A note</span>
-    <textarea class="ui-input" id="e-note" rows="3" maxlength="300" placeholder="Optional: where, what to pack, what to bring"></textarea>
+    <textarea class="ui-input" id="e-note" aria-label="A note" rows="3" maxlength="300" placeholder="Optional: where, what to pack, what to bring"></textarea>
     <div id="e-del-w" hidden><button class="ui-btn danger block" type="button" id="e-del" style="margin-top:18px">Delete this countdown</button></div>
     <div style="height:20px"></div>
   </div></div>
@@ -585,8 +594,8 @@ MODEL: Countdown: Event Countdown, Countdown, Countdown Star, Days, TimeCount, C
     return it.rep ? turn(it, turnAt(it, now)) : it.t;
   }
   function dayDiff(t) { var a = new Date(); a.setHours(0, 0, 0, 0); var b = new Date(t); b.setHours(0, 0, 0, 0); return Math.round((b - a) / DAY); }
-  function left(it) { // the number and its words on the right of a row
-    var t = when(it), now = Date.now(), ms = t - now, dd = dayDiff(t);
+  function left(it, on) { // the number and its words on the right of a row; on: the time round that is meant, where it isn't the next
+    var t = on || when(it), now = Date.now(), ms = t - now, dd = dayDiff(t);
     if (it.up) { var since = Math.max(0, -dd); return since === 0 ? { n: '', w: 'today', now: true, up: true } : { n: since.toLocaleString('en-GB'), w: since === 1 ? 'day since' : 'days since', up: true }; }
     if (it.allday ? dd === 0 : ms <= 0 && ms > -HR * 3) return { n: '', w: 'today', now: true, on: dd < 0 }; // on: it began before midnight
     if (ms < 0) { var ago = -dd; return { n: ago || '', w: ago === 0 ? 'earlier today' : ago === 1 ? 'day ago' : 'days ago', past: true }; }
@@ -594,8 +603,8 @@ MODEL: Countdown: Event Countdown, Countdown, Countdown Star, Days, TimeCount, C
     if (dd === 0) return { n: '', w: 'today', now: true, later: true };
     return { n: dd, w: dd === 1 ? 'day to go' : 'days to go' };
   }
-  function dateLine(it) {
-    var t = when(it), d = new Date(t), s = d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: d.getFullYear() === new Date().getFullYear() ? undefined : 'numeric' }), near = dayDiff(t);
+  function dateLine(it, on) {
+    var t = on || when(it), d = new Date(t), s = d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: d.getFullYear() === new Date().getFullYear() ? undefined : 'numeric' }), near = dayDiff(t);
     if (near > -2 && near < 2) s = near === 0 ? 'Today' : near === 1 ? 'Tomorrow' : 'Yesterday'; /* a full date only where a word will not do */
     if (!it.allday) s += ', ' + UI.clock(d);
     if (it.up) return 'Since ' + (near > -2 && near < 2 ? s.toLowerCase() : s);
@@ -622,24 +631,26 @@ MODEL: Countdown: Event Countdown, Countdown, Countdown Star, Days, TimeCount, C
   var mode = 'next', tag = '', q = '', span = '', heroId = null;
   // the right of a row: the number, or the wait drawn as a ring, a dot for each part of it, or bars (Pretty Progress)
   function vis(it, l) {
+    var num = l.n.toLocaleString('en-GB');
     var sty = UI.on('style') ? it.sty || 'num' : 'num';
     if (l.now) return '<span class="n"><span class="now">' + (l.on ? 'Now' : 'Today') + '</span><small>' + (it.up ? 'it began' : l.later ? 'later on' : 'it is here') + '</small></span>';
     if (l.past && !l.n) return '<span class="n"><span class="now">Today</span><small>been and gone</small></span>';
-    if (sty === 'num' || it.up || isPast(it)) return '<span class="n"><b>' + l.n + '</b><small>' + l.w + '</small></span>';
+    if (sty === 'num' || it.up || isPast(it) || l.past) return '<span class="n"><b>' + num + '</b><small>' + l.w + '</small></span>';
     var f = waitDone(it), i, h = '';
-    if (sty === 'ring') { var C = 2 * Math.PI * 21; return '<span class="n vis"><span class="cd-mring"><svg viewBox="0 0 50 50" aria-hidden="true"><circle cx="25" cy="25" r="21" fill="none" stroke="rgba(255,255,255,.3)" stroke-width="5"/><circle cx="25" cy="25" r="21" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-dasharray="' + (C * f).toFixed(1) + ' ' + C.toFixed(1) + '"/></svg><b>' + l.n + '</b></span><small>' + l.w + '</small></span>'; }
-    if (sty === 'dots') { var on = Math.round(f * 30); for (i = 0; i < 30; i++) h += '<i' + (i < on ? ' class="on"' : '') + '></i>'; return '<span class="n vis"><b class="sm">' + l.n + '</b><span class="cd-mdots" aria-hidden="true">' + h + '</span><small>' + l.w + '</small></span>'; }
-    var on2 = Math.round(f * 12); for (i = 0; i < 12; i++) h += '<i' + (i < on2 ? ' class="on"' : '') + '></i>'; return '<span class="n vis"><b class="sm">' + l.n + '</b><span class="cd-mbars" aria-hidden="true">' + h + '</span><small>' + l.w + '</small></span>';
+    if (sty === 'ring') { var C = 2 * Math.PI * 21; return '<span class="n vis"><span class="cd-mring"><svg viewBox="0 0 50 50" aria-hidden="true"><circle cx="25" cy="25" r="21" fill="none" stroke="rgba(255,255,255,.3)" stroke-width="5"/><circle cx="25" cy="25" r="21" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-dasharray="' + (C * f).toFixed(1) + ' ' + C.toFixed(1) + '"/></svg><b>' + num + '</b></span><small>' + l.w + '</small></span>'; }
+    if (sty === 'dots') { var on = Math.round(f * 30); for (i = 0; i < 30; i++) h += '<i' + (i < on ? ' class="on"' : '') + '></i>'; return '<span class="n vis"><b class="sm">' + num + '</b><span class="cd-mdots" aria-hidden="true">' + h + '</span><small>' + l.w + '</small></span>'; }
+    var on2 = Math.round(f * 12); for (i = 0; i < 12; i++) h += '<i' + (i < on2 ? ' class="on"' : '') + '></i>'; return '<span class="n vis"><b class="sm">' + num + '</b><span class="cd-mbars" aria-hidden="true">' + h + '</span><small>' + l.w + '</small></span>';
   }
-  function row(it) {
-    var l = left(it), past = isPast(it), ph = photo(it);
-    return '<div class="ui-swipe cd-sw" data-id="' + it.id + '"><button class="ui-swipe-act" type="button">Delete</button><button class="ui-swipe-row cd-row' + (past ? ' past' : '') + (ph ? ' ph' : '') + '" type="button" data-open="' + it.id + '" style="--c:' + deep(it.c) + ';--k:' + inkOn(it.c) + '"><span class="ic">' + (ph ? '<img alt="" src="' + ph + '">' : thing(it.ic)) + '</span><span class="m"><b>' + (it.pin ? icon('starfill').replace('<svg class="ui-i', '<svg class="ui-i pin') : '') + esc(it.n) + '</b><small>' + esc(dateLine(it)) + '</small></span>' + vis(it, l) + '</button></div>';
+  function row(it, on) {
+    var l = left(it, on), past = isPast(it), ph = photo(it);
+    return '<div class="ui-swipe cd-sw" data-id="' + it.id + '"><button class="ui-swipe-act" type="button">Delete</button><button class="ui-swipe-row cd-row' + (past ? ' past' : '') + (ph ? ' ph' : '') + '" type="button" data-open="' + it.id + '" style="--c:' + deep(it.c) + ';--k:' + inkOn(it.c) + '"><span class="ic">' + (ph ? '<img alt="" src="' + ph + '">' : thing(it.ic)) + '</span><span class="m"><b>' + (it.pin ? icon('starfill').replace('<svg class="ui-i', '<svg class="ui-i pin') : '') + esc(it.n) + '</b><small>' + esc(dateLine(it, on)) + '</small></span>' + vis(it, l) + '</button></div>';
   }
   // the one coming next, big, ticking to the second (Event Countdown's widget)
   function digits(it) {
     var l = left(it); if (l.now) return '<b class="w">' + (l.on ? 'Now' : 'Today') + '</b>';
     var ms = Math.max(0, when(it) - Date.now()), h = Math.floor(ms / HR), m = Math.floor(ms % HR / MIN), s = Math.floor(ms % MIN / 1000), days = /^day/.test(l.w), big = l.n.toLocaleString('en-GB');
     // the same number as on a row; under it the exact time left, all in hours where the big number is days, so there is never a second count of days
+    if (days && l.n > 9999) return '<b class="w">' + big + '</b><small>days<i class="far"></i></small>';
     if (days) return '<b' + (big.length > 3 ? ' class="w"' : big.length > 2 ? ' class="l"' : '') + '>' + big + '</b><small>' + l.w.split(' ')[0] + '<i' + (big.length > 1 ? ' class="far"' : '') + '>' + h.toLocaleString('en-GB') + ' h ' + pad(m) + ' m ' + pad(s) + ' s</i></small>';
     if (ms < HR) return '<b class="l">' + m + ':' + pad(s) + '</b><small>mins</small>';
     return '<b>' + big + '</b><small><i>' + pad(m) + ':' + pad(s) + '</i>' + l.w.split(' ')[0] + '</small>';
@@ -657,7 +668,7 @@ MODEL: Countdown: Event Countdown, Countdown, Countdown Star, Days, TimeCount, C
     return '<button class="cd-next' + (ph ? ' ph' : '') + '" type="button" data-open="' + it.id + '" style="--c:' + full(it.c) + ';--k:' + (ph ? '#fff' : inkOn(it.c)) + '">' + (ph ? '<img alt="" src="' + ph + '">' : '<span class="art">' + thing(it.ic) + '</span>') + '<span class="k">' + (it.pin ? icon('starfill') + 'Pinned' : 'Next up') + '</span><span class="dig" id="next-dig">' + digits(it) + '</span><h2>' + esc(it.n) + '</h2><p>' + esc(dateLine(it)) + '</p></button>';
   }
   function wire(scope) {
-    $$(scope + ' .ui-swipe').forEach(function (w) { var it = byId(w.getAttribute('data-id')); UI.swipeRow(w, function () { remove(it); }); });
+    $$(scope + ' .ui-swipe').forEach(function (w) { if (w._wired) return; w._wired = true; var it = byId(w.getAttribute('data-id')); UI.swipeRow(w, function () { remove(it); }); });
     $$(scope + ' [data-open]').forEach(function (b) { b.onclick = function () { openOne(byId(b.getAttribute('data-open'))); }; });
   }
   function order(list, past) {
@@ -679,26 +690,26 @@ MODEL: Countdown: Event Countdown, Countdown, Countdown Star, Days, TimeCount, C
     var times = mode === 'next' && next.length > 3 ? [['wk', 'Next 7 days'], ['mo', 'Next 30 days']] : [];
     if (!times.length) span = '';
     $('#tags').hidden = !times.length && tags.length < 2;
-    $('#tags').innerHTML = '<button type="button" data-tag="" class="' + (tag || span ? '' : 'on') + '">All</button>' + times.map(function (t) { return '<button type="button" data-span="' + t[0] + '" class="' + (span === t[0] ? 'on' : '') + '">' + t[1] + '</button>'; }).join('') + (tags.length > 1 ? (times.length ? '<span class="sep"></span>' : '') + tags.map(function (t) { return '<button type="button" data-tag="' + t[0] + '" class="' + (tag === t[0] ? 'on' : '') + '">' + esc(t[1]) + '</button>'; }).join('') : '');
+    put($('#tags'), '<button type="button" data-tag="" class="' + (tag || span ? '' : 'on') + '">All</button>' + times.map(function (t) { return '<button type="button" data-span="' + t[0] + '" class="' + (span === t[0] ? 'on' : '') + '">' + t[1] + '</button>'; }).join('') + (tags.length > 1 ? (times.length ? '<span class="sep"></span>' : '') + tags.map(function (t) { return '<button type="button" data-tag="' + t[0] + '" class="' + (tag === t[0] ? 'on' : '') + '">' + esc(t[1]) + '</button>'; }).join('') : ''));
     $$('#tags [data-tag]').forEach(function (b) { b.onclick = function () { tag = b.getAttribute('data-tag'); span = ''; swap(); }; });
     $$('#tags [data-span]').forEach(function (b) { b.onclick = function () { var v = b.getAttribute('data-span'); span = span === v ? '' : v; tag = ''; swap(); }; });
     var match = function (i) { return (!tag || i.tag === tag) && (!q || i.n.toLowerCase().indexOf(q) >= 0) && (!span || i.up || dayDiff(when(i)) <= (span === 'wk' ? 7 : 30)); };
     var list = order((mode === 'next' ? next : past).filter(match), mode === 'past');
     var upl = mode === 'next' && !span ? ups.filter(match).sort(function (a, b) { return S.sort === 'az' ? a.n.localeCompare(b.n, 'en-GB') : a.t - b.t; }) : [];
     if (!all.length) {
-      $('#next').innerHTML = ''; $('.cd-top').classList.remove('over'); $('#ups').innerHTML = ''; heroId = null;
-      $('#list').innerHTML = '<div class="cd-empty">' + calArt() + 'Nothing to count down to yet. Add a holiday, a birthday or an exam.<br><button class="ui-btn" type="button" id="e-first">' + icon('add') + 'Add a countdown</button></div>' + moreTiles(0);
+      put($('#next'), ''); $('.cd-top').classList.remove('over'); put($('#ups'), ''); heroId = null;
+      put($('#list'), '<div class="cd-empty">' + calArt() + 'Nothing to count down to yet. Add a holiday, a birthday or an exam.<br><button class="ui-btn" type="button" id="e-first">' + icon('add') + 'Add a countdown</button></div>' + moreTiles(0));
       $('#e-first').onclick = function () { openEd(null); }; wireMore(); return;
     }
     // the first one coming, big and ticking, when nothing is being looked for
     var top = mode === 'next' && !q ? list.slice().sort(function (a, b) { return !!a.pin !== !!b.pin ? (a.pin ? -1 : 1) : when(a) - when(b); })[0] || null : null; heroId = top ? top.id : null;
-    $('#next').innerHTML = top ? hero(top) : ''; $('.cd-top').classList.toggle('over', !!top);
+    put($('#next'), top ? hero(top) : ''); $('.cd-top').classList.toggle('over', !!top);
     if (top) list = list.filter(function (i) { return i !== top; });
     // a short list never leaves half the screen empty (15 December): something new to count down to, one tap each
     var few = !q && list.length + (top ? 1 : 0) + upl.length < 4;
-    $('#list').innerHTML = (list.length ? list.map(row).join('') : top || upl.length ? '' : '<div class="cd-empty" style="padding-top:18px">' + (q ? 'No results for “' + esc($('#srch').value.trim()) + '”. Check the spelling or try a new search.' : tag ? 'Nothing in ' + esc(S.tags.filter(function (t) { return t[0] === tag; })[0][1]) + (mode === 'past' ? ' has gone by yet.' : ' is coming up.') : mode === 'past' ? 'No past countdowns yet. One comes here once its day has gone.' : span ? 'Nothing in the next ' + (span === 'wk' ? '7' : '30') + ' days.' : 'No countdowns here yet. Add one with +.') + '</div>') + (few && !upl.length ? moreTiles(list.length + (top ? 1 : 0)) : '');
+    put($('#list'), (list.length ? list.map(function (i) { return row(i); }).join('') : top || upl.length ? '' : '<div class="cd-empty" style="padding-top:18px">' + (q ? 'No results for “' + esc($('#srch').value.trim()) + '”. Check the spelling or try a new search.' : tag ? 'Nothing in ' + esc(S.tags.filter(function (t) { return t[0] === tag; })[0][1]) + (mode === 'past' ? ' has gone by yet.' : ' is coming up.') : mode === 'past' ? 'No past countdowns yet. One comes here once its day has gone.' : span ? 'Nothing in the next ' + (span === 'wk' ? '7' : '30') + ' days.' : 'No countdowns here yet. Add one with +.') + '</div>') + (few && !upl.length ? moreTiles(list.length + (top ? 1 : 0)) : ''));
     $('#list').hidden = !$('#list').innerHTML;
-    $('#ups').innerHTML = upl.length ? '<div class="cd-sec">Counting up<span>' + upl.length + '</span></div><div class="cd-list">' + upl.map(row).join('') + '</div>' + (few ? moreTiles(1) : '') : '';
+    put($('#ups'), upl.length ? '<div class="cd-sec">Counting up<span>' + upl.length + '</span></div><div class="cd-list">' + upl.map(function (i) { return row(i); }).join('') + '</div>' + (few ? moreTiles(1) : '') : '');
     wire('#next'); wire('#list'); wire('#ups'); wireMore();
   }
   function moreTiles(n) {
@@ -749,9 +760,8 @@ MODEL: Countdown: Event Countdown, Countdown, Countdown Star, Days, TimeCount, C
     $('#o-ic').innerHTML = thing(it.ic); $('#o-t').textContent = it.n; $('#o-d').textContent = dateLine(it) + (ph && it.phc ? ' · Photo: ' + it.phc : '');
     $('#o-note').hidden = !it.note; $('#o-note').textContent = it.note || '';
     $('#o-pin').classList.toggle('on', !!it.pin); $('#o-pin').setAttribute('aria-pressed', !!it.pin); $('#o-pin').innerHTML = icon(it.pin ? 'starfill' : 'star');
-    UI.push('one'); tick(); clearInterval(tickT); tickT = setInterval(tick, 1000);
+    $('#one').classList.remove('here'); UI.push('one'); tick(); clearInterval(tickT); tickT = setInterval(tick, 1000);
     paintDots(); paintMiles(); fitOne();
-    if (left(it).now && !left(it).later) party();
   }
   // A page only a little too long for the screen is drawn a little tighter, so it fits instead of scrolling by a few points
   function fitOne() {
@@ -765,8 +775,8 @@ MODEL: Countdown: Event Countdown, Countdown, Countdown Star, Days, TimeCount, C
     if (!open || UI.top() !== 'one') { clearInterval(tickT); return; }
     var t = when(open), now = Date.now(), ms = t - now, past = ms < 0, a = Math.abs(ms);
     var d = Math.floor(a / DAY), h = Math.floor(a % DAY / HR), m = Math.floor(a % HR / MIN), s = Math.floor(a % MIN / 1000);
-    var l = left(open), here = l.now && !l.later && !open.up;
-    put($('#o-tick'), here ? '<div class="day">' + (l.on ? 'Now' : 'Today') + '</div>' : [[d.toLocaleString('en-GB'), d === 1 ? 'day' : 'days'], [pad(h), h === 1 ? 'hour' : 'hours'], [pad(m), m === 1 ? 'min' : 'mins'], [pad(s), s === 1 ? 'sec' : 'secs']].map(function (x) { return '<div><b' + (String(x[0]).length > 4 ? ' style="font-size:28px"' : '') + '>' + x[0] + '</b><small>' + x[1] + '</small></div>'; }).join(''));
+    var l = left(open), here = !!l.now && !l.later && !open.up;
+    put($('#o-tick'), here ? '<div class="day">' + (l.on ? 'Now' : 'Today') + '</div>' : [[d.toLocaleString('en-GB'), d === 1 ? 'day' : 'days'], [pad(h), h === 1 ? 'hour' : 'hours'], [pad(m), m === 1 ? 'min' : 'mins'], [pad(s), s === 1 ? 'sec' : 'secs']].map(function (x) { return '<div><b' + (String(x[0]).length > 4 ? ' style="font-size:' + (String(x[0]).length > 6 ? 20 : 28) + 'px"' : '') + '>' + x[0] + '</b><small>' + x[1] + '</small></div>'; }).join(''));
     var since = $('#o-since'), wait = $('#o-wait'); wait.hidden = false;
     if (open.up) {
       // counting up: how long it has been, and the next milestone to reach
@@ -777,12 +787,18 @@ MODEL: Countdown: Event Countdown, Countdown, Countdown Star, Days, TimeCount, C
         '<b>Next: ' + nx.m[2] + '</b><div class="bar"><i style="width:' + (f * 100).toFixed(1) + '%"></i></div><small>' + (dl === 1 ? 'Tomorrow, ' : 'In ' + dl.toLocaleString('en-GB') + ' days, ') + on + '.</small>');
       return;
     }
-    if (here) { since.hidden = true; wait.hidden = open.allday; if (!open.allday) put(wait, '<b>' + (past ? 'It began at ' : 'It begins at ') + UI.clock(t) + '</b>'); return; }
+    if ($('#one').classList.contains('here') !== here) { $('#one').classList.toggle('here', here); if (here) play($('#o-ic'), 'ui-rise'); }
+    if (here) {
+      if (!l.on) { var said = dateLine(open).replace(/^Today(,.*?(?= ·)|,.*$)?( · )?/, ''); put($('#o-d'), said ? esc(said.charAt(0).toUpperCase() + said.slice(1)) : ''); } // the big word says today already
+      // when it comes round again, or how many days they counted down
+      var again = open.rep || open.hol ? when(open, over(t, open.allday)) : 0, wait0 = open.made ? Math.round((new Date(t).setHours(0, 0, 0, 0) - new Date(open.made).setHours(0, 0, 0, 0)) / DAY) : 0;
+      since.hidden = !again && wait0 < 2; if (!since.hidden) put(since, again ? 'Next time: ' + new Date(again).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: new Date(again).getFullYear() === new Date().getFullYear() ? undefined : 'numeric' }) + ', in ' + dayDiff(again).toLocaleString('en-GB') + ' days.' : 'You counted down ' + wait0.toLocaleString('en-GB') + ' days to this.'); wait.hidden = open.allday; if (!open.allday) put(wait, '<b>' + (past ? 'It began at ' : 'It begins at ') + UI.clock(t) + '</b>'); return;
+    }
     if (past) { since.hidden = false; put(since, open.allday ? 'Since that day began.' : 'Since it began.'); put(wait, '<b>This has gone by</b><small>' + (l.n ? l.n.toLocaleString('en-GB') + ' ' + l.w : 'Earlier today') + '.</small>'); return; }
     // the days as every other screen counts them, and what the clock above runs to
     since.hidden = !/^day/.test(l.w); if (!since.hidden) put(since, l.n.toLocaleString('en-GB') + ' ' + l.w + '. It starts at ' + (open.allday ? 'midnight' : UI.clock(t)) + '.');
     var f2 = waitDone(open), sleeps = dayDiff(t), wk = Math.floor(sleeps / 7), odd = sleeps % 7, mo = ymdBetween(now, t), hrs = Math.round(a / HR);
-    put(wait, '<b>' + Math.round(f2 * 100) + '% of the wait done</b><div class="bar"><i style="width:' + (f2 * 100).toFixed(1) + '%"></i></div><small>' + (sleeps === 0 ? 'No more sleeps.' : sleeps === 1 ? 'One more sleep.' : sleeps.toLocaleString('en-GB') + ' sleeps' + (wk >= 2 ? ', or ' + wk + ' weeks' + (odd ? ' and ' + odd + (odd === 1 ? ' day' : ' days') : '') : '') + (mo[0] || mo[1] ? ', or ' + ymdWords(mo) : '') + '.') + (hrs ? ' ' + hrs.toLocaleString('en-GB') + (hrs === 1 ? ' hour' : ' hours') + ' to go.' : '') + '</small>');
+    put(wait, '<b>' + Math.round(f2 * 100) + '% of the wait done</b><div class="bar"><i style="width:' + (f2 * 100).toFixed(1) + '%"></i></div><small>' + (sleeps === 0 ? 'No more sleeps.' : sleeps === 1 ? 'One more sleep.' : sleeps.toLocaleString('en-GB') + ' sleeps' + (wk >= 2 ? ', or ' + wk.toLocaleString('en-GB') + ' weeks' + (odd ? ' and ' + odd + (odd === 1 ? ' day' : ' days') : '') : '') + (mo[0] || mo[1] ? ', or ' + ymdWords(mo) : '') + '.') + (hrs ? ' ' + hrs.toLocaleString('en-GB') + (hrs === 1 ? ' hour' : ' hours') + ' to go.' : '') + '</small>');
   }
   // the wait as a dot for each day (or each week, when it is a long one), the days gone filled in
   function paintDots() {
@@ -809,7 +825,6 @@ MODEL: Countdown: Event Countdown, Countdown, Countdown Star, Days, TimeCount, C
   }
   $('#o-share').onclick = function () { if (!open) return; var text = shareText(open); (navigator.clipboard ? navigator.clipboard.writeText(text) : Promise.reject()).then(function () { UI.toast('Copied. Paste it to anyone'); }, function () { UI.toast('Couldn’t copy'); }); };
   $('#o-pin').onclick = function () { if (!open) return; open.pin = !open.pin; save(); $('#o-pin').classList.toggle('on', open.pin); $('#o-pin').setAttribute('aria-pressed', open.pin); $('#o-pin').innerHTML = icon(open.pin ? 'starfill' : 'star'); UI.toast(open.pin ? 'Pinned to the top' : 'Unpinned'); };
-  function party() { if (UI.confetti) UI.confetti(); }
   $('#o-back').onclick = function () { clearInterval(tickT); open = null; UI.pop(); renderAll(); };
   $('#o-edit').onclick = function () { if (open) openEd(open); };
 
@@ -824,7 +839,7 @@ MODEL: Countdown: Event Countdown, Countdown, Countdown Star, Days, TimeCount, C
     for (var k = 0; k < 7; k++) h += '<span class="wd">' + names[(k + S.wk) % 7] + '</span>';
     var on = {};
     S.items.forEach(function (it) { // every time it falls in this month
-      var from = month.getTime(), end = new Date(month.getFullYear(), month.getMonth() + 1, 1).getTime(), mark = function (t) { if (t >= from && t < end) { var k2 = ymd(new Date(t)); (on[k2] = on[k2] || []).push(it); } };
+      var from = month.getTime(), end = new Date(month.getFullYear(), month.getMonth() + 1, 1).getTime(), mark = function (t) { if (t >= from && t < end) { var k2 = ymd(new Date(t)); (on[k2] = on[k2] || []).push({ it: it, t: t }); } };
       if (it.up) { if (UI.on('up')) mark(it.t); return; }
       if (it.hol && holOf(it.hol)) { mark(holDay(it, month.getFullYear())); return; }
       if (!it.rep) { mark(it.t); return; }
@@ -833,12 +848,12 @@ MODEL: Countdown: Event Countdown, Countdown, Countdown Star, Days, TimeCount, C
     for (var i = 0; i < off; i++) h += '<button class="out" type="button" tabindex="-1" aria-hidden="true"></button>';
     for (var dd = 1; dd <= days; dd++) {
       var key = ymd(new Date(month.getFullYear(), month.getMonth(), dd)), its = on[key] || [];
-      h += '<button type="button" data-day="' + key + '" class="' + (key === ymd() ? 'today ' : '') + (key === sel ? 'sel' : '') + '"><span>' + dd + '</span><span class="dots">' + its.slice(0, 3).map(function (x) { return '<i style="--c:' + x.c + '"></i>'; }).join('') + '</span></button>';
+      h += '<button type="button" data-day="' + key + '" class="' + (key === ymd() ? 'today ' : '') + (key === sel ? 'sel' : '') + '"><span>' + dd + '</span><span class="dots">' + its.slice(0, 3).map(function (x) { return '<i style="--c:' + x.it.c + '"></i>'; }).join('') + '</span></button>';
     }
     $('#c-grid').innerHTML = h;
     $$('#c-grid [data-day]').forEach(function (b) { b.onclick = function () { sel = b.getAttribute('data-day'); renderCal(); }; });
     var list = on[sel] || [];
-    $('#c-list').innerHTML = list.length ? list.map(row).join('') : '<div class="cd-empty" style="padding-top:18px">Nothing on ' + new Date(sel + 'T12:00').toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' }) + '.<br><button class="ui-btn tinted" type="button" id="c-add" style="margin-top:12px">' + icon('add') + 'Add one on this day</button></div>';
+    $('#c-list').innerHTML = list.length ? list.map(function (x) { return row(x.it, x.it.up ? 0 : x.t); }).join('') : '<div class="cd-empty" style="padding-top:18px">Nothing on ' + new Date(sel + 'T12:00').toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' }) + '.<br><button class="ui-btn tinted" type="button" id="c-add" style="margin-top:12px">' + icon('add') + 'Add one on this day</button></div>';
     if ($('#c-add')) $('#c-add').onclick = function () { openEd(null, sel); };
     wire('#c-list');
   }
@@ -848,8 +863,36 @@ MODEL: Countdown: Event Countdown, Countdown, Countdown Star, Days, TimeCount, C
   $('#h-cal').onclick = function () { renderCal(); UI.push('cal'); };
 
   /* ---------- adding or changing one ---------- */
+  // What the name says it is: its picture and its group, and every year for a birthday, till they pick their own
+  var KNOWS = [[/\b(birthday|b-?day)$/i, 'gift', 'bday', 'y'], [/\banniversary$/i, 'heart', '', 'y'], [/\b(birthday|b-?day|party)\b/i, 'gift', ''], [/\b(wedding|anniversary|engagement|together|married|valentine)/i, 'heart', ''], [/\b(christmas|xmas|nativity)\b/i, 'fir', ''],
+    [/\b(half[ -]?term|bank holiday|school holidays?|summer holidays?|end of term|spring break|easter)\b/i, 'sun', ''], [/\b(driving (test|lesson)|new car|car|mot)\b/i, 'car', ''], [/\b(ski|skiing|snowboarding)\b/i, 'snow', 'trip'], [/\b(beach|camping)\b/i, 'umbrella', 'trip'],
+    [/\b(flight|flying|holiday|vacation|trip|cruise|airport|honeymoon)\b/i, 'luggage', 'trip'], [/\b(exams?|gcses?|a[ -]levels?|mocks?|finals|midterms?|(maths?|english|science|history|geography|french|spanish|german|biology|chemistry|physics|spelling|theory) (test|paper))\b/i, 'pen', 'exam'],
+    [/\b(gig|concert|festival|orchestra|choir|recital|piano)\b/i, 'music', ''], [/\b(school play|panto|theatre|theater|musical|ballet|show)$/i, 'star', ''], [/\b(match|cup final|tournament|sports day)\b/i, 'trophy', ''], [/\b(marathon|parkrun|race|5k|10k)\b/i, 'walk', ''],
+    [/\b(moving (day|house|in|out)|move house|new (house|home|flat|apartment))\b/i, 'home', ''], [/\b(new job|job|interview|payday|deadline|meeting)\b/i, 'briefcase', 'work'], [/\b(school|uni|university|college|term|book club)\b/i, 'book', ''], [/\b(prom|ball)\b/i, 'shirt', ''], [/\bgraduation\b/i, 'medal', ''],
+    [/\b(new year|nye)/i, 'glass', ''], [/\bhalloween\b/i, 'moon', ''], [/\b(brunch|lunch|coffee|dinner)\b/i, 'cup', ''], [/\bsummer\b/i, 'sun', ''], [/\bblack friday\b/i, 'cart', '']];
+  var mine = {}; // what they picked themselves in the sheet: a name never changes that
+  function knows() {
+    if (E._edit) return; var n = $('#e-name').value.trim(), k = KNOWS.filter(function (x) { return x[0].test(n); })[0] || [0, E.up ? 'leaf' : 'calendar', '', ''], was = E.ic + E.tag + E.rep;
+    if (!mine.ic) E.ic = k[1]; if (!mine.tag) E.tag = S.tags.some(function (t) { return t[0] === k[2]; }) ? k[2] : ''; if (!mine.rep && !E.up) E.rep = k[3] || '';
+    if (was !== E.ic + E.tag + E.rep) paint();
+  }
+  // Half typed when the phone rings or they go home: it waits, and opens again as it was
+  var DKEY = 'countdown:draft', draft = null;
+  function keepDraft() {
+    if (!E || !$('#sh-ed').classList.contains('is-open')) return; var v = {}; ['name', 'date', 'time', 'born', 'note'].forEach(function (k) { v[k] = $('#e-' + k).value; });
+    draft = v.name.trim() || v.note.trim() || E._edit ? { at: Date.now(), e: E, v: v, own: own, mine: mine } : null; UI.store.set(DKEY, draft);
+  }
+  function dropDraft() { if (draft) { draft = null; UI.store.set(DKEY, null); } }
+  async function backToDraft() {
+    var d = null; try { d = await UI.store.get(DKEY); } catch (e) { d = null; }
+    if (!d || !d.e || !d.v || UI.top() !== 'home' || $('#sh-ed').classList.contains('is-open')) return; draft = d;
+    var it = byId(d.e.id); if (!(Date.now() - d.at < DAY) || (d.e._edit ? !it : it)) { dropDraft(); return; }
+    openEd(it || null, null, false, true); E = d.e; own = d.own || null; mine = d.mine || {}; for (var k in d.v) $('#e-' + k).value = d.v[k]; paint();
+  }
+  $('#sh-ed').addEventListener('input', keepDraft); $('#sh-ed').addEventListener('click', function () { setTimeout(keepDraft, 0); });
   var E = null, own = null; // own: the holiday it is, and the day that holiday falls on
-  function openEd(it, day, up) {
+  function openEd(it, day, up, back) {
+    mine = {};
     var d = it ? new Date(it.hol ? when(it) : it.t) : day ? new Date(day + 'T12:00') : up ? new Date() : new Date(Date.now() + 7 * DAY);
     E = it ? JSON.parse(JSON.stringify(it)) : { id: uid(), n: '', t: d.getTime(), allday: true, c: COLS[S.items.length % COLS.length], ic: up ? 'leaf' : 'calendar', tag: '', rep: '', made: Date.now(), up: !!up };
     $('#e-findw').hidden = true; $('#e-findq').value = '';
@@ -861,28 +904,29 @@ MODEL: Countdown: Event Countdown, Countdown, Countdown Star, Days, TimeCount, C
     $('#e-quick').innerHTML = QUICK.map(function (x, i) { return '<button class="ui-chip" type="button" data-q="' + i + '">' + x[0] + '</button>'; }).join('') + (UI.on('hols') ? '<button class="ui-chip" type="button" data-hols>' + icon('star') + ' Holidays</button>' : '');
     $$('#e-quick [data-hols]').forEach(function (b) { b.onclick = function () { UI.close('sh-ed'); setTimeout(openHols, 260); }; });
     $$('#e-quick [data-q]').forEach(function (b) { b.onclick = function () { var x = QUICK[+b.getAttribute('data-q')]; var nm = $('#e-name').value.trim(); if (!nm || QUICK.some(function (y) { return y[0] === nm; })) $('#e-name').value = x[0];
-      E.ic = x[1]; E.c = x[2]; E.tag = x[3]; if (x[5]) E.up = false; E.rep = E.up ? '' : x[4]; // counting up stays on, but for Christmas, which is a day to come
+      mine = { ic: 1, tag: 1, rep: 1 }; E.ic = x[1]; E.c = x[2]; E.tag = x[3]; if (x[5]) E.up = false; E.rep = E.up ? '' : x[4]; // counting up stays on, but for Christmas, which is a day to come
       // Christmas is on a day we know; the others wait for theirs, and a day filled in for Christmas goes when another is picked
       if (x[5]) { own = [x[5], ymd(new Date(holNext(holOf(x[5]))))]; $('#e-date').value = own[1]; } else if (own) { if ($('#e-date').value === own[1]) $('#e-date').value = ''; own = null; }
       paint(); }; });
     $('#e-del-w').hidden = !it;
-    paint(); UI.sheet('sh-ed');
-    if (!it) setTimeout(function () { try { $('#e-name').focus({ preventScroll: true }); } catch (e) { /* fine */ } }, 350);
+    paint(); UI.sheet('sh-ed', { onClose: dropDraft });
+    if (!it && !back) setTimeout(function () { try { $('#e-name').focus({ preventScroll: true }); } catch (e) { /* fine */ } }, 350);
   }
   function paint() {
     $$('#e-rep button').forEach(function (b) { var on = b.getAttribute('data-v') === (E.rep || ''); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
     UI.sw($('#e-up'), !!E.up); $('#e-repw').hidden = !!E.up || !!E.hol;
     $('#e-born-w').hidden = E.rep !== 'y' || !!E.up || !!E.hol;
-    $('#e-whenlab').textContent = E.up ? 'Since' : 'When';
-    $('#e-name').placeholder = E.up ? 'Quit smoking, together, a new job…' : (US ? 'Vacation' : 'Holiday') + ', a birthday, an exam…';
+    $('#e-whenlab').textContent = E.up ? 'Since' : 'When'; $('#e-namelab').textContent = E.up ? 'What are you counting from?' : 'What are you counting down to?';
+    if (!E._edit) $('#e-t').textContent = E.up ? 'Days since' : 'New countdown';
+    $('#e-name').placeholder = E.up ? 'Together, a new home, a new job…' : (US ? 'Vacation' : 'Holiday') + ', a birthday, an exam…';
     $('#e-styw').hidden = !!E.up; paintSty(); paintPh();
     $('#e-tag').innerHTML = '<button class="ui-chip' + (E.tag ? '' : ' on') + '" type="button" data-t="">None</button>' + S.tags.map(function (t) { return '<button class="ui-chip' + (E.tag === t[0] ? ' on' : '') + '" type="button" data-t="' + t[0] + '">' + esc(t[1]) + '</button>'; }).join('');
-    $$('#e-tag [data-t]').forEach(function (b) { b.onclick = function () { E.tag = b.getAttribute('data-t'); paint(); }; });
+    $$('#e-tag [data-t]').forEach(function (b) { b.onclick = function () { mine.tag = 1; E.tag = b.getAttribute('data-t'); paint(); }; });
     $('#e-col').innerHTML = COLS.map(function (c) { return '<button type="button" data-c="' + c + '" class="' + (E.c === c ? 'on' : '') + '" style="--c:' + c + '" aria-label="' + (US ? 'Color' : 'Colour') + '"></button>'; }).join('');
     $$('#e-col [data-c]').forEach(function (b) { b.onclick = function () { E.c = b.getAttribute('data-c'); paint(); }; });
     $('#e-ic').style.setProperty('--c', E.c);
-    $('#e-ic').innerHTML = ICONS.map(function (n) { return '<button type="button" data-i="' + n + '" class="' + (E.ic === n ? 'on' : '') + '" aria-label="' + n + '">' + icon(n) + '</button>'; }).join('');
-    $$('#e-ic [data-i]').forEach(function (b) { b.onclick = function () { E.ic = b.getAttribute('data-i'); paint(); }; });
+    $('#e-ic').innerHTML = ICONS.map(function (n) { return '<button type="button" data-i="' + n + '" class="' + (E.ic === n ? 'on' : '') + '" aria-label="' + n + '">' + thing(n) + '</button>'; }).join('');
+    $$('#e-ic [data-i]').forEach(function (b) { b.onclick = function () { mine.ic = 1; E.ic = b.getAttribute('data-i'); paint(); }; });
     preview();
   }
   function read() {
@@ -893,9 +937,10 @@ MODEL: Countdown: Event Countdown, Countdown, Countdown Star, Days, TimeCount, C
     var b = parseInt($('#e-born').value, 10); E.born = E.rep === 'y' && b > 1900 && b < 2100 ? b : 0;
     E.note = $('#e-note').value.trim();
   }
-  function preview() { read(); $('#e-repw').hidden = !!E.up || !!E.hol; $('#e-born-w').hidden = E.rep !== 'y' || !!E.up || !!E.hol; var it = JSON.parse(JSON.stringify(E)); if (!it.n) it.n = 'Your countdown'; var h = row(it); if (!$('#e-date').value) h = h.replace(/<small>[\s\S]*?<\/small>/, '<small>Pick a day</small>').replace(/<span class="n[\s\S]*<\/button>/, '</button>'); $('#e-prev').innerHTML = h.replace('ui-swipe ', '').replace('<button class="ui-swipe-act" type="button">Delete</button>', ''); var r = $('#e-prev .cd-row'); if (r) { r.removeAttribute('data-open'); r.setAttribute('tabindex', '-1'); r.style.pointerEvents = 'none'; } }
+  function preview() { read(); $('#e-repw').hidden = !!E.up || !!E.hol; $('#e-born-w').hidden = E.rep !== 'y' || !!E.up || !!E.hol; var it = JSON.parse(JSON.stringify(E)); if (!it.n) it.n = 'Your countdown'; var h = row(it); if (!$('#e-date').value) h = h.replace(/<small>[\s\S]*?<\/small>/, '<small>Pick a day</small>').replace(/<span class="n[\s\S]*<\/button>/, '</button>'); put($('#e-prev'), h.replace('ui-swipe ', '').replace('<button class="ui-swipe-act" type="button">Delete</button>', '')); var r = $('#e-prev .cd-row'); if (r) { r.removeAttribute('data-open'); r.setAttribute('tabindex', '-1'); r.style.pointerEvents = 'none'; } }
+  $('#e-name').addEventListener('input', knows);
   ['#e-name', '#e-date', '#e-time', '#e-born'].forEach(function (s) { $(s).addEventListener('input', preview); });
-  $('#e-up').onclick = function () { E.up = !E.up; if (E.up) { E.rep = ''; own = null; var dv = $('#e-date').value; if (!dv || dv > ymd()) $('#e-date').value = ymd(); } paint(); };
+  $('#e-up').onclick = function () { E.up = !E.up; if (E.up) { E.rep = ''; own = null; var dv = $('#e-date').value; if (!dv || dv > ymd()) $('#e-date').value = ymd(); } knows(); paint(); };
   // how the wait shows on its row: a number, a ring, dots or bars (Pretty Progress)
   var STYS = [['num', 'Number', '<svg viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M208,32H48A16,16,0,0,0,32,48V208a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V48A16,16,0,0,0,208,32ZM140,176a8,8,0,0,1-16,0V95l-11.56,7.71a8,8,0,1,1-8.88-13.32l24-16A8,8,0,0,1,140,80Z"/></svg>'],
     ['ring', 'Ring', '<svg viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm0,176A72,72,0,0,1,92,65.64a8,8,0,0,1,8,13.85,56,56,0,1,0,56,0,8,8,0,0,1,8-13.85A72,72,0,0,1,128,200Z"/></svg>'],
@@ -925,19 +970,26 @@ MODEL: Countdown: Event Countdown, Countdown, Countdown Star, Days, TimeCount, C
     if (phBytes() + r.image.length > 1.2e7) { UI.toast('Can’t add more photos. Remove some first'); return; }
     E.ph = r.image; E.phc = r.credit || ''; $('#e-findw').hidden = true; paintPh(); preview();
   };
-  $$('#e-rep button').forEach(function (b) { b.onclick = function () { E.rep = b.getAttribute('data-v'); paint(); }; });
-  $('#e-cancel').onclick = function () { UI.close('sh-ed'); };
+  $$('#e-rep button').forEach(function (b) { b.onclick = function () { mine.rep = 1; E.rep = b.getAttribute('data-v'); paint(); }; });
+  $('#e-cancel').onclick = function () { dropDraft(); UI.close('sh-ed'); };
   $('#e-save').onclick = function () {
-    read(); if (!E.n) { UI.need('#e-name', 'What is it you are counting down to?'); return; }
+    read(); if (!E.n) { UI.need('#e-name', E.up ? 'What is it you are counting from?' : 'What is it you are counting down to?'); return; }
     if (!$('#e-date').value) { UI.need('#e-date', 'Pick a day'); return; }
     if (E.up && E.t > Date.now()) { UI.need('#e-date', 'Pick a day that has already come'); return; }
     if (E.up) { E.rep = ''; delete E.hol; }
     var it = byId(E.id), edit = E._edit; delete E._edit;
     if (it) { for (var k in E) it[k] = E[k]; if (!E.hol) delete it.hol; } else S.items.push(E);
-    save(); UI.close('sh-ed'); renderAll();
-    if (open && open.id === E.id) openOne(byId(E.id)); else { if (!edit) UI.toast(E.up ? E.n + ' added. Counting up' : left(E).now ? E.n + ' is today' : left(E).past ? 'Added to Gone' : E.n + ': ' + left(E).n + ' ' + left(E).w); }
+    save(); dropDraft(); UI.close('sh-ed'); if (!edit && UI.top() === 'home') { arrive(E); return; } renderAll();
+    if (open && open.id === E.id) openOne(byId(E.id)); else { if (!edit) UI.toast(E.up ? E.n + ' added. Counting up' : left(E).now ? E.n + ' is today' : left(E).past ? 'Added to Gone' : E.n + ': ' + left(E).n.toLocaleString('en-GB') + ' ' + left(E).w); }
   };
-  $('#e-del').onclick = function () { var it = byId(E.id); UI.close('sh-ed'); if (UI.top() === 'one') { clearInterval(tickT); open = null; UI.pop(); } if (it) remove(it); };
+  // A new one is shown where it stands, on whichever side and past any filter, and comes in as the sheet goes: no message over the + button
+  function arrive(it) {
+    mode = isPast(it) ? 'past' : 'next'; tag = span = ''; if ($('.cd-top').hidden) searchOpen(false); else renderHome(); UI.look();
+    var el = it.id === heroId ? $('#next') : $('#home .cd-sw[data-id="' + it.id + '"]'), sc = $('#home .ui-scroll'); if (!el) return;
+    var a = el.getBoundingClientRect(), b = sc.getBoundingClientRect(); if (it.id === heroId) sc.scrollTop = 0; else if (a.top < b.top + 90 || a.bottom > b.bottom - 100) sc.scrollTop += a.top - b.top - (b.height - a.height) / 2;
+    (it.id === heroId ? [$('#next .dig'), $('#next .art'), $('#next h2'), $('#next p')] : [el]).forEach(function (x) { if (!x) return; x.style.animationDelay = '160ms'; play(x, 'ui-rise'); setTimeout(function () { x.classList.remove('ui-rise'); x.style.animationDelay = ''; }, 1200); });
+  }
+  $('#e-del').onclick = function () { dropDraft(); var it = byId(E.id); UI.close('sh-ed'); if (UI.top() === 'one') { clearInterval(tickT); open = null; UI.pop(); } if (it) remove(it); };
 
   /* ---------- holidays and special days, one tap each (Countdown's holidays) ---------- */
   function openHols() { paintHols(); UI.sheet('sh-hol'); }
@@ -1002,7 +1054,7 @@ MODEL: Countdown: Event Countdown, Countdown, Countdown Star, Days, TimeCount, C
   if (window.host && window.host.imported && !S.items.length) {
     try { window.host.imported.forEach(function (b) { (b.rows || []).forEach(function (r) { var on = String(r.date || r.when || ''), t = new Date(/^\d{4}-\d\d-\d\d$/.test(on) ? on + 'T00:00' : on).getTime(); if (isFinite(t) && (r.name || r.title)) S.items.push({ id: uid(), n: String(r.name || r.title).slice(0, 40), t: t, allday: true, c: COLS[S.items.length % COLS.length], ic: 'calendar', tag: '', rep: '', made: Date.now() }); }); }); if (S.items.length) save(); } catch (e) { /* nothing brought in */ }
   }
-  renderHome(); UI.show('home');
+  renderHome(); UI.show('home'); backToDraft();
 })();
 </script>
 </body>

@@ -35,7 +35,7 @@ class Glass:
         if ENGINE == 'chromium': k['is_mobile'] = True
         size = k['viewport']
         k['device_scale_factor'] = 2 if size['width'] < 390 else 3
-        ctx = self.browser.new_context(**k, has_touch=True)
+        ctx = self.browser.new_context(**{**k, 'has_touch': True})
         ctx.add_init_script(AWAKE)
         ctx.add_init_script(ROOM % ((62, 34) if size['height'] > 700 else (20, 0)))
         return ctx
@@ -407,6 +407,51 @@ def part_laws(b):
                 for f in p.page.evaluate(SMALL): fault('laws', f'Customise {which} {size[0]}{" dark" if dark else ""}: {f}')
                 p.ctx.close()
     say(f'laws: {n} screens')
+
+
+GIVE = r"""() => { window.__g = []; const seen = (e) => { let o = 1; for (let n = e; n && n.nodeType === 1; n = n.parentElement) o *= +getComputedStyle(n).opacity; return e ? o : 0; }, $ = (q) => document.querySelector(q);
+  const most = (q) => Math.max(0, ...[...document.querySelectorAll(q)].map(seen));
+  const f = () => { const old = $('.aq-old'), tile = $('.aq-tray .aq-pick:not(.is-on)');
+    __g.push({ tray: !!$('.aq-tray'), left: $('.aq-left') ? most('.aq-left .aq-leaf') : -1, waits: !!$('.jn-waiting'), app: Math.max(seen($('.aq-phone iframe.is-up')), most('.un-win .un-page')), whole: seen($('.aq-phone iframe.is-up')) > .98 || most('.un-win .un-page') > .98,
+      tile: tile ? getComputedStyle(tile).backgroundColor : '', looks: !!$('.aq-page-in .q-look'), aq: !!$('.aq'), go: !!$('.aq-go'), old: old ? old.offsetHeight : 0, now: $('.aq-new') ? $('.aq-new').offsetHeight : 0 });
+    requestAnimationFrame(f); }; f(); }"""
+
+
+def part_gives(b):
+    """nothing goes away before the next is there: the page fades under the tray, an old question keeps its size, their app is in sight from the questions into the wait, in its colours, and one of our own is asked about once"""
+    for dark in (False, True):
+        o = 'dark' if dark else 'light'
+        first = json.dumps({'t': 'first', 'what': 'your people', 'fields': [{'id': 'name', 'label': 'Name', 'type': 'text', 'need': True, 'eg': 'Ava'}]})
+        p = phone(b, make={'ask': F.ask_lines('xmas', qs=F.QS[:1]).rstrip() + '\n' + first, 'design': F.design_of('xmas')}, hold=('code',), dark=dark)
+        begin(p); until(p, 'Pick its look'); p.page.evaluate(GIVE); tap(p, tile(p, 0)); p.page.locator('.aq-tray').wait_for(); p.page.wait_for_timeout(700)  # timing: the move this test watches is over by then
+        left = [x['left'] for x in p.page.evaluate('() => __g') if x['left'] >= 0]
+        if not left or left[0] < .8: fault('gives', f'{o}: the question was gone before the tray had come: {left[:4]}')
+        p.page.evaluate('() => { __g.length = 0; }')
+        tap(p, p.page.locator('.aq-go')); until(p, 'Pick its font'); tap(p, p.page.locator('.q-use')); until(p, 'Name it')
+        p.page.evaluate('() => { __g.length = 0; }')
+        tall = p.page.evaluate("() => document.querySelector('.aq-new').offsetHeight")
+        tap(p, p.page.locator('.aq-go')); until(p, 'Add your people'); p.page.wait_for_timeout(500)  # timing: the move this test watches is over by then
+        g = p.page.evaluate('() => __g'); old = {x['old'] for x in g if x['old']}
+        if g[-1]['now'] >= tall: fault('gives', 'two buttons take no more room than one: this shows nothing')
+        if not old or old != {tall}: fault('gives', f'{o}: a question of {tall} points went at {old}')
+        p.page.evaluate('() => { __g.length = 0; }')
+        tap(p, p.page.locator('.aq-go').last); p.page.locator('.jn-waiting .un-page').wait_for(); p.page.wait_for_function("() => !document.querySelector('.aq')", timeout=6000)
+        g = [x for x in p.page.evaluate('() => __g') if x['waits']]
+        gone = [x for x in g if not x['whole']]
+        if gone: fault('gives', f"{o}: their app was not to be seen in {len(gone)} of the wait's first {len(g)} pictures")
+        if len({x['tile'] for x in g if x['tile']}) > 1: fault('gives', f"{o}: the answers changed colour as they went: { {x['tile'] for x in g} }")
+        p.ctx.close()
+    p = ours(b); p.page.evaluate(GIVE); begin(p); until(p, 'Pick its look')
+    if any(x['looks'] for x in p.page.evaluate('() => __g')): fault('gives', 'the looks of one of our own stood on a page of their own first')
+    tap(p, p.page.locator('.q-use')); until(p, 'Want any extras?'); tap(p, p.page.locator('.aq-go'))
+    for _ in range(4):
+        p.page.wait_for_timeout(700)  # timing: the move this test watches is over by then
+        if asked(p) == 'Name it': break
+        tap(p, p.page.locator('.aq-go'))
+    until(p, 'Name it'); p.page.evaluate('() => { __g.length = 0; }'); tap(p, tile(p, 1)); p.page.locator('.ap-hosted').wait_for(timeout=30000)
+    bare = [x for x in p.page.evaluate('() => __g') if x['aq'] and not x['go']]
+    if bare: fault('gives', f'the last question lost its button {len(bare)} pictures before the app came')
+    p.ctx.close(); say('gives: from the page to the tray, from one question to the next, into the wait and into the app, nothing goes before the next is there')
 
 
 def part_custom(b):

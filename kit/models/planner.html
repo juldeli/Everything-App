@@ -299,6 +299,8 @@ html.in-host #d-mon svg { width: 22px; height: 22px; }
 .pl-lf { padding: 12px 0 14px; } .pl-lf + .pl-lf { border-top: .5px solid var(--line); }
 .pl-lf b { display: block; font: 600 17px/22px var(--ui-font); overflow-wrap: anywhere; } .pl-lf small { display: block; font: 400 15px/20px var(--ui-font); color: var(--ink2); }
 .pl-lf div { display: flex; gap: 8px; margin-top: 10px; } .pl-lf .ui-btn { flex: 1; height: 44px; padding: 0 8px; }
+/* things to fit in */
+.pl-fit { min-height: 56px; } .pl-fit .l { flex: 1; } .pl-fit small { flex: none; font: 400 15px/20px var(--ui-font); color: var(--ink2); } .pl-fit > svg.ui-i { flex: none; color: var(--accent); } .pl-fit .c svg.ui-i { width: 21px; height: 21px; }
 /* a short iPhone: both buttons of the first screen stand clear of the bar */
 @media (max-height: 700px) { .pl-empty { padding-top: 8px; } .pl-empty svg.art { width: 92px; margin-bottom: 4px; } .pl-empty .pl-routine { margin-top: 8px; } .pl-empty .pl-routine label span { margin-bottom: 4px; } .pl-empty #rt-go { margin-top: 12px; } .pl-empty #rt-skip { margin-top: 0 !important; } }
 </style>
@@ -457,6 +459,7 @@ html.in-host #d-mon svg { width: 22px; height: 22px; }
   var nowMins = function () { var d = new Date(); return d.getHours() * 60 + d.getMinutes(); };
   var dur = function (m) { m = Math.round(m); if (m < 60) return m + ' min'; var h = Math.floor(m / 60), r = m % 60; return h + ' h' + (r ? ' ' + r + ' min' : ''); };
   var clock = function (m) { return UI.clock(hm(m)); };
+  var spanTxt = function (a, m) { return clock(mins(a)) + ' to ' + clock(mins(a) + m); };
   var US = !!host && host.sos === '911'; root.classList.toggle('ampm', US);
 
   /* ---------- what is kept ---------- */
@@ -597,6 +600,26 @@ html.in-host #d-mon svg { width: 22px; height: 22px; }
   }
   // the ticks on its steps go with a task to its new day
   function stepsTo(t, from, to) { if (from && to && from !== to) (t.subs || []).forEach(function (x) { if (x.done && x.done[from]) x.done[to] = 1; }); }
+  var stepTxt = function (l, day) { var n = l.filter(function (x) { return x.done && x.done[day]; }).length; return !n ? plural(l.length, 'step') : l.length === 1 ? 'step done' : n + ' of ' + l.length + ' steps'; };
+  // A day with nothing on it but getting up and going to bed offers what waits in the inbox, then everyday things: one tap puts it in the next free time.
+  // It stays until the day holds four, so that several can be put in one after the other.
+  function fitIn(all) {
+    var real = all.filter(function (t) { return !isBed(t) && !isWake(t); }), day = V.day;
+    if (V.fitDay !== day || !real.length) { V.fitDay = day; V.fits = !real.length; }
+    if (!V.fits || day < today() || real.length > 3) return '';
+    var has = {}; real.forEach(function (t) { has[t.title.toLowerCase()] = 1; });
+    var l = (UI.on('inbox') ? S.tasks.filter(function (t) { return !t.date; }) : []).map(function (t) { has[t.title.toLowerCase()] = 1; return [t.title, t.ic || 'check', t.col, t.mins || 30, t.id]; });
+    l = l.slice(0, 4).concat(SUGG.map(function (x, i) { return x.concat('s' + i + '!'); }).filter(function (x) { return !has[x[0].toLowerCase()]; })).filter(function (x) { return slotOn(day, x[3]); }).slice(0, 4);
+    if (!l.length) return '';
+    return '<h3 data-k="h:fit">Anything to fit in?</h3><div class="pl-ls" data-k="l:fit">' + l.map(function (x) { return '<button type="button" class="pl-stile pl-fit" data-fit-in="' + x[4] + '"><span class="c" style="color:' + col(x[2]) + '">' + icon(x[1]) + '</span><span class="l">' + esc(x[0]) + '</span><small>' + dur(x[3]) + '</small>' + icon('add', 'sm') + '</button>'; }).join('') + '</div>';
+  }
+  function fitOne(id) {
+    var back = clone(S), day = V.day, x = SUGG[+id.slice(1, -1)], t = taskOf(id);
+    if (!t) { if (!x || id.slice(-1) !== '!') return; t = { id: uid(), title: x[0], ic: x[1], col: x[2], date: null, start: null, mins: x[3], rep: { kind: 'once', every: 1 }, done: {}, subs: [], notes: '' }; S.tasks.push(t); }
+    var at = slotOn(day, t.mins || 30); if (!at) { S = back; renderAll(); return; }
+    t.date = day; t.start = at; t.allDay = false; S.set.routine = true; save(); settle(renderTimeline);
+    UI.toast(t.title + ' is at ' + clock(mins(at)), { undo: takeBack(back) });
+  }
   function renderTimeline() {
     renderHead();
     var drawn = V.day + (WV ? 'w' : ''), body = $('#tl-body');
@@ -613,9 +636,10 @@ html.in-host #d-mon svg { width: 22px; height: 22px; }
       $('#rt-go').onclick = function () {
         var w = $('#rt-w').value || '07:00', s = $('#rt-s').value || '22:30';
         S.set.wake = w; S.set.sleep = s; S.set.routine = true;
-        S.tasks.push({ id: uid(), title: 'Wake up', ic: 'sun', col: 5, date: today(), start: w, mins: 15, rep: { kind: 'daily', every: 1 }, done: {}, subs: [], notes: '' });
+        var up = {}; if (mins(w) <= nowMins()) up[today()] = 1; // they are up already: the first day begins with one thing done
+        S.tasks.push({ id: uid(), title: 'Wake up', ic: 'sun', col: 5, date: today(), start: w, mins: 15, rep: { kind: 'daily', every: 1 }, done: up, subs: [], notes: '' });
         S.tasks.push({ id: uid(), title: 'Go to bed', ic: 'moon', col: 2, date: today(), start: s, mins: 15, rep: { kind: 'daily', every: 1 }, done: {}, subs: [], notes: '' });
-        save(); renderAll(); UI.toast('Add something to do today');
+        save(); renderAll();
       };
       $('#rt-skip').onclick = function () { S.set.routine = true; save(); renderAll(); };
       return;
@@ -636,7 +660,7 @@ html.in-host #d-mon svg { width: 22px; height: 22px; }
     }
     html += '<div class="pl-line">';
     // The free time after each: from when everything begun so far has ended, so a short call inside a long job is not followed by hours that are taken.
-    var gap = {}, busy = 0, lastT = null; list.forEach(function (t, i) { if (endOf(t) >= busy) { busy = endOf(t); lastT = t; } var after = list[i + 1]; if (after && st(after) - busy >= 10) gap[lastT.id] = st(after) - busy; });
+    var gap = {}, busy = 0, lastT = null; list.forEach(function (t, i) { if (endOf(t) >= busy) { busy = endOf(t); lastT = t; } var after = list[i + 1]; if (after && st(after) - busy >= 10) gap[lastT.id] = isToday && busy < nm ? 0 : st(after) - busy; });
     // A part of today that is all done goes under what is still to do, the next time the page is opened: a tick never takes the list from under the finger.
     var PARTS = [['morning', 0, 720], ['afternoon', 720, 1080], ['evening', 1080, 1e9]], allOver = function (p) { return isToday && list.every(function (t) { var s = st(t); return s < p[1] || s >= p[2] || t === top || isDone(t, V.day); }); };
     if (V.lowDay !== V.day) { V.lowDay = V.day; V.low = {}; PARTS.forEach(function (p) { if (allOver(p)) V.low[p[0]] = 1; }); }
@@ -646,14 +670,15 @@ html.in-host #d-mon svg { width: 22px; height: 22px; }
       var dn = g.filter(function (t) { return isDone(t, V.day); }).length;
       html += '<h3 data-k="h:' + p[0] + '">' + (isToday ? 'This ' + p[0] : p[0][0].toUpperCase() + p[0].slice(1)) + '<span>' + (dn ? dn + ' of ' + g.length + ' done' : g.length + (g.length === 1 ? ' thing' : ' things')) + '</span></h3><div class="pl-ls" data-k="l:' + p[0] + '">' + g.map(function (t) {
         var done = isDone(t, V.day), free = S.set.free ? gap[t.id] || 0 : 0;
-        var subs = (t.subs || []).length ? (t.subs.filter(function (x) { return x.done && x.done[V.day]; }).length) + ' of ' + t.subs.length + ' steps' : '';
-        return '<div class="pl-row' + (done ? ' done' : '') + '" data-k="t:' + t.id + '" style="color:' + col(t.col) + '"><span class="tm">' + clock(mins(t.start)) + '</span><span class="bar"></span>' +
+        var subs = (t.subs || []).length ? stepTxt(t.subs, V.day) : '';
+        return '<div class="pl-row' + (done ? ' done' : '') + '" data-k="t:' + t.id + '" style="color:' + col(t.col) + ';min-height:' + (64 + Math.round(Math.min(90, Math.max(0, (t.mins || 15) - 30)) * .36)) + 'px"><span class="tm">' + clock(mins(t.start)) + '</span><span class="bar"></span>' +
           '<button type="button" class="bd" data-open="' + t.id + '"><b>' + esc(t.title) + '</b><small>' + esc([(t.mins || 15) > 1 ? dur(t.mins || 15) : '', subs, t.rep && t.rep.kind !== 'once' && !subs && (done || free < 10) ? repTxt(t.rep).replace(/^Weekly, /, '').replace(/^Every/, 'every') : '', free >= 10 && !done ? 'then ' + dur(free) + ' free' : ''].filter(Boolean).join(', ')) + '</small></button>' +
           '<button type="button" class="ck" data-done="' + t.id + '" aria-label="' + (done ? 'Mark not done' : 'Mark done') + '"><svg viewBox="0 0 256 256" aria-hidden="true"><path fill="currentColor" d="M232.49,80.49l-128,128a12,12,0,0,1-17,0l-56-56a12,12,0,1,1,17-17L96,183,215.51,63.51a12,12,0,0,1,17,17Z"/></svg></button></div>';
       }).join('') + '</div>';
     });
-    html += '</div>';
+    html += fitIn(all) + '</div>';
     $('#tl-body').innerHTML = html;
+    $$('#tl-body [data-fit-in]').forEach(function (b) { b.onclick = function () { fitOne(b.getAttribute('data-fit-in')); }; });
     $$('#tl-body [data-open]').forEach(function (b) { b.onclick = function () { var t = taskOf(b.getAttribute('data-open')); if (t) openTask(t, { day: b.getAttribute('data-day') }); }; });
     $$('#tl-body [data-done]').forEach(function (b) { b.onclick = function () { toggleDone(b.getAttribute('data-done'), b.getAttribute('data-day') || V.day); }; });
     if ($('#lf-open')) $('#lf-open').onclick = function () { renderLeft(); UI.sheet('sh-left'); };
@@ -687,13 +712,16 @@ html.in-host #d-mon svg { width: 22px; height: 22px; }
     $$('#rt-body [data-re]').forEach(function (b) { b.onclick = function () { openRtEd(S.routines[+b.getAttribute('data-re')]); }; });
     $$('#rt-body [data-rtu]').forEach(function (b) { b.onclick = function () { var r = fromReady(RT_READY[+b.getAttribute('data-rtu')]); r.id = uid(); S.routines.push(r); save(); renderRoutines(); UI.toast(r.name + ' added'); }; });
   }
-  // the morning one starts when they get up, the evening one an hour before bed
-  function fromReady(r) { return { id: '', name: r.name, ic: r.ic, col: r.col, start: r === RT_READY[0] ? S.set.wake : r === RT_READY[1] ? hm(mins(S.set.sleep) - 60) : r.start, items: r.items.map(function (x, i) { return { title: x[0], ic: x[1], col: (r.col + i) % 8, mins: x[2] }; }) }; }
+  // the morning one starts when they get up, the evening one so that its last step is their bedtime
+  function fromReady(r) { return { id: '', name: r.name, ic: r.ic, col: r.col, start: r === RT_READY[0] ? S.set.wake : r === RT_READY[1] ? hm(mins(S.set.sleep) - 35) : r.start, items: r.items.map(function (x, i) { return { title: x[0], ic: x[1], col: (r.col + i) % 8, mins: x[2] }; }) }; }
   function addRoutine(r, day) {
     // A step is left out only when the same one is on the day around these hours: a shower at 07:45 is not the one after the workout. Nobody gets up or goes to bed twice.
     var at = mins(r.start), from = at - 60, to = at + rtMins(r) + 60, made = [], skipped = [], was = dayTasks(day);
-    var there = function (x) { var k = x.title.trim().toLowerCase(); return was.some(function (t) { return t.title.trim().toLowerCase() === k && (!t.start || t.allDay || isBed(x) || isWake(x) || (st(t) < to && endOf(t) > from)); }); };
-    r.items.forEach(function (x) { var m = Math.max(5, x.mins || 15); if (there(x)) { skipped.push(x.title); at += m; return; } var t = { id: uid(), title: x.title, ic: x.ic || guessIcon(x.title), col: x.col != null ? x.col : r.col, date: at >= 1440 && !isBed(x) ? addDays(day, 1) : day, start: hm(at), mins: m, rep: { kind: 'once', every: 1 }, done: {}, subs: [], notes: '', rt: r.id }; S.tasks.push(t); made.push([t, at, at + m]); at += m; });
+    var there = function (x) { var k = x.title.trim().toLowerCase(); return was.filter(function (t) { return t.title.trim().toLowerCase() === k && (!t.start || t.allDay || isBed(x) || isWake(x) || (st(t) < to && endOf(t) > from)); })[0]; };
+    r.items.forEach(function (x) {
+      var m = Math.max(5, x.mins || 15), e = there(x);
+      // the next step waits for the one that is there to end; and nothing of a morning comes before getting up, on a day they get up later
+      if (e) { skipped.push(x.title); at += m; if (e.start && !e.allDay && endOf(e) > at && (isWake(e) || endOf(e) - at <= 30)) { var by = endOf(e) - at; at += by; from += by; to += by; } return; } var t = { id: uid(), title: x.title, ic: x.ic || guessIcon(x.title), col: x.col != null ? x.col : r.col, date: at >= 1440 && !isBed(x) ? addDays(day, 1) : day, start: hm(at), mins: m, rep: { kind: 'once', every: 1 }, done: {}, subs: [], notes: '', rt: r.id }; S.tasks.push(t); made.push([t, at, at + m]); at += m; });
     var over = timed(was).filter(function (t) { return made.some(function (x) { return st(t) < x[2] && x[1] < endOf(t); }); })[0];
     S.set.routine = true; save(); renderAll(); if (UI.top() === 'rt') UI.pop();
     UI.toast(made.length ? r.name + ' added, ' + clock(made[0][1]) + ' to ' + clock(made[made.length - 1][2]) + (over ? '. Overlaps with ' + over.title : '') + (skipped.length ? '. ' + (skipped.length === 1 ? skipped[0] + ' was' : skipped.length + ' steps were') + ' already there' : '') : 'Every step is already on that day', { ms: 6000, undo: function () { S.tasks = S.tasks.filter(function (t) { return !made.some(function (x) { return x[0].id === t.id; }); }); save(); renderAll(); } });
@@ -751,6 +779,23 @@ html.in-host #d-mon svg { width: 22px; height: 22px; }
 
   /* ---------- a task: what, when, how long, how often, its steps ---------- */
   var TK = null;
+  // Words half typed when the phone rings: kept as they are typed, and there again when they come back the same day. A sheet that is closed is done with.
+  var DRAFT = 'planner:draft', D = {};
+  var draft = function () { D.day = today(); UI.store.set(DRAFT, D); };
+  var dropTask = function () { if (D.task) { D.task = null; draft(); } };
+  document.addEventListener('input', function (e) {
+    var id = e.target.id;
+    if (/^tk-(n|notes|sub)$/.test(id)) { D.task = clone(TK); D.task[id === 'tk-n' ? 'title' : id === 'tk-notes' ? 'notes' : 'sub'] = e.target.value; draft(); }
+    else if (id === 'ib-q' || id === 'ai-q') { D[id] = e.target.value; draft(); }
+  });
+  async function comeBack() {
+    var d = null; try { d = await UI.store.get(DRAFT); } catch (e) { d = null; }
+    if (!d || typeof d !== 'object' || d.day !== today()) return; D = d;
+    ['ib-q', 'ai-q'].forEach(function (k) { if (typeof d[k] === 'string' && !$('#' + k).value) $('#' + k).value = d[k]; });
+    var t = d.task; if (!t || !t.rep || !Array.isArray(t.subs) || !(String(t.title || '') + (t.notes || '') + (t.sub || '')).trim() || t.id && !taskOf(t.id)) return;
+    TK = t; $('#tk-t').textContent = t.id ? 'Edit task' : 'New task'; $('#tk-save').textContent = t.id ? 'Save' : 'Add';
+    renderTask(); if (t.sub) $('#tk-sub').value = t.sub; delete t.sub; UI.sheet('sh-task', { onClose: dropTask });
+  }
   var DURS = [15, 30, 45, 60, 90, 120];
   function openTask(t, o) {
     o = o || {};
@@ -762,7 +807,7 @@ html.in-host #d-mon svg { width: 22px; height: 22px; }
     if (t && repeats(t) && TK.rep.kind === 'monthly' && !TK.rep.dom) TK.rep.dom = parse(t.date).getDate(); // the 31st, opened on 30 September, is still the 31st
     TK.was = whenOf();
     $('#tk-t').textContent = t ? 'Edit task' : 'New task'; $('#tk-save').textContent = t ? 'Save' : 'Add';
-    renderTask(); UI.sheet('sh-task');
+    renderTask(); UI.sheet('sh-task', { onClose: dropTask });
     if (!t) setTimeout(function () { var i = $('#tk-n'); if (i) i.focus(); }, 380);
   }
   // what a change is asked about when the task repeats
@@ -784,10 +829,32 @@ html.in-host #d-mon svg { width: 22px; height: 22px; }
     if (i >= 0 && (ds.length === 1 || TK.id)) { ds[i] = isoDay(k); TK.rep.days = ds.filter(function (d, j) { return ds.indexOf(d) === j; }).sort(); }
     if (TK.auto) TK.start = nextSlot(k, TK.mins);
   }
+  // "Dentist 3pm", "Call Mum at 18:30", "Swim tomorrow 7am": the time at the end of the name, and what is left without it. Null when there is none.
+  function saidTime(v) {
+    var m = /^(.*?\S)\s+(?:(today|tomorrow)\s+)?(?:at\s+)?(\d{1,2})(?:([:.])(\d{2}))?\s?(am|pm)?(?:\s+(today|tomorrow))?$/i.exec(v.trim()); if (!m) return null;
+    var h = +m[3], n = +(m[5] || 0), ap = (m[6] || '').toLowerCase(), name = m[1];
+    if (!ap && m[4] !== ':' || n > 59 || h > 23 || ap && (h < 1 || h > 12)) return null; // "size 10" and "pay 12.50" are not times
+    if (/(^|\s)(by|before|until|till|til|to|from|after|for|and|or|no|than)$|[\d&\-–]$|\d\s?[ap]m$/i.test(name)) return null; // an end or a range is not a start
+    if (ap) h = h % 12 + (ap === 'pm' ? 12 : 0); else if (h && h < 7 && m[3][0] !== '0') h += 12; // half past three is in the afternoon
+    return { name: name, start: hm(h * 60 + n), day: (m[2] || m[7] || '').toLowerCase() };
+  }
+  // the time and day of the sheet follow the name while it is typed, until one of them is set by hand
+  function follow() {
+    if (TK.id || TK.inbox || TK.allDay || TK.hand) return;
+    var said = saidTime(TK.title), was = TK.said;
+    if (!said && !was) return;
+    if (!was) TK.before = { date: TK.date, start: TK.start };
+    TK.said = said; TK.auto = false; setDate(said && said.day ? said.day === 'today' ? today() : addDays(today(), 1) : TK.before.date);
+    TK.start = said ? said.start : TK.before.start; if (!said) TK.auto = true;
+    $('#tk-d').value = TK.date; $('#tk-s').value = TK.start; $('#tk-span').textContent = spanTxt(TK.start, TK.mins);
+    var t0 = today(), t1 = addDays(t0, 1), w = TK.date === t0 ? 't' : TK.date === t1 ? 'm' : 'd', ov = overlapWith(), p = $('#tk-ov');
+    $$('#tk-when [data-w]').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-w') === w); }); p.hidden = !ov; p.innerHTML = ovTxt(ov);
+  }
+  var ovTxt = function (ov) { return ov ? 'Overlaps with ' + esc(ov.title) + ', ' + spanTxt(ov.start, ov.mins || 15) : ''; };
   function renderTask() {
     var r = TK.rep, names = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'], ov = overlapWith();
     $('#tk-body').innerHTML =
-      '<div class="pl-tt"><button type="button" class="c" id="tk-ic" style="background:' + col(TK.col) + '" aria-label="Change icon">' + icon(TK.ic) + '</button><input id="tk-n" maxlength="60" placeholder="What do you want to do?" value="' + esc(TK.title) + '" autocomplete="off" enterkeyhint="done" aria-label="Task"></div>' +
+      '<div class="pl-tt"><button type="button" class="c" id="tk-ic" style="background:' + col(TK.col) + '" aria-label="Change icon">' + icon(TK.ic) + '</button><input id="tk-n" maxlength="60" placeholder="' + (TK.id || TK.inbox ? 'What do you want to do?' : 'Like Dentist 3pm') + '" value="' + esc(TK.title) + '" autocomplete="off" enterkeyhint="done" aria-label="Task"></div>' +
       '<div class="pl-sb">' +
       (TK.icons ? '<div class="pl-cols" id="tk-cols">' + [0, 1, 2, 3, 4, 5, 6, 7].map(function (i) { return '<button type="button" data-c="' + i + '" class="' + (TK.col === i ? 'on' : '') + '" style="background:' + col(i) + '" aria-label="Colour ' + (i + 1) + '"></button>'; }).join('') + '</div>' +
         '<div class="pl-icons" id="tk-icons">' + ICONS.map(function (k) { return '<button type="button" data-i="' + k + '" class="' + (TK.ic === k ? 'on' : '') + '" aria-label="' + k + '">' + icon(k) + '</button>'; }).join('') + '</div>' : '') +
@@ -797,8 +864,8 @@ html.in-host #d-mon svg { width: 22px; height: 22px; }
         '<div class="pl-when" style="margin-top:10px"><input class="ui-input" id="tk-d" type="date" value="' + esc(TK.date) + '" aria-label="Day"><input class="ui-input" id="tk-s" type="time" value="' + esc(TK.start) + '"' + (TK.allDay ? ' disabled style="opacity:.4"' : '') + ' aria-label="Start time"></div>' +
         '<div class="ui-row" style="padding:0;min-height:48px;margin-top:6px;cursor:default"><span class="ui-row-main"><span class="ui-row-title">All day</span></span><button class="ui-switch" type="button" role="switch" id="tk-all" aria-checked="' + TK.allDay + '" aria-label="All day"></button></div>' +
         (TK.allDay ? '' : '<span class="lb">How long</span><div class="ui-chips" id="tk-dur" style="margin-top:8px">' + DURS.map(function (m) { return '<button type="button" class="ui-chip' + (TK.mins === m ? ' on' : '') + '" data-m="' + m + '">' + dur(m) + '</button>'; }).join('') + '</div>' +
-          '<div class="ui-row" style="padding:0;min-height:48px;margin-top:4px;cursor:default"><span class="ui-row-main"><span class="ui-row-title num">' + dur(TK.mins) + '</span><span class="ui-row-sub">' + clock(mins(TK.start)) + '–' + clock(mins(TK.start) + TK.mins) + '</span></span><span class="ui-stepper"><button type="button" id="tk-mminus" aria-label="5 minutes less">' + icon('minus', 'sm') + '</button><button type="button" id="tk-mplus" aria-label="5 minutes more">' + icon('add', 'sm') + '</button></span></div>' +
-          (ov ? '<p class="pl-ov">Overlaps with ' + esc(ov.title) + ' (' + clock(mins(ov.start)) + '–' + clock(mins(ov.start) + (ov.mins || 15)) + ')</p>' : '')) +
+          '<div class="ui-row" style="padding:0;min-height:48px;margin-top:4px;cursor:default"><span class="ui-row-main"><span class="ui-row-title num">' + dur(TK.mins) + '</span><span class="ui-row-sub" id="tk-span">' + spanTxt(TK.start, TK.mins) + '</span></span><span class="ui-stepper"><button type="button" id="tk-mminus" aria-label="5 minutes less">' + icon('minus', 'sm') + '</button><button type="button" id="tk-mplus" aria-label="5 minutes more">' + icon('add', 'sm') + '</button></span></div>' +
+          '<p class="pl-ov" id="tk-ov"' + (ov ? '' : ' hidden') + '>' + ovTxt(ov) + '</p>') +
         '<span class="lb">How often</span><div class="ui-seg" id="tk-rep" style="margin-top:8px">' + [['once', 'Once'], ['daily', 'Daily'], ['weekly', 'Weekly'], ['monthly', 'Monthly']].map(function (k) { return '<button type="button" data-v="' + k[0] + '"' + ((r.kind || 'once') === k[0] ? ' class="on"' : '') + '>' + k[1] + '</button>'; }).join('') + '</div>' +
         (r.kind && r.kind !== 'once' ? '<div class="ui-row" style="padding:0;min-height:48px;margin-top:6px;cursor:default"><span class="ui-row-main"><span class="ui-row-title">' + esc(r.kind === 'daily' ? (r.every > 1 ? 'Every ' + r.every + ' days' : 'Every day') : r.kind === 'weekly' ? (r.every > 1 ? 'Every ' + r.every + ' weeks' : 'Every week') : (r.every > 1 ? 'Every ' + r.every + ' months' : 'Every month')) + '</span></span><span class="ui-stepper"><button type="button" id="tk-eminus" aria-label="Less often">' + icon('minus', 'sm') + '</button><button type="button" id="tk-eplus" aria-label="More apart">' + icon('add', 'sm') + '</button></span></div>' : '') +
         (r.kind === 'weekly' ? '<div class="ui-chips" id="tk-days" style="margin-top:6px">' + (S.set.week === 7 ? [6, 0, 1, 2, 3, 4, 5] : [0, 1, 2, 3, 4, 5, 6]).map(function (i) { var n = names[i], on = (r.days || []).indexOf(i + 1) >= 0; return '<button type="button" class="ui-chip' + (on ? ' on' : '') + '" data-day="' + (i + 1) + '" style="min-width:48px;justify-content:center">' + n + '</button>'; }).join('') + '</div>' : '')) +
@@ -809,14 +876,14 @@ html.in-host #d-mon svg { width: 22px; height: 22px; }
       '<button class="ui-btn block" type="button" id="tk-go" style="margin-top:12px;height:50px">' + (TK.id ? 'Save' : 'Add task') + '</button><div style="height:24px"></div></div>';
     var keep = function () { var n = $('#tk-n'); if (n) TK.title = n.value; var nt = $('#tk-notes'); if (nt) TK.notes = nt.value; var s = $('#tk-s'); if (s && s.value) TK.start = s.value; var d = $('#tk-d'); if (d) setDate(d.value);
       var u = $('#tk-sub'), v = u ? u.value.trim() : ''; if (v) { u.value = ''; TK.subs.push({ t: v.slice(0, 60), done: {} }); } }; // a step still standing in the box is kept too
-    $('#tk-n').addEventListener('input', function () { TK.title = $('#tk-n').value; if (!TK.picked) { var g = guessIcon(TK.title); if (g !== TK.ic) { TK.ic = g; $('#tk-ic').innerHTML = icon(g); } } });
+    $('#tk-n').addEventListener('input', function () { TK.title = $('#tk-n').value; if (!TK.picked) { var g = guessIcon(TK.title); if (g !== TK.ic) { TK.ic = g; $('#tk-ic').innerHTML = icon(g); } } follow(); });
     $('#tk-n').addEventListener('keydown', function (e) { if (e.key === 'Enter') $('#tk-n').blur(); });
     $('#tk-ic').onclick = function () { keep(); TK.icons = !TK.icons; renderTask(); };
     $$('#tk-cols [data-c]').forEach(function (b) { b.onclick = function () { keep(); TK.col = +b.getAttribute('data-c'); TK.picked = true; renderTask(); }; });
     $$('#tk-icons [data-i]').forEach(function (b) { b.onclick = function () { keep(); TK.ic = b.getAttribute('data-i'); TK.picked = true; renderTask(); }; });
-    $$('#tk-when [data-w]').forEach(function (b) { b.onclick = function () { keep(); var w = b.getAttribute('data-w'); TK.inbox = w === 'i'; var t1 = addDays(today(), 1); if (w === 't') setDate(today()); else if (w === 'm') setDate(t1); else if (w === 'd') setDate(TK.date && TK.date !== today() && TK.date !== t1 ? TK.date : addDays(today(), 2)); else setDate(TK.date || V.day); renderTask(); if (w === 'd') setTimeout(function () { var d = $('#tk-d'); if (d) { d.focus(); try { d.showPicker(); } catch (x) { /* fine */ } } }, 80); }; });
-    var d = $('#tk-d'); if (d) d.addEventListener('change', function () { keep(); renderTask(); });
-    var s = $('#tk-s'); if (s) s.addEventListener('change', function () { TK.auto = false; keep(); renderTask(); });
+    $$('#tk-when [data-w]').forEach(function (b) { b.onclick = function () { keep(); TK.hand = true; var w = b.getAttribute('data-w'); TK.inbox = w === 'i'; var t1 = addDays(today(), 1); if (w === 't') setDate(today()); else if (w === 'm') setDate(t1); else if (w === 'd') setDate(TK.date && TK.date !== today() && TK.date !== t1 ? TK.date : addDays(today(), 2)); else setDate(TK.date || V.day); renderTask(); if (w === 'd') setTimeout(function () { var d = $('#tk-d'); if (d) { d.focus(); try { d.showPicker(); } catch (x) { /* fine */ } } }, 80); }; });
+    var d = $('#tk-d'); if (d) d.addEventListener('change', function () { TK.hand = true; keep(); renderTask(); });
+    var s = $('#tk-s'); if (s) s.addEventListener('change', function () { TK.hand = true; TK.auto = false; keep(); renderTask(); });
     var all = $('#tk-all'); if (all) all.onclick = function () { keep(); TK.allDay = !TK.allDay; renderTask(); };
     $$('#tk-dur [data-m]').forEach(function (b) { b.onclick = function () { keep(); TK.mins = +b.getAttribute('data-m'); renderTask(); }; });
     var mm = $('#tk-mminus'), mp = $('#tk-mplus'); if (mm) mm.onclick = function () { keep(); TK.mins = Math.max(5, TK.mins - 5); renderTask(); }; if (mp) mp.onclick = function () { keep(); TK.mins = Math.min(12 * 60, TK.mins + 5); renderTask(); };
@@ -828,11 +895,12 @@ html.in-host #d-mon svg { width: 22px; height: 22px; }
     var sub = $('#tk-sub'); sub.addEventListener('keydown', function (e) { if (e.key === 'Enter') { var v = sub.value.trim(); if (!v) return; keep(); renderTask(); setTimeout(function () { var x = $('#tk-sub'); if (x) x.focus(); }, 30); } });
     $('#tk-go').onclick = saveTask;
     var del = $('#tk-del'); if (del) del.onclick = function () { var t = taskOf(TK.id), day = TK.day; if (!t) return; if (t.rep && t.rep.kind && t.rep.kind !== 'once') menu('Delete ' + t.title, [{ i: 'calendar', t: 'Just on ' + parse(day).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' }), on: function () { skipDay(t.id, day); } }].concat(firstOn(t, t.date) < (day > today() ? day : today()) && firstOn(t, today()) ? [{ i: 'forward', t: day > today() ? 'From this day on' : 'From today on', sub: 'The days before stay', on: function () { stopFrom(t.id, day > today() ? day : today()); } }] : [], [{ i: 'delete', t: 'Every time', danger: true, sub: 'Past days too', on: function () { delTask(t.id); } }])); else { UI.close('sh-task'); setTimeout(function () { delTask(t.id); }, 200); } };
-    TK.keep = keep;
+    TK.keep = keep; if (D.task) { D.task = clone(TK); draft(); }
   }
   function saveTask() {
     TK.keep();
     var title = (TK.title || '').trim().slice(0, 60);
+    if (TK.said && !TK.inbox && !TK.allDay && TK.start === TK.said.start && saidTime(title)) title = saidTime(title).name; // the time stands beside it
     if (!title) { shake($('.pl-tt')); UI.need('#tk-n'); return; }
     var t = TK.id ? taskOf(TK.id) : null, isNew = !t, date = TK.inbox ? null : (/^\d{4}-\d{2}-\d{2}$/.test(TK.date) ? TK.date : V.day);
     var to = { title: title, ic: TK.ic === 'check' && !TK.picked ? guessIcon(title) : TK.ic, col: TK.col, date: date, allDay: !TK.inbox && TK.allDay, start: TK.inbox || TK.allDay ? null : TK.start, mins: TK.mins, rep: date && TK.rep.kind && TK.rep.kind !== 'once' ? TK.rep : { kind: 'once', every: 1 }, notes: (TK.notes || '').trim().slice(0, 400), subs: TK.subs };
@@ -865,7 +933,7 @@ html.in-host #d-mon svg { width: 22px; height: 22px; }
     menu('Change ' + t.title, [{ i: 'calendar', t: 'Just on ' + parse(day).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' }), on: function () { saved(one(), false, takeBack(back)); } }, { i: 'repeat', t: day > today() ? 'From this day on' : 'From today on', sub: 'The days before stay as they were', on: function () { saved(on(), false, takeBack(back)); } }]);
   }
   function saved(t, isNew, undo) {
-    save(); UI.close('sh-task');
+    dropTask(); save(); UI.close('sh-task');
     var at = t.date && (firstOn(t, isNew || t.date > V.day ? t.date : V.day) || t.date);
     if (at && at !== V.day && isNew && UI.top() === 'tl') V.day = at;
     renderAll();
@@ -894,14 +962,14 @@ html.in-host #d-mon svg { width: 22px; height: 22px; }
     }).join('') + '</div>' : '<div class="pl-empty"><p>Your inbox is empty. Put anything here that needs doing but has no day yet.</p></div>';
     // A short inbox never leaves half the screen empty (15 December): everyday things, one tap each.
     if (list.length < 4) $('#ib-body').innerHTML += '<div class="pl-sugg"><h2 class="ui-title3">Things people often need to do</h2><div class="pl-sgrid">' + SUGG.map(function (x, i) { return '<button class="pl-stile" type="button" data-sg="' + i + '"><span class="c">' + icon(x[1]) + '</span><span class="l">' + x[0] + '</span></button>'; }).join('') + '</div></div>';
-    $$('#ib-body [data-sg]').forEach(function (b) { b.onclick = function () { var x = SUGG[+b.getAttribute('data-sg')]; S.tasks.push({ id: uid(), title: x[0], ic: x[1], col: x[2], date: null, start: null, mins: x[3], rep: { kind: 'once', every: 1 }, done: {}, subs: [], notes: '' }); save(); renderInbox(); UI.toast('Moved to your inbox'); }; });
+    $$('#ib-body [data-sg]').forEach(function (b) { b.onclick = function () { var x = SUGG[+b.getAttribute('data-sg')]; S.tasks.push({ id: uid(), title: x[0], ic: x[1], col: x[2], date: null, start: null, mins: x[3], rep: { kind: 'once', every: 1 }, done: {}, subs: [], notes: '' }); save(); renderInbox(); UI.toast(x[0] + ' is in your inbox'); }; });
     $$('#ib-body [data-ib]').forEach(function (w) {
       var id = w.getAttribute('data-ib');
       UI.swipeRow(w, function () { delTask(id); });
       w.querySelector('.pl-it').onclick = function () { var t = taskOf(id); if (!t) return; openTask(t); var d = V.day < today() ? today() : V.day; if (d === today() && !slotOn(d, TK.mins)) d = addDays(d, 1); TK.inbox = false; TK.auto = true; TK.date = d; TK.start = nextSlot(d, TK.mins); renderTask(); };
     });
   }
-  var quickAdd = function () { var i = $('#ib-q'), v = (i.value || '').trim(); if (!v) { UI.need(i); return; } S.tasks.push({ id: uid(), title: v.slice(0, 60), ic: guessIcon(v), col: (S.tasks.length * 3) % 8, date: null, start: null, mins: 30, rep: { kind: 'once', every: 1 }, done: {}, subs: [], notes: '' }); i.value = ''; save(); renderInbox(); UI.toast('Added to your inbox'); };
+  var quickAdd = function () { var i = $('#ib-q'), v = (i.value || '').trim(); if (!v) { UI.need(i); return; } S.tasks.push({ id: uid(), title: v.slice(0, 60), ic: guessIcon(v), col: (S.tasks.length * 3) % 8, date: null, start: null, mins: 30, rep: { kind: 'once', every: 1 }, done: {}, subs: [], notes: '' }); i.value = ''; D['ib-q'] = ''; draft(); save(); renderInbox(); UI.toast('Added to your inbox'); };
   $('#ib-add').onclick = quickAdd;
   $('#ib-q').addEventListener('keydown', function (e) { if (e.key === 'Enter') quickAdd(); });
 
@@ -914,13 +982,13 @@ html.in-host #d-mon svg { width: 22px; height: 22px; }
     var go = $('#ai-go'); go.disabled = AI.busy; go.textContent = AI.busy ? 'Making your plan…' : 'Make my plan';
     var day = AI.day === 'today' ? today() : addDays(today(), 1);
     $('#ai-prev').innerHTML = AI.no ? '<p style="margin:14px 0 0;font:500 17px/23px var(--ui-font)">' + esc(AI.no) + '</p>' : AI.got.length ? '<p style="margin:0 0 8px;font:400 13px/18px var(--ui-font);color:var(--ink2)">Written by AI, so it can be wrong. Tap any to leave it out.</p><div class="pl-list" style="margin:0">' + AI.got.map(function (t, i) {
-      return '<button type="button" class="pl-it" data-ag="' + i + '" style="opacity:' + (t.off ? '.4' : '1') + '"><span class="c" style="background:' + col(t.col) + '">' + icon(t.ic) + '</span><span style="min-width:0"><b>' + esc(t.title) + '</b><small>' + (t.start ? clock(mins(t.start)) + '–' + clock(mins(t.start) + t.mins) + ' (' + dur(t.mins) + ')' : dur(t.mins)) + '</small></span><span class="go">' + (t.off ? 'Left out' : icon('check')) + '</span></button>';
+      return '<button type="button" class="pl-it" data-ag="' + i + '" style="opacity:' + (t.off ? '.4' : '1') + '"><span class="c" style="background:' + col(t.col) + '">' + icon(t.ic) + '</span><span style="min-width:0"><b>' + esc(t.title) + '</b><small>' + (t.start ? spanTxt(t.start, t.mins) + ', ' + dur(t.mins) : dur(t.mins)) + '</small></span><span class="go">' + (t.off ? 'Left out' : icon('check')) + '</span></button>';
     }).join('') + '</div><button class="ui-btn block" type="button" id="ai-add" style="height:50px;margin-top:14px">Add ' + plural(AI.got.filter(function (t) { return !t.off; }).length, 'task') + ' to ' + (day === today() ? 'today' : 'tomorrow') + '</button>' : '';
     $$('#ai-prev [data-ag]').forEach(function (b) { b.onclick = function () { var t = AI.got[+b.getAttribute('data-ag')]; t.off = !t.off; renderAI(); }; });
     var add = $('#ai-add'); if (add) add.onclick = function () {
       var picked = AI.got.filter(function (t) { return !t.off; }); if (!picked.length) return;
       picked.forEach(function (t) { S.tasks.push({ id: uid(), title: t.title, ic: t.ic, col: t.col, date: day, start: t.start, mins: t.mins, allDay: !t.start, rep: { kind: 'once', every: 1 }, done: {}, subs: [], notes: '' }); });
-      S.set.routine = true; AI.got = []; $('#ai-q').value = ''; save(); V.day = day; renderAI(); UI.show('tl'); renderTimeline(); UI.toast(plural(picked.length, 'task') + ' added');
+      S.set.routine = true; AI.got = []; $('#ai-q').value = ''; D['ai-q'] = ''; draft(); save(); V.day = day; renderAI(); UI.show('tl'); renderTimeline(); UI.toast(plural(picked.length, 'task') + ' added');
     };
   }
   $('#ai-go').onclick = async function () {
@@ -1070,7 +1138,7 @@ html.in-host #d-mon svg { width: 22px; height: 22px; }
   var lastDay = today(), roll = function () { if (today() === lastDay) return; if (V.day === lastDay) V.day = today(); lastDay = today(); dayTimes(); };
   setInterval(function () { roll(); if (UI.top() === 'tl' && V.day === today() && !document.hidden) renderTimeline(); }, 60000);
   document.addEventListener('visibilitychange', function () { if (document.hidden) return; roll(); V.lowDay = ''; renderAll(); });
-  dayTimes(); renderTimeline(); UI.show('tl');
+  dayTimes(); renderTimeline(); UI.show('tl'); comeBack();
 })();
 </script>
 <!--IDEAS: Show how many hours are planned against free | Carry anything not done over to tomorrow | Add a colour key so each colour means one thing-->

@@ -16,7 +16,6 @@ export const LOOKUPS: Readonly<Record<string, { by: string; at: readonly string[
   place: { by: 'Open-Meteo', at: ['geocoding-api.open-meteo.com'] },
   weather: { by: 'Open-Meteo', at: ['api.open-meteo.com', 'geocoding-api.open-meteo.com', 'air-quality-api.open-meteo.com'] },
   fx: { by: 'Frankfurter (European Central Bank)', at: ['api.frankfurter.dev'] },
-  crypto: { by: 'CoinGecko', at: ['api.coingecko.com'] },
   news: { by: 'Wikipedia', at: ['en.wikipedia.org', 'commons.wikimedia.org', 'query.wikidata.org'] },
   tech: { by: 'Hacker News', at: ['hn.algolia.com'] },
   wiki: { by: 'Wikipedia', at: ['en.wikipedia.org'] },

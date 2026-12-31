@@ -14,7 +14,7 @@ import { getSettings } from './track';
 export const oneFirst = (): boolean => STORE || !!firstOn();
 
 // Gone tomorrow, or not until somebody changes it: asked for less often than a signal that may be back any second.
-const SLOW = new Set(['budget', 'code_limit', 'device_limit', 'blocked', 'no_code', 'no_key']);
+const SLOW = new Set(['budget', 'address', 'code_limit', 'device_limit', 'blocked', 'no_code', 'no_key']);
 const EVERY = 20_000;
 const SELDOM = 300_000;
 

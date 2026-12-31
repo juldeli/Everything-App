@@ -19,7 +19,7 @@ import { type AppFont, fontById, fontsFor, loadFont } from '../lib/fonts';
 import { forWhom } from '../lib/host';
 import { kitAccent, kitOf } from '../lib/kit';
 import { type Answer, type Brief, type Look, type Q, contrast, frameDoc, nameOf, noneOf, renameApp } from '../lib/make';
-import { type ModelId, retitle, themeModel } from '../lib/models';
+import { cardOf, type ModelId, retitle, themeModel } from '../lib/models';
 import { haptic } from '../lib/native';
 import { planFonts } from '../lib/plans';
 import { sfx } from '../lib/sound';
@@ -143,8 +143,22 @@ const LEAF = {
 };
 function Leaf({ to, children }: { to: number; children: ReactNode }) {
   const here = useIsPresent();
+  // The next question may have two buttons where this one had one: this one goes at the size it had, or its answers were squeezed as it went (30 December 2026).
+  const me = useRef<HTMLDivElement>(null);
+  const tall = useRef(0);
+  useEffect(() => {
+    const el = me.current;
+    if (!el || !here) return;
+    el.style.height = '';
+    const ro = new ResizeObserver(() => (tall.current = el.offsetHeight));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [here]);
+  useLayoutEffect(() => {
+    if (!here && me.current && tall.current) me.current.style.height = tall.current + 'px';
+  }, [here]);
   return (
-    <motion.div className={cx('aq-leaf', here ? 'aq-new' : 'aq-old')} inert={!here} aria-hidden={!here || undefined} custom={to} variants={LEAF} initial="before" animate="here" exit="after" transition={still() ? { duration: 0.2 } : TURNS}>
+    <motion.div ref={me} className={cx('aq-leaf', here ? 'aq-new' : 'aq-old')} inert={!here} aria-hidden={!here || undefined} custom={to} variants={LEAF} initial="before" animate="here" exit="after" transition={still() ? { duration: 0.2 } : TURNS}>
       {children}
     </motion.div>
   );
@@ -177,9 +191,20 @@ function Pick({ c }: { c: Choice }) {
   );
 }
 
-export default function AskPics(o: Handed): ReactElement {
+export default function AskPics(given: Handed): ReactElement {
+  // Everything is answered and the app is on its way in: this page stays as it was tapped until that is over it. It lost its button and its answer in the
+  // meantime (30 December 2026).
+  const over = !given.coming && stepOf(given) === 'none';
+  const asked = useRef(given);
+  if (!over) asked.current = given;
+  const o = asked.current;
   const { brief, q, ans } = o;
-  const step = o.coming && !o.allDone ? 'read' : stepOf(o);
+  const [ready, setReady] = useState(false); // their app stands on the phone
+  // One of our own apps with its example things in, or the AI's design once all of it is there.
+  const bare = o.model?.html || (o.ours ? o.page : '');
+  // One of ours is there in a moment, so nothing is asked before it can be: the looks stood on a page of their own for a tenth of a second, still sliding
+  // in, and were asked again on the tray that came over them (30 December 2026).
+  const step = (o.coming || (!!bare && !ready)) && !o.allDone ? 'read' : stepOf(o);
   const id = step === 'q' ? `q:${q?.id}:${o.sub || ''}` : step;
   const look = o.look && typeof o.look !== 'string' ? o.look : null;
   // What was tapped a moment ago, before it is really given: seen in the app at once.
@@ -222,9 +247,7 @@ export default function AskPics(o: Handed): ReactElement {
   const kind = o.model?.id || '';
   const partOf = (label: string) => parts.find((p) => p.label === label)?.id || '';
   const off = o.feat ? leftOut(kind, parts, wantedParts(o.feat, ans)).map((p) => p.id).join(' ') : '';
-  // One of our own apps with its example things in, or the AI's design once all of it is there. In our kit it is loaded once and told what to wear;
-  // any other page is dressed first and loaded again.
-  const bare = o.model?.html || (o.ours ? o.page : '');
+  // In our kit it is loaded once and told what to wear; any other page is dressed first and loaded again.
   const base = o.plan ? '' : bare ? filled(bare) : o.whole && o.page ? o.page : '';
   const kit = !!base && !!kitOf(base);
   const low = !bare; // our own leave room for the island, and what the AI draws does not know of it
@@ -234,11 +257,24 @@ export default function AskPics(o: Handed): ReactElement {
   );
   const wear = useMemo(() => (kit ? wears(kitAccent(themeModel(base, !bare && brief.named ? null : seen, true), accent), font, off.split(' ').filter(Boolean), called) : null), [kit, base, seen.id, seen.bg, accent, font?.id, called, off]); // eslint-disable-line react-hooks/exhaustive-deps
   // It rises once the app stands on it, never with an empty screen; and in two seconds whatever happens.
-  const has = !!doc && step !== 'read';
-  const [ready, setReady] = useState(false);
+  const has = !!doc && (step !== 'read' || !!bare);
+  const page = useRef<HTMLDivElement | null>(null);
+  const rises = () => {
+    // How the question on the page is seen at this moment, written on it: the picture of it that fades under the tray (below) is made from that, and one
+    // that had slid in was not on it (30 December 2026).
+    if (!ready)
+      page.current?.getAnimations({ subtree: true }).forEach((a) => {
+        try {
+          a.commitStyles();
+        } catch {
+          /* what it moves is a drawn-on piece, or not on the screen */
+        }
+      });
+    setReady(true);
+  };
   useEffect(() => {
     if (!has || ready) return;
-    const t = window.setTimeout(() => setReady(true), 2000);
+    const t = window.setTimeout(rises, 2000);
     return () => window.clearTimeout(t);
   }, [has, ready]);
   const staged = has && ready;
@@ -494,6 +530,8 @@ export default function AskPics(o: Handed): ReactElement {
                 )}
               </h2>
             )}
+            {/* One of our own looked just like one that is made for them: two of three who tried it for Apple stopped there (30 December 2026). */}
+            {step === 'look' && kind && !brief.named && <p className="aq-ready">{cardOf(kind).name} is built in.</p>}
             {waits && (
               <div className="aq-reading q-reading">
                 <EMark size={44} />
@@ -521,7 +559,6 @@ export default function AskPics(o: Handed): ReactElement {
   // While it rises nothing on it can be pressed: a finger on its way to an answer on the page would land on something else.
   const [rising, setRising] = useState(true);
   // The page they were reading fades under the phone and the tray, or the screen stood empty for a tenth of a second before they came.
-  const page = useRef<HTMLDivElement | null>(null);
   useLayoutEffect(() => {
     const old = page.current;
     const all = document.querySelector('.aq');
@@ -542,7 +579,7 @@ export default function AskPics(o: Handed): ReactElement {
   const risen = still() ? { opacity: 1 } : { y: '0vh' };
   return (
     <MotionConfig reducedMotion="never">
-      <div className={cx('aq q-step', staged ? 'is-stage' : 'is-page', 'st-' + step)} style={{ ['--stage' as string]: stageOf(seen, accent) } as CSSProperties}>
+      <div className={cx('aq q-step', staged ? 'is-stage' : 'is-page', 'st-' + step, !!bare && 'is-own')} inert={over} style={{ ['--stage' as string]: stageOf(seen, accent) } as CSSProperties}>
         <span className="aq-say" data-laws-skip role="status">
           {o.says}
         </span>
@@ -551,7 +588,7 @@ export default function AskPics(o: Handed): ReactElement {
         {has && (
           <div className="aq-stage">
             <motion.div className="aq-lift" initial={rise} animate={staged ? risen : rise} transition={still() ? { duration: 0.2 } : RISES}>
-              <ShowPhone doc={doc} wear={wear} go={go} low={low} bg={seen.bg} onUp={() => setReady(true)} />
+              <ShowPhone doc={doc} wear={wear} go={go} low={low} bg={seen.bg} onUp={rises} />
             </motion.div>
           </div>
         )}

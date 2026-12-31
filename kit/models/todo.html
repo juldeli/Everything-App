@@ -25,7 +25,7 @@ MODEL: Todoist, Microsoft To Do, TickTick, Any.do, Lists To do -->
 "label": "Daily goal",
 "say": "A ring for how many you finish a day",
 "icon": "target",
-"hide": "#br-goal, #br-ring"
+"hide": "#br-goal, #br-ring, #br-gh, #br-gc, #s-goal"
 },
 {
 "id": "repeat",
@@ -341,6 +341,10 @@ MODEL: Todoist, Microsoft To Do, TickTick, Any.do, Lists To do -->
 .td-adbar span { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; background: var(--accent); color: var(--accent-ink, #fff); } .td-adbar span svg.ui-i { width: 22px; height: 22px; }
 .td-adbar:active { transform: scale(.985); }
 html.kb .td-adbar { visibility: hidden; }
+body:has(#td:not([hidden])) .ui-toast.up { bottom: calc(138px + var(--safe-bottom)); } /* over the bar that adds, never on it */
+.td-nx { display: flex; align-items: baseline; justify-content: space-between; gap: 14px; width: 100%; min-height: 44px; padding: 10px 0; text-align: left; }
+.td-nx b { min-width: 0; font: 500 17px/24px var(--ui-font); letter-spacing: -.01em; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.td-nx span { flex: none; font: 400 15px/20px var(--ui-font); color: var(--ink2); }
 .td-tpl .ic { border-radius: 12px; }
 .td-top > .tbtns { margin: -4px 0; }
 </style>
@@ -525,7 +529,7 @@ html.kb .td-adbar { visibility: hidden; }
     if (r.kind === 'weekdays') return 'Every weekday';
     if (r.kind === 'monthly') return e === 1 ? 'Every month' : 'Every ' + e + ' months';
     if (r.kind === 'yearly') return e === 1 ? 'Every year' : 'Every ' + e + ' years';
-    if (r.kind === 'weekly') { var ds = r.days && r.days.length ? r.days : null; if (!ds) return e === 1 ? 'Every week' : 'Every ' + e + ' weeks'; if (e === 1 && ds.length === 2 && ds[0] === 6 && ds[1] === 7) return 'Every weekend'; return (e === 1 ? 'Every ' : 'Every ' + e + ' weeks on ') + ds.map(function (d) { return parse(addDays('2026-01-05', d - 1)).toLocaleDateString('en-GB', { weekday: 'long' }); }).join(', '); }
+    if (r.kind === 'weekly') { var ds = r.days && r.days.length ? r.days : null; if (!ds) return e === 1 ? 'Every week' : 'Every ' + e + ' weeks'; if (e === 1 && ds.length === 2 && ds[0] === 6 && ds[1] === 7) return 'Every weekend'; return (e === 1 ? 'Every ' : 'Every ' + e + ' weeks on ') + ds.map(function (d) { return parse(addDays('2026-01-05', d - 1)).toLocaleDateString('en-GB', { weekday: ds.length > 2 ? 'short' : 'long' }); }).join(', '); }
     return '';
   };
   // The next day a repeating task comes round: always one still to come. t.dom is the day of the month that was asked for (the 31st comes back after
@@ -557,8 +561,8 @@ html.kb .td-adbar { visibility: hidden; }
     var cut = function (re, fn, blot) {
       var g = new RegExp(re.source, 'gi'), m;
       while ((m = g.exec(txt))) {
-        if (fn(m) === false) { g.lastIndex = m.index + 1; continue; }
-        var from = m.index + (/^\s*/.exec(m[0])[0].length), to = m.index + m[0].replace(/\s+$/, '').length;
+        var said = fn(m); if (said === false) { g.lastIndex = m.index + 1; continue; }
+        var from = m.index + (said > 0 ? said : /^\s*/.exec(m[0])[0].length), to = m.index + m[0].replace(/\s+$/, '').length;
         o.marks.push([from - 1, to - 1]); txt = txt.slice(0, from) + new Array(to - from + 1).join(blot || LATER) + txt.slice(to); return true;
       }
       return false;
@@ -569,8 +573,11 @@ html.kb .td-adbar { visibility: hidden; }
     cut(/\s!(1|2|3)?\s/, function (m) { o.pri = +(m[1] || 1); });
     cut(/\s#([^\s#]+)/, function (m) { var w = m[1].toLowerCase(), l = S.lists.filter(function (x) { return x.name.toLowerCase().replace(/\s+/g, '') === w; })[0] || S.lists.filter(function (x) { return x.name.toLowerCase().indexOf(w) === 0; })[0]; if (l) o.list = l.id; else o.newList = m[1]; });
     var uniq = function (k, i, a) { return a.indexOf(k) === i; };
+    var HOUR = { morning: '09:00', afternoon: '14:00', evening: '19:00', night: '20:00' }, part = function (w) { w = w.toLowerCase(); o.part = w; if (w === 'morning') o.bare = false; else o.night = true; if (!o.time && !off.time) { o.time = HOUR[w]; o.loose = true; } };
+    // every morning, every night
+    if (!off.rep) cut(/\severy\s+(morning|afternoon|evening|night)s?\s/, function (m) { o.rep = { kind: 'daily', every: 1 }; o.each = m[1]; }) ||
     // every 2 weeks, every other day
-    if (!off.rep) cut(/\severy\s+(other|\d{1,2})\s+(day|week|month|year)s?\s/, function (m) { o.rep = { kind: { day: 'daily', week: 'weekly', month: 'monthly', year: 'yearly' }[m[2].toLowerCase()], every: /other/i.test(m[1]) ? 2 : Math.min(99, Math.max(1, +m[1])) }; }) ||
+    cut(/\severy\s+(other|\d{1,2})\s+(day|week|month|year)s?\s/, function (m) { o.rep = { kind: { day: 'daily', week: 'weekly', month: 'monthly', year: 'yearly' }[m[2].toLowerCase()], every: /other/i.test(m[1]) ? 2 : Math.min(99, Math.max(1, +m[1])) }; }) ||
     // every mon, wed and fri; every weekend; every other tuesday
     cut(/\severy\s+(other\s+)?((?:mon|tue|wed|thu|fri|sat|sun)[a-z]*(?:\s*(?:,|and|&)\s*(?:mon|tue|wed|thu|fri|sat|sun)[a-z]*)+|weekend)s?\s/, function (m) {
       var ks = /weekend/i.test(m[2]) ? [6, 7] : m[2].toLowerCase().match(/mon|tue|wed|thu|fri|sat|sun/g).map(function (w) { return DAYS.indexOf(w) + 1; }).filter(uniq).sort();
@@ -582,14 +589,22 @@ html.kb .td-adbar { visibility: hidden; }
       else { var k = DAYS.indexOf(w.slice(0, 3)) + 1; o.rep = { kind: 'weekly', every: m[1] ? 2 : 1, days: [k] }; var x = today(); while (isoDay(x) !== k) x = addDays(x, 1); o.first = x; }
     });
     var hm = function (h, m) { return (h < 10 ? '0' : '') + h + ':' + (m || '00'); };
-    if (!off.time) cut(/\s(?:(?:at|by|for)\s)?(\d{1,2})(?::(\d{2}))?\s?(am|pm)\s/, function (m) { if (+m[1] < 1 || +m[1] > 12 || +(m[2] || 0) > 59) return false; o.time = hm(+m[1] % 12 + (m[3].toLowerCase() === 'pm' ? 12 : 0), m[2]); }, TIMED) ||
-      cut(/\sat\s(\d{1,2})(?::(\d{2}))?\s/, function (m) { if (+m[1] > 23 || +(m[2] || 0) > 59 || /\slook(ing|ed)?$/i.test(txt.slice(0, m.index))) return false; o.time = hm(+m[1], m[2]); o.bare = m[1].charAt(0) !== '0' && +m[1] < 12; }, TIMED) ||
-      cut(/\s(\d{1,2}):(\d{2})\s/, function (m) { if (+m[1] > 23 || +m[2] > 59) return false; o.time = hm(+m[1], m[2]); o.bare = m[1].charAt(0) !== '0' && +m[1] < 12; }, TIMED);
+    if (!off.time) cut(/\s(?:(?:at|by|for)\s)?(\d{1,2})(?:[:.](\d{2}))?\s?(am|pm)\s/, function (m) { if (+m[1] < 1 || +m[1] > 12 || +(m[2] || 0) > 59) return false; o.time = hm(+m[1] % 12 + (m[3].toLowerCase() === 'pm' ? 12 : 0), m[2]); }, TIMED) ||
+      cut(/\sat\s(\d{1,2})(?:[:.](\d{2}))?\s/, function (m) { if (+m[1] > 23 || +(m[2] || 0) > 59 || /\slook(ing|ed)?$/i.test(txt.slice(0, m.index))) return false; o.time = hm(+m[1], m[2]); o.bare = m[1].charAt(0) !== '0' && +m[1] < 12; }, TIMED) ||
+      cut(/\s(\d{1,2}):(\d{2})\s/, function (m) { if (+m[1] > 23 || +m[2] > 59) return false; o.time = hm(+m[1], m[2]); o.bare = m[1].charAt(0) !== '0' && +m[1] < 12; }, TIMED) ||
+      cut(/\s((?:at|by)\s)?(noon|midday)\s/, function (m) { if (!sure(m, m[1])) return false; o.time = '12:00'; }, TIMED);
+    // the part of the day after a day ("tomorrow morning"), after a repeat ("every monday evening") or after an hour ("at 7 in the evening")
+    var tail = function (m, w) { part(w); return m[0].length - w.length - 1; };
+    if (o.each) part(o.each);
+    else if (!off.time) cut(/\u0002\s+((?:in the\s+(?:morning|afternoon|evening))|at night)\s/, function (m) { part(m[1].split(/\s+/).pop()); return m[0].length - m[1].length - 1; }, TIMED) ||
+      cut(/\u0001\s+(morning|afternoon|evening|night)\s/, function (m) { return o.rep ? tail(m, m[1]) : false; }, TIMED) ||
+      (!off.day && (cut(/\sthis\s+(morning|afternoon|evening)\s/, function (m) { o.due = today(); part(m[1]); }, TIMED) ||
+        cut(/\s(?:today|tomorrow|tmrw?|mon(?:day)?|tue(?:s(?:day)?)?|wed(?:nesday)?|thu(?:r(?:s(?:day)?)?)?|fri(?:day)?|sat(?:urday)?|sun(?:day)?)\s+(morning|afternoon|evening|night)\s/, function (m) { return tail(m, m[1]); }, TIMED)));
     // a day of a month still to come, or null when there is no such day
     var dayOf = function (mo, d) { if (mo < 0 || mo > 11 || d < 1) return null; for (var y = new Date().getFullYear(), i = 0; i < 9; i++) { var x = new Date(y + i, mo, d); if (x.getMonth() !== mo) { if (mo === 1 && d === 29) continue; return null; } if (ymd(x) >= today()) return ymd(x); } return null; };
     var MON = '(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sept?(?:ember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)', LEAD = '\\s((?:due\\s+)?(?:on|by|for)\\s+|due\\s+)?', RE = function (x) { return new RegExp(LEAD + x + '\\s'); };
     var month = function (m, name, d) { var got = dayOf(MONTHS.indexOf(name.toLowerCase().slice(0, 3)), +d); if (!got || (/^mar|^may$/i.test(name) && !sure(m, m[1]))) return false; o.due = got; };
-    if (!off.day) cut(RE('(today|tonight)'), function (m) { o.due = today(); o.night = /night/i.test(m[2]); }) ||
+    if (!off.day && !o.due) cut(RE('(today|tonight)'), function (m) { o.due = today(); if (/night/i.test(m[2])) part('night'); }) ||
       cut(RE('(tomorrow|tmr|tmrw)'), function () { o.due = addDays(today(), 1); }) ||
       cut(RE('next week'), function () { var x = addDays(today(), 1); while (isoDay(x) !== 1) x = addDays(x, 1); o.due = x; }) ||
       cut(/\sin (\d{1,3}) (day|week|month)s?\s/, function (m) { var n = +m[1], u = m[2].toLowerCase(), d = new Date(); o.due = u === 'day' ? addDays(today(), n) : u === 'week' ? addDays(today(), n * 7) : inMonth(d.getFullYear(), d.getMonth() + n, d.getDate()); }) ||
@@ -605,8 +620,9 @@ html.kb .td-adbar { visibility: hidden; }
   }
   // "at 3" is three in the afternoon, and "at 8" is the next eight o'clock still to come, but not for what repeats: that is every day's hour
   function meantHour(p, due, rep) {
-    if (!p.time || !p.bare) return p.time;
+    if (!p.time || !(p.bare || p.loose)) return p.time;
     var h = +p.time.slice(0, 2), late = (h + 12) + p.time.slice(2), now = new Date(), nows = ('0' + now.getHours()).slice(-2) + ':' + ('0' + now.getMinutes()).slice(-2);
+    if (p.loose) return !rep && due === today() && p.time <= nows ? null : p.time; // "this morning", said at ten, has no hour left to show
     return h >= 1 && (h < 7 || p.night || (!rep && due === today() && p.time <= nows)) ? late : p.time;
   }
 
@@ -621,7 +637,7 @@ html.kb .td-adbar { visibility: hidden; }
     if (t.notes) meta.push('<span>note</span>');
     if (t.photos && t.photos.length && !UI.on('photos')) meta.push('<span>photo</span>');
     if (l && !o.noList) meta.push('<span><i class="dot" style="background:' + lcol(l.col) + '"></i>' + esc(l.name) + '</span>');
-    else if (!t.list && !o.noList && o.showInbox) meta.push('<span>' + icon('import') + 'Inbox</span>');
+    else if (!t.list && !o.noList && o.showInbox && S.lists.length) meta.push('<span>' + icon('import') + 'Inbox</span>');
     return '<div class="ui-swipe td-sw"' + (o.turn ? '' : ' data-t="' + t.id + '"') + '><button class="ui-swipe-act" type="button">Delete</button><div class="ui-swipe-row td-row' + (done ? ' done' : '') + '" style="--pc:' + pcol(t.pri) + '">' +
       '<button type="button" class="td-ck" data-ck="' + t.id + '" aria-label="' + (done ? 'Not done' : 'Done') + '"><svg viewBox="0 0 256 256" aria-hidden="true"><path fill="currentColor" d="M232.49,80.49l-128,128a12,12,0,0,1-17,0l-56-56a12,12,0,1,1,17-17L96,183,215.51,63.51a12,12,0,0,1,17,17Z"/></svg></button>' +
       '<button type="button" class="bd" data-open="' + t.id + '"><b>' + esc(t.t) + '</b>' + (t.notes && o.notes ? '<small>' + esc(t.notes.slice(0, 90)) + '</small>' : '') + (meta.length ? '<span class="td-meta">' + meta.join('') + '</span>' : '') + (t.photos && t.photos.length ? '<span class="td-ph">' + t.photos.slice(0, 3).map(function (u) { return '<i style="background-image:url(' + esc(u) + ')"></i>'; }).join('') + '</span>' : '') + '</button>' +
@@ -719,7 +735,7 @@ html.kb .td-adbar { visibility: hidden; }
       var shown = DAYP.filter(function (pp) { return now.some(pp[1]); });
       html += shown.map(function (pp, i) { var its = now.filter(pp[1]); return '<div class="td-grp"><h3 class="of-' + pp[0].slice(0, 3).toLowerCase() + '">' + icon({ Morning: 'sun', Afternoon: 'sun', Evening: 'moon' }[pp[0]] || 'clock') + pp[0] + '</h3><span>' + its.length + '</span></div><div class="td-list">' + its.map(function (t) { return row(t, { noDate: true, showInbox: true }); }).join('') + (i === shown.length - 1 ? addRow({ due: td }) : '') + '</div>'; }).join('');
     } else if (now.length || over.length) html += '<div class="td-grp"><h3>' + (over.length ? 'Today' : plural(now.length, 'task')) + '</h3></div><div class="td-list">' + now.map(function (t) { return row(t, { noDate: true, showInbox: true }); }).join('') + addRow({ due: td }) + '</div>';
-    else html += '<div class="td-empty">' + ART + '<h3>' + (dn ? 'All clear' : 'Nothing due today') + '</h3><p>' + (dn ? 'You got ' + plural(dn, 'thing') + ' done today.' : 'Add what you want to get done, or give something in your inbox a day.') + '</p></div><div class="td-list" style="margin-top:18px">' + addRow({ due: td }) + '</div>' + (S.tasks.length ? '' : '<div class="td-starth first">Or start from a list</div><div class="td-startbox">' + [3, 0, 2].map(function (i) { var x = TPL[i]; return '<button type="button" class="td-tpl" data-tps="' + i + '" style="--c:' + lcol(x.col) + '"><span class="ic">' + icon(x.ic) + '</span><span><b>' + esc(x.name) + '</b><small>' + plural(tplCount(x), 'task') + (x.secs ? ' in ' + plural(x.secs.length, 'section') : ', every week') + '</small></span><span class="go">Use</span></button>'; }).join('') + '</div>');
+    else { var next = S.tasks.filter(function (t) { return open(t) && t.due > td && !(t.rep && S.log.some(function (x) { return x.id === t.id && x.day === td; })); }).sort(sortTasks).slice(0, 3); html += '<div class="td-empty">' + ART + '<h3>' + (dn ? 'All clear' : 'Nothing due today') + '</h3><p>' + (dn ? 'You got ' + plural(dn, 'thing') + ' done today.' : next.length ? 'Here is what comes next.' : 'Add what you want to get done, or give something in your inbox a day.') + '</p></div>' + (next.length ? '<div class="td-grp"><h3>Coming up</h3></div><div class="td-list">' + next.map(function (t) { return '<button type="button" class="td-nx" data-open="' + t.id + '"><b>' + esc(t.t) + '</b><span>' + esc(dueTxt(t).t) + '</span></button>'; }).join('') + '</div>' : '') + '<div class="td-list" style="margin-top:18px">' + addRow({ due: td }) + '</div>' + (S.tasks.length ? '' : '<div class="td-starth first">Or start from a list</div><div class="td-startbox">' + [3, 0, 2].map(function (i) { var x = TPL[i]; return '<button type="button" class="td-tpl" data-tps="' + i + '" style="--c:' + lcol(x.col) + '"><span class="ic">' + icon(x.ic) + '</span><span><b>' + esc(x.name) + '</b><small>' + plural(tplCount(x), 'task') + (x.secs ? ' in ' + plural(x.secs.length, 'section') : ', every week') + '</small></span><span class="go">Use</span></button>'; }).join('') + '</div>'); }
     // what got done today, and today's turn of anything that repeats
     var fin = doneSince(td).map(function (t) { return [t, t.done]; }).concat(S.log.filter(function (x) { return x.day === td && x.was && canBack(x) && !taskOf(x.id).done; }).map(function (x) { return [taskOf(x.id), x.at, true]; })).sort(function (a, b) { return b[1] - a[1]; });
     if (fin.length && S.set.showDone) html += '<button type="button" class="td-done-tg' + (SHOW.done ? ' open' : '') + '" id="td-dtg">' + icon('forward') + 'Completed ' + fin.length + '</button>' + (SHOW.done ? '<div class="td-list" style="margin-top:8px">' + fin.map(function (f) { return row(f[0], { showInbox: true, turn: f[2] }); }).join('') + '</div>' : '');
@@ -739,7 +755,7 @@ html.kb .td-adbar { visibility: hidden; }
     var td = today(), soon = addDays(td, 3), used = {}, take = function (f) { return S.tasks.filter(function (t) { if (!open(t) || t.due === td || used[t.id] || !f(t)) return false; used[t.id] = 1; return true; }).sort(sortTasks); };
     var groups = [['Overdue', take(function (t) { return t.due && t.due < td; })], ['Coming up', take(function (t) { return t.due && t.due > td && t.due <= soon; })], ['Starred', take(function (t) { return t.star; })], ['No date yet', take(function (t) { return !t.due; }).sort(function (a, b) { return (b.at || 0) - (a.at || 0); }).slice(0, 6)]];
     var h = groups.filter(function (g) { return g[1].length; }).map(function (g) {
-      return '<div class="td-grp" style="padding-top:14px"><h3' + (g[0] === 'Overdue' ? ' class="over"' : '') + '>' + g[0] + '</h3><span>' + g[1].length + '</span></div><div class="td-list">' + g[1].map(function (t) { var d = dueTxt(t), l = listOf(t.list); return '<div class="td-sug"><span><b>' + esc(t.t) + '</b><small>' + esc([d ? d.t : '', l ? l.name : 'Inbox'].filter(Boolean).join(' · ')) + '</small></span><button type="button" data-sg="' + t.id + '" aria-label="Add to today">' + icon('add') + '</button></div>'; }).join('') + '</div>';
+      return '<div class="td-grp" style="padding-top:14px"><h3' + (g[0] === 'Overdue' ? ' class="over"' : '') + '>' + g[0] + '</h3><span>' + g[1].length + '</span></div><div class="td-list">' + g[1].map(function (t) { var d = dueTxt(t), l = listOf(t.list); return '<div class="td-sug"><span><b>' + esc(t.t) + '</b><small>' + esc([d ? d.t : '', l ? l.name : S.lists.length ? 'Inbox' : ''].filter(Boolean).join(' · ')) + '</small></span><button type="button" data-sg="' + t.id + '" aria-label="Add to today">' + icon('add') + '</button></div>'; }).join('') + '</div>';
     }).join('');
     $('#sg-body').innerHTML = h || '<div class="td-empty" style="padding-top:10px">' + ART + '<h3>Nothing to add</h3><p>No overdue, starred or waiting tasks. Add a new one from any list.</p></div>';
     $$('#sg-body [data-sg]').forEach(function (b) { b.onclick = function () { var t = taskOf(b.getAttribute('data-sg')); if (!t) return; var back = moveTo(t, td); save(); drawSug(); UI.toast('Added to today', { undo: function () { back(); save(); drawSug(); renderAll(); } }); }; });
@@ -803,7 +819,7 @@ html.kb .td-adbar { visibility: hidden; }
       : '<p style="margin:8px var(--side) 0;font:400 15px/20px var(--ui-font);color:var(--ink2)">Group tasks into lists, like Work, Home or Shopping.</p>';
     html += '<div class="td-card">' + nav('br-tpl', icon('copy'), 'var(--l5)', 'Start from a template', '') + '</div>';
     var dn = doneToday(), gd = goalDays();
-    html += '<div class="td-h"><h2>Your goal</h2><button type="button" id="br-goal">Change</button></div><div class="td-card td-goal"><div class="ui-ring" id="br-ring"><div><b>' + (dn ? Math.min(dn, S.set.goal) + '/' + S.set.goal : S.set.goal) + '</b></div></div><div class="t"><b>' + (dn >= S.set.goal ? 'Goal reached today' : dn ? plural(S.set.goal - dn, 'more task') + ' for today’s goal' : 'Today’s goal is ' + plural(S.set.goal, 'task')) + '</b><small>' + (gd ? 'Reached on ' + gd + ' of the last 7 days' : dn ? 'Each task you tick off fills the ring' : 'Tick off your first task and it starts to fill') + '</small></div></div>';
+    html += '<div class="td-h" id="br-gh"><h2>Your goal</h2><button type="button" id="br-goal">Change</button></div><div class="td-card td-goal" id="br-gc"><div class="ui-ring" id="br-ring"><div><b>' + (dn ? Math.min(dn, S.set.goal) + '/' + S.set.goal : S.set.goal) + '</b></div></div><div class="t"><b>' + (dn >= S.set.goal ? 'Goal reached today' : dn ? plural(S.set.goal - dn, 'more task') + ' for today’s goal' : 'Today’s goal is ' + plural(S.set.goal, 'task')) + '</b><small>' + (gd ? 'Reached on ' + gd + ' of the last 7 days' : dn ? 'Each task you tick off fills the ring' : 'Tick off your first task and it starts to fill') + '</small></div></div>';
     $('#br-body').innerHTML = html;
     UI.ring($('#br-ring'), S.set.goal ? Math.min(1, dn / S.set.goal) : 0, 64, 7);
     wireBrowse();
@@ -949,7 +965,7 @@ html.kb .td-adbar { visibility: hidden; }
   try { DRAFT = await UI.store.get(DKEY); } catch (e) { DRAFT = null; }
   if (!DRAFT || typeof DRAFT.t !== 'string') DRAFT = null;
   function keepDraft() {
-    var had = DRAFT; DRAFT = QA && ((QA.t || '').trim() || (QA.n || '').trim()) ? clone({ t: QA.t, n: QA.n, keep: QA.keep, m: QA.m, due: QA.due, time: QA.time, rep: QA.rep, pri: QA.pri, list: QA.list }) : null;
+    var had = DRAFT; DRAFT = QA && ((QA.t || '').trim() || (QA.n || '').trim()) ? clone({ t: QA.t, n: QA.n, lines: QA.lines || null, keep: QA.keep, m: QA.m, due: QA.due, time: QA.time, rep: QA.rep, pri: QA.pri, list: QA.list }) : null;
     if (DRAFT || had) UI.store.set(DKEY, DRAFT);
   }
   function openQuick(def) {
@@ -957,9 +973,9 @@ html.kb .td-adbar { visibility: hidden; }
     // what the screen suggests (Today, a day in Upcoming, a list) is a default: words typed in the line win over it, a pick from the pills wins over both
     QA = { sec: def.sec || null, secList: def.list || null, t: '', n: '', due: def.due !== undefined ? def.due : (UI.top() === 'td' ? today() : null), time: null, pri: null, list: def.list === undefined ? (LV && UI.top() === 'ls' && LV.kind === 'list' ? LV.id : null) : def.list, rep: null, star: UI.top() === 'ls' && LV && LV.kind === 'starred', m: {}, keep: [] };
     if (def.pri) QA.pri = def.pri;
-    if (DRAFT) { QA.t = DRAFT.t; QA.n = DRAFT.n; QA.keep = DRAFT.keep || []; Object.keys(DRAFT.m || {}).forEach(function (k) { if (!DRAFT.m[k] || (k === 'list' && DRAFT.list && !listOf(DRAFT.list)) || (k === 'due' && DRAFT.due && DRAFT.due < today())) return; QA.m[k] = true; QA[k] = DRAFT[k]; }); }
-    drawQuick(); UI.sheet('sh-qa');
-    setTimeout(function () { var i = $('#qa-t'); if (i) i.focus(); }, 380);
+    if (DRAFT) { QA.t = DRAFT.t; QA.n = DRAFT.n; QA.keep = DRAFT.keep || []; QA.lines = Array.isArray(DRAFT.lines) ? DRAFT.lines : null; Object.keys(DRAFT.m || {}).forEach(function (k) { if (!DRAFT.m[k] || (k === 'list' && DRAFT.list && !listOf(DRAFT.list)) || (k === 'due' && DRAFT.due && DRAFT.due < today())) return; QA.m[k] = true; QA[k] = DRAFT[k]; }); }
+    drawQuick(); UI.sheet('sh-qa'); if (QA.t) $('#qa-t').oninput(null, true);
+    setTimeout(function () { var i = $('#qa-t'); if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } }, 380);
   }
   function quickState() {
     var m = QA.m, p = readQuick(QA.t || '', QA.keep), same = function (a, b) { return JSON.stringify(a || null) === JSON.stringify(b || null); }, rep = m.rep ? QA.rep : p.rep || QA.rep;
@@ -974,8 +990,14 @@ html.kb .td-adbar { visibility: hidden; }
       '<div class="got" id="qa-got"></div><div class="bar"><span class="sp td-hint" id="qa-hint">Type a day, a time, p1 to p3 for priority, # for a list</span><button type="button" class="keep" id="qa-keep" hidden></button><button type="button" class="send" id="qa-go" aria-label="Add task" disabled>' + icon('forward') + '</button></div></div>';
     var t = $('#qa-t'), n = $('#qa-n');
     var fit = function () { t.style.height = 'auto'; var h = Math.max(28, t.scrollHeight); t.style.height = Math.min(h, 76) + 'px'; t.style.overflowY = h > 76 ? 'auto' : 'hidden'; };
-    t.oninput = function () { if (/\n/.test(t.value)) t.value = t.value.replace(/\s*\n+\s*/g, ' '); QA.t = t.value; fit(); pills(); keepDraft(); };
+    t.oninput = function (e, again) { if (again) { fit(); return; } if (/\n/.test(t.value)) t.value = t.value.replace(/\s*\n+\s*/g, ' '); QA.t = t.value; QA.lines = null; fit(); pills(); keepDraft(); };
     fit(); t.onscroll = function () { $('#qa-mk').scrollTop = t.scrollTop; };
+    // a list pasted in from a note or a message can be added as so many tasks
+    t.onpaste = function (e) {
+      var ls = String((e.clipboardData && e.clipboardData.getData('text')) || '').split(/\n/).map(function (x) { return x.replace(/^\s*(?:[-*\u2022\u2013\u25e6]\s+)?(?:\[[ xX]?\]\s*)?(?:\d{1,2}[.)]\s+)?/, '').replace(/\s+/g, ' ').trim().slice(0, 200); }).filter(Boolean).slice(0, 200);
+      if (ls.length < 2 || t.value.trim()) return;
+      e.preventDefault(); t.value = QA.t = ls.join(' ').slice(0, 200); QA.lines = ls; fit(); pills(); keepDraft();
+    };
     n.oninput = function () { QA.n = n.value; keepDraft(); };
     t.onkeydown = function (e) { if (e.key === 'Enter') { e.preventDefault(); addQuick(); } };
     $('#qa-go').onclick = addQuick;
@@ -991,21 +1013,31 @@ html.kb .td-adbar { visibility: hidden; }
     // the words that were read are marked in the line, and one tap makes them plain words again
     var at = 0, took = q.marks.map(function (m) { return QA.t.slice(m[0], m[1]); }), kp = $('#qa-keep');
     $('#qa-mk').innerHTML = q.marks.map(function (m) { var h = esc(QA.t.slice(at, m[0])) + '<i>' + esc(QA.t.slice(m[0], m[1])) + '</i>'; at = m[1]; return h; }).join('') + esc(QA.t.slice(at)); $('#qa-mk').scrollTop = $('#qa-t').scrollTop;
-    kp.hidden = !took.length; $('#qa-hint').hidden = !!took.length; kp.textContent = 'Keep “' + took.join(' ') + '” in the name';
+    var many = QA.lines && QA.lines.length;
+    kp.hidden = !took.length && !many; $('#qa-hint').hidden = !kp.hidden; kp.textContent = many ? 'Add as ' + many + ' tasks' : 'Keep “' + took.join(' ') + '” in the name';
     kp.onmousedown = function (e) { e.preventDefault(); }; // the keyboard stays up
-    kp.onclick = function () { QA.keep = (QA.keep || []).concat(took); pills(); keepDraft(); };
+    kp.onclick = function () { if (many) { addMany(); return; } QA.keep = (QA.keep || []).concat(took); pills(); keepDraft(); };
     $('#qa-d').onclick = function () { pickDate({ due: q.due, time: q.time, rep: q.rep }, function (v) { QA.due = v.due; QA.time = v.time; QA.rep = v.rep; QA.m.due = true; QA.m.time = true; QA.m.rep = true; pills(); keepDraft(); }); };
     $('#qa-p').onclick = function () { menu('Priority', [1, 2, 3, 4].map(function (p) { return { i: 'flame', color: pcol(p), t: p === 4 ? 'No priority' : 'Priority ' + p, on2: (q.pri || 4) === p, now: true, on: function () { QA.pri = p; QA.m.pri = true; pills(); keepDraft(); } }; })); };
     $('#qa-l').onclick = function () { menu('Move to', [{ i: 'import', t: 'Inbox', on2: !q.list, now: true, on: function () { QA.list = null; QA.m.list = true; pills(); keepDraft(); } }].concat(S.lists.map(function (l2) { return { i: l2.ic || 'list', color: lcol(l2.col), t: l2.name, on2: q.list === l2.id, now: true, on: function () { QA.list = l2.id; QA.m.list = true; pills(); keepDraft(); } }; }))); };
   }
-  function addQuick() {
-    var q = quickState(); if (!q.t) { shake($('#qa-t')); return; }
+  function makeTask() {
+    var q = quickState(); if (!q.t) return null;
     if (!q.list && q.newList) { var nl = { id: uid(), name: q.newList.slice(0, 30), col: S.lists.length % 8, ic: 'list' }; S.lists.push(nl); q.list = nl.id; }
     var t = { id: uid(), t: q.t.slice(0, 200), notes: (QA.n || '').trim().slice(0, 1000), due: q.due || null, time: q.due ? q.time : null, pri: q.pri || 4, list: q.list || null, sec: QA.sec && q.list === QA.secList ? QA.sec : null, rep: q.due ? q.rep : null, subs: [], done: null, star: !!QA.star, at: Date.now() };
-    S.tasks.push(t); save(); renderAll(); if (UI.top() === 'ls') renderList();
+    S.tasks.push(t); return t;
+  }
+  function addMany() {
+    var made = QA.lines.map(function (x, i) { QA.t = x; var t = makeTask(); if (t) t.at += i; return t; }).filter(Boolean);
+    QA.t = ''; QA.n = ''; QA.lines = null; QA.m = {}; QA.keep = []; keepDraft(); save(); UI.close('sh-qa'); renderAll();
+    UI.toast(plural(made.length, 'task') + ' added', { undo: function () { S.tasks = S.tasks.filter(function (t) { return made.indexOf(t) < 0; }); save(); renderAll(); } });
+  }
+  function addQuick() {
+    var t = makeTask(); if (!t) { shake($('#qa-t')); return; }
+    save(); renderAll(); if (UI.top() === 'ls') renderList();
     var where = t.due ? (dueTxt(t) || {}).t : listOf(t.list) ? listOf(t.list).name : 'Inbox';
     UI.toast('Added to ' + where);
-    QA.t = ''; QA.n = ''; QA.time = null; QA.pri = null; QA.rep = null; QA.m = {}; QA.keep = []; keepDraft(); // a day or a list picked for the last one stays as the suggestion, and typed words beat it
+    QA.t = ''; QA.n = ''; QA.time = null; QA.pri = null; QA.rep = null; QA.m = {}; QA.keep = []; QA.lines = null; keepDraft(); // a day or a list picked for the last one stays as the suggestion, and typed words beat it
     drawQuick(); setTimeout(function () { var i = $('#qa-t'); if (i) i.focus(); }, 30);
   }
 
@@ -1063,8 +1095,9 @@ html.kb .td-adbar { visibility: hidden; }
   var TV = null;
   function openTask(id) {
     var t = taskOf(id); if (!t) return; TV = { id: id };
-    drawTask(); UI.sheet('sh-task', { onClose: function () { TV = null; renderAll(); if (UI.top() === 'ls') renderList(); } });
+    drawTask(); setTimeout(growTask, 0); UI.sheet('sh-task', { onClose: function () { TV = null; renderAll(); if (UI.top() === 'ls') renderList(); } });
   }
+  var growTask = function () { ['#tk-name', '#tk-notes'].forEach(function (k) { var el = $(k); if (el) { el.style.height = 'auto'; if (el.scrollHeight) el.style.height = el.scrollHeight + 'px'; } }); }; // once more when the sheet is up: before that nothing has a height, and a long name showed its first line only
   function drawTask() {
     var t = taskOf(TV && TV.id); if (!t) { UI.close('sh-task'); return; }
     var d = dueTxt(t), l = listOf(t.list);
@@ -1105,7 +1138,7 @@ html.kb .td-adbar { visibility: hidden; }
   /* ---------- Settings ---------- */
   function renderSet() {
     $('#set-body').innerHTML = '<div class="td-top"><div><h1>Settings</h1></div></div><div class="ui-section"><div class="ui-section-head"><h3 class="ui-footnote">Productivity</h3></div><div class="ui-list">' +
-      '<div class="ui-row" style="cursor:default"><span class="ui-row-icon">' + icon('target') + '</span><span class="ui-row-main"><span class="ui-row-title">Daily goal</span><span class="ui-row-sub">' + plural(S.set.goal, 'task') + ' a day</span></span><span class="ui-stepper"><button type="button" id="s-g-" aria-label="Fewer">' + icon('minus', 'sm') + '</button><button type="button" id="s-gp" aria-label="More">' + icon('add', 'sm') + '</button></span></div>' +
+      '<div class="ui-row" id="s-goal" style="cursor:default"><span class="ui-row-icon">' + icon('target') + '</span><span class="ui-row-main"><span class="ui-row-title">Daily goal</span><span class="ui-row-sub">' + plural(S.set.goal, 'task') + ' a day</span></span><span class="ui-stepper"><button type="button" id="s-g-" aria-label="Fewer">' + icon('minus', 'sm') + '</button><button type="button" id="s-gp" aria-label="More">' + icon('add', 'sm') + '</button></span></div>' +
       '<div class="ui-row" style="cursor:default"><span class="ui-row-icon">' + icon('check') + '</span><span class="ui-row-main"><span class="ui-row-title">Show completed tasks</span></span><button class="ui-switch" type="button" role="switch" id="s-done" aria-checked="' + !!S.set.showDone + '" aria-label="Show completed tasks"></button></div>' +
       '<div class="ui-row" style="cursor:default"><span class="ui-row-icon">' + icon('calendar') + '</span><span class="ui-row-main"><span class="ui-row-title">Week starts on</span></span><span class="ui-seg" id="s-wk" style="width:150px"><button type="button" data-v="1"' + (S.set.week !== 7 ? ' class="on"' : '') + '>Monday</button><button type="button" data-v="7"' + (S.set.week === 7 ? ' class="on"' : '') + '>Sunday</button></span></div></div></div>' +
       '<div class="ui-section"><div class="ui-section-head"><h3 class="ui-footnote">Your tasks</h3></div><div class="ui-list">' +
@@ -1184,6 +1217,7 @@ html.kb .td-adbar { visibility: hidden; }
     var done = function (t, daysAgo, list) { S.log.push({ id: uid(), t: t, at: Date.now() - daysAgo * 864e5 - 3600e3 * (daysAgo + 2), day: addDays(td, -daysAgo), list: list || null }); };
     ['Reply to the landlord', 'Gym', 'Draft the plan'].forEach(function (t) { done(t, 0, work); });
     for (var d = 1; d <= 6; d++) for (var k = 0; k < 5 + (d % 3); k++) done(['Emails', 'Gym', 'Shopping', 'Stand-up', 'Laundry', 'Read', 'Call the bank'][(d + k) % 7], d);
+    S.log.sort(function (a, b) { return a.at - b.at; });
     var s1 = S.tasks.filter(function (t) { return t.t === 'Milk'; })[0]; if (s1) { s1.done = Date.now() - 3600e3; }
   }
 
@@ -1204,6 +1238,8 @@ html.kb .td-adbar { visibility: hidden; }
   $$('[data-tab]').forEach(function (b) { b.onclick = function () { tab(b.getAttribute('data-tab')); }; });
   var lastDay = today();
   document.addEventListener('visibilitychange', function () { if (document.hidden) return; if (today() !== lastDay) { lastDay = today(); UP.from = null; } renderAll(); });
+  // left open past midnight: the new day's tasks come by themselves
+  setInterval(function () { if (today() === lastDay) return; lastDay = today(); UP.from = null; renderAll(); }, 20000);
   UI.show('td'); renderToday();
 })();
 </script>

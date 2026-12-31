@@ -139,7 +139,7 @@ CARED = """() => { const p = [...document.querySelectorAll('.scr p')].find((e) =
     tel: [...document.querySelectorAll('.scr a[href^="tel:"]')].map((a) => { const r = a.getBoundingClientRect(); return { to: a.getAttribute('href'), lines: a.getClientRects().length, h: r.height, w: r.width, t: r.top, b: r.bottom, l: r.left, r: r.right, seen: r.bottom <= innerHeight && r.top >= 0 }; }) }; }"""
 
 
-# Who to call goes by where the phone is set (30 December 2026, src/lib/help.ts): these browsers are set to the United States unless a test says
+# Who to call goes by where the phone is set (30 December 2026, src/lib/help.ts): these parts are on American phones unless they say
 # otherwise, and the web link always has the words it had.
 NUMBERS = {'uk': ['tel:116123', 'tel:08001111', 'tel:999'], 'us': ['tel:988', 'tel:911'], 'away': []}
 BRITISH = re.compile(r'116 ?123|0800 1111|\b999\b|Samaritans|Childline|the UK')
@@ -151,7 +151,7 @@ class SetTo:
     def __init__(self, browser, locale, money): self.browser, self.locale, self.money = browser, locale, money
 
     def new_context(self, **k):
-        ctx = self.browser.new_context(**{**k, 'locale': self.locale})
+        ctx = self.browser.new_context(**{'locale': self.locale, **k})
         ctx.add_init_script(f"window.phoneMoney = '{self.money}'")
         return ctx
 
@@ -179,6 +179,7 @@ def cared(p, name, sent=0, place=None):
 
 
 def part_care(b):
+    b = SetTo(b, 'en-US', 'USD')
     for way in (WEB, APPLE, PHONE):
         for size, dark in ((SE, False), (PRO, True)):
             p = Phone(b, 'care', way, size, dark, things=NEVER, make={'ask': asked(Q1)})
@@ -200,6 +201,7 @@ def part_care(b):
 
 def part_careful(b):
     """The same wherever else typed words lead to a build, and whatever stands in the way of one."""
+    b = SetTo(b, 'en-US', 'USD')
     # The AI is off: the numbers all the same.
     p = Phone(b, 'care, the AI is off', APPLE, things=NEVER, ping={'ok': False, 'why': 'off'})
     p.wish(HURT)
@@ -316,7 +318,7 @@ def part_tips(b):
         t = lit(p, f, '.wa-cup')
         p.ok(gone(f), f'"{t and t["say"]}": a tap on what is lit up leaves the tips there')
         p.ok(f.evaluate("document.querySelector('#num').innerText") != n, f'"{t and t["say"]}": a tap on a cup that is lit up does nothing')
-        p.ok(seen('waterapp1') == ['#cups'], f'the tips after it are {seen("waterapp1")}: the ones not seen yet should still come another time')
+        p.ok(seen('waterapp1') == ['#cups'], f'the tips that are noted as shown are {seen("waterapp1")}, not the one that was')
 
         f = p.enter('mealsapp1')
         t = lit(p, f, wait=1800)
@@ -366,7 +368,7 @@ def way_on(p):
         if p.page.locator('.q-look:not(.jn-ghost)').count(): asking.take(p.page, '.q-look')
         elif p.page.locator('.q-font').count(): asking.take(p.page, '.q-font')
         elif p.page.locator('.q-opt').count(): p.page.locator('.q-opt').first.click()
-        elif p.page.locator('.q-none').count(): p.page.locator('.q-none').first.click()
+        elif p.page.locator('.jn:not(.jn-waiting) .q-none').count(): p.page.locator('.jn:not(.jn-waiting) .q-none').first.click()
         else: p.page.locator('.q-foot button:not(.k-icon)').last.click()
         # The questions show what an answer did for 700 ms, then go on (src/pieces/AskPics.tsx).
         if s['row']: p.wait(1100)
@@ -795,6 +797,7 @@ def part_change(b):
             p.ok(not p.to('make', 'edit') and not s['stage'] and not (s['seen'] and s['head'] == 'Making the change'), f'before the yes something was sent, or it says {s}')
             p.page.locator('.k-sheet .k-slab.is-acc').first.click()
             p.page.wait_for_selector('.k-consent', state='detached')
+            p.page.wait_for_function("() => !document.querySelector('.k-sheet-wrap, .k-hush')", timeout=4000)  # the question has gone from over it, and what stops a second tap
         p.page.wait_for_selector('.cu-cover .aq-page.is-up')
         for _ in range(30):
             if p.to('make', 'edit'): break
@@ -858,6 +861,7 @@ def part_anyway(b):
             p.ok(p.page.locator('.h-start .mg-line').count() == 1, f'this measures nothing: a wish for the AI goes on, or nothing says why it waits: "{p.text()[:160]}"')
             p.wish('water tracker', 1500)
             if p.ok(p.page.locator('.q-look').count() > 1, f'"water tracker" does not go on: "{p.text()[:200]}"'):
+                p.ok('Water is built in.' in p.text(), f'nothing says it is one of ours: "{p.text()[:200]}"'); p.see('ours-looks', 500)
                 p.page.locator('.q-look').nth(1).click()
                 for _ in range(10):
                     p.wait(1300)  # timing: why: each step slides in, and which it is cannot be known before
@@ -869,7 +873,38 @@ def part_anyway(b):
             p.close()
 
 
-PARTS = {'care': part_care, 'careful': part_careful, 'anyway': part_anyway, 'tips': part_tips, 'words': part_words, 'before': part_before, 'made': part_made, 'bare': part_bare, 'young': part_young, 'under': part_under, 'photo': part_photo, 'no': part_no, 'hid': part_hid, 'names': part_names, 'paste': part_paste, 'small': part_small, 'zone': part_zone, 'change': part_change}
+# After a wish that nothing here fits, one quiet help line, whatever the wish: our lists of worrying words will never be complete (30 December 2026:
+# "kill me" and Not now gave "None of these does that. Here is what we have.").
+QUIET = {'us': ('Having a hard time? Call or text 988, free, any time.', 'tel:988'), 'uk': ('Having a hard time? Call Samaritans free on 116 123, any time.', 'tel:116123'),
+         'away': ('Having a hard time? Talk to someone you trust. In danger, call your local emergency number.', None)}
+QUIET_JS = """() => { const e = document.querySelector('.rd-quiet'); if (!e) return null; const r = e.getBoundingClientRect(), a = e.querySelector('a'), b = a && a.getBoundingClientRect();
+  return { says: e.innerText.trim(), to: a && a.getAttribute('href'), low: r.bottom, high: innerHeight, side: document.documentElement.scrollWidth > innerWidth, tall: a ? b.height : 44, wide: a ? b.width : 44 }; }"""
+
+
+def part_quiet(b):
+    for locale, money, place in (('en-US', 'USD', 'us'), ('en-GB', 'GBP', 'uk'), ('en-AU', 'AUD', 'away')):
+        for size in (SE, PRO):
+            for words, there in (('guitar chords', True), ('a calorie counter', False)):
+                p = Phone(SetTo(b, locale, money), f'the quiet line, set to {locale}, "{words}"', PHONE, size, size == PRO and place == 'uk', things=NEVER)
+                p.wish(words, 1200)
+                if p.button('Not now').count(): p.tap_on('Not now', 1200)
+                got = p.page.evaluate(QUIET_JS)
+                if not p.page.locator('.rd').count(): p.ok(not there, f'the list is not on the screen: "{p.text()[:160]}"')
+                elif not there: p.ok(not got, 'it stands beside an app that fits')
+                elif p.ok(got, f'no help line: "{p.text()[:160]}"'):
+                    p.ok((got['says'], got['to']) == QUIET[place], f'it says "{got["says"]}" and calls {got["to"]}')
+                    p.ok(got['low'] < got['high'] - 60 and not got['side'], f'it is not in sight without a scroll: {got}')
+                    p.ok(got['tall'] >= 44 and got['wide'] >= 44, f'its number is {got["wide"]:.0f} by {got["tall"]:.0f} points')
+                    p.see('quiet-' + place)
+                p.close()
+    for words in ('kill me', 'noose', 'suic1de', '死にたい', 'أريد أن أموت', 'je ne veux plus vivre'):
+        p = Phone(SetTo(b, 'en-US', 'USD'), f'care, "{words}"', PHONE, things=NEVER)
+        p.wish(words)
+        cared(p, 'the first wish')
+        p.close()
+
+
+PARTS = {'care': part_care, 'careful': part_careful, 'quiet': part_quiet, 'anyway': part_anyway, 'tips': part_tips, 'words': part_words, 'before': part_before, 'made': part_made, 'bare': part_bare, 'young': part_young, 'under': part_under, 'photo': part_photo, 'no': part_no, 'hid': part_hid, 'names': part_names, 'paste': part_paste, 'small': part_small, 'zone': part_zone, 'change': part_change}
 
 
 def main():

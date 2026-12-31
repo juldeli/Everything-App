@@ -189,3 +189,86 @@ def a_new_word_for_the_unit_keeps_the_total(a):
     # the other side: 8 glasses made into 2,000 ml is another measure, and glasses are not added to millilitres
     a.open(_s(*ten)); _habit(a, 'Water'); a.tap('Edit'); put('#e-unit', 'ml'); put('#e-goal', '2000'); a.tap(css='#e-save', wait=1200)
     a.yes('Best run 0 ml' in _on_page(a) and '10 days in a row' in _on_page(a), f'glasses are counted as ml: {_on_page(a)[:200]}')
+
+
+def every_week_drawn_starts_on_their_day(a):
+    "By day of the week began on Monday on an American phone, and when Sunday was picked in Settings."
+    first = "[...document.querySelectorAll('%s .ui-bars-x span')].map(e => e.textContent)[0]"
+    a.open(_s([_h('Floss')], {'Floss': {_d(1): True}}, weekStart=0)); _habit(a, 'Floss'); a.yes(a.js(first % '#d-wd') == 'Sun', "a habit's chart begins on Monday")
+    a.yes(a.js("document.querySelectorAll('#d-wd .ui-bars-col')[1].title") == 'Mon: 1', 'the days and their bars came apart')
+    a.tap('Back'); a.tap(css='#over [data-tab=stats]'); a.yes(a.js(first % '#p-wd') == 'Sun', "Progress' chart begins on Monday")
+    a.open(_s([_h('Floss')], {'Floss': {_d(1): True}})); _habit(a, 'Floss'); a.yes(a.js(first % '#d-wd') == 'Mon', 'at home it no longer begins on Monday')
+
+
+def a_gym_that_can_wait_leaves_the_day_done(a):
+    "With the gym three times a week, every other habit done still read 1 to go today."
+    a.open(_s([_h('Floss'), _h('Gym', freq='weekly', n=3, order=1)])); a.yes('1 to go today' in a.text(), f'Tuesday, 0 of 3: {a.text()[:60]!r}')
+    a.tap(css='.hb-it[data-h=Floss] .hb-act'); a.yes('All done today' in a.text(), f'the gym can wait: {a.text()[:60]!r}')
+    a.open(_s([_h('Floss'), _h('Gym', freq='weekly', n=3, order=1)]), at='2026-12-18T09:41'); a.yes('2 to go today' in a.text(), f'on Friday, with 0 of 3, it cannot: {a.text()[:60]!r}')
+    a.open(_s([_h('Gym', freq='weekly', n=3)])); a.yes('Nothing' not in a.text() and 'All done' not in a.text(), 'the gym alone'); a.tap(css='.hb-act'); a.yes('All done today' in a.text(), 'the gym alone, done')
+
+
+def yesterday_is_one_tap_away(a):
+    "What was forgotten last night had to be found under a small ring at the top."
+    a.open(_s([_h('Floss'), _h('Read', order=1)], {'Floss': {_d(1): True}})); a.tap('1 left from yesterday'); a.yes('1 of 2 done' in a.text() and 'Yesterday, ' in a.text(), f'not yesterday: {a.text()[:80]!r}')
+    a.tap(css='.hb-it[data-h=Read] .hb-act'); a.yes(a.saved['habits:v2']['done']['Read'] == {_d(1): True}, 'it was not kept on yesterday'); a.tap('Back to today'); a.yes('2 to go today' in a.text() and 'left from yesterday' not in a.text(), 'it is still asked for')
+    a.open(_s([_h('Floss', start=_d(0))])); a.yes('left from yesterday' not in a.text(), 'asked on the first day')
+
+
+def a_note_half_written_is_kept(a):
+    "A note being typed was lost when the app was left."
+    a.open(_s([_h('Floss')])); a.tap(css='[data-log]'); a.type('Rainy', css='#l-note'); a.reopen(); a.yes(a.saved['habits:v2']['notes'] == {'Floss': {_d(0): 'Rainy'}}, 'the note is gone')
+    _habit(a, 'Floss'); a.tap("Change today's note"); a.type(' day', css='#n-text'); a.tap(css='#n-cancel'); a.yes(a.saved['habits:v2']['notes']['Floss'][_d(0)] == 'Rainy', 'Cancel did not put it back')
+    a.tap("Change today's note"); a.type(' day', css='#n-text'); a.reopen(); a.yes('Rainy' in a.saved['habits:v2']['notes']['Floss'][_d(0)] and 'day' in a.saved['habits:v2']['notes']['Floss'][_d(0)], 'what was added is gone')
+
+
+def a_habit_half_written_is_there_again(a):
+    "A phone call in the middle of a new habit, and all that was typed was gone."
+    a.open(); a.tap(css='#first-build'); a.type('Walk to work', css='#e-name'); a.tap(css='#e-type [data-v=count]'); a.reopen()
+    a.yes(a.count('#edit.is-open') == 1 and a.js("document.querySelector('#e-name').value") == 'Walk to work', 'the habit is gone'); a.tap(css='#e-save', wait=1000)
+    h = a.saved['habits:v2']['habits']; a.yes(len(h) == 1 and h[0]['type'] == 'count', 'it was not added as it was'); a.reopen(); a.yes(a.count('#edit.is-open') == 0, 'it comes back once added')
+    a.tap(css='#add'); a.type('Nap', css='#e-name'); a.tap(css='#e-cancel'); a.reopen(); a.yes(a.count('#edit.is-open') == 0, 'it comes back after Cancel')
+
+
+def undo_takes_back_the_last_tap(a):
+    "Ticking a habit straight after logging another left the first one's Undo up."
+    a.open(_s([_h('Walk', type='count', goal=8, unit='laps', step=1), _h('Floss', order=1)])); a.tap(css='.hb-it[data-h=Walk] .hb-act', wait=200); a.tap(css='.hb-it[data-h=Floss] .hb-act', wait=300); a.tap('Undo')
+    d = a.saved['habits:v2']['done']; a.yes(d == {'Walk': {_d(0): 1}, 'Floss': {}}, f'Undo left {d}')
+
+
+def a_tick_keeps_its_place_on_the_page(a):
+    "Every tap drew the whole list again, so no square could fill with a move."
+    a.open(_s([_h('Walk', type='count', goal=2, unit='laps', step=1), _h('Floss', order=1)])); a.js("window.__a = document.querySelector('.hb-it[data-h=Walk] .hb-act'); window.__b = document.querySelector('.hb-it[data-h=Floss] .hb-act'); 1")
+    a.tap(css='.hb-it[data-h=Walk] .hb-act'); a.yes(a.js("__a.isConnected && __b.isConnected"), 'the squares were thrown away'); a.yes('0.500' in a.js("(__a.querySelector('.lv') || __a).outerHTML") or '0.5)' in a.js("(__a.querySelector('.lv') || __a).outerHTML"), 'half way does not show in the square')
+    a.tap(css='.hb-it[data-h=Walk] .hb-act'); a.tap(css='.hb-it[data-h=Floss] .hb-act'); a.yes(a.count('.hb-it.done') == 2 and 'All done today' in a.text(), 'they are not done'); a.tap('Undo'); a.yes(a.count('.hb-it.done') == 1, 'Undo does not show')
+
+
+def a_day_kept_by_the_freeze_shows_it(a):
+    "The run went on past a day that looked missed, with nothing to say why."
+    a.open(_s([_h('Floss')], {'Floss': {_d(i): True for i in (0, 2, 3, 4)}}), at='2026-12-15T09:41'); a.yes('4 days in a row' in a.text() and a.count('.hb-w .z svg') == 1, 'no snowflake on the day it covered')
+
+
+def a_start_of_a_count_is_not_a_tick(a):
+    "3 of 8 glasses, turned into a tick, made today done."
+    a.open(_s([_h('Water', type='count', goal=8, unit='glasses', step=1)], {'Water': {_d(0): 3, _d(1): 8}})); _habit(a, 'Water'); a.tap('Edit'); a.tap(css='#e-type [data-v=check]'); a.tap(css='#e-save', wait=1200)
+    a.yes('Tick off today' in _on_page(a), 'today is done'); a.tap('Tick off today'); a.yes('Done today' in _on_page(a), 'it cannot be ticked'); a.tap('Undo'); a.yes(a.saved['habits:v2']['done']['Water'][_d(0)] == 3, 'the glasses are gone after Undo')
+
+
+def a_slip_can_be_taken_back(a):
+    "A slip logged by mistake could not be removed, and the count stayed at nought."
+    a.open(_s([_h('Vaping', kind='quit', since=_t('2026-12-01T09:00'), exact=True, cost=5)], slips={'Vaping': [_t('2026-12-14T09:00')]})); a.tap(css='#quits [data-q]'); a.tap(css='[data-slip]')
+    a.yes(a.saved['habits:v2']['slips']['Vaping'] == [] and '14 days free' in a.js("document.querySelector('#quit').innerText.replace(/\\s+/g, ' ')"), 'the fourteen days are not back'); a.tap('Undo'); a.yes(len(a.saved['habits:v2']['slips']['Vaping']) == 1, 'Undo does not put it back')
+
+
+def a_moved_start_leaves_older_slips_out(a):
+    "A start moved to after an old slip still counted the old stretch as the best run, and took the slip off the money."
+    a.open(_s([_h('Vaping', kind='quit', since=_t('2026-12-12T09:41'), exact=True, cost=5)], slips={'Vaping': [_t('2026-11-20T09:00')]})); a.tap(css='#quits [data-q]'); t = a.js("document.querySelector('#quit').innerText.replace(/\\s+/g, ' ')")
+    a.yes('15.00 Saved' in t, f'three days at 5 each: {t[:240]}'); a.yes('2 of 10' in t, 'three days holds more than two medals')
+
+def _who(a, who, data):
+    a.open(data); a.page.add_init_script("new MutationObserver((m, o) => { const e = document.documentElement; if (e) { e.setAttribute('data-who', '%s'); o.disconnect(); } }).observe(document, { childList: true })" % who); a.page.reload(); a.wait(900)
+
+def nobody_under_18_is_offered_to_quit_vaping(a):
+    "Somebody of 13 was offered Quit vaping, and it stood as the example of a name."
+    _who(a, 'grown', None); h = a.js('document.documentElement.outerHTML'); a.yes('Vaping' in h, 'this measures nothing')
+    _who(a, 'young', None); a.yes('Vaping' not in a.js('document.body.innerText'), 'it is offered'); a.yes(a.js("[...document.querySelectorAll('button, input')].every(e => !/vaping/i.test(e.innerText + (e.placeholder || '')))"), 'it is behind a button')

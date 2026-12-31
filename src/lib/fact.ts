@@ -6,6 +6,7 @@
 // compares. Where there is nothing true to say yet (nothing drunk today, no goal set), and for every app the AI wrote, whose drawer could hold
 // anything, it is when the app was last opened, or when it was made. Never days in a row: the apps that count them have them on their own page
 // (lib/brings.ts), and a line of ours must not hurry anybody.
+import { dayWay } from './units';
 import type { ModelId } from './models';
 
 type Obj = Record<string, unknown>;
@@ -20,7 +21,7 @@ export const dayOf = (t: number): string => {
   const d = new Date(t);
   return `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}`;
 };
-const shortDay = (at: number): string => new Date(at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+const shortDay = (at: number): string => new Date(at).toLocaleDateString(dayWay(), { day: 'numeric', month: 'short' });
 const noon = (day: string): number => new Date(day + 'T12:00:00').getTime();
 /** Days from one day to another, however many hours the clocks took off or put on between them. */
 const daysTo = (from: string, to: string): number => Math.round((noon(to) - noon(from)) / DAY);
@@ -194,6 +195,6 @@ export function factOf(model: ModelId | '', data: unknown, now = Date.now()): st
 export function openedOf(opened: number | undefined, made: number, now = Date.now()): string {
   const at = opened || made;
   const n = daysTo(dayOf(at), dayOf(now));
-  const day = n <= 0 ? 'today' : n === 1 ? 'yesterday' : n < 7 ? new Date(at).toLocaleDateString('en-GB', { weekday: 'long' }) : new Date(at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+  const day = n <= 0 ? 'today' : n === 1 ? 'yesterday' : n < 7 ? new Date(at).toLocaleDateString(dayWay(), { weekday: 'long' }) : new Date(at).toLocaleDateString(dayWay(), { day: 'numeric', month: 'short' });
   return (opened ? 'Opened ' : 'Made ') + day;
 }

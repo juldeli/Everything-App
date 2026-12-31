@@ -9,14 +9,14 @@
 import '../ready.css';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { STORE } from '../config';
-import { askAgain, needsCare, useAi, useAiWhy } from '../lib/ai';
+import { DAYS, askAgain, needsCare, useAi, useAiWhy } from '../lib/ai';
 import { oneFirst } from '../lib/making';
 import { GROUPS, type Match, match, matchSent, shelfOn } from '../lib/match';
 import { appHtml, closeOf, conceptOf, holdWish, nearestHue, pageOf, saveAppAccent, saveAppBrought, saveAppFont, saveAppHtml, saveAppSetup, takeWish } from '../lib/make';
 import { MODEL_CARD, type ModelId, cardOf, loadModel, retitle } from '../lib/models';
 import { helpWay } from '../lib/help';
 import { plainly } from '../lib/ours';
-import { HelpAbroad } from '../pieces/No';
+import { HelpAbroad, QuietHelp } from '../pieces/No';
 import { type AppsOff, OFF_KEY, modelIsOff } from '../lib/off';
 import { isReady, payOn, readyNeedsPlan } from '../lib/plan';
 import { go } from '../lib/router';
@@ -195,7 +195,7 @@ const sureOf = (m: Match, id: ModelId | null): Match => (id && !m.care && !m.sur
 export function Ready({ words }: { words?: string }) {
   const tools = useTools();
   const ai = useAi();
-  const full = ['budget', 'code_limit', 'device_limit'].includes(useAiWhy()); // nothing more can be made today, so it is not offered
+  const full = DAYS.includes(useAiWhy()); // nothing more can be made today, so it is not offered
   const settings = { ...SETTINGS0, ...useStore<Partial<Settings>>('settings', SETTINGS0) };
   const young = tooYoung(settings.age); // no AI at all, and none is missed
   const not = settings.age === 'u13' ? NOT_UNDER_13 : settings.age === 'teen' ? NOT_UNDER_18 : [];
@@ -271,6 +271,12 @@ export function Ready({ words }: { words?: string }) {
     <div className={cx('scr h-v2 rd', finding && 'is-finding')}>
       <div className="scr-body">
         <div className="h-top">
+          {/* The arrow every iPhone screen has there: the only way back was a button under the list (30 December 2026, the reviewer's walk). */}
+          {STORE && back && tools.length === 0 && (
+            <button type="button" className="rd-back" aria-label="Back" onClick={() => (sfx('back'), go('start', undefined, true))}>
+              <I.back />
+            </button>
+          )}
           <span className="h-brand">
             Everything
             <i aria-hidden="true" />
@@ -373,6 +379,7 @@ export function Ready({ words }: { words?: string }) {
                 {STORE ? 'Here is what we have.' : 'Here is the whole list.'}
               </p>
             )}
+            {STORE && show === 'none' && <QuietHelp />}
           </div>
           {STORE && above.length > 0 && <div className="rd-card">{rows(show === 'fits' ? found.slice(0, 1) : found)}</div>}
           {!STORE && show === 'fits' && rows(found.slice(0, 1))}

@@ -9,14 +9,15 @@
 .app .ap-hosted.has-cu .ap-wrap, .cu-cover { -webkit-mask-image: linear-gradient(#000 calc(100% - 10px), transparent); mask-image: linear-gradient(#000 calc(100% - 10px), transparent); } /* what scrolls under the app's tab bar ends softly, not on a line */
 .ap-hb .hb-cap { transition: opacity .2s; }
 .app .ap-hosted.is-cu, .cu-make { overflow-x: visible; overflow-y: clip; } /* nothing here may ever be scrolled to: a box that takes the cursor would push the whole screen up */
-.ap-hosted.is-cu .hb-cap { opacity: 0; pointer-events: none; }
+.ap-hosted.is-cu:not(.cu-goes) .hb-cap { opacity: 0; pointer-events: none; }
 .ap-hosted.is-cu .ap-tips-again { visibility: hidden; }
 
 /* the sheet: 443 from the top on a phone of 874, corners 14, a soft shadow, and nothing behind it is any darker */
 .cu-sheet { position: absolute; left: 0; right: 0; bottom: 0; z-index: 4; pointer-events: auto; background: var(--paper); border-radius: 14px 14px 0 0; box-shadow: 0 -6px 28px rgba(0, 0, 0, .12); padding: 6px 16px calc(14px + var(--sb)); display: flex; flex-direction: column; gap: 14px; outline: 0; }
 /* The sheet's spring (SwiftUI's default, lib/spring.ts) as the plain curve that lies on it, so the phone's graphics chip moves it. */
-.cu-sheet { transition: transform var(--m-smooth); }
-.cu.is-lift .cu-sheet { transform: translateY(var(--lift)); }
+.cu-sheet { transition: transform 420ms cubic-bezier(.32, .72, 0, 1); } /* as every other sheet of ours, up and down */
+.cu.is-out .cu-sheet { transition-duration: 280ms; }
+.cu.is-lift .cu-sheet { transform: translateY(var(--lift)); transition: transform 250ms cubic-bezier(.38, .7, .125, 1); } /* with the keyboard, in its own time and on its own curve (styles.css, the iPhone app) */
 .cu.is-from .cu-sheet, .cu.is-out .cu-sheet { transform: translateY(100%); }
 .cu.is-out .cu-sheet { pointer-events: none; }
 .cu-sheet::after { content: ''; position: absolute; left: 0; right: 0; top: 100%; height: 100vh; background: inherit; margin-top: -1px; }
@@ -43,10 +44,10 @@ html[data-dark='1'] .app[data-jn] .cu { --paper: #1c1c1e; --card: #2c2c2e; --car
 .app[data-jn] .cu-go.is-on { color: var(--aaink); }
 .app[data-jn] .cu-go.is-hearing { color: #fff; }
 .cu-go.is-hearing::before { background: var(--danger); }
-.cu-note { margin: 0 18px; font-size: 13px; line-height: 17px; color: var(--ink2); }
+.cu-note { margin: 0 18px; font-size: 13px; line-height: 17px; color: var(--ink2); animation: jn-fade .2s ease-out; }
 
 /* its parts: a line and a tick on what is in, and nothing but grey on what is not */
-.cu .aq-tiles { --th: 92px; transition: opacity var(--turn) var(--ease); }
+.cu .aq-tiles { --th: 92px; transition: opacity var(--turn) var(--ease), transform 250ms cubic-bezier(.38, .7, .125, 1); }
 .cu .aq-pic { transition: opacity var(--turn) var(--ease), background var(--turn) var(--ease); }
 .cu .aq-tile.is-off .aq-glyph { color: var(--ink2); }
 .cu .aq-tile.is-off > .aq-pic::after { box-shadow: none; }

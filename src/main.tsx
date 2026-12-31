@@ -21,7 +21,7 @@ import { keepNotes } from './lib/alerts';
 import { renewOurs } from './lib/renew';
 import { bootTracking, getSettings, patchSettings, track } from './lib/track';
 import { isIOS, isStandalone } from './lib/util';
-import { asked, askPhone, begun, over } from './lib/felt';
+import { asked, askPhone, begun, over, mark } from './lib/felt';
 
 /** What only the iPhone app's page needs, before anything of ours is drawn (22 December 2026). */
 function setUpPhone(): void {
@@ -67,7 +67,9 @@ async function start(): Promise<void> {
     toldLost = Date.now();
     toast('Your phone is full, so this may not be saved. Delete some photos or apps on it, then try again');
   });
+  mark('code');
   await boot();
+  mark('read');
   // Light or dark before the first screen is drawn, not just after it: in dark mode it was drawn white, then went black.
   if (NATIVE) applyTheme();
   // An app that stopped everything last time (lib/guard.ts): start at home, so it does not open itself again.
@@ -83,6 +85,13 @@ async function start(): Promise<void> {
   bootTracking();
   bootAi();
   track('app_open', { standalone: isStandalone() });
+  // A phone keeps Everything open for days, and somebody who came back to it was not counted: once more on each new day (30 December 2026).
+  let day = new Date().toDateString();
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden || day === new Date().toDateString()) return;
+    day = new Date().toDateString();
+    track('app_open', { standalone: isStandalone() });
+  });
   // A saved tool this version could not read was set aside (or one came back): the maker needs to know.
   if (kept.held || kept.back) track('tools_held', kept);
   const root = document.getElementById('root');

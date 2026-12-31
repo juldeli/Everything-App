@@ -510,6 +510,13 @@ html.kb .fc-fab { visibility: hidden; }
 .fc-rvbody { position: relative; } .fc-gone { position: absolute; z-index: 2; margin: 0; pointer-events: none; transition: transform 380ms var(--ease-sheet); }
 @media (prefers-reduced-motion: reduce) { .fc-stk.turns > span, .fc-stk.turns:active > span { transition: none; } .fc-rvcard .a { animation-delay: 0s; } }
 .fc-streakhead #sk-week { margin: 0 0 18px; }
+/* 30 December 2026, a week of a student's cards */
+#home-main { display: flow-root; } /* its first margin showed a stripe of the blue behind, once scrolled */
+.fc-rvcard .q { font: 600 42px/47px var(--ui-display); letter-spacing: -.035em; } .fc-rvcard .q.long { font: 600 28px/34px var(--ui-display); letter-spacing: -.02em; } .fc-rvcard .q.xlong { font: 500 20px/28px var(--ui-font); letter-spacing: 0; }
+.fc-rvcard .a .t { font: 500 28px/34px var(--ui-font); letter-spacing: -.015em; } .fc-rvcard .a .t.long { font: 500 20px/28px var(--ui-font); letter-spacing: 0; } .fc-rvcard .a .t.xlong { font: 400 17px/24px var(--ui-font); letter-spacing: 0; }
+#rv-show { height: 62px; } /* as tall as the four answers, or the card changed size at every turn */
+.fc-fab { right: auto; left: 50%; margin-left: -29px; } /* clear of each card's bin */
+.fc-edmore { justify-self: start; min-height: 44px; margin: -12px 0 -4px; text-align: left; }
 </style>
 </head>
 <body>
@@ -601,6 +608,7 @@ html.kb .fc-fab { visibility: hidden; }
         <div class="r">
           <button class="ui-iconbtn" type="button" id="fl-play-btn" aria-label="Play through the cards"></button>
           <button class="ui-iconbtn" type="button" id="fl-say" aria-label="Read aloud"></button>
+          <button class="ui-iconbtn" type="button" id="fl-edit" aria-label="Edit card"></button>
           <button class="ui-iconbtn" type="button" id="fl-star" aria-label="Star"></button>
         </div>
       </div>
@@ -656,8 +664,9 @@ html.kb .fc-fab { visibility: hidden; }
       <div class="fc-in">
         <div class="fc-editmeta">
           <div class="fc-field big"><input enterkeyhint="next" id="ed-name" type="text" maxlength="80" autocomplete="off" placeholder="Subject, chapter, unit"><label for="ed-name">Title</label></div>
-          <div class="fc-field"><input enterkeyhint="next" id="ed-desc" type="text" maxlength="160" autocomplete="off" placeholder="Add a description"><label for="ed-desc">Description</label></div>
-          <div class="fc-langs">
+          <button class="fc-link fc-edmore" type="button" id="ed-more">Add a description or languages</button>
+          <div class="fc-field" data-edx hidden><input enterkeyhint="next" id="ed-desc" type="text" maxlength="160" autocomplete="off" placeholder="Add a description"><label for="ed-desc">Description</label></div>
+          <div class="fc-langs" data-edx hidden>
             <div class="fc-field"><select id="ed-tl"></select><label for="ed-tl">Term language</label></div>
             <div class="fc-field"><select id="ed-dl"></select><label for="ed-dl">Definition language</label></div>
           </div>
@@ -791,7 +800,7 @@ html.kb .fc-fab { visibility: hidden; }
   <div class="ui-sheet-grab"></div>
   <div class="ui-sheet-head"><button class="ui-navbtn" type="button" id="im-cancel">Cancel</button><h2>Import</h2><button class="ui-navbtn strong" type="button" id="im-add" disabled>Add</button></div>
   <div class="ui-sheet-body"><div class="ui-pad">
-    <p class="ui-subhead" style="margin:4px 0 14px">In your other app, open a set and copy it as text. Paste it here: one card a line, with a tab between the term and its definition.</p>
+    <p class="ui-subhead" style="margin:4px 0 14px">Open a set in your other app and copy it as text. Many apps only let you do that on their website, on a computer. Paste it here: one card a line, with a tab between the term and its definition.</p>
     <input enterkeyhint="done" class="ui-input" id="im-title" type="text" placeholder="Title, like Spanish verbs" autocomplete="off" maxlength="80" style="margin-bottom:10px">
     <textarea class="ui-input" id="im-text" placeholder="hablar&#9;to speak&#10;comer&#9;to eat" rows="8"></textarea>
     <p class="ui-footnote" id="im-count" style="margin-top:10px"></p>
@@ -918,7 +927,7 @@ html.kb .fc-fab { visibility: hidden; }
   // the card to lay on top: those due first, then any, the short ones, with the set it is from
   function waiting() {
     var end = endToday(), cap = UI.on('review'), top = null, best = Infinity;
-    S.sets.forEach(function (st, n) { st.cards.forEach(function (c, i) { if (!c.t || c.t.length > 22) return; var p = S.srs[c.id], due = cap && p && p.q && p.due <= end, k = (due ? 0 : 100) + i + n * .1 + (c.t.length > 14 ? 50 : 0); if (k < best) { best = k; top = [c.t, st.title, c.d]; } }); });
+    S.sets.forEach(function (st, n) { st.cards.forEach(function (c, i) { if (!c.t || c.t.length > 22) return; var p = S.srs[c.id], due = cap && p && p.q && p.due <= end, k = (due ? 0 : 100) + i + n * .1 + (c.t.length > 14 ? 50 : 0); if (k < best) { best = k; top = [c.t, st.title, c.d, due ? c.id : '']; } }); });
     return top ? [top] : [];
   }
   var FIRST = [['le chat', 'For example']];
@@ -995,7 +1004,7 @@ html.kb .fc-fab { visibility: hidden; }
   // A save writes everything, a tenth of a second with 20,000 cards: after an answer the next card is drawn first, and it is written straight after.
   var soon = 0, save = function () { soon = 0; UI.store.set(KEY, S); };
   function saveSoon() { if (soon) return; soon = 1; var go = function () { if (soon) save(); }; if (document.hidden) return go(); requestAnimationFrame(function () { setTimeout(go, 0); }); setTimeout(go, 150); }
-  document.addEventListener('visibilitychange', function () { if (document.hidden) { if (soon) save(); if (E) keepDraft(); } });
+  document.addEventListener('visibilitychange', function () { if (document.hidden) { if (soon) save(); if (E) keepDraft(); if (halfT) keepHalf(); } });
   // A long list is drawn forty rows at a time as it is scrolled: 200 sets, or 500 cards in one, made every tap wait.
   var ROWS = {};
   function rows(box, list, html, key) {
@@ -1049,6 +1058,9 @@ html.kb .fc-fab { visibility: hidden; }
   if (!DRAFT || typeof DRAFT !== 'object' || Array.isArray(DRAFT)) DRAFT = {};
   Object.keys(DRAFT).forEach(function (k) { if (!DRAFT[k] || !Array.isArray(DRAFT[k].cards) || (k !== 'new' && !S.sets.some(function (x) { return x.id === k; }))) delete DRAFT[k]; });
 
+  var TKEY = 'cards:test', HALF = null; try { HALF = await UI.store.get(TKEY); } catch (e) { HALF = null; }
+  if (!HALF || !Array.isArray(HALF.qs)) HALF = null;
+
   /* ---------- the sums ---------- */
   var setById = function (id) { return S.sets.find(function (s) { return s.id === id; }); };
   var prog = function (c) { return S.prog[c.id] || (S.prog[c.id] = {}); };
@@ -1060,7 +1072,7 @@ html.kb .fc-fab { visibility: hidden; }
   // than it was has its badge from the start: nothing pops up when the app opens, and nothing is saved until you do something.
   var run = function () { return UI.streak(S.days); };
   (function () { var b = run().best; if (b >= 3 && !S.ach.streak3) S.ach.streak3 = Date.now(); if (b >= 7 && !S.ach.streak7) S.ach.streak7 = Date.now(); })();
-  var sizeOf = function (s) { s = String(s || ''); return s.length > 140 ? 'xlong' : s.length > 40 ? 'long' : ''; };
+  var sizeOf = function (s) { s = String(s || ''); return s.length > 140 || /\S{19}/.test(s) ? 'xlong' : s.length > 40 || /\S{14}/.test(s) ? 'long' : ''; }; // a long word is never broken in two
   var norm = function (s) { return String(s || '').toLowerCase().replace(/\([^)]*\)/g, ' ').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^\p{L}\p{N}]+/gu, ' ').trim(); };
   // An answer as it is marked: signs and numbers count ("mass × volume" passed for mass ÷ volume), however they are typed.
   var ansKey = function (s) {
@@ -1119,7 +1131,9 @@ html.kb .fc-fab { visibility: hidden; }
     var known = S.ach.hundred ? 0 : S.sets.reduce(function (n, s) { return n + stats(s).known; }, 0), now = Date.now(), got1 = [], best = run().best;
     var got = { first: S.sets.length > 0, streak3: best >= 3, streak7: best >= 7, perfect: S.sets.some(function (s) { return s.test === 100; }),/*lines>*/ speedy: S.sets.some(function (s) { return s.best && s.best < 30000; }),/*<lines*/ learned: !S.ach.learned && S.sets.some(function (s) { return s.cards.length && s.cards.every(function (c) { return (S.prog[c.id] || {}).m === 2; }); }), hundred: known >= 100 };
     AWARDS.forEach(function (a) { if (got[a[0]] && !S.ach[a[0]]) { S.ach[a[0]] = now; got1.push(a[1]); } });
-    if (got1.length) { save(); UI.toast('You earned a badge: ' + got1[0]); }
+    if (got1.length) save();
+    got1 = got1.filter(function (n) { return n !== AWARDS[0][1]; }); // a first set is no news to who just made it, and it lay over the first button
+    if (got1.length) { UI.toast('You earned a badge: ' + got1[0]); }
   }
 
   /* ---------- spaced review, kept simple ---------- */
@@ -1182,10 +1196,17 @@ html.kb .fc-fab { visibility: hidden; }
     if (r.q !== 2) { var m = Math.max(1, Math.round((r.due - Date.now()) / MIN)); return m < 60 ? m + ' min' : Math.round(m / 60) + ' h'; }
     var d = r.ivl; return d === 1 ? '1 day' : d < 31 ? d + ' days' : d < 365 ? Math.round(d / 30.4) + ' mo' : (d / 365).toFixed(1).replace(/\.0$/, '') + ' yr';
   }
+  // days until the first card of a set is due again; null before any has been rated
+  function nextDay(set) {
+    var first = null; if (!UI.on('review')) return null; set.cards.forEach(function (c) { var x = S.srs[c.id]; if (x && x.q !== 0 && (first == null || x.due < first)) first = x.due; });
+    return first == null ? null : Math.max(0, Math.round((dayStart(first) - dayStart()) / DAY));
+  }
+  function examSoon(sets) {
+    var ds = UI.on('review') ? sets.map(examDays).filter(function (d) { return d != null && d >= 0; }).sort(function (a, b) { return a - b; }) : [], d = ds[0];
+    return ds.length ? '. <span style="white-space:nowrap">' + (ds.length > 1 ? 'Next exam ' : 'Exam ') + (d === 0 ? 'today' : d === 1 ? 'tomorrow' : 'in ' + d + ' days') + '</span>' : '';
+  }
   function nextDueText(set) {
-    var first = null; set.cards.forEach(function (c) { var x = S.srs[c.id]; if (x && x.q !== 0 && (first == null || x.due < first)) first = x.due; });
-    if (first == null) return 'Rate each card, and it comes back just before you’d forget it';
-    var d = Math.max(0, Math.round((dayStart(first) - dayStart()) / DAY));
+    var d = nextDay(set); if (d == null) return 'Rate each card, and it comes back just before you’d forget it';
     return d <= 0 ? 'More due later today' : d === 1 ? 'All done for today. Next tomorrow' : 'All done. Next in ' + d + ' days';
   }
 
@@ -1209,6 +1230,7 @@ html.kb .fc-fab { visibility: hidden; }
   $('#search-ic').innerHTML = icon('search', 'sm'); $('#search-clr').innerHTML = icon('close', 'sm');
   $$('[data-back]').forEach(function (b) { b.insertAdjacentHTML('afterbegin', icon('back')); b.onclick = function () { UI.pop(); renderHome(); }; });
   $$('[data-close]').forEach(function (b) { b.innerHTML = icon('close'); b.onclick = function () {
+    if (halfT) keepHalf();
     var half = UI.top() === 'test' && T && !T.done && T.qs.some(function (q) { return !blank(q); }) ? T : null;
     stopPlay();/*lines>*/ stopMatch();/*<lines*/ UI.pop(); renderSet();
     if (half) UI.toast('Test closed', { label: 'Open again', undo: function () { if (T === half && cur && cur.id === half.of && UI.top() === 'set') UI.push('test'); } });
@@ -1219,7 +1241,7 @@ html.kb .fc-fab { visibility: hidden; }
   $('#ts-again').innerHTML = icon('undo'); $('#ed-add').innerHTML = icon('add');
   $('#op-round-dn').innerHTML = '<svg class="ui-i sm" viewBox="0 0 24 24"><path d="M6 12h12"/></svg>'; $('#op-round-up').innerHTML = icon('add', 'sm');
   if (!UI.canSay()) { $('#fl-say').hidden = true; $('#op-say-row').hidden = true; }
-  $('#rv-undo').innerHTML = icon('undo'); $('#rv-why').innerHTML = icon('chat'); $('#rv-say').innerHTML = icon('speaker'); $('#rv-edit').innerHTML = icon('edit'); $('#rv-star').innerHTML = icon('star');
+  $('#rv-undo').innerHTML = icon('undo'); $('#rv-why').innerHTML = icon('chat'); $('#rv-say').innerHTML = icon('speaker'); $('#rv-edit').innerHTML = $('#fl-edit').innerHTML = icon('edit'); $('#rv-star').innerHTML = icon('star');
   if (!UI.canSay()) $('#rv-say').hidden = true;
   if (!host || typeof host.ai !== 'function') $('#rv-why').hidden = true;
   $('#lib-row').innerHTML = '<span class="ic">' + icon('book') + '</span><span style="min-width:0"><b>Ready-made sets</b><span class="s">French, capitals, the Tudors and more</span></span>' + icon('forward', 'ui-chev');
@@ -1233,13 +1255,15 @@ html.kb .fc-fab { visibility: hidden; }
     var hero = $('#hero'), due = has && UI.on('review') ? dueAll() : { nw: 0, lrn: 0, rev: 0 }, dn = due.lrn + due.rev;
     if (has && dn) {
       var mins = Math.max(1, Math.round((dn + due.nw) * 8 / 60));
-      hero.innerHTML = hang(waiting(), true) + '<div class="fc-hero-txt"><p class="fc-kicker">Due today</p><h2 class="fc-herotitle">' + plural(dn, 'card') + ' to review</h2><p class="fc-herometa">' + (due.nw ? 'Plus ' + plural(due.nw, 'new card') + ', ' : '') + 'about ' + mins + ' min</p></div><div class="fc-herobtns"><button class="fc-ybtn" type="button" id="hero-review">Review now</button></div>';
-      $('#hero-review').onclick = function () { startReview(null); };
+      var top = waiting(); hero.innerHTML = hang(top, true) + '<div class="fc-hero-txt"><p class="fc-kicker">Due today</p><h2 class="fc-herotitle">' + plural(dn, 'card') + ' to review</h2><p class="fc-herometa">' + (due.nw ? 'Plus ' + plural(due.nw, 'new card') + ', about ' : 'About ') + mins + ' min' + examSoon(S.sets) + '</p></div><div class="fc-herobtns"><button class="fc-ybtn" type="button" id="hero-review">Review now</button></div>';
+      $('#hero-review').onclick = function () { startReview(null, top[0] && top[0][3]); };
     } else if (has && last) {
       var s = stats(last), pct = s.total ? Math.round(s.known / s.total * 100) : 0;
       var lm = ['flash', 'review', 'learn', 'test'/*lines>*/, 'match'/*<lines*/].indexOf(last.lastMode) >= 0 && UI.on(last.lastMode) ? last.lastMode : UI.on('learn') ? 'learn' : 'flash';
-      var mode = !last.studied ? (lm === 'flash' ? 'Start studying' : 'Start learning') : { flash: 'Keep studying', learn: 'Keep learning', test: 'Take a test'/*lines>*/, match: 'Play Match'/*<lines*/ }[lm] || 'Keep studying';
-      hero.innerHTML = hang(waiting(), true) + '<div class="fc-hero-txt"><p class="fc-kicker">' + (last.studied ? 'Jump back in' : 'Ready when you are') + '</p><h2 class="fc-herotitle">' + esc(last.title) + '</h2><p class="fc-herometa">' + s.known + ' of ' + plural(s.total, 'card') + ' known</p><div class="fc-herobar"><i style="width:0"></i></div></div><div class="fc-herobtns"><button class="fc-ybtn" type="button" id="hero-go">' + mode + '</button></div>';
+      if (lm === 'review' && !dueOf(last).nw) lm = UI.on('learn') && s.known < s.total ? 'learn' : 'flash'; // nothing is left to review: the button led to an empty page
+      var half = lm === 'test' && halfOf(last), nx = nextDay(last);
+      var mode = half ? 'Finish your test' : !last.studied ? (lm === 'flash' ? 'Start studying' : 'Start learning') : { flash: 'Keep studying', learn: 'Keep learning', test: 'Take a test'/*lines>*/, match: 'Play Match'/*<lines*/ }[lm] || 'Keep studying';
+      hero.innerHTML = hang(waiting(), true) + '<div class="fc-hero-txt"><p class="fc-kicker">' + (last.studied ? 'Jump back in' : 'Ready when you are') + '</p><h2 class="fc-herotitle">' + esc(last.title) + '</h2><p class="fc-herometa">' + s.known + ' of ' + plural(s.total, 'card') + ' known' + (nx > 0 && !dueOf(last).nw ? '. Next review ' + (nx === 1 ? 'tomorrow' : 'in ' + nx + ' days') : '') + examSoon([last]) + '</p><div class="fc-herobar"><i style="width:0"></i></div></div><div class="fc-herobtns"><button class="fc-ybtn" type="button" id="hero-go">' + mode + '</button></div>';
       var hb = $('#hero .fc-herobar i'); UI.fill('hero ' + last.id, hb, pct, function (x) { hb.style.width = x + '%'; });
       $('#hero-go').onclick = function () { cur = last; startMode(lm); };
     } else {
@@ -1330,9 +1354,9 @@ html.kb .fc-fab { visibility: hidden; }
     $$('#peek .fc-pk').forEach(function (b) { b.onclick = function () { b.querySelector('.ui-face-card').classList.toggle('is-flipped'); }; });
     var pk = $('#peek'); pk.scrollLeft = 0;
     pk.onscroll = function () { var w = pk.firstChild ? pk.firstChild.offsetWidth + 12 : 1, i = Math.round(pk.scrollLeft / w), n = Math.min(cur.cards.length, 40), dot = n <= 5 ? i : Math.min(4, Math.round(i / Math.max(1, n - 1) * 4)); $$('#dots i').forEach(function (d, k) { d.classList.toggle('on', k === dot); }); };
-    var testCap = cur.test != null ? 'Last score ' + cur.test + '%' : 'Take a practice test';
+    var place = placeIn(cur), half = halfOf(cur), testCap = half ? 'Half done, ' + half.n + ' of ' + half.qs.length + ' answered' : cur.test != null ? 'Last score ' + cur.test + '%' : 'Take a practice test';
     var dd = dueOf(cur), ddn = dd.lrn + dd.rev, rvCap = ddn ? plural(ddn, 'card') + ' to review today' + (dd.nw ? ', ' + dd.nw + ' new' : '') : dd.nw ? plural(dd.nw, 'new card') + ' to start today' : nextDueText(cur);
-    $('#modes').innerHTML = [['flash', 'Flashcards', 'Review terms and definitions'], ['review', 'Review', rvCap], ['learn', 'Learn', 'Short rounds until you know them'], ['test', 'Test', testCap]/*lines>*/, ['match', 'Match', cur.best ? 'Your best time is ' + fmtTime(cur.best) : 'Match terms against the clock']/*<lines*/].map(function (m) {
+    $('#modes').innerHTML = [['flash', 'Flashcards', place ? 'Carry on from card ' + (place.i + 1) + ' of ' + place.o.length : 'Review terms and definitions'], ['review', 'Review', rvCap], ['learn', 'Learn', 'Short rounds until you know them'], ['test', 'Test', testCap]/*lines>*/, ['match', 'Match', cur.best ? 'Your best time is ' + fmtTime(cur.best) : 'Match terms against the clock']/*<lines*/].map(function (m) {
       return '<button class="fc-mode" type="button" data-mode="' + m[0] + '">' + ART.mode[m[0]] + '<span style="min-width:0"><b>' + m[1] + '</b><span>' + esc(m[2]) + '</span></span>' + icon('forward', 'ui-chev') + '</button>';
     }).join('');
     $$('#modes [data-mode]').forEach(function (b) { b.onclick = function () { startMode(b.getAttribute('data-mode')); }; });
@@ -1367,9 +1391,9 @@ html.kb .fc-fab { visibility: hidden; }
     UI.sheet('more');
   };
   function clearProgress(then) {
-    var set = cur, nt = newToday(), n = nt.n[set.id], x = nt.x[set.id], before = set.cards.map(function (c) { return [c.id, S.prog[c.id], S.srs[c.id]]; });
-    set.cards.forEach(function (c) { delete S.prog[c.id]; delete S.srs[c.id]; }); delete nt.n[set.id]; delete nt.x[set.id]; save(); then();
-    UI.toast('Progress cleared', { undo: function () { before.forEach(function (p) { if (p[1]) S.prog[p[0]] = p[1]; if (p[2]) S.srs[p[0]] = p[2]; }); if (n) nt.n[set.id] = n; if (x) nt.x[set.id] = x; save(); then(true); } });
+    var set = cur, nt = newToday(), n = nt.n[set.id], x = nt.x[set.id], at = set.at, before = set.cards.map(function (c) { return [c.id, S.prog[c.id], S.srs[c.id]]; });
+    set.cards.forEach(function (c) { delete S.prog[c.id]; delete S.srs[c.id]; }); delete nt.n[set.id]; delete nt.x[set.id]; delete set.at; save(); then();
+    UI.toast('Progress cleared', { undo: function () { before.forEach(function (p) { if (p[1]) S.prog[p[0]] = p[1]; if (p[2]) S.srs[p[0]] = p[2]; }); if (n) nt.n[set.id] = n; if (x) nt.x[set.id] = x; if (at) set.at = at; save(); then(true); } });
   }
   $('#mo-done').onclick = function () { UI.close('more'); };
   function startMode(m) {
@@ -1377,7 +1401,7 @@ html.kb .fc-fab { visibility: hidden; }
     if (UI.on && !UI.on(m === 'flash' ? 'flash' : m)) m = 'flash';
     if (UI.stack().indexOf('set') < 0) { renderSet(); UI.push('set', { quiet: true }); }
     cur.lastMode = m; S.last = cur.id; saveSoon();
-    if (m === 'flash') startFlash(); else if (m === 'review') startReview([cur]); else if (m === 'learn') startLearn(); else if (m === 'test') openTestSetup();/*lines>*/ else openMatch();/*<lines*/
+    if (m === 'flash') startFlash(); else if (m === 'review') startReview([cur]); else if (m === 'learn') startLearn(); else if (m === 'test') { if (!openHalf()) openTestSetup(); }/*lines>*/ else openMatch();/*<lines*/
   }
 
   /* ---------- copy a set out ---------- */
@@ -1402,13 +1426,23 @@ html.kb .fc-fab { visibility: hidden; }
     F.i++; studied(); cur.studied = Date.now(); showFlash(); saveSoon();
   }
   function bump(dir) { var el = $(dir === 'know' ? '#fl-know' : '#fl-learn'); el.classList.add('bump'); setTimeout(function () { el.classList.remove('bump'); }, 260); }
-  function startFlash(ids) {
+  function startFlash(ids, anew) {
     var cards = pool(); if (ids) cards = cards.filter(function (c) { return ids.indexOf(c.id) >= 0; });
-    F = { cards: cards, i: 0, know: 0, learn: 0, hist: [] }; lastAct = Date.now();
-    $('#fl-hint').style.opacity = 1; showFlash(); if (UI.top() !== 'flash') UI.push('flash');
+    var at = !ids && !anew && placeIn(cur); lastAct = Date.now();
+    F = { cards: cards, i: 0, know: 0, learn: 0, hist: [], part: !!ids };
+    if (at) { F.cards = at.o.map(function (id) { return cards.find(function (c) { return c.id === id; }); }); F.i = at.i; F.know = at.k; F.learn = at.l; }
+    $('#fl-hint').style.opacity = at ? 0 : 1; showFlash(); if (UI.top() !== 'flash') UI.push('flash');
+    if (at) UI.toast('Carrying on from card ' + (at.i + 1), { label: 'Start again', undo: function () { if (UI.top() === 'flash') startFlash(null, true); } });
+  }
+  // How far a pass through the cards had got, for two days: a call or a tap on the cross in card 18 of 30 began again at card 1
+  function placeIn(set) {
+    var at = set.at, all = {}, n = 0; if (!at || !Array.isArray(at.o) || !(at.i > 0 && at.i < at.o.length) || daysTo(at.d) < -2) return null;
+    var stars = S.opt.starred && set.cards.some(function (c) { return c.star; }); set.cards.forEach(function (c) { if (!stars || c.star) { all[c.id] = 1; n++; } });
+    return n === at.o.length && at.o.every(function (id) { return all[id]; }) ? at : null;
   }
   function showFlash() {
     var n = F.cards.length, done = F.i >= n;
+    if (!F.part) { if (done || !F.i) delete cur.at; else cur.at = { o: F.cards.map(function (c) { return c.id; }), i: F.i, k: F.know, l: F.learn, d: ymd() }; }
     $('#fl-play').hidden = done; $('#fl-done').hidden = !done;
     $('#fl-pos').textContent = done ? '' : (F.i + 1) + ' / ' + n;
     $('#fl-line').style.width = (Math.min(F.i, n) / n * 100) + '%';
@@ -1438,11 +1472,12 @@ html.kb .fc-fab { visibility: hidden; }
       '<div class="acts">' + (left.length ? '<button class="ui-btn block" type="button" id="fd-left">Keep reviewing ' + plural(left.length, 'card') + '</button>' : '') + '<button class="ui-btn block ' + (left.length ? 'tinted' : '') + '" type="button" id="fd-learn">Practise with questions</button><button class="ui-btn block gray" type="button" id="fd-again">Restart Flashcards</button></div>';
     var l = $('#fd-left'); if (l) l.onclick = function () { startFlash(left.map(function (c) { return c.id; })); };
     $('#fd-learn').onclick = function () { cur.lastMode = 'learn'; save(); UI.pop(); setTimeout(startLearn, 40); };
-    $('#fd-again').onclick = function () { startFlash(); };
+    $('#fd-again').onclick = function () { startFlash(null, true); };
   }
   $('#fl-undo').onclick = function () { if (!F || !F.hist.length) return; stopPlay(); var h = F.hist.pop(); S.prog[h.c.id] = h.p; if (h.dir !== 'skip') F[h.dir]--; F.i--; unlog(h.day, h.dir === 'know' ? 1 : 0, h.dir === 'learn' ? 1 : 0); showFlash(); saveSoon(); };
   $('#fl-say').onclick = function () { if (!F || F.i >= F.cards.length) return; var c = F.cards[F.i]; if (deck.flipped()) UI.say(back(c), backLang()); else UI.say(front(c), frontLang()); };
   $('#fl-star').onclick = function () { if (!F || F.i >= F.cards.length) return; var c = F.cards[F.i]; c.star = !c.star; save(); var st = $('#fl-star'); st.classList.toggle('on', c.star); st.innerHTML = icon(c.star ? 'starfill' : 'star'); };
+  $('#fl-edit').onclick = function () { if (!F || F.i >= F.cards.length) return; stopPlay(); openCardEdit(F.cards[F.i], function () { if (F && UI.top() === 'flash') showFlash(); }); };
   // play: each card shows, turns over, then the next one comes, until a tap stops it
   function stopPlay() { clearTimeout(playT); playT = 0; var b = $('#fl-play-btn'); b.classList.remove('playing'); b.innerHTML = icon('play'); }
   $('#fl-play-btn').onclick = function () {
@@ -1574,10 +1609,30 @@ html.kb .fc-fab { visibility: hidden; }
       return q;
     });
     if (!retake) qs.sort(function (a, b) { return ['tf', 'mc', 'wr'].indexOf(a.k) - ['tf', 'mc', 'wr'].indexOf(b.k); });
-    T = { t0: Date.now(), done: false, qs: qs, again: !!retake, of: cur.id };
+    T = { t0: Date.now(), done: false, qs: qs, again: !!retake, of: cur.id, with: t.with }; dropHalf();
     renderTest(); if (UI.top() !== 'test') UI.push('test');
   }
   var blank = function (q) { return q.pick == null || !String(q.pick).trim(); };
+  // A test begun is kept with each answer, so that going home or a call loses none of it
+  var halfT = 0;
+  function dropHalf() { clearTimeout(halfT); halfT = 0; if (HALF) { HALF = null; UI.store.set(TKEY, null); } }
+  function keepHalf() {
+    clearTimeout(halfT); halfT = 0; if (!T || T.done) return; if (T.qs.every(blank)) return dropHalf();
+    HALF = { of: T.of, again: T.again, with: T.with, secs: Math.round((Date.now() - T.t0) / 1000), qs: T.qs.map(function (q) { return { id: q.c.id, k: q.k, ask: q.ask, right: q.right, truth: q.truth, shown: q.shown, opts: q.opts, pick: q.pick }; }) };
+    UI.store.set(TKEY, HALF);
+  }
+  function halfOf(set) {
+    if (!HALF || HALF.of !== set.id) return null;
+    var qs = HALF.qs.map(function (q) { var c = set.cards.find(function (x) { return x.id === q.id; }); return c && Object.assign({}, q, { c: c }); }).filter(Boolean), n = qs.filter(function (q) { return !blank(q); }).length;
+    return n ? { qs: qs, n: n } : null;
+  }
+  function openHalf() {
+    var h = halfOf(cur); if (!h) return false;
+    T = { t0: Date.now() - (HALF.secs || 0) * 1000, done: false, qs: h.qs, again: !!HALF.again, of: cur.id, with: HALF.with };
+    renderTest(); $('#ts-body').scrollTop = 0; UI.push('test');
+    var el = $('#ts-body [data-q="' + T.qs.findIndex(blank) + '"]'); if (el) setTimeout(function () { el.scrollIntoView({ block: 'center', behavior: still() ? 'auto' : 'smooth' }); }, 420);
+    return true;
+  }
   function handIn() {
     var left = T.qs.filter(blank).length;
     if (!left || T.told) return gradeTest();
@@ -1592,17 +1647,17 @@ html.kb .fc-fab { visibility: hidden; }
       var inner = q.k === 'tf' ? '<div class="pair">' + esc(q.shown) + '</div><div class="tf"><button class="fc-opt" type="button" data-v="1">True</button><button class="fc-opt" type="button" data-v="0">False</button></div>'
         : q.k === 'mc' ? '<div class="fc-opts">' + q.opts.map(function (o, j) { return '<button class="fc-opt" type="button" data-v="' + j + '"><span class="n">' + (j + 1) + '</span><span>' + esc(o) + '</span></button>'; }).join('') + '</div>'
         : '<input enterkeyhint="done" class="ui-input" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Your answer" data-in>';
-      return h + '<div class="fc-qcard" data-q="' + i + '"><div class="top"><span>' + (S.opt.test.with === 'def' ? 'Term' : 'Definition') + '</span><span>' + (i + 1) + ' of ' + T.qs.length + '</span></div><div class="qt">' + esc(q.ask) + '</div>' + inner + '<div class="verdict" hidden></div></div>';
+      return h + '<div class="fc-qcard" data-q="' + i + '"><div class="top"><span>' + (T.with === 'def' ? 'Term' : 'Definition') + '</span><span>' + (i + 1) + ' of ' + T.qs.length + '</span></div><div class="qt">' + esc(q.ask) + '</div>' + inner + '<div class="verdict" hidden></div></div>';
     }).join('') + '<div class="ui-pad" style="margin-top:22px"><button class="ui-btn block" type="button" id="ts-submit">Submit test</button></div></div>';
     $$('#ts-body .fc-qcard').forEach(function (el) {
       var q = T.qs[+el.getAttribute('data-q')];
-      el.querySelectorAll('.fc-opt').forEach(function (b) { b.onclick = function () { if (T.done) return; q.pick = b.getAttribute('data-v'); el.querySelectorAll('.fc-opt').forEach(function (x) { x.classList.toggle('picked', x === b); }); testLine(); }; });
-      var inp = el.querySelector('[data-in]'); if (inp) inp.oninput = function () { q.pick = inp.value; testLine(); };
+      el.querySelectorAll('.fc-opt').forEach(function (b) { b.onclick = function () { if (T.done) return; q.pick = b.getAttribute('data-v'); el.querySelectorAll('.fc-opt').forEach(function (x) { x.classList.toggle('picked', x === b); }); testLine(); keepHalf(); }; if (!blank(q)) b.classList.toggle('picked', b.getAttribute('data-v') === q.pick); });
+      var inp = el.querySelector('[data-in]'); if (inp) { if (q.pick) inp.value = q.pick; inp.oninput = function () { q.pick = inp.value; testLine(); clearTimeout(halfT); halfT = setTimeout(keepHalf, 400); }; }
     });
     $('#ts-submit').onclick = handIn; testLine();
   }
   function gradeTest() {
-    if (T.done) return; T.done = true; var right = 0;
+    if (T.done) return; T.done = true; dropHalf(); var right = 0;
     T.qs.forEach(function (q, i) {
       var near = '', ok = q.k === 'tf' ? (q.pick != null && (q.pick === '1') === q.truth) : q.k === 'mc' ? (q.pick != null && q.opts[+q.pick] === q.right) : !!(near = marks(q.pick, q.right));
       if (ok) right++; q.ok = ok;
@@ -1732,9 +1787,13 @@ html.kb .fc-fab { visibility: hidden; }
     $('#ed-acts').innerHTML = '<button class="ui-chip" type="button" id="ed-imp">' + icon('import', 'sm') + 'Import</button>' + (host && host.ai ? '<button class="ui-chip" type="button" id="ed-notes">' + icon('pen', 'sm') + 'From my notes</button>' : '');
     $('#ed-imp').onclick = function () { importInto('edit'); };
     var en = $('#ed-notes'); if (en) en.onclick = function () { openNotes('edit'); };
+    edMore(['desc', 'tl', 'dl'].some(function (k) { return (from || set || {})[k]; }));
     renderEditCards(); UI.push('edit');
     if (!set && !from) setTimeout(function () { try { $('#ed-name').focus({ preventScroll: true }); } catch (e) { /* fine */ } }, 450);
   }
+  // The first card is in view above the keyboard while the title is typed; the rest waits behind one line
+  function edMore(on) { $('#ed-more').hidden = on; $$('[data-edx]').forEach(function (e) { e.hidden = !on; }); }
+  $('#ed-more').onclick = function () { edMore(true); $('#ed-desc').focus({ preventScroll: true }); };
   function editCard(c, i) {
     return '<div class="fc-ecard" data-c="' + c.id + '"><div class="top"><span>' + (i + 1) + '</span><div>' + (host && (host.photo || host.web) ? '<button class="fc-ibtn" type="button" data-img="' + c.id + '" aria-label="' + (c.img ? 'Change the picture' : 'Add a picture') + '">' + icon('camera') + '</button>' : '') + '<button class="fc-ibtn" type="button" data-del="' + c.id + '" aria-label="Delete card">' + icon('delete') + '</button></div></div>' +
       '<div class="fc-field"><input enterkeyhint="next" type="text" data-f="t" value="' + esc(c.t) + '" placeholder="Enter term" autocomplete="off" lang="' + esc($('#ed-tl').value || 'en') + '"><label>Term</label></div>' +
@@ -1760,7 +1819,7 @@ html.kb .fc-fab { visibility: hidden; }
   function addCard() { E.cards.push(newCard()); $('#ed-cards').insertAdjacentHTML('beforeend', editCard(E.cards[E.cards.length - 1], E.cards.length - 1)); draftSoon(); return $('#ed-cards').lastElementChild.querySelector('[data-f="t"]'); }
   $('#edit').addEventListener('keydown', function (e) {
     if (e.key !== 'Enter' || e.isComposing || !E || e.target.tagName !== 'INPUT') return; e.preventDefault();
-    var all = $$('#edit input'), n = all[all.indexOf(e.target) + 1]; if (n) return goTo(n);
+    var all = $$('#edit input').filter(function (x) { return x.offsetParent; }), n = all[all.indexOf(e.target) + 1]; if (n) return goTo(n);
     var box = e.target.closest('[data-c]'), blank = box && !$$('input').some(function (x) { return box.contains(x) && x.value.trim(); }); if (blank) return e.target.blur(); // nothing in the last one: they are done
     goTo(addCard());
   });
@@ -1795,7 +1854,7 @@ html.kb .fc-fab { visibility: hidden; }
     impTarget = target;
     if (host && typeof host.importRows === 'function') {
       try {
-        var r = await host.importRows({ what: 'your flashcard sets', from: 'In your other app, open a set and copy it as text, or save it as a spreadsheet file. Choose the file here, or paste the text.', fields: [{ id: 'term', label: 'Term', type: 'text', need: true, hints: ['term', 'front', 'word'] }, { id: 'def', label: 'Definition', type: 'text', need: true, hints: ['definition', 'back', 'meaning'] }] });
+        var r = await host.importRows({ what: 'your flashcard sets', from: 'Open a set in your other app and copy it as text, or save it as a spreadsheet file. Many apps only let you do that on their website, on a computer. Choose the file here, or paste the text.', fields: [{ id: 'term', label: 'Term', type: 'text', need: true, hints: ['term', 'front', 'word'] }, { id: 'def', label: 'Definition', type: 'text', need: true, hints: ['definition', 'back', 'meaning'] }] });
         if (r && r.rows && r.rows.length) addCards(rowsToCards(r.rows), r.name);
         return;
       } catch (e) { /* the paste sheet below */ }
@@ -1872,9 +1931,14 @@ html.kb .fc-fab { visibility: hidden; }
     R = { all: all, sets: sets, rev: rev, lrn: lrn, nw: nw, since: 0, done: 0, again: 0, secs: 0, hist: [], item: null, shown: false };
     lastAct = Date.now();
   }
-  function startReview(sets) { buildReview(sets); nextReview(); if (UI.top() !== 'review') UI.push('review'); }
+  function startReview(sets, first) {
+    buildReview(sets);
+    // the card that lay on top of the first page is the first one asked
+    var i = first ? R.rev.findIndex(function (it) { return it.c.id === first; }) : -1; if (i > 0) R.rev.unshift(R.rev.splice(i, 1)[0]); R.first = i >= 0;
+    nextReview(); if (UI.top() !== 'review') UI.push('review'); }
   function takeNext() {
     var now = Date.now(); R.lrn.sort(byDue);
+    if (R.first) { R.first = false; R.since++; return R.rev.shift(); }
     if (R.lrn.length && S.srs[R.lrn[0].c.id].due <= now) return R.lrn.shift();
     if (R.rev.length && (!R.nw.length || R.since < 3)) { R.since++; return R.rev.shift(); }
     if (R.nw.length) { R.since = 0; return R.nw.shift(); }
@@ -1975,7 +2039,9 @@ html.kb .fc-fab { visibility: hidden; }
     var sets = R.sets, fc = forecast(sets, 7), later = R.lrn.length, moreNew = sets.reduce(function (n, st) { return n + st.cards.filter(isNewCard).length; }, 0), mins = Math.max(1, Math.round(R.secs / 60));
     var nextK = 0; for (var i = 1; i < 7; i++) if (fc[i]) { nextK = i; break; }
     var title = R.done ? (later ? 'Nearly done' : 'Done for today') : later ? 'Nearly done' : 'All caught up';
-    var line = R.done ? 'You reviewed ' + plural(R.done, 'card') + ' in about ' + plural(mins, 'minute') + (R.again ? ', and ' + R.again + ' needed another go.' : ', all right first time.') : 'Nothing is due right now.';
+    // cards, not answers: a new card is asked twice before it is put off to another day
+    var only = function (h) { return new Set(h.map(function (x) { return x.it.c.id; })).size; }, seen = only(R.hist), again = only(R.hist.filter(function (x) { return x.n === 1; }));
+    var line = R.done ? 'You reviewed ' + plural(seen, 'card') + ' in about ' + plural(mins, 'minute') + (again ? ', and ' + again + ' needed another go.' : ', all right first time.') : 'Nothing is due right now.';
     var nextLine = later ? plural(later, 'card') + (later === 1 ? ' comes' : ' come') + ' back in a few minutes.' : fc[1] ? plural(fc[1], 'card') + ' due tomorrow.' : nextK ? 'Next review in ' + nextK + ' days.' : moreNew ? 'Start some new cards whenever you’re ready.' : 'Nothing else is due this week.';
     el.innerHTML = ART.cheer() + '<h2>' + title + '</h2><p>' + line + ' ' + nextLine + '</p>' +
       '<div class="fc-next"><h3>Coming up</h3><p>Cards due each day this week</p><div id="rv-fc"></div></div>' +

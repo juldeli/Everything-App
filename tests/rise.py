@@ -5,6 +5,7 @@
 
   still   with nothing moving (as every other test sees it): one whole phone, inside the screen, one box, and no more than that to look at
   made    each app put together again from its parts is there on the phone, its pictures are light, and none is about the body
+  opens   the things come out from behind the phone once, and it is never black
   show    the wish is typed, sent and becomes the app; the phone is never empty; only place, size and see-through move, so the phone's chip can carry it;
           no long task on a machine four times slower; nothing is left behind after three apps
   hands   writing stops it at any moment, what they write brings the app of that kind, a swipe the next one, a tap puts the words in the box, an arrow
@@ -28,7 +29,7 @@ DIST = os.environ.get('DIST') or os.path.join(ROOT, 'dist')
 bad = []
 CUTS = json.loads(open(os.path.join(ROOT, 'src/lib/rise-cuts.ts')).read().split('RiseCut> = ', 1)[1].rsplit(';', 1)[0])
 SRC = open(os.path.join(ROOT, 'src/lib/rise.ts')).read()
-WORDS = {k: w.replace('savings pot', 'savings goal') for k, w in re.findall(r"  app\('(\w+)', '([^']+)'", SRC)}  # as an American phone shows them, which is what a test's browser is
+WORDS = {k: w for k, w in re.findall(r"  app\('(\w+)', '([^']+)'", SRC)}
 
 
 def yes(ok, what):
@@ -112,6 +113,24 @@ def american(b):
         s.ctx.close()
 
 
+# How far each thing is from its place, picture by picture, from the first on.
+THINGS = "window.__t = []; (function f() { const a = [...document.querySelectorAll('.ri-thing')].map((e) => Math.round(Math.abs(new DOMMatrix(getComputedStyle(e).transform).m41))); if (a.length) window.__t.push([performance.now(), a]); if (window.__t.length < 200) requestAnimationFrame(f); })()"
+
+
+def opens(b):
+    s = open_(b)
+    s.ctx.add_init_script(THINGS)
+    s.p.reload()
+    s.p.wait_for_function('() => window.__t.length > 1 && window.__t[window.__t.length - 1][0] - window.__t[0][0] > 1250')  # they are out by then, and the next app is not there yet: by the clock, as the cloud's WebKit draws fewer pictures a second
+    seen = s.p.evaluate('window.__t.filter((x) => x[0] - window.__t[0][0] <= 1250).map((x) => x[1])')
+    yes(min(seen[0]) > 40, f'the things stand beside the phone before they come out from behind it: {seen[0]}')
+    for k in range(len(seen[0])):
+        out = next((i for i, x in enumerate(seen) if len(x) > k and x[k] < 2), None)
+        yes(out is not None and all(x[k] < 30 for x in seen[out:]), f'thing {k + 1} goes in again after it has come out, or never comes: {[x[k] for x in seen]}')
+    yes(s.p.evaluate("() => getComputedStyle(document.querySelector('.ri-bare')).backgroundColor") not in ('rgba(0, 0, 0, 0)', 'rgb(0, 0, 0)'), 'the phone is black until its picture is unpacked')
+    s.ctx.close()
+
+
 def show(b):
     s = open_(b)
     if b.browser_type.name == 'chromium':
@@ -134,7 +153,7 @@ def show(b):
     yes(not empty, 'the phone was empty')
     yes(not other, f'something moves that the phone’s chip cannot carry: {other}')
     if b.browser_type.name == 'chromium':
-        yes(not [x for x in s.p.evaluate('window.__long') if x > 90], f'the page stood still: {s.p.evaluate("window.__long")} ms')
+        print("     stops of over 50 ms:", s.p.evaluate("window.__long"), flush=True) or yes(not [x for x in s.p.evaluate('window.__long') if x > 90], f'the page stood still: {s.p.evaluate("window.__long")} ms')
     s.p.locator('.h-box').click()
     s.p.wait_for_timeout(3000)  # timing: longer than one change takes, and then nothing may be left of it
     n = s.p.evaluate("() => ['.ri-app', '.ri-things', '.ri-dot', '.ri-spread'].map((q) => document.querySelectorAll(q).length)")
@@ -218,7 +237,7 @@ def calm(b):
     s.ctx.close()
 
 
-PARTS = {'still': still, 'made': made, 'american': american, 'show': show, 'hands': hands, 'calm': calm}
+PARTS = {'still': still, 'made': made, 'american': american, 'opens': opens, 'show': show, 'hands': hands, 'calm': calm}
 if __name__ == '__main__':
     serve(DIST, F.PORT)
     with sync_playwright() as pw:

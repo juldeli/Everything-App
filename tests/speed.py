@@ -4,6 +4,7 @@
   python3 tests/speed.py changed [FILE ...]   the parts that what has changed can touch, longest first (npm run test:changed runs them)
   python3 tests/speed.py full                 every part, longest first
   python3 tests/speed.py guard                fails if one of the rules has been taken out: runs in the part "quick" and in every cloud run
+  python3 tests/speed.py rest                 what a full run of this version still owes: a second one sends only that
   python3 tests/speed.py owed                 fails while something that failed in the last full run has not passed since: that goes alone first
   python3 tests/speed.py gate                 fails unless every part has passed on exactly this code since the release's own full run began
   python3 tests/speed.py pauses [--save]      the pauses that say no reason, by file
@@ -207,6 +208,15 @@ def gate():
     return False
 
 
+def rest(mem=None):
+    """What a full run of this version still owes, when there has been one (stopped, or with faults): every part that has not passed on exactly this
+    code since it began. Empty when none was made, so that the first full run of a version is always every part."""
+    mem = mem or kept()
+    now, rel = prints(), mem.get('release')
+    if not rel or rel.get('version') != version(): return []
+    return by_time([p for p in cloud() if mem['parts'].get(p, {}).get('print') != now[family(p)] or not mem['parts'][p].get('release')], mem.get('times', {}))
+
+
 def owed(names=None):
     """What failed in the last full run and has not passed since: sent alone before another full run (29 December 2026: moves-webkit failed in two
     full runs of 0.102.0 with one and the same fault, and the second took 67 minutes). `names`: (part, how it ended) to look at instead of asking GitHub."""
@@ -232,17 +242,18 @@ def parts_for(message):
 
 
 def main():
-    what, *rest = sys.argv[1:] or ['']
-    if what == 'changed': print('\n'.join(pick([a for a in rest if not a.startswith('--')] or None)))
+    what, *args = sys.argv[1:] or ['']
+    if what == 'changed': print('\n'.join(pick([a for a in args if not a.startswith('--')] or None)))
     elif what == 'full': print('\n'.join(release()))
     elif what == 'parts': print(json.dumps(parts_for(sh('git', 'log', '-1', '--format=%B').stdout)))
     elif what == 'guard': sys.exit(guard())
     elif what == 'gate': sys.exit(gate())
     elif what == 'owed': sys.exit(owed())
+    elif what == 'rest': print(' '.join(rest()))
     elif what == 'pauses':
         now = bare()
         print('\n'.join(f'{n:4} {f}' for f, n in sorted(now.items(), key=lambda x: -x[1])), f'\n{sum(now.values())} in all')
-        if '--save' in rest:
+        if '--save' in args:
             f = ROOT / 'tests/speed.json'
             f.write_text(json.dumps({**json.loads(f.read_text()), 'pauses': now}, indent=1, sort_keys=True) + '\n')
     else: sys.exit(__doc__)

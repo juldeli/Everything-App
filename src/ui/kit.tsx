@@ -84,8 +84,10 @@ export const appEl = (): HTMLElement => document.getElementById('app') || docume
 // the last one pressed is remembered. After a tap no ring is drawn round it (data-quiet, in styles.css); after a key, one is.
 let pressed: HTMLElement | null = null;
 let byKey = false;
+let tapAt: { x: number; y: number; at: number } | null = null; // the last tap of a finger, for hush() below
 if (typeof document !== 'undefined') {
   document.addEventListener('click', (e) => void (pressed = (e.target as Element | null)?.closest?.<HTMLElement>('button, a, [role="button"]') || null), true);
+  document.addEventListener('click', (e) => void (e.detail && (tapAt = { x: e.clientX, y: e.clientY, at: Date.now() })), true);
   document.addEventListener('pointerdown', () => void (byKey = false), true);
   document.addEventListener('keydown', () => void (byKey = true), true);
 }
@@ -120,6 +122,32 @@ export function comeUp(el: HTMLElement | null): void {
   el.classList.remove('is-from');
 }
 
+/** A tap has just closed a sheet: for a moment the spot under that finger takes no other, or the second of two quick taps lands on what lies behind and
+ *  switches it (30 December 2026). Only that spot, so a tap anywhere else is heard at once. A finger already on it is waited for. */
+let hushed: (() => void) | null = null;
+function hush(): void {
+  if (!tapAt || Date.now() - tapAt.at > 1000) return;
+  hushed?.();
+  const el = document.createElement('div');
+  el.className = 'k-hush';
+  el.setAttribute('aria-hidden', 'true');
+  el.style.left = `${tapAt.x}px`;
+  el.style.top = `${tapAt.y}px`;
+  const gone = () => {
+    window.clearTimeout(t);
+    el.remove();
+    if (hushed === gone) hushed = null;
+  };
+  const end = Date.now() + 350;
+  let t = window.setTimeout(gone, 350);
+  const wait = (ms: number) => (window.clearTimeout(t), (t = window.setTimeout(gone, ms)));
+  el.onpointerdown = () => wait(1500);
+  el.onpointerup = el.onpointercancel = () => wait(Math.max(60, end - Date.now()));
+  el.onclick = () => undefined; // it answers taps, or an iPhone looks for something near it that does
+  appEl().append(el);
+  hushed = gone;
+}
+
 export function Sheet({
   open,
   onClose,
@@ -131,7 +159,8 @@ export function Sheet({
   children,
 }: {
   open: boolean;
-  onClose: () => void;
+  /** Without one there is no way out but the buttons in it. */
+  onClose?: () => void;
   title?: string;
   /** A look of its own: an app's menu takes that app's colours (pieces/AppMenu.tsx). */
   look?: { className: string; style?: React.CSSProperties };
@@ -145,7 +174,7 @@ export function Sheet({
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         e.stopPropagation();
-        onClose();
+        onClose?.();
       }
     };
     window.addEventListener('keydown', onKey);
@@ -174,7 +203,9 @@ export function Sheet({
   useLayoutEffect(() => {
     if (here) comeUp(wrap.current);
   }, [here]);
-  usePullDown(box, open && !top, onClose);
+  usePullDown(box, open && !top && !!onClose, () => onClose?.());
+  useLayoutEffect(() => (open ? hush : undefined), [open]);
+  const beside = useRef(false); // the finger came down beside the sheet, and not in it to be drawn out
   if (!open && !leaving) return null;
   const shown = open ? { children, title, action } : last.current;
   return createPortal(
@@ -182,17 +213,20 @@ export function Sheet({
       ref={wrap}
       className={cx('k-sheet-wrap', top && 'is-top', full && 'is-full', !open && 'is-out')}
       aria-hidden={!open || undefined}
-      onPointerDown={(e) => {
-        if (e.target === e.currentTarget) onClose();
+      onPointerDown={(e) => void (beside.current = e.target === e.currentTarget)}
+      onClick={(e) => {
+        if (beside.current && e.target === e.currentTarget) onClose?.();
       }}
     >
       <div ref={box} tabIndex={-1} className={cx('k-sheet', look?.className)} style={look?.style} role="dialog" aria-modal="true" aria-label={shown.title}>
         <div className="k-sheet-head">
           <h2 className="h2 clip">{shown.title}</h2>
           {shown.action}
-          <IconBtn label="Close" sound="back" onClick={onClose}>
-            <I.close />
-          </IconBtn>
+          {onClose && (
+            <IconBtn label="Close" sound="back" onClick={onClose}>
+              <I.close />
+            </IconBtn>
+          )}
         </div>
         <div className="k-sheet-body">{shown.children}</div>
       </div>
@@ -475,9 +509,13 @@ export function TextSheet({
   dictate?: boolean | 'stays';
 }) {
   const [v, setV] = useState(initial);
-  useEffect(() => {
-    if (open) setV(initial);
-  }, [open, initial]);
+  // Its words are in it from its first picture: put there a moment later, Save came in grey and turned black on the way (30 December 2026).
+  const [was, setWas] = useState(open ? initial : null);
+  const now = open ? initial : null;
+  if (was !== now) {
+    setWas(now);
+    if (now !== null) setV(now);
+  }
   const ok = v.trim().length > 0;
   const save = () => ok && onSave(v.trim());
   return (

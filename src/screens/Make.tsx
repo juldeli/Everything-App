@@ -2,7 +2,7 @@
 // is used when they ask for an app they already have to be changed.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { CODE_WAY, DESIGN, MAKER, PLAN_WAY, STORE } from '../config';
-import { needsCare, passes, useAgain, useAi, whyNow } from '../lib/ai';
+import { DAYS, needsCare, passes, useAgain, useAi, whyNow } from '../lib/ai';
 import { keepAwake } from '../lib/awake';
 import { useMaking } from '../lib/making';
 import { heldBuild, heldChange, holdChange, leaveBuild, lineDown, makingHere } from '../lib/hold';
@@ -532,7 +532,7 @@ export function Make({ route }: { route: Route }) {
           </div>
         </div>
         <div className="scr-foot">
-          {why !== 'declined' && !['no_code', 'off', 'budget', 'code_limit', 'device_limit', 'adult', 'blocked', 'age'].includes(why) && (
+          {why !== 'declined' && !['no_code', 'off', ...DAYS, 'adult', 'blocked', 'age'].includes(why) && (
             <Slab tone="acc" size="lg" onClick={() => run(old ? ask : text.trim())}>
               Try again
             </Slab>
@@ -579,7 +579,8 @@ export function Make({ route }: { route: Route }) {
               {bare && (missed || (STORE && empty)) ? (STORE && empty && missed ? 'Say in a few words what it should do, or tap one below. ' : 'Say in a few words what it should do. ') : ''}
             </b>
             {STORE ? (
-              'What you type goes to Claude, an AI made by Anthropic, to make your app.'
+              // Untrue as it was for one of ours, which opens with nothing sent: "habits", stopped halfway (30 December 2026).
+              agreed ? 'What you type goes to Claude, an AI made by Anthropic, unless one of our own apps does it.' : 'If this needs Claude, an AI made by Anthropic, we ask you first.'
             ) : (
               <>
                 This goes to our AI to build it. {MAKER} does not see it.

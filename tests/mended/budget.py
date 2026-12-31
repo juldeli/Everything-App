@@ -201,3 +201,103 @@ def a_deleted_payment_makes_its_bill_due_again(a):
 def an_older_payment_deleted_leaves_the_bill(a):
     "New with the mend above: only the last payment moves the date back."
     a.open(_state(bills=[_bill(next='2027-01-31')], tx=[dict(_out(700, 'rent', '2026-10-31'), payee='Rent', bill='b1')]), at=NOW); _tab(a, 'tx'); a.tap('Rent'); a.tap(css='#ad-del'); a.wait(400); a.yes(not _s(a)['tx'] and _s(a)['bills'][0]['next'] == '2027-01-31', 'the date moved')
+
+
+def _rows(a): return a.js("[...document.querySelectorAll('#ad-cats .nm')].map(e => e.textContent)")
+
+
+def a_new_month_can_have_the_plan_of_the_last(a):
+    "On the first of the month every category had to be opened and typed again."
+    st = _state(tx=[_in(1000), _out(25, 'food'), _in(500, '2027-01-01')], assign={'2026-12': {'rent': 700, 'food': 20, 'bus': 40}}); st['budget:v1']['groups'][2]['cats'][0]['target'] = {'kind': 'month', 'amt': 30}
+    a.open(st, at='2027-01-01T09:41'); a.tap('Same as December')
+    a.yes(_s(a)['assign']['2027-01'] == {'rent': 700, 'food': 20, 'bus': 20}, str(_s(a)['assign'])); a.yes('£740.00 shared out, £0.00 left' in a.text(), 'the words'); _undo(a); a.yes('2027-01' not in _s(a)['assign'], 'Undo left some of it')
+    a.tap(css='#m-prev'); a.yes('Same as' not in a.text(), 'it is offered in a month that has a plan'); st['budget:v1']['assign'] = {}; a.open(st, at='2027-01-01T09:41'); a.yes('Same as' not in a.text(), 'it is offered with no plan before')
+
+
+def what_is_overspent_is_covered_in_one_tap(a):
+    "Covering £5 meant Move money, typing the amount, a list and Move."
+    a.open(_state(tx=[_in(1000), _out(25, 'food')], assign={'2026-12': {'rent': 700, 'food': 20, 'bus': 40}}), at=NOW); a.tap('Everyday'); a.tap('Groceries')
+    a.yes(a.js("[...document.querySelectorAll('[data-cov]')].map(e => e.textContent)") == ['Left to plan £240', 'Transport £40', 'Rent £700'], 'the places to take it from'); a.tap(css='[data-cov="1"]')
+    a.yes(_s(a)['assign']['2026-12'] == {'rent': 700, 'food': 25, 'bus': 35} and not a.count('[data-cov]'), str(_s(a)['assign'])); _undo(a); a.yes(_s(a)['assign']['2026-12']['food'] == 20, 'Undo'); a.tap(css='[data-cov="0"]'); a.yes(_s(a)['assign']['2026-12'] == {'rent': 700, 'food': 25, 'bus': 40}, 'from what is left to plan')
+    a.open(_state(tx=[_in(20), _out(25, 'food')], assign={'2026-12': {'food': 17, 'bus': 3}}), at=NOW); a.tap('Everyday'); a.tap('Groceries'); a.tap(css='[data-cov]'); a.yes(_s(a)['assign']['2026-12'] == {'food': 20}, 'more was taken than there was'); a.yes(not a.count('[data-cov]'), 'nothing is left to take')
+
+
+def spending_too_much_offers_to_cover_it(a):
+    "The message said to move money and gave no way to."
+    a.open(_state(tx=[_in(1000)], assign={'2026-12': {'food': 20}}), at=NOW); a.tap(css='#m-next'); a.tap(css='#wallet [data-add]'); a.type('25', css='#ad-amt'); a.tap(css='#ad-cats [data-c=food]'); a.tap(css='#ad-go'); a.tap('Cover it')
+    a.yes(a.js("document.querySelector('#m-label').textContent") == 'December' and a.count('[data-cov]') == 1, 'it does not open on the month it was spent in')
+
+
+def a_whole_plan_is_made_without_going_back(a):
+    "Each category was opened, typed and closed again by itself."
+    a.open(at=NOW); a.type('1000', css='#start-in'); a.tap('Start my budget'); a.tap(css='#first-cat'); a.yes(a.js("document.activeElement.id") == 'ct-as', 'the box is not ready to type in')
+    a.page.keyboard.type('1600'); a.wait(); a.yes('£600.00 too much' in a.text(), 'it does not count along'); a.js("document.querySelector('#ct-as').value = ''"); a.page.keyboard.type('600'); a.wait(); a.yes('£400.00 left to plan' in a.text(), 'what is left'); a.tap(css='#ct-next button'); a.yes(a.js("document.querySelector('#ct-t').textContent") == 'Council tax', 'the next one is not up'); a.page.keyboard.type('400'); a.tap(css='#ct-next button')
+    A = list(_s(a)['assign']['2026-12'].values()); a.yes(A == [600, 400], str(A)); a.yes(not a.count('#ct-next button'), 'it goes on with nothing left to plan')
+
+
+def what_they_buy_is_above_the_keyboard(a):
+    "Rent and three more bills came first when adding a coffee; groceries lay under the keyboard."
+    a.open(at=NOW); a.tap(css='#wallet [data-add]'); a.yes(_rows(a)[:2] == ['Groceries', 'Eating out'] and _rows(a)[-1] == 'Holiday' and len(_rows(a)) == 15, str(_rows(a)))
+    a.open(_state(tx=[_in(1000), _out(3, 'bus', '2026-12-10'), _out(3, 'bus', '2026-12-11'), dict(_out(3, 'rent', '2026-12-01'), bill='b1'), dict(_out(3, 'rent', '2026-11-01'), bill='b1')]), at=NOW); a.tap(css='#wallet [data-add]'); a.yes(_rows(a) == ['Transport', 'Groceries', 'Rent', 'Holiday'], str(_rows(a)))
+
+
+def a_payment_half_typed_is_there_after_a_phone_call(a):
+    "Going home in the middle of adding lost the amount."
+    a.open(_state(tx=[_in(1000)], assign={'2026-12': {'food': 100}}), at=NOW); a.tap(css='#wallet [data-add]'); a.type('46.20', css='#ad-amt'); a.tap(css='#ad-cats [data-c=food]'); a.reopen()
+    a.yes(a.js("document.querySelector('#sh-add').classList.contains('is-open') && document.querySelector('#ad-amt').value") == '46.20', 'it is gone'); a.tap(css='#ad-go'); a.reopen(); a.yes([t['amt'] for t in _s(a)['tx']] == [1000, -46.2] and not a.count('#ad-amt'), 'it is asked for again once it is saved')
+    a.tap(css='#wallet [data-add]'); a.type('9', css='#ad-amt'); a.tap('Cancel'); a.reopen(); a.yes(not a.count('#ad-amt'), 'it comes back after Cancel')
+    a.tap(css='#wallet [data-add]'); a.type('9', css='#ad-amt'); a.days(1); a.yes(not a.count('#ad-amt'), 'it comes back a day later')
+
+
+def the_rent_is_not_money_to_spend_each_day(a):
+    "£700 put by for the rent was shared out as money to spend each day."
+    a.open(_state(tx=[_in(1000)], assign={'2026-12': {'rent': 700, 'food': 40}}), at=NOW); _tab(a, 'tx'); a.yes('about £20.00 a day' in a.text(), 'with no bill added: ' + a.text()[:300])
+    a.open(_state(tx=[_in(1000)], assign={'2026-12': {'rent': 700, 'food': 40}}, bills=[_bill()]), at=NOW); _tab(a, 'tx'); a.yes('about £20.00 a day' in a.text(), a.text()[:300])
+    a.open(_state(tx=[_in(1000)], assign={'2026-12': {'rent': 700, 'food': 40}}, bills=[_bill(cat='food', amt=10)]), at=NOW); _tab(a, 'tx'); a.yes('about £15.00 a day' in a.text(), 'a bill in another category is not taken off')
+
+
+def money_in_says_how_much_there_is_to_plan(a):
+    "£100 came in on top of £60, and the message said £100.00 left to plan."
+    a.open(_state(tx=[_in(100)], assign={'2026-12': {'food': 40}}), at=NOW); a.tap(css='#wallet [data-add]'); a.tap('Money in'); a.type('100', css='#ad-amt'); a.tap(css='#ad-go'); a.yes('£100.00 added, £160.00 left to plan' in a.text(), 'the words')
+
+
+def a_category_lists_its_payments_by_day(a):
+    "Every row in a category said its name twice and never the day."
+    a.open(_state(tx=[_in(1000), dict(_out(5, 'food', '2026-12-29'), payee='')], assign={'2026-12': {'food': 40}}), at=NOW); a.tap('Everyday'); a.tap('Groceries'); a.yes(a.js("document.querySelector('#ct-tx small').textContent") == 'Yesterday', 'no day')
+
+
+def _row(d, p, v): return {'date': d, 'payee': p, 'amount': v}
+
+
+def _amts(a): return sorted(t['amt'] for t in _s(a)['tx'])
+
+
+def _ready(a, data, lists=None):
+    "The app with our bring-in door there from the start, and maybe rows brought in while it was made."
+    a.open(data, at=NOW); a.page.add_init_script("window.host.importRows = async () => window.__rows;" + (f"window.host.imported = {__import__('json').dumps(lists)};" if lists else '')); a.page.reload(); a.wait(900)
+
+
+def _file(a, rows):
+    a.page.evaluate('(r) => { window.__rows = { rows: r, name: "x" }; }', rows); a.js("document.querySelector('#tx-in').click()"); a.wait(1500)
+
+
+def two_equal_payments_on_one_day_are_two(a):
+    "Two bus fares of the same price on one day came in as one."
+    rows = [_row('2026-12-03', 'Subway ride', -2.9), _row('2026-12-03', 'Subway ride', -2.9), _row('2026-12-04', 'Shop', -5)]
+    _ready(a, _state(tx=[_in(1000)])); _file(a, rows); a.yes(_amts(a) == [-5, -2.9, -2.9, 1000], f'after the file: {_amts(a)}')
+    a.page.reload(); a.wait(900); _file(a, rows + [_row('2026-12-03', 'Subway ride', -2.9)]); a.yes(_amts(a) == [-5, -2.9, -2.9, -2.9, 1000], f'the same file again, with one more: {_amts(a)}')
+
+
+def what_a_card_writes_with_a_plus_is_asked_about(a):
+    "A card that writes purchases with a plus: a hotel came in as income, and nothing was asked."
+    rows = [_row('2026-12-03', 'Hotel', 210), _row('2026-12-04', 'Gas', 38.2), _row('2026-12-05', 'Payment', -100)]
+    _ready(a, _state(tx=[_in(1000)])); _file(a, rows); a.yes('Is this money you spent?' in a.text(), 'it is not asked'); a.tap('I spent it'); a.wait(900)
+    a.yes(_amts(a) == [-210, -38.2, 100, 1000], f'after "I spent it": {_amts(a)}'); a.yes(all(t['cat'] != 'income' for t in _s(a)['tx'] if t['amt'] < 0), 'spending is still income')
+    _ready(a, _state(tx=[_in(1000)])); _file(a, rows); a.tap('It came in'); a.wait(900); a.yes(_amts(a) == [-100, 38.2, 210, 1000], f'after "It came in": {_amts(a)}')
+    _ready(a, _state(tx=[_in(1000)])); _file(a, [_row('2026-12-03', 'Shop', -4), _row('2026-12-04', 'Shop', -5), _row('2026-12-05', 'Pay', 900)]); a.yes('Is this money you spent?' not in a.text() and len(_amts(a)) == 4, 'an ordinary statement is asked about too')
+
+
+def rows_brought_in_while_it_was_made_are_asked_about_too(a):
+    "The same rows, brought in before the app was there, went in without a word."
+    lists = [{'rows': [_row('2026-12-03', 'Hotel', 210), _row('2026-12-04', 'Gas', 38.2)], 'name': 'a'}, {'rows': [_row('2026-12-06', 'Cafe', 4), _row('2026-12-07', 'Cafe', 5)], 'name': 'b'}]
+    _ready(a, 'empty', lists); a.wait(900); a.tap('I spent it'); a.wait(1500); a.tap('I spent it'); a.wait(1500); a.yes(_amts(a) == [-210, -38.2, -5, -4], f'after both: {_amts(a)}'); a.yes('4 payments added' in a.text(), 'it is not said')

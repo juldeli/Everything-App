@@ -20,11 +20,13 @@ let backend: 'idb' | 'ls' | 'mem' = 'mem';
 export async function boot(): Promise<void> {
   // The iPhone app keeps a copy of everything in files of its own (see files.ts), which iOS never clears: that copy
   // wins. Whatever only the web view has (from before the copy existed) is copied over to files on the way in.
+  const own = entries(); // asked for beside the files, not after them
+  own.catch(() => undefined);
   const files = await loadFiles();
   try {
     // A page that froze can still be holding this store when the phone puts a new page in its place (ios/App/App/SignOfLife.swift), and then it
     // never answers: Everything stood on its first picture for good (23 December 2026, a simulated iPhone). The files hold it all as well.
-    const all = await (files ? Promise.race([entries(), new Promise<null>((r) => window.setTimeout(() => r(null), 4000))]) : entries());
+    const all = await (files ? Promise.race([own, new Promise<null>((r) => window.setTimeout(() => r(null), 4000))]) : own);
     for (const [k, v] of all || []) if (typeof k === 'string') mem.set(k, v);
     backend = 'idb';
   } catch {

@@ -283,6 +283,12 @@ html[data-kit] #home .fo-top h1.ui-largetitle { font: 700 28px/44px var(--ui-dis
 .fo-mid { inset: 13%; border-radius: 50%; pointer-events: auto; touch-action: pan-y; }
 .fo-dial .pl, :root[data-dark] .fo-dial .pl { position: relative; } .fo-dial .pl svg { position: absolute; inset: 0; } .fo-dial .pl .up { transition: clip-path var(--m-snappy); }
 @media (prefers-reduced-motion: reduce) { .fo-dial .pl .up { transition: none; } }
+/* the marks leave a smaller width lower down; and the dial keeps a size it can be read at when Customise takes half the screen */
+.fo-sub { max-width: 188px; } .fo-dial { width: min(300px, 78vw, max(40vh, 250px)); }
+@media (max-height: 700px) { .fo-sub { max-width: 156px; } .fo-dial { width: min(250px, 72vw, max(42vh, 220px)); } }
+.fo-lens { transition: opacity 200ms linear, visibility 200ms linear; } .fo-lens.off { opacity: 0; visibility: hidden; }
+.fo-day { align-items: center; gap: 10px; min-height: 30px; } .fo-day > span { flex: none; } .fo-day #day-p { flex: 1; min-width: 0; height: 30px; display: flex; flex-wrap: wrap; gap: 4px; overflow: hidden; } .fo-day #day-p svg { flex: none; width: 32px; height: 30px; display: block; }
+.fo-day svg.ui-i { width: 18px; height: 18px; margin-left: 6px; vertical-align: -3px; color: var(--accent); }
 .fo-out { display: flex; width: 100%; gap: 10px; margin-top: 6px; } .fo-out[hidden] { display: none; } .fo-out .ui-btn { flex: 1; width: auto; min-width: 0; }
 .ui-stepper .fo-emin { width: auto; min-width: 58px; padding: 0 6px; font: 600 15px/20px var(--ui-font); color: var(--accent); font-variant-numeric: tabular-nums; }
 </style>
@@ -304,7 +310,7 @@ html[data-kit] #home .fo-top h1.ui-largetitle { font: 700 28px/44px var(--ui-dis
           <div class="fo-go"><button class="fo-pz" type="button" id="pz" aria-label="Pause" hidden></button><button class="ui-btn block" type="button" id="go">Start</button></div>
           <div class="fo-out" id="brk-out" hidden><button class="ui-btn plain" type="button" id="brk-skip">Skip break</button><button class="ui-btn plain" type="button" id="brk-end">Finish for now</button></div>
           <button class="ui-btn plain fo-brk" type="button" id="brk-br" hidden>Breathe while you rest</button>
-          <div class="fo-day"><span id="day-l"></span><span id="day-r"></span></div>
+          <div class="fo-day"><span id="day-l"></span><span id="day-p" aria-hidden="true"></span><span id="day-r"></span></div>
           <label class="fo-deep" id="deep-wrap"><span>Falls over if you leave the app</span><button class="ui-switch" type="button" role="switch" id="deep" aria-checked="true"></button></label>
         </div>
         <div style="height:28px"></div>
@@ -422,7 +428,7 @@ html[data-kit] #home .fo-top h1.ui-largetitle { font: 700 28px/44px var(--ui-dis
   <div class="ui-sheet-grab"></div>
   <div class="ui-sheet-head"><span style="width:60px"></span><h2>Sounds</h2><button class="ui-navbtn strong" type="button" id="sn-done">Done</button></div>
   <div class="ui-sheet-body">
-    <p class="fo-note" style="margin-top:2px">Plays while you focus and goes quiet for breaks.</p>
+    <p class="fo-note" style="margin-top:2px">Plays while you focus, until you lock your phone. No sound? Check the silent switch.</p>
     <div class="fo-snds" id="sn-list"></div>
     <div class="fo-vol"><span data-ti="speaker"></span><input type="range" min="0" max="100" step="1" id="sn-vol" aria-label="Volume"></div>
     <div style="height:20px"></div>
@@ -519,6 +525,8 @@ html[data-kit] #home .fo-top h1.ui-largetitle { font: 700 28px/44px var(--ui-dis
     S.task = 'tk1'; S.snd = { id: 'rain', vol: .6 };
   }
   var tagOf = function (id) { return S.tags.filter(function (t) { return t.id === id; })[0] || S.tags[S.tags.length - 1] || { id: 'other', name: 'Other', color: '#7a6a5a' }; };
+  // in a sentence: our own four in small letters, theirs as they wrote it (GCSE, Spanish), and nothing for Other
+  var tagSays = function (t) { return t.name === 'Other' ? '' : /^(Study|Work|Reading)$/.test(t.name) ? t.name.toLowerCase() : t.name; };
   var totalH = function () { return S.sessions.filter(function (s) { return s.ok; }).reduce(function (a, s) { return a + s.mins; }, 0) / 60; };
   var unlocked = function (p) { return totalH() >= p[2]; };
   var plantOf = function (id) { return PLANTS.filter(function (p) { return p[0] === id; })[0] || PLANTS[0]; };
@@ -575,17 +583,18 @@ html[data-kit] #home .fo-top h1.ui-largetitle { font: 700 28px/44px var(--ui-dis
   })();
   function lensFor() { return S.mode === 'pomo' ? [] : [15, 25, 45, 60, 90]; }
   function renderHome() {
+    if (!R() && S.mode === 'pomo' && !UI.on('pomo')) S.mode = 'timer'; // Rounds was switched off in Customise
     var r = R(), tg = tagOf(r ? r.tag : S.tag), now = new Date();
     UI.awake(!!r && r.phase === 'focus' && !r.hold); // the phone does not go to sleep (and the plant does not wilt) half way
-    $('#home-sub').textContent = todayLine(); var dm = todayMins(); $('#day-l').innerHTML = dm ? '<b>' + hm(dm) + '</b> today' : 'Nothing yet today'; $('#day-r').innerHTML = S.goal ? 'Goal <b>' + hm(S.goal) + '</b>' : '';
+    $('#home-sub').textContent = todayLine(); renderDay();
     $$('#mode [data-v]').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-v') === S.mode); b.disabled = !!r; b.style.opacity = r && b.getAttribute('data-v') !== S.mode ? .4 : ''; });
     var tk = r ? (r.task ? taskOf(r.task) : null) : curTask(), tON = UI.on('tags'), kON = UI.on('tasks');
     $('#tagbtn').hidden = !tON && !kON;
     $('#tag-dot').style.background = tg.color; $('#tag-name').textContent = tk && kON ? tk.title : tON ? tg.name : 'Pick a task'; $('#tagbtn').disabled = !!r && r.phase === 'focus';
     $('#modes').style.visibility = r ? 'hidden' : '';
-    $('#lens').hidden = !!r || S.mode !== 'timer';
+    $('#lens').hidden = S.mode !== 'timer'; $('#lens').classList.toggle('off', !!r); // it keeps its room, so the big button changes its words where it stands
     $('#lens').innerHTML = lensFor().map(function (m) { return '<button type="button" data-len="' + m + '" class="' + (S.len === m ? 'on' : '') + '">' + m + '</button>'; }).join('') + '<button type="button" data-len="own" class="' + (lensFor().indexOf(S.len) < 0 ? 'on' : '') + '">' + (lensFor().indexOf(S.len) < 0 ? S.len + ' min' : 'Other') + '</button>';
-    $$('#lens [data-len]').forEach(function (b) { b.onclick = function () { var v = b.getAttribute('data-len'); if (v === 'own') { askMins({ title: 'How long?', max: 240, go: function (n) { S.len = n; save(); renderHome(); } }); return; } S.len = +v; save(); renderHome(); }; });
+    $$('#lens [data-len]').forEach(function (b) { b.onclick = function () { if (R()) return; var v = b.getAttribute('data-len'); if (v === 'own') { askMins({ title: 'How long?', max: 240, go: function (n) { S.len = n; save(); renderHome(); } }); return; } S.len = +v; save(); renderHome(); }; });
     $('#deep-wrap').hidden = S.mode === 'watch' || (!!r && r.phase !== 'focus'); $('#deep').setAttribute('aria-checked', S.deep ? 'true' : 'false');
     var pomo = $('#pomo'); pomo.hidden = S.mode !== 'pomo';
     if (S.mode === 'pomo') { var round = r ? (r.over ? nextRound(r) : r.round) : 0; pomo.innerHTML = Array.apply(null, Array(S.pn)).map(function (_, i) { return '<i class="' + (i < round ? 'on' : i === round && r ? 'now' : '') + '"></i>'; }).join(''); }
@@ -600,16 +609,24 @@ html[data-kit] #home .fo-top h1.ui-largetitle { font: 700 28px/44px var(--ui-dis
     renderSndBtn(); syncSound();
     paint();
   }
+  // what stands on the shelf: today's pots, or those of the last day in the week that had any, so nobody starts at nothing in the morning
+  function renderDay() {
+    var t = ymd(), k = t, n = 0; while (!minsOn(k) && n < 6) { k = add(k, -1); n++; } if (!minsOn(k)) k = t;
+    var m = minsOn(k), pots = S.sessions.filter(function (s) { return s.ok && ymd(new Date(s.t)) === k; }).sort(function (a, b) { return b.t - a.t; }).slice(0, 6), key = pots.map(function (s) { return s.plant; }).join();
+    $('#day-l').innerHTML = m ? '<b>' + hm(m) + '</b> ' + (k === t ? 'today' : k === add(t, -1) ? 'yesterday' : 'on ' + parse(k).toLocaleDateString('en-GB', { weekday: 'long' })) : 'Nothing yet today';
+    $('#day-r').innerHTML = S.goal ? 'Goal <b>' + hm(S.goal) + '</b>' + (todayMins() >= S.goal ? icon('check') : '') : '';
+    var el = $('#day-p'); if (el._k !== key) { el._k = key; el.innerHTML = pots.map(function (s) { return plant(s.plant, 4); }).join(''); }
+  }
   function todayMins() { return minsOn(ymd()); }
   function todayLine(k) {
     if (k && k !== ymd()) return hm(minsOn(k)) + (k === add(ymd(), -1) ? ' yesterday' : ' that day'); // it went past midnight, or was found the next morning
-    var m = todayMins(); return m ? hm(m) + ' today' + (S.goal ? ' of ' + hm(S.goal) : '') : 'Nothing yet today';
+    var m = todayMins(); return m ? hm(m) + ' today' + (!S.goal ? '' : m >= S.goal ? ', goal reached' : ' of ' + hm(S.goal)) : 'Nothing yet today';
   }
   function paint() {
     var r = R(), now = Date.now(), frac = 0, txt, sub = '', id = r ? r.plant : S.plant, stage = 0;
     if (!r) {
       txt = S.mode === 'watch' ? '0:00' : mmss((S.mode === 'pomo' ? S.pf : S.len) * MIN); sub = S.mode === 'watch' ? 'Counts up until you finish' : S.mode === 'pomo' ? S.pn + ' rounds of ' + S.pf + ', with breaks' : 'Turn the dial to change it';
-      var tk0 = curTask(); if (tk0 && tk0.est) { var st0 = taskStats(tk0.id); sub = st0.n >= tk0.est ? 'All ' + tk0.est + ' planned sessions done' : 'Session ' + (st0.n + 1) + ' of ' + tk0.est + ' for this task'; }
+      var tk0 = curTask(); if (tk0 && tk0.est) { var st0 = taskStats(tk0.id); sub = st0.n >= tk0.est ? 'All ' + tk0.est + ' planned sessions done' : 'Session\u00a0' + (st0.n + 1) + '\u00a0of\u00a0' + tk0.est + ' for this task'; }
     }
     else if (r.phase !== 'focus' && now - (r.paused || r.end) > HOUR) { S.run = null; save(); clearInterval(tick); renderHome(); if (doneArgs && $('#done').classList.contains('is-open')) fillDone(); return; }
     else if (r.over) { txt = mmss(S.pf * MIN); sub = r.phase === 'long' ? 'Your break is over. Ready for more?' : 'Your break is over. Round ' + (nextRound(r) + 1) + ' of ' + S.pn + ' is next.'; stage = 4; }
@@ -617,7 +634,7 @@ html[data-kit] #home .fo-top h1.ui-largetitle { font: 700 28px/44px var(--ui-dis
       var el = (r.paused || r.hold || now) - r.start;
       if (r.phase !== 'focus') { var left = r.end - (r.paused || now); txt = mmss(left); frac = 1 - left / (r.end - r.start); sub = r.paused ? 'Time for a ' + (r.phase === 'long' ? 'long ' : '') + 'break. Start it when you like.' : r.phase === 'long' ? 'Long break. Stretch, drink some water.' : 'Short break. Look away from the screen.'; stage = 4; }
       else if (S.mode === 'watch') { txt = mmss(el); frac = Math.min(1, el / (60 * MIN)); stage = Math.min(3.98, Math.round(el / (10 * MIN) * 25) / 25); sub = 'Taking shape. Finish whenever you like.'; }
-      else { var left2 = r.end - (r.hold || now); txt = mmss(left2); frac = 1 - left2 / (r.end - r.start); stage = Math.min(3.98, Math.round(Math.max(0, frac) * 100) / 25); sub = S.mode === 'pomo' ? 'Round ' + (r.round + 1) + ' of ' + S.pn : 'Stay with it. Your ' + plantOf(id)[1].toLowerCase() + ' is taking shape.'; }
+      else { var left2 = r.end - (r.hold || now); txt = mmss(left2); frac = 1 - left2 / (r.end - r.start); stage = Math.min(3.98, Math.round(Math.max(0, frac) * 100) / 25); sub = S.mode === 'pomo' ? 'Round ' + (r.round + 1) + ' of ' + S.pn : 'Your ' + plantOf(id)[1].toLowerCase() + ' is taking shape.'; }
     }
     if (r && r.hold && r.phase === 'focus') sub = S.deep && S.mode !== 'watch' ? 'Paused. Back within ' + mmss(Math.max(0, HOLD - (now - r.hold))) + ' or it falls over.' : 'Paused. Tap play to carry on.';
     $('#time').toggleAttribute('data-roll', !r); $('#time').textContent = txt; if (r && r.phase === 'focus' && S.mode !== 'watch' && !slip(r)) $('#go').textContent = 'Give up'; $('#time').classList.toggle('long', txt.length > 5); $('#sub').textContent = sub;
@@ -691,9 +708,9 @@ html[data-kit] #home .fo-top h1.ui-largetitle { font: 700 28px/44px var(--ui-dis
     if (r.hold) { var gap = Date.now() - r.hold; r.start += gap; if (r.end) r.end += gap; r.hold = 0; } else r.hold = Date.now();
     save(); renderHome(); startTick();
   };
-  function finishSession(r, ok, mins, why, quit) {
+  function finishSession(r, ok, mins, why, quit, say) {
     var s = record(r, ok, mins); S.run = null; save(); clearInterval(tick); renderHome();
-    showDone(s, false, why, quit ? { run: r, at: quit } : null);
+    showDone(s, false, why, quit ? { run: r, at: quit, say: say || 'Carry on' } : null);
   }
   var doneArgs = null;
   function showDone(s, pomo, why, back) { doneArgs = [s, pomo, why, back]; fillDone(); UI.sheet('done'); }
@@ -704,7 +721,7 @@ html[data-kit] #home .fo-top h1.ui-largetitle { font: 700 28px/44px var(--ui-dis
     $('#d-art').innerHTML = plant(s.plant, ok ? 4 : 2, !ok);
     $('#d-title').textContent = ok ? 'You made a ' + p[1].toLowerCase() + '.' : 'Your ' + p[1].toLowerCase() + ' fell over.';
     var next = PLANTS.filter(function (x) { return !unlocked(x); })[0];
-    var what = UI.on('tags') ? tagOf(s.tag).name.toLowerCase() : 'focus';
+    var tn = tagSays(tagOf(s.tag)), what = UI.on('tags') && tn ? tn : 'focus';
     $('#d-text').textContent = ok ? hm(s.mins) + ' of ' + what + '. ' + todayLine(ymd(new Date(s.t))) + '.' + (next ? ' ' + hm(Math.ceil((next[2] - totalH()) * 60)) + ' more and you can make a ' + next[1].toLowerCase() + '.' : '') : (why || '') + ' It happens: the next one counts.';
     $('#d-note').value = s.note || ''; $('#d-note').oninput = function () { var v = this.value.trim(); if (v) s.note = v.slice(0, 120); else delete s.note; save(); };
     var dk = s.task ? taskOf(s.task) : null, dt = $('#d-task'); dt.hidden = !dk || !UI.on('tasks');
@@ -714,12 +731,12 @@ html[data-kit] #home .fo-top h1.ui-largetitle { font: 700 28px/44px var(--ui-dis
     }
     var acts = '';
     if (pomo && R() && R().phase !== 'focus') acts = '<button class="ui-btn block" type="button" id="d-break">' + (R().over ? 'Start round ' + (nextRound(R()) + 1) : R().paused ? 'Start ' + (R().phase === 'long' ? 'long ' : '') + 'break' : 'Break running') + '</button>' + (R().over ? '' : '<button class="ui-btn gray block" type="button" id="d-skip">Skip the break</button>');
-    else acts = (back ? '<button class="ui-btn block" type="button" id="d-back">Carry on</button>' : '') + '<button class="ui-btn ' + (back ? 'gray ' : '') + 'block" type="button" id="d-again">' + (S.mode === 'watch' ? 'Start again' : 'Again: ' + hm(S.mode === 'pomo' ? S.pf : s.plan || s.mins)) + '</button>';
-    if (UI.on('tags')) acts += '<button class="ui-btn plain block" type="button" id="d-tag">Not ' + tagOf(s.tag).name.toLowerCase() + '? Change tag</button>';
+    else acts = (back ? '<button class="ui-btn block" type="button" id="d-back">' + back.say + '</button>' : '') + '<button class="ui-btn ' + (back ? 'gray ' : '') + 'block" type="button" id="d-again">' + (S.mode === 'watch' ? 'Start again' : 'Again: ' + hm(S.mode === 'pomo' ? S.pf : s.plan || s.mins)) + '</button>';
+    if (UI.on('tags')) acts += '<button class="ui-btn plain block" type="button" id="d-tag">' + (tn ? 'Not ' + esc(tn) + '? ' : '') + 'Change tag</button>';
     if (UI.on('pomo')) acts += '<button class="ui-btn plain block" type="button" id="d-breathe">Breathe for a minute</button>';
     $('#d-acts').innerHTML = acts;
     var b = $('#d-break'); if (b) b.onclick = function () { var r = R(); if (r && r.over) { nextFocus(r); return; } UI.close('done'); if (r && r.paused) startBreak(); };
-    // Give up was a slip: it goes on from where it was, as if paused, and the fallen pot goes
+    // Give up was a slip, or a locked phone or a call looked like leaving: it goes on from where it was, as if paused, and the fallen pot goes
     var bk = $('#d-back'); if (bk) bk.onclick = function () { var gap = Date.now() - back.at, q = back.run; q.start += gap; q.end += gap; if (q.hold) q.hold += gap; S.sessions = S.sessions.filter(function (x) { return x !== s; }); S.run = q; save(); UI.close('done'); renderHome(); startTick(); };
     var k = $('#d-skip'); if (k) k.onclick = function () { nextFocus(R()); };
     var a = $('#d-again'); if (a) a.onclick = function () { UI.close('done'); if (S.mode === 'timer') S.len = s.plan || s.mins; save(); setTimeout(function () { $('#go').click(); }, 360); };
@@ -734,12 +751,12 @@ html[data-kit] #home .fo-top h1.ui-largetitle { font: 700 28px/44px var(--ui-dis
     var r = R(); if (!r) return;
     if (document.hidden) { away = Date.now(); return; }
     var gone = away ? Date.now() - away : 0; away = 0;
-    if (r.phase === 'focus' && S.deep && S.mode !== 'watch' && !r.hold && gone > 10000 && Date.now() < r.end) { finishSession(r, false, Math.max(1, Math.floor((Date.now() - r.start) / MIN)), 'You left the app for more than 10 seconds.'); return; }
+    if (r.phase === 'focus' && S.deep && S.mode !== 'watch' && !r.hold && gone > 10000 && Date.now() < r.end) { finishSession(r, false, Math.max(1, Math.floor((Date.now() - r.start) / MIN)), 'You left the app or locked your phone for more than 10 seconds.', Date.now(), 'I was still focusing'); return; }
     paint();
   });
   $('#deep').onclick = function () { S.deep = !S.deep; save(); renderHome(); UI.toast(S.deep ? 'Your pot falls over if you leave the app' : 'Your pot stays up if you leave the app'); };
   $$('#mode [data-v]').forEach(function (b) { b.onclick = function () { if (R()) return; S.mode = b.getAttribute('data-v'); save(); renderHome(); }; });
-  $('#plant').onclick = function () { if (R()) return; renderPlants(); UI.push('gdn'); renderGarden(); setTimeout(function () { var el = $('#g-plants'); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 420); };
+  $('#plant').onclick = function () { if (R()) return; renderPlants(); perAt = ymd(); UI.push('gdn'); renderGarden(); setTimeout(function () { var el = $('#g-plants'); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 420); };
   $('#n-cancel').onclick = function () { UI.close('len'); };
   var L = null; // {title, say, max, go(minutes), out: a way to say none}
   function askMins(o) { L = o; $('#n-title').textContent = o.title; $('#n-say').textContent = o.say || ''; $('#n-say').hidden = !o.say; $('#n-out-w').hidden = !o.out; $('#n-min').value = ''; $('#n-min').max = o.max; $('#n-min').placeholder = 'Minutes, 1 to ' + o.max; UI.sheet('len'); setTimeout(function () { $('#n-min').focus(); }, 360); }
@@ -835,7 +852,7 @@ html[data-kit] #home .fo-top h1.ui-largetitle { font: 700 28px/44px var(--ui-dis
 
   /* ---------- tags ---------- */
   var tagFor = null;
-  function openTags() { paintTags(); UI.sheet('tags', { onClose: retagged }); }
+  function openTags() { $('#tk-new').value = half().task || ''; paintTags(); UI.sheet('tags', { onClose: retagged }); }
   function paintTags() {
     var cur = tagFor ? tagFor.tag : S.tag;
     $('#t-tasks-sec').hidden = !!tagFor;
@@ -856,8 +873,11 @@ html[data-kit] #home .fo-top h1.ui-largetitle { font: 700 28px/44px var(--ui-dis
   function addTask() {
     var v = $('#tk-new').value.trim().slice(0, 60); if (!v) { UI.need($('#tk-new'), 'Type a task first.'); return; }
     if (S.tasks.filter(function (t) { return !t.done; }).length >= 40) { UI.toast('Can’t add more than 40 tasks. Finish some first'); return; }
-    var t = { id: uid(), title: v, tag: S.tag, est: 0, done: false, at: Date.now() }; S.tasks.push(t); S.task = t.id; $('#tk-new').value = ''; save(); paintTags(); renderHome();
+    var t = { id: uid(), title: v, tag: S.tag, est: 0, done: false, at: Date.now() }; S.tasks.push(t); S.task = t.id; $('#tk-new').value = ''; half().task = ''; save(); paintTags(); renderHome();
   }
+  // what is half typed when the phone rings is still there afterwards
+  function half() { return S.half || (S.half = {}); }
+  $('#tk-new').oninput = function () { half().task = this.value; save(); };
   $('#tk-add').onclick = addTask;
   $('#tk-new').onkeydown = function (e) { if (e.key === 'Enter') { e.preventDefault(); addTask(); } };
   var K = null;
@@ -875,7 +895,7 @@ html[data-kit] #home .fo-top h1.ui-largetitle { font: 700 28px/44px var(--ui-dis
   $('#k-save').onclick = function () { var v = $('#k-name').value.trim().slice(0, 60); if (!v) { UI.need($('#k-name'), 'Give the task a name.'); return; } K.t.title = v; K.t.est = K.est; K.t.tag = K.tag; if (S.task === K.t.id) S.tag = K.tag; save(); UI.close('task'); paintTags(); renderHome(); };
   $('#k-del').onclick = function () { var t = K.t, i = S.tasks.indexOf(t), was = S.task; S.tasks.splice(i, 1); if (S.task === t.id) S.task = ''; save(); UI.close('task'); paintTags(); renderHome(); UI.toast(short(t.title, 30) + ' deleted', { undo: function () { S.tasks.splice(i, 0, t); S.task = was; save(); paintTags(); renderHome(); } }); };
   $('#tagbtn').onclick = function () { tagFor = null; openTags(); };
-  $('#t-done').onclick = function () { UI.close('tags'); retagged(); };
+  $('#t-done').onclick = function () { if (!tagFor && UI.on('tasks') && $('#tk-new').value.trim()) addTask(); UI.close('tags'); retagged(); };
   function retag(id) { tagFor.tag = id; var r = R(); if (r && r.last === tagFor.id) r.tag = id; } // the rounds that follow go by it too
   function retagged() { if (tagFor && doneArgs && $('#done').classList.contains('is-open')) fillDone(); }
   var G = null;
@@ -916,8 +936,8 @@ html[data-kit] #home .fo-top h1.ui-largetitle { font: 700 28px/44px var(--ui-dis
     $('#g-prev').innerHTML = icon('back'); $('#g-next').innerHTML = icon('forward'); $('#g-next').disabled = r[1] >= ymd();
     var was = perAt; perAt = ymd(shifted(-1)); var pr = range(); perAt = was;
     var pm = S.sessions.filter(function (s) { var k = ymd(new Date(s.t)); return s.ok && k >= pr[0] && k <= pr[1]; }).reduce(function (a, s) { return a + s.mins; }, 0), diff = mins - pm, word = { day: 'the day before', week: 'the week before', month: 'the month before', year: 'the year before' }[per];
-    $('#g-cmp').textContent = !mins && !pm ? '' : diff === 0 ? 'Same as ' + word : hm(Math.abs(diff)) + (diff > 0 ? ' more than ' : ' less than ') + word;
-    $('#g-sub').textContent = Math.round(totalH() * 10) / 10 + ' hours of focus';
+    $('#g-cmp').textContent = !pm ? '' : diff === 0 ? 'Same as ' + word : hm(Math.abs(diff)) + (diff > 0 ? ' more than ' : ' less than ') + word;
+    $('#g-sub').textContent = totalH() ? hm(totalH() * 60) + ' of focus so far' : '';
     $('#g-garden').innerHTML = island(list.slice().sort(function (a, b) { return a.t - b.t; }));
     var wilted = list.length - ok.length, avg = ok.length ? mins / ok.length : 0, longest = ok.reduce(function (a, s) { return Math.max(a, s.mins); }, 0), byDay = {};
     ok.forEach(function (s) { var k = ymd(new Date(s.t)); byDay[k] = (byDay[k] || 0) + s.mins; });
@@ -929,7 +949,7 @@ html[data-kit] #home .fo-top h1.ui-largetitle { font: 700 28px/44px var(--ui-dis
     else { k = r[0]; while (k <= r[1]) { var kk = k, ss3 = ok.filter(function (s) { return ymd(new Date(s.t)) === kk; }); items.push({ label: per === 'week' ? parse(k).toLocaleDateString('en-GB', { weekday: 'narrow' }) : String(parse(k).getDate()), v: sum(ss3), parts: partsFor(ss3), k: k, cls: k === ymd() ? 'now' : '' }); k = add(k, 1); } $('#g-bars-t').textContent = 'Each day'; }
     UI.bars($('#g-bars'), { items: items, height: 130, goal: per === 'week' || per === 'month' ? goalOn(r[1]) : 0, goalLabel: 'Goal ' + hm(goalOn(r[1])), fmt: per === 'year' ? function (v) { return Math.round(v) + 'h'; } : hm });
     var days = per === 'week' || per === 'month' ? items.filter(function (x) { return x.v >= goalOn(x.k); }).length : 0;
-    $('#g-bars-s').textContent = per === 'week' || per === 'month' ? days + ' ' + (days === 1 ? 'day' : 'days') + ' at your goal' : '';
+    $('#g-bars-s').textContent = days ? days + ' ' + (days === 1 ? 'day' : 'days') + ' at your goal' : '';
     renderWhen(r);
     var byTag = {}; ok.forEach(function (s) { byTag[s.tag] = (byTag[s.tag] || 0) + s.mins; });
     var tl = Object.keys(byTag).sort(function (a, b) { return byTag[b] - byTag[a]; });
@@ -990,37 +1010,45 @@ html[data-kit] #home .fo-top h1.ui-largetitle { font: 700 28px/44px var(--ui-dis
   function openSes(s) {
     E = s ? { s: s, add: false, mins: s.mins, tag: s.tag, task: s.task || '' } : { s: null, add: true, mins: S.mode === 'pomo' ? S.pf : S.len, tag: S.tag, task: curTask() ? S.task : '' };
     $('#e-title').textContent = E.add ? 'Add a session' : 'Session';
-    $('#e-when').hidden = !E.add; $('#e-head').hidden = E.add; $('#e-del-w').hidden = E.add;
-    if (E.add) { var st = new Date(Date.now() - E.mins * MIN); $('#e-day').value = ymd(st); $('#e-day').max = ymd(); $('#e-time').value = hhmm(st); }
+    var own = E.add || !!s.added, d = E.add && half().ses; if (d && !(Date.now() - d.at < DAY)) d = null; // one they typed in can have its day put right too
+    if (d) { E.mins = d.mins; E.tag = tagOf(d.tag).id; E.task = taskOf(d.task) ? d.task : ''; }
+    $('#e-when').hidden = !own; $('#e-head').hidden = own; $('#e-del-w').hidden = E.add;
+    if (own) { var st = new Date(E.add ? Date.now() - E.mins * MIN : s.t); $('#e-day').value = ymd(st); $('#e-day').max = ymd(); $('#e-time').value = hhmm(st); if (d) { $('#e-day').value = d.day; $('#e-time').value = d.time; } }
     else { var st2 = new Date(s.t); $('#e-head').innerHTML = '<span class="pi">' + plant(s.plant, s.ok ? 4 : 2, !s.ok) + '</span><span><b>' + esc(dayName(ymd(st2))) + ', ' + UI.clock(st2) + '</b><small>' + (s.ok ? 'Made a ' + plantOf(s.plant)[1].toLowerCase() : 'Fell over') + '</small></span>'; }
-    $('#e-note').value = s ? s.note || '' : '';
+    $('#e-note').value = s ? s.note || '' : d ? d.note : '';
     paintSes(); UI.sheet('ses');
   }
+  function keepSes() { if (!E || !E.add) return; half().ses = { at: Date.now(), day: $('#e-day').value, time: $('#e-time').value, mins: E.mins, tag: E.tag, task: E.task, note: $('#e-note').value }; save(); }
+  function dropSes() { if (half().ses) { delete S.half.ses; save(); } }
+  ['#e-day', '#e-time', '#e-note'].forEach(function (q) { $(q).addEventListener('input', keepSes); });
   function paintSes() {
     $('#e-min').textContent = hm(E.mins); $('#e-min').setAttribute('aria-label', 'Type how long, ' + hm(E.mins) + ' now');
     $('#e-tags').innerHTML = S.tags.map(function (g2) { return '<button type="button" class="ui-chip' + (g2.id === E.tag ? ' on' : '') + '" data-et2="' + g2.id + '" aria-pressed="' + (g2.id === E.tag) + '"><i style="width:10px;height:10px;border-radius:50%;background:' + g2.color + '"></i>' + esc(g2.name) + '</button>'; }).join('');
     var tl = S.tasks.filter(function (t) { return !t.done || t.id === E.task; });
     $('#e-tasks').innerHTML = '<button type="button" class="ui-chip' + (!E.task ? ' on' : '') + '" data-ek="" aria-pressed="' + !E.task + '">None</button>' + tl.map(function (t) { return '<button type="button" class="ui-chip' + (t.id === E.task ? ' on' : '') + '" data-ek="' + t.id + '" aria-pressed="' + (t.id === E.task) + '">' + esc(short(t.title, 26)) + '</button>'; }).join('');
-    $$('#e-tags [data-et2]').forEach(function (b) { b.onclick = function () { E.tag = b.getAttribute('data-et2'); paintSes(); }; });
-    $$('#e-tasks [data-ek]').forEach(function (b) { b.onclick = function () { E.task = b.getAttribute('data-ek'); var t = taskOf(E.task); if (t) E.tag = t.tag; paintSes(); }; });
+    $$('#e-tags [data-et2]').forEach(function (b) { b.onclick = function () { E.tag = b.getAttribute('data-et2'); paintSes(); keepSes(); }; });
+    $$('#e-tasks [data-ek]').forEach(function (b) { b.onclick = function () { E.task = b.getAttribute('data-ek'); var t = taskOf(E.task); if (t) E.tag = t.tag; paintSes(); keepSes(); }; });
     $('#e-less').disabled = E.mins <= 1;
   }
-  $('#e-less').onclick = function () { E.mins = Math.max(1, E.mins - 5); paintSes(); };
-  $('#e-more').onclick = function () { E.mins = Math.max(E.mins, Math.min(480, E.mins + 5)); paintSes(); };
-  $('#e-min').onclick = function () { askMins({ title: 'How long?', max: 720, go: function (v) { E.mins = v; paintSes(); } }); };
-  $('#e-cancel').onclick = function () { UI.close('ses'); };
+  $('#e-less').onclick = function () { E.mins = Math.max(1, E.mins - 5); paintSes(); keepSes(); };
+  $('#e-more').onclick = function () { E.mins = Math.max(E.mins, Math.min(480, E.mins + 5)); paintSes(); keepSes(); };
+  $('#e-min').onclick = function () { askMins({ title: 'How long?', max: 720, go: function (v) { E.mins = v; paintSes(); keepSes(); } }); };
+  $('#e-cancel').onclick = function () { if (E.add) dropSes(); UI.close('ses'); };
   $('#e-save').onclick = function () {
     var note = $('#e-note').value.trim().slice(0, 120);
-    if (E.add) {
+    if (E.add || E.s.added) {
       var dv = $('#e-day').value, tv = $('#e-time').value; if (!dv || !tv) { UI.need($(!dv ? '#e-day' : '#e-time'), 'Pick when it started.'); return; }
       var p1 = dv.split('-'), p2 = tv.split(':'), t = new Date(+p1[0], +p1[1] - 1, +p1[2], +p2[0], +p2[1]).getTime();
       if (t > Date.now()) { UI.need($('#e-time'), 'That hasn\'t happened yet.'); return; }
+    }
+    if (E.add) {
+      dropSes();
       var s = { id: uid(), t: t, mins: E.mins, plan: E.mins, tag: E.tag, plant: S.plant, ok: true, added: true }; if (E.task) s.task = E.task; if (note) s.note = note;
       S.sessions.push(s); save(); UI.close('ses'); renderGarden(); renderHome();
       UI.toast(hm(E.mins) + ' added', { undo: function () { S.sessions = S.sessions.filter(function (x) { return x !== s; }); save(); renderGarden(); renderHome(); } });
       return;
     }
-    var s2 = E.s; s2.mins = E.mins; s2.tag = E.tag; if (E.task) s2.task = E.task; else delete s2.task; if (note) s2.note = note; else delete s2.note;
+    var s2 = E.s; if (s2.added && hhmm(new Date(s2.t)) + ymd(new Date(s2.t)) !== tv + dv) s2.t = t; s2.mins = E.mins; s2.tag = E.tag; if (E.task) s2.task = E.task; else delete s2.task; if (note) s2.note = note; else delete s2.note;
     save(); UI.close('ses'); renderGarden(); renderHome();
   };
   $('#e-del').onclick = function () { var s = E.s; UI.close('ses'); delSession(s.id); };
@@ -1050,17 +1078,17 @@ html[data-kit] #home .fo-top h1.ui-largetitle { font: 700 28px/44px var(--ui-dis
   $('#st-copy').onclick = function () {
     var q = function (v) { return '"' + String(v).replace(/"/g, '""') + '"'; }, lines = ['Date,Time,Minutes,Tag,Task,Pot,Finished,Note'];
     S.sessions.slice().sort(function (a, b) { return a.t - b.t; }).forEach(function (s) { var tk = s.task ? taskOf(s.task) : null; lines.push([ymd(new Date(s.t)), hhmm(new Date(s.t)), s.mins, q(tagOf(s.tag).name), tk ? q(tk.title) : '', plantOf(s.plant)[1], s.ok ? 'yes' : 'no', s.note ? q(s.note) : ''].join(',')); });
-    UI.copy(lines.join('\n'), 'Copied ' + S.sessions.length + ' sessions');
+    UI.copy(lines.join('\n'), 'Copied ' + S.sessions.length + (S.sessions.length === 1 ? ' session' : ' sessions'));
   };
   $('#st-wipe').onclick = function () {
-    var old = S.sessions, oldT = S.tasks, oldK = S.task, oldR = S.run; S.sessions = []; S.tasks = []; S.task = ''; S.run = null; save(); renderSet(); renderHome();
+    var old = S.sessions, oldT = S.tasks, oldK = S.task, oldR = S.run; S.sessions = []; S.tasks = []; S.task = ''; S.run = null; S.half = {}; save(); renderSet(); renderHome();
     UI.toast('Everything deleted', { ms: 6000, undo: function () { S.sessions = old; S.tasks = oldT; S.task = oldK; S.run = oldR; save(); renderSet(); renderHome(); if (R()) startTick(); } });
   };
 
   /* ---------- moving around ---------- */
   $$('[data-ti]').forEach(function (s) { s.innerHTML = icon(s.getAttribute('data-ti')); });
   $$('[data-settings]').forEach(function (b) { b.innerHTML = icon('settings'); b.onclick = function () { renderSet(); UI.push('set'); }; });
-  $$('[data-garden]').forEach(function (b) { b.innerHTML = '<svg class="ui-i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20.500h18M7.200 17c-2-1.500-3-3.200-2.700-5.200.2-1.400 1.500-2.300 1.500-3.900V6.500h5v1.400c0 1.600 1.300 2.500 1.500 3.900.3 2-.7 3.700-2.700 5.200zM15.500 11h5l-.6 6h-3.800z"/></svg>'; b.onclick = function () { if (R() && R().phase === 'focus') { UI.toast('Finish this session to open your shelves'); return; } renderGarden(); UI.push('gdn'); }; });
+  $$('[data-garden]').forEach(function (b) { b.innerHTML = '<svg class="ui-i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20.500h18M7.200 17c-2-1.500-3-3.200-2.700-5.200.2-1.400 1.500-2.300 1.500-3.900V6.500h5v1.400c0 1.600 1.300 2.500 1.500 3.900.3 2-.7 3.700-2.700 5.200zM15.500 11h5l-.6 6h-3.800z"/></svg>'; b.onclick = function () { if (R() && R().phase === 'focus') { UI.toast('Finish this session to open your shelves'); return; } perAt = ymd(); renderGarden(); UI.push('gdn'); }; });
   $$('[data-tab]').forEach(function (b) { b.onclick = function () { var to = b.getAttribute('data-tab'); if (UI.top() === to) return; if (to === 'gdn') renderGarden(); else renderHome(); UI.show(to); }; });
   $$('[data-back]').forEach(function (b) { b.insertAdjacentHTML('afterbegin', icon('back') + '<span>Back</span>'); b.onclick = function () { UI.pop(); renderHome(); }; });
   if (S.run) { if (S.run.phase === 'focus' && S.mode !== 'watch' && Date.now() > S.run.end) { /* finished while the app was closed */ } startTick(); }

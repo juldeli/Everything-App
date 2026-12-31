@@ -5,7 +5,7 @@
 import '../sheets.css';
 import { type ReactNode, useEffect, useState } from 'react';
 import { deviceId } from '../lib/ai';
-import { helpWay, helped } from '../lib/help';
+import { helpWay, helped, quietHelp } from '../lib/help';
 import { lastNo } from '../lib/no';
 import { send } from '../lib/post';
 import { go } from '../lib/router';
@@ -112,6 +112,8 @@ function careful(say: string): string[] {
   return [...out.map((x) => x.trim()).filter(Boolean), ...(helpWay() === 'uk' ? ['Outside the UK, call your local emergency number.'] : [])];
 }
 const dial = (t: string): ReactNode[] => t.split(NUMBERS).map((x, i) => (i % 2 ? <a key={i} href={'tel:' + x.replace(/ /g, '')}>{x}</a> : x));
+/** The quiet line, its number a tap away. */
+export const QuietHelp = () => <p className="rd-quiet">{dial(quietHelp())}</p>;
 /** The same words where they stand under a box and not on a screen of their own, for a phone outside the UK (screens/Ready.tsx, screens/Builder.tsx). */
 export const HelpAbroad = ({ className }: { className?: string }) => (
   <>

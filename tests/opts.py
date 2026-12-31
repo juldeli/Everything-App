@@ -52,14 +52,14 @@ def walk(page, kind, where):  # (for somebody: the plain wish alone opens ours w
             for f in page.evaluate(CUT): bad.append(f'{where}, "{h}": {f}'); print('  FAULT', bad[-1], flush=True)
             if SHOTS: os.makedirs(SHOTS, exist_ok=True); page.screenshot(path=f'{SHOTS}/{re.sub(chr(44) + ".*", "", kind)}-{re.sub("[^0-9x]", "", where.split(chr(44), 1)[1])}-{len(heads):02d}.png')
         if h in ('Reading what you asked', 'Finding the next question', ''): continue
-        if h == 'Which one?': page.locator('.q-none').first.click()
+        if h == 'Which one?': page.locator('.jn:not(.jn-waiting) .q-none').first.click()
         elif asking.quick(page): pass
-        elif page.locator('.aq-new .aq-field').count(): page.locator('.q-none').first.click()
+        elif page.locator('.aq-new .aq-field').count(): page.locator('.jn:not(.jn-waiting) .q-none').first.click()
         elif page.locator('.aq-new .q-look, .aq-new .q-opt, .aq-new .q-name, .aq-new .q-chip').count():
             page.locator('.aq-new .q-look, .aq-new .q-opt, .aq-new .q-name, .aq-new .q-chip').first.click(); page.wait_for_timeout(120)
             go = page.locator('.q-foot').get_by_role('button', name='Next', exact=True)
             if go.count(): go.click()
-        elif page.locator('.q-none').count(): page.locator('.q-none').last.click()
+        elif page.locator('.jn:not(.jn-waiting) .q-none').count(): page.locator('.jn:not(.jn-waiting) .q-none').last.click()
         page.wait_for_timeout(700)  # timing: why — one answer goes on by itself after 700 ms
     return heads
 

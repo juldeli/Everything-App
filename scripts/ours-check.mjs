@@ -21,7 +21,9 @@ const [O, M, Make] = await Promise.all(['/src/lib/ours.ts', '/src/lib/models.ts'
   const { numOf } = await vite.ssrLoadModule('/src/lib/num.ts');
   const kit = readFileSync(join(root, 'kit/v1/kit.js'), 'utf8');
   const uiNum = new Function(kit.slice(kit.indexOf('  function num(v, measured) {'), kit.indexOf('\n  }\n', kit.indexOf('  function num(v, measured) {')) + 4) + ';return num')();
-  const said = [['12.50', 12.5], ['12,50', 12.5], ['12,5', 12.5], ['1,250', 1250], ['1.250,00', 1250], ['1,250.00', 1250], ['1 250,50', 1250.5], ['1\u202f250,50', 1250.5], ['1,234,567', 1234567], ['0,250', 0.25], ['£9.99', 9.99], ['9,99 €', 9.99], ['-3,20', -3.2], ['(3.20)', -3.2], [',5', 0.5], ['1.250', 1.25], ['12,', 12], ['', null], ['none', null], [7, 7], ['3,250', 3.25, true]];
+  const said = [['12.50', 12.5], ['12,50', 12.5], ['12,5', 12.5], ['1,250', 1250], ['1.250,00', 1250], ['1,250.00', 1250], ['1 250,50', 1250.5], ['1\u202f250,50', 1250.5], ['1,234,567', 1234567], ['0,250', 0.25], ['£9.99', 9.99], ['9,99 €', 9.99], ['-3,20', -3.2], ['(3.20)', -3.2], [',5', 0.5], ['1.250', 1.25], ['12,', 12], ['', null], ['none', null], [7, 7], ['3,250', 3.25, true],
+    // Arabic, Persian, Hindi and Japanese keyboards (30 December 2026: refused, or lost without a word)
+    ['١٢٥٫٥٠', 125.5], ['٧٢٫٥', 72.5, true], ['۷۲٫۵', 72.5], ['७२.५', 72.5], ['１２．５'.replace('．', '.'), 12.5], ['١٬٢٥٠', 1250], ['٣٬٢٥٠', 3250, true]];
   for (const [v, want, measured] of said) ok(`a number typed ${JSON.stringify(v)}`, numOf(v, measured) === want && uiNum(v, measured) === want, [numOf(v, measured), uiNum(v, measured), want]);
   for (const f of readdirSync(join(root, 'kit/models')).filter((x) => x.endsWith('.html') && !/-(v1|draw)\.html$/.test(x))) {
     const t = readFileSync(join(root, 'kit/models', f), 'utf8');

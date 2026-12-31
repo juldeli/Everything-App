@@ -17,7 +17,7 @@ const NAMES: Record<string, string> = {
   golf: 'hcp=Handicap|stats=Stats|detail=Putts|party=Partners|stab=Stableford|gps=Measure shots',
   habits: 'week=Week|sum=Today|parts=Mornings|notes=Daily notes|quit=Quitting|stats=Awards',
   intervals: 'say=Describe it|hist=History|clock=Stopwatch|wod=Workout clocks',
-  journal: 'guide=Morning pages|photo=Photos|cal=Calendar|stats=Stats|write=Daily question|lock=Lock',
+  journal: 'guide=Morning pages|photo=Photos|cal=Calendar|stats=Stats|write=Daily question',
   meals: 'groceries=Shopping list|discover=Recipe ideas|cook=Cooking mode|have=Your cupboard',
   meditate: 'week=Week|explore=Sessions|prog=Progress|courses=Courses|saved=Saved',
   periods: 'log=Symptoms|fert=Fertile days|phase=Your phase|ins=Insights|temp=Temperature',

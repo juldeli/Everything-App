@@ -147,13 +147,11 @@ MODEL: Water Reminder - Daily Tracker, Waterllama, WaterMinder, Plant Nanny -->
 .wa-boost.on { background: var(--deep); color: #fff; }
 .wa-boost.on svg.ui-i, .wa-boost.on small { color: rgba(255, 255, 255, .85); }
 .wa-boost:active { transform: scale(.96); }
-.wa-sh2 { margin: 22px 0 10px; }
-.wa-sh2 h3 { margin: 0; font: 700 17px/22px var(--ui-font); }
-.wa-usual { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; padding: 0 var(--side); }
+.wa-usual { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; padding: 10px var(--side) 0; }
 .wa-us { display: grid; grid-template-columns: 34px minmax(0, 1fr) 18px; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 18px; background: var(--surface); box-shadow: var(--lift); text-align: left; color: var(--ink); }
 .wa-us .ic { width: 34px; height: 34px; border-radius: 11px; display: grid; place-items: center; background: color-mix(in srgb, var(--dc) 18%, transparent); color: var(--dc); }
 .wa-us .ic svg { width: 20px; height: 22px; }
-.wa-us b { display: block; font: 600 15px/19px var(--ui-font); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wa-us b { display: block; font: 600 15px/19px var(--ui-font); overflow-wrap: anywhere; } /* two lines from the start: cut short first, it jumped at every tap */
 .wa-us small { display: block; font: 500 13px/17px var(--ui-font); color: var(--ink2); }
 .wa-us > svg.ui-i { width: 18px; height: 18px; color: var(--deep); }
 .wa-us:active { transform: scale(.97); }
@@ -229,6 +227,7 @@ MODEL: Water Reminder - Daily Tracker, Waterllama, WaterMinder, Plant Nanny -->
 .wa-num b.long { font-size: 72px; }
 .wa-num span { margin-top: 4px; font: 500 20px/26px var(--ui-font); transition: color .3s; }
 .wa-num span:first-child { margin: 0; }
+.wa-chg { min-height: 44px; margin: -11px -8px -11px 0; padding: 0 8px; font: 600 17px/22px var(--ui-font); color: var(--accent); }
 .wa-sky.full .wa-num b, .wa-sky.full .wa-num span { color: #fff; }
 .wa-pour { margin: auto var(--side) 0; padding: 14px; border-radius: 28px; background: var(--surface); box-shadow: 0 10px 28px rgba(12, 22, 30, .12); }
 .wa-cups { gap: 8px; margin: 0; }
@@ -267,8 +266,8 @@ MODEL: Water Reminder - Daily Tracker, Waterllama, WaterMinder, Plant Nanny -->
         <div class="wa-hero"><div class="wa-num" id="num" data-roll></div></div>
         <div class="wa-pour"><div class="wa-cups" id="cups"></div><div class="wa-last" id="last"></div></div>
         </div><div class="wa-panel">
-        <div class="wa-boostrow" id="boost"></div>
         <div id="usual"></div>
+        <div class="wa-boostrow" id="boost"></div>
         <div id="nut"></div>
         <div id="chnow"></div>
         <div class="wa-sec"><div class="wa-sh"><h2>Drinks today</h2><span id="d-s"></span></div><div class="wa-list" id="list"></div></div>
@@ -461,7 +460,7 @@ MODEL: Water Reminder - Daily Tracker, Waterllama, WaterMinder, Plant Nanny -->
   function cupArt(k) { return shape(kind(k).sh); }
 
   /* ---------- what is kept ---------- */
-  var S;
+  var S, SHOWN = '';
   try { S = await UI.store.get(KEY); } catch (e) { S = null; }
   var fresh = !S;
   if (!S || typeof S !== 'object') S = {};
@@ -471,7 +470,11 @@ MODEL: Water Reminder - Daily Tracker, Waterllama, WaterMinder, Plant Nanny -->
   // each goal with the day it began, so a new one never changes the days before it; empty until the goal is changed
   S.goals = Array.isArray(S.goals) ? S.goals : [];
   S.caff = typeof S.caff === 'number' ? S.caff : 400; S.prof = S.prof && typeof S.prof === 'object' ? S.prof : {};
-  var IDX = null;
+  var IDX = null, IDXDAY = '';
+  // each drink keeps the clock it was logged by (z, minutes from UTC): a flight never moves an evening drink to another day.
+  // Drinks from before 30 December 2026 have none and go by the phone's clock, and so does one that would be tomorrow here
+  var zone = function (t) { return new Date(t).getTimezoneOffset(); };
+  var wall = function (d) { if (typeof d.z !== 'number') return d.t; var w = d.t + (zone(d.t) - d.z) * MIN; return ymd(new Date(w)) > today() ? d.t : w; };
   var save = function () { IDX = null; UI.store.set(KEY, S); };
   if (fresh && root.getAttribute('data-demo') === '1') { demo(); save(); }
   function demo() {
@@ -495,9 +498,11 @@ MODEL: Water Reminder - Daily Tracker, Waterllama, WaterMinder, Plant Nanny -->
   var near = function (ml) { return S.unit === 'oz' ? Math.round(ml / OZ) + ' fl oz' : amt(ml); };
   // the next round amount up or down in the unit they see
   var step = function (ml, by, dir) { var u = S.unit === 'oz' ? OZ : 1, x = ml / u / by; return Math.round((dir > 0 ? Math.floor(x + .02) + 1 : Math.ceil(x - .02) - 1) * by * u); };
-  function idx() { if (!IDX) { IDX = {}; S.drinks.forEach(function (d) { var k = ymd(new Date(d.t)); (IDX[k] = IDX[k] || []).push(d); }); } return IDX; }
+  function idx() { if (!IDX || IDXDAY !== today()) { IDX = {}; IDXDAY = today(); S.drinks.forEach(function (d) { var k = ymd(new Date(wall(d))); (IDX[k] = IDX[k] || []).push(d); }); } return IDX; }
   function drinksOn(k) { return idx()[k] || []; }
-  function dayTotal(k) { return drinksOn(k).reduce(function (s, d) { return s + d.ml; }, 0); }
+  // Each drink as it is shown: a glass of 8 fl oz is kept as 237 ml, and four of them said 32.1 (30 December 2026)
+  var shown = function (ml) { return S.unit === 'oz' ? Math.round(ml / OZ * 10) / 10 * OZ : ml; };
+  function dayTotal(k) { return drinksOn(k).reduce(function (s, d) { return s + shown(d.ml); }, 0); }
   // today's goal rises on a hot day or after exercise (500 ml is our own round number: settings says so)
   var MORE = function () { return S.unit === 'oz' ? 473 : 500; };
   function baseGoal(k) { var g = S.goal; if (k < today() && S.goals.length) S.goals.forEach(function (x) { if (x.from <= k) g = x.ml; }); return g; }
@@ -511,8 +516,10 @@ MODEL: Water Reminder - Daily Tracker, Waterllama, WaterMinder, Plant Nanny -->
   // met as the numbers are shown: four drinks of 16 fl oz are 1,892 ml, one short of a 64 fl oz goal, and it said "64, 0 to go"
   var enough = function (v, g) { return v >= g || (S.unit === 'oz' && Math.round(v / OZ * 10) >= Math.round(g / OZ * 10)); };
   function goalFor(k) { var b = S.boost[k] || {}, more = function (v) { return v > 1 ? v : v ? MORE() : 0; }; return baseGoal(k) + more(b.hot) + more(b.ex); }
-  // the usual day of the last n: shared over the days with a drink in them, never the days before the first or the ones not logged
-  function usualDay(n, of) { var sum = 0, days = 0, t = today(); for (var i = 0; i < n; i++) { var k = addDays(t, -i); if (drinksOn(k).length) { sum += of(k); days++; } } return days ? sum / days : 0; }
+  // the usual day of the last n: shared over the days with a drink in them, never the days before the first or the ones not logged.
+  // Today waits until it is over, or every morning pulls the figure down; on the first day it is all there is
+  function usualDay(n, of) { var sum = 0, days = 0, t = today(); for (var i = 1; i < n; i++) { var k = addDays(t, -i); if (drinksOn(k).length) { sum += of(k); days++; } } return days ? sum / days : of(t); }
+  function usualSay(n) { for (var i = 1; i < n; i++) if (drinksOn(addDays(today(), -i)).length) return ' on full days logged'; return ' so far today'; }
   function caffeineOn(k) { return Math.round(drinksOn(k).reduce(function (s, d) { return s + kind(d.k).caf * d.ml / 100; }, 0)); }
   function sugarOn(k) { return Math.round(drinksOn(k).reduce(function (s, d) { return s + kind(d.k).sug * d.ml / 100; }, 0)); }
   // days in a row with a drink logged; the kit gives one missed day a week a freeze (22 December 2026)
@@ -544,7 +551,9 @@ MODEL: Water Reminder - Daily Tracker, Waterllama, WaterMinder, Plant Nanny -->
     }
     el.innerHTML = html; el.setAttribute('aria-label', 'This week: ' + say.join(', ') + (r.note ? '. ' + r.note : ''));
   }
+  $('#num').addEventListener('click', function (e) { if (e.target.closest('[data-goal]')) openGoal(); });
   function renderHome() {
+    SHOWN = today();
     checkChallenges();
     var k = today(), tot = dayTotal(k), goal = goalFor(k), f = tot / goal, left = enough(tot, goal) ? 0 : goal - tot, b = S.boost[k] || {};
     $('#home-date').textContent = new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
@@ -553,7 +562,7 @@ MODEL: Water Reminder - Daily Tracker, Waterllama, WaterMinder, Plant Nanny -->
     $('#run-n').hidden = !r.n; $('#run-n').innerHTML = r.n + (r.n === 1 ? ' day logged' : ' days logged<small>in a row</small>');
     // until the first drink of the day the big number is the goal, never a zero (pick A, 21 December 2026)
 var big = amtN(tot || goal);
-    $('#num').innerHTML = !tot ? '<span>Today\'s goal</span><b>' + big + '</b><span>' + unitL() + ', tap a glass to start</span>' : '<b>' + big + '</b><span>' + unitL() + ', ' + (left > 0 ? amtN(left) + ' to go' : 'goal reached') + '</span>';
+    $('#num').innerHTML = !tot ? '<span>Today\'s goal<button type="button" class="wa-chg" data-goal>Change</button></span><b>' + big + '</b><span>' + unitL() + ', tap a glass to start</span>' : '<b>' + big + '</b><span>' + unitL() + ', ' + (left > 0 ? amtN(left) + ' to go' : 'goal reached') + '</span>';
     if (big.length > 5) $('#num b').classList.add('long');
     $('#boost').innerHTML = [['hot', 'sun', 'Hot day'], ['ex', 'walk', 'I exercised']].map(function (x) { var on = !!b[x[0]]; return '<button class="wa-boost' + (on ? ' on' : '') + '" type="button" data-b="' + x[0] + '" aria-pressed="' + on + '">' + icon(x[1]) + x[2] + '<small>+' + amtN(MORE()) + '</small></button>'; }).join('');
     $$('#boost [data-b]').forEach(function (bt) { bt.onclick = function () { var id = bt.getAttribute('data-b'), cur = Object.assign({}, S.boost[k] || {}); if (cur[id]) delete cur[id]; else cur[id] = MORE(); if (Object.keys(cur).length) S.boost[k] = cur; else delete S.boost[k]; save(); renderHome(); UI.toast('Today\'s goal: ' + amt(goalFor(k))); }; });
@@ -572,7 +581,7 @@ var big = amtN(tot || goal);
   }
   // a day's drinks: tap one to change it, swipe it away, or add another to that day
   function drinkRows(box, list, k) {
-    $(box).innerHTML = '<button class="wa-row" type="button"' + (box === '#list' ? ' id="add-other"' : '') + ' data-add><span class="ic" style="--dc:var(--deep)">' + icon('add') + '</span><span class="m"><b>Another drink</b><small>Tea, coffee, juice, any size</small></span></button>' + list.map(function (d) { var T = kind(d.k); return '<div class="ui-swipe wa-sw" data-id="' + d.id + '"><button class="ui-swipe-act" type="button">Delete</button><button class="ui-swipe-row wa-row" type="button" data-d="' + d.id + '"><span class="ic" style="--dc:' + T.c + '">' + cupArt(d.k, .7) + '</span><span class="m"><b>' + esc(T.name) + '</b><small>' + amt(d.ml) + (T.caf ? ', ' + Math.round(T.caf * d.ml / 100) + ' mg caffeine' : '') + '</small></span><time>' + hm(d.t) + '</time></button></div>'; }).join('');
+    $(box).innerHTML = '<button class="wa-row" type="button"' + (box === '#list' ? ' id="add-other"' : '') + ' data-add><span class="ic" style="--dc:var(--deep)">' + icon('add') + '</span><span class="m"><b>Another drink</b><small>Tea, coffee, juice, any size</small></span></button>' + list.map(function (d) { var T = kind(d.k); return '<div class="ui-swipe wa-sw" data-id="' + d.id + '"><button class="ui-swipe-act" type="button">Delete</button><button class="ui-swipe-row wa-row" type="button" data-d="' + d.id + '"><span class="ic" style="--dc:' + T.c + '">' + cupArt(d.k, .7) + '</span><span class="m"><b>' + esc(T.name) + '</b><small>' + amt(d.ml) + (T.caf ? ', ' + Math.round(T.caf * d.ml / 100) + ' mg caffeine' : '') + '</small></span><time>' + hm(wall(d)) + '</time></button></div>'; }).join('');
     $(box + ' [data-add]').onclick = function () { openDrink(null, k); };
     $$(box + ' [data-d]').forEach(function (bt) { bt.onclick = function () { openDrink(S.drinks.filter(function (x) { return x.id === bt.getAttribute('data-d'); })[0]); }; });
     $$(box + ' .wa-sw').forEach(function (w) { UI.swipeRow(w, function () { removeDrink(w.getAttribute('data-id')); }); });
@@ -592,28 +601,28 @@ var big = amtN(tot || goal);
     var count = {}, from = Date.now() - 30 * DAY;
     S.drinks.forEach(function (d) { if (d.t < from || (d.k === 'water' && S.cups.indexOf(d.ml) >= 0)) return; var key = d.k + ':' + d.ml; count[key] = (count[key] || 0) + 1; });
     var top = Object.keys(count).filter(function (x) { return count[x] >= 2; }).sort(function (a, b) { return count[b] - count[a]; }).slice(0, 4);
-    $('#usual').innerHTML = top.length ? '<div class="wa-sh wa-sh2"><h3>Your usual</h3></div><div class="wa-usual">' + top.map(function (x) { var p = x.split(':'), T = kind(p[0]); return '<button type="button" class="wa-us" data-k="' + p[0] + '" data-ml="' + p[1] + '" style="--dc:' + T.c + '"><span class="ic">' + cupArt(p[0], .7) + '</span><span class="m"><b>' + esc(T.name) + '</b><small>' + amt(+p[1]) + '</small></span>' + icon('add') + '</button>'; }).join('') + '</div>' : '';
+    $('#usual').innerHTML = top.length ? '<div class="wa-usual" role="group" aria-label="Your usual drinks">' + top.map(function (x) { var p = x.split(':'), T = kind(p[0]); return '<button type="button" class="wa-us" data-k="' + p[0] + '" data-ml="' + p[1] + '" style="--dc:' + T.c + '"><span class="ic">' + cupArt(p[0], .7) + '</span><span class="m"><b>' + esc(T.name) + '</b><small>' + amt(+p[1]) + '</small></span>' + icon('add') + '</button>'; }).join('') + '</div>' : '';
     $$('#usual [data-k]').forEach(function (bt) { bt.onclick = function () { addDrink(+bt.getAttribute('data-ml'), bt.getAttribute('data-k'), bt); }; });
   }
   // caffeine and sugar from today's drinks, against the limits in Sources
   function renderNut(k) {
     var caf = caffeineOn(k), sug = sugarOn(k), el = $('#nut');
     if ((!caf && !sug) || !nutOn()) { el.innerHTML = ''; return; }
-    var half = function (v, max, name, unit, col) { return '<div class="h">' + ring(v / max, 46, 5, v > max ? 'var(--bad)' : col) + '<span><b>' + v + '<small> ' + unit + '</small></b><small>' + name + ', of ' + max + ' ' + unit + '</small></span></div>'; };
+    var half = function (v, max, name, unit, col) { return '<div class="h">' + ring(v / max, 46, 5, v > max ? 'var(--bad)' : col) + '<span><b>' + v + '<small> ' + unit + '</small></b><small>' + name + '<br>of ' + max + ' ' + unit + '</small></span></div>'; };
     el.innerHTML = '<button type="button" class="wa-nut" id="nut-open">' + (S.caff ? half(caf, S.caff, 'Caffeine', 'mg', '#6f4a2f') : '') + half(sug, 30, 'Sugar', 'g', '#f29d24') + icon('forward') + '</button>';
     $('#nut-open').onclick = openNut;
   }
   function openNut() {
     var k = today(), list = drinksOn(k).filter(function (d) { var T = kind(d.k); return T.caf || T.sug; }).sort(function (a, b) { return a.t - b.t; });
     $('#nut-body').innerHTML = '<div class="wa-nutfigs"><div><b>' + caffeineOn(k) + ' mg</b><span>Caffeine today</span></div><div><b>' + sugarOn(k) + ' g</b><span>Sugar from drinks</span></div></div>' +
-      (list.length ? '<div class="wa-list" style="margin:16px 0 0">' + list.map(function (d) { var T = kind(d.k), c = Math.round(T.caf * d.ml / 100), s = Math.round(T.sug * d.ml / 100); return '<div class="wa-row"><span class="ic" style="--dc:' + T.c + '">' + cupArt(d.k, .7) + '</span><span class="m"><b>' + esc(T.name) + ', ' + amt(d.ml) + '</b><small>' + [c ? c + ' mg caffeine' : '', s ? s + ' g sugar' : ''].filter(Boolean).join(', ') + '</small></span><time>' + hm(d.t) + '</time></div>'; }).join('') + '</div>' : '') +
+      (list.length ? '<div class="wa-list" style="margin:16px 0 0">' + list.map(function (d) { var T = kind(d.k), c = Math.round(T.caf * d.ml / 100), s = Math.round(T.sug * d.ml / 100); return '<div class="wa-row"><span class="ic" style="--dc:' + T.c + '">' + cupArt(d.k, .7) + '</span><span class="m"><b>' + esc(T.name) + ', ' + amt(d.ml) + '</b><small>' + [c ? c + ' mg caffeine' : '', s ? s + ' g sugar' : ''].filter(Boolean).join(', ') + '</small></span><time>' + hm(wall(d)) + '</time></div>'; }).join('') + '</div>' : '') +
       '<p class="ui-footnote" style="margin:16px 0 0">An estimate from average amounts: drinks vary, and squash is counted as no added sugar. Up to 400 mg of caffeine a day is not a worry for healthy adults, says the European Food Safety Authority. If you\'re pregnant, the NHS says no more than 200 mg. For sugar, the NHS says adults should have no more than 30 g of free sugars a day, and no more than ' + near(150) + ' of fruit juice and smoothies. Not medical advice.</p>' +
       '<button class="wa-srcb" type="button" data-srcs>See the sources</button>';
     $('#nut-body [data-srcs]').onclick = openSources;
     UI.sheet('sh-nut');
   }
   function addDrink(ml, k, btn) {
-    var day = today(), before = dayTotal(day), was = run(), d = { id: uid(), t: Date.now(), ml: ml, k: k };
+    var day = today(), before = dayTotal(day), was = run(), d = { id: uid(), t: Date.now(), z: zone(Date.now()), ml: ml, k: k };
     S.drinks.push(d); save(); reached(was);
     if (btn) { btn.classList.remove('pop'); void btn.offsetWidth; btn.classList.add('pop'); dropFrom(btn, kind(k).c); }
     redraw();
@@ -630,8 +639,8 @@ var big = amtN(tot || goal);
     var a = btn.getBoundingClientRect(), g = $('#num').getBoundingClientRect(), el = document.createElement('div');
     el.className = 'wa-drop'; el.innerHTML = '<svg viewBox="0 0 256 256" fill="' + (col || '#1e8fd6') + '" aria-hidden="true"><path d="M174,47.75a254.19,254.19,0,0,0-41.45-38.3,8,8,0,0,0-9.18,0A254.19,254.19,0,0,0,82,47.75C54.51,79.32,40,112.6,40,144a88,88,0,0,0,176,0C216,112.6,201.49,79.32,174,47.75Zm9.85,105.59a57.6,57.6,0,0,1-46.56,46.55A8.75,8.75,0,0,1,136,200a8,8,0,0,1-1.32-15.89c16.57-2.79,30.63-16.85,33.44-33.45a8,8,0,0,1,15.78,2.68Z"/></svg>';
     el.style.left = (a.left + a.width / 2 - 9) + 'px'; el.style.top = (a.top - 6) + 'px'; document.body.appendChild(el);
-    var dx = g.left + g.width / 2 - (a.left + a.width / 2), dy = g.bottom + 30 - a.top;
-    try { el.animate([{ transform: 'translate(0,0) scale(.6)', opacity: 0 }, { transform: 'translate(' + dx * .4 + 'px,' + (dy * .2 - 50) + 'px) scale(1)', opacity: 1, offset: .35 }, { transform: 'translate(' + dx + 'px,' + dy + 'px) scale(.7)', opacity: 0 }], { duration: 620, easing: 'cubic-bezier(.4,0,.7,1)' }).onfinish = function () { el.remove(); }; } catch (e) { el.remove(); }
+    var dx = g.left + g.width / 2 - (a.left + a.width / 2), dy = Math.max(g.bottom + 30, $('#glass').getBoundingClientRect().top + 8) - a.top; // into the water, at the level it has
+    try { el.animate([{ transform: 'translate(0,0) scale(.6)', opacity: 0 }, { transform: 'translate(' + dx * .4 + 'px,' + (Math.min(0, dy) - 56) + 'px) scale(1)', opacity: 1, offset: .4 }, { opacity: 1, offset: .85 }, { transform: 'translate(' + dx + 'px,' + dy + 'px) scale(.7)', opacity: 0 }], { duration: 620, easing: 'cubic-bezier(.4,0,.7,1)' }).onfinish = function () { el.remove(); }; } catch (e) { el.remove(); }
   }
   function removeDrink(id) {
     var i = S.drinks.findIndex(function (x) { return x.id === id; }); if (i < 0) return; var d = S.drinks[i];
@@ -643,12 +652,14 @@ var big = amtN(tot || goal);
   var DK = { d: null, k: 'water', ml: 250 };
   // in fl oz a new drink starts at a size that is sold there
   var OZDEF = { 30: 1, 150: 5, 250: 8, 300: 12, 330: 12, 500: 20 };
-  var usual = function (k) { return S.unit === 'oz' ? Math.round(OZDEF[kind(k).def] * OZ) : kind(k).def; };
+  // your own mug: the size you had last of that drink. Water has the cups for that
+  var lastOf = function (k) { for (var i = S.drinks.length - 1; i >= 0; i--) if (k ? S.drinks[i].k === k : S.drinks[i].k !== 'water') return S.drinks[i]; return null; };
+  var usual = function (k) { var l = k !== 'water' && lastOf(k); if (l) return S.unit === 'oz' ? Math.round(Math.max(1, Math.round(l.ml / OZ)) * OZ) : Math.max(5, Math.round(l.ml / 5) * 5); return S.unit === 'oz' ? Math.round(OZDEF[kind(k).def] * OZ) : kind(k).def; };
   function openDrink(d, day) {
-    DK = { d: d, k: d ? d.k : 'water', ml: d ? d.ml : usual('water') };
+    var l = d || lastOf(); DK = { d: d, k: l ? l.k : 'water', ml: d ? d.ml : usual(l ? l.k : 'water') }; // water is a tap away on Today, so this opens on the other drink you had last
     var at = new Date(); if (day && day < today()) { at = parse(day); at.setHours(new Date().getHours(), new Date().getMinutes()); } // that day, at this hour
     $('#dk-t').textContent = d ? 'Edit drink' : 'Add a drink'; $('#dk-save').textContent = d ? 'Save' : 'Add';
-    $('#dk-when').value = local(d ? d.t : at); $('#dk-del-w').hidden = !d;
+    $('#dk-when').value = local(d ? wall(d) : at); DK.when = $('#dk-when').value; $('#dk-del-w').hidden = !d;
     paintDrink(); UI.sheet('sh-drink');
   }
   function paintDrink() {
@@ -656,7 +667,7 @@ var big = amtN(tot || goal);
     $$('#dk-types [data-k]').forEach(function (b) { b.onclick = function () { var nk = b.getAttribute('data-k'); if (!DK.d && Math.abs(DK.ml - usual(DK.k)) < 1) DK.ml = usual(nk); DK.k = nk; paintDrink(); }; });
     $('#dk-amt').innerHTML = amtN(DK.ml) + '<small>' + unitL() + '</small>';
     var T = kind(DK.k), c = Math.round(T.caf * DK.ml / 100), s = Math.round(T.sug * DK.ml / 100);
-    $('#dk-nut').textContent = (c || s) && nutOn() ? 'About ' + [c ? c + ' mg of caffeine' : '', s ? s + ' g of sugar' : ''].filter(Boolean).join(' and ') : '';
+    $('#dk-nut').textContent = (c || s) && nutOn() ? 'About ' + [c ? (c > 20 ? Math.round(c / 5) * 5 : c) + ' mg of caffeine' : '', s ? s + ' g of sugar' : ''].filter(Boolean).join(' and ') : '';
     var pre = S.unit === 'oz' ? [1, DK.k === 'juice' ? 5 : 6, 8, 12, 16, 20] : [30, 150, 250, 330, 500, 750];
     if (S.unit !== 'oz' && DK.k !== 'espresso') pre = pre.slice(1);
     $('#dk-pre').innerHTML = pre.map(function (p) { var ml = S.unit === 'oz' ? p * OZ : p; return '<button class="ui-chip' + (Math.abs(DK.ml - ml) < 1 ? ' on' : '') + '" type="button" data-ml="' + ml + '">' + p + ' ' + unitL() + '</button>'; }).join('');
@@ -669,8 +680,8 @@ var big = amtN(tot || goal);
   $('#dk-save').onclick = function () {
     var t = new Date($('#dk-when').value).getTime(); if (!isFinite(t)) t = Date.now();
     if (t > Date.now() + MIN) { UI.need('#dk-when', 'That is in the future'); return; }
-    if (DK.d) { DK.d.k = DK.k; DK.d.ml = Math.round(DK.ml); DK.d.t = t; save(); UI.close('sh-drink'); redraw(); return; }
-    UI.close('sh-drink'); if (Math.abs(t - Date.now()) < 2 * MIN) addDrink(Math.round(DK.ml), DK.k, null); else { var was = run(), nd = { id: uid(), t: t, ml: Math.round(DK.ml), k: DK.k }, on = ymd(new Date(t)); S.drinks.push(nd); save(); redraw(); UI.toast(on === today() ? 'Drink added at ' + hm(t) : 'Drink added to ' + nice(on), { undo: function () { takeBack(nd); } }); reached(was); }
+    if (DK.d) { DK.d.k = DK.k; DK.d.ml = Math.round(DK.ml); if ($('#dk-when').value !== DK.when) { DK.d.t = t; DK.d.z = zone(t); } save(); UI.close('sh-drink'); redraw(); return; }
+    UI.close('sh-drink'); if (Math.abs(t - Date.now()) < 2 * MIN) addDrink(Math.round(DK.ml), DK.k, null); else { var was = run(), nd = { id: uid(), t: t, z: zone(t), ml: Math.round(DK.ml), k: DK.k }, on = ymd(new Date(t)); S.drinks.push(nd); save(); redraw(); UI.toast(on === today() ? 'Drink added at ' + hm(t) : 'Drink added to ' + nice(on), { undo: function () { takeBack(nd); } }); reached(was); }
   };
   $('#dk-del').onclick = function () { var id = DK.d.id; UI.close('sh-drink'); removeDrink(id); };
 
@@ -678,17 +689,18 @@ var big = amtN(tot || goal);
   var M = new Date(); M.setDate(1);
   var HV = { n: 7 };
   function renderHist() {
-    var all = S.drinks, days = {}; all.forEach(function (d) { var k = ymd(new Date(d.t)); days[k] = (days[k] || 0) + d.ml; });
+    var all = S.drinks, days = {}; all.forEach(function (d) { var k = ymd(new Date(wall(d))); days[k] = (days[k] || 0) + d.ml; });
     var keys = Object.keys(days), hit = keys.filter(function (k) { return enough(days[k], goalFor(k)); }).length;
+    var over = keys.length - (hit && days[today()] && !enough(days[today()], goalFor(today())) ? 1 : 0); // today is not a missed day while it lasts
     var r = run(), two = UI.on('streak') ? [[r.n, (r.n === 1 ? 'day' : 'days') + ' logged<br>in a row'], [r.best, 'best run of<br>days logged']] : [[keys.length, (keys.length === 1 ? 'day' : 'days') + ' with<br>a drink'], [hit, (hit === 1 ? 'day' : 'days') + ' at<br>your goal']]; // two lines each, or one stood higher than the next
     var avg30 = usualDay(30, dayTotal);
-    $('#h-sub').textContent = keys.length ? 'Goal reached on ' + hit + ' of ' + keys.length + (keys.length === 1 ? ' day' : ' days') + ' logged' : 'Your days show here';
+    $('#h-sub').textContent = keys.length ? (hit ? 'Goal reached on ' + hit + ' of ' : '') + over + (over === 1 ? ' day' : ' days') + ' logged' : 'Your days show here';
     $('#h-figs').innerHTML = two.map(function (x) { return '<div class="wa-fig"><b>' + x[0] + '</b><span>' + x[1] + '</span></div>'; }).join('') + '<div class="wa-fig"><b>' + (avg30 ? amtN(avg30) + '<small> ' + unitL() + '</small>' : '–') + '</b><span>a day, over<br>30 days</span></div>';
     // each day's bar made of what you drank, in each drink's colour
     var items = [], used = {}, dayK = [];
     for (var w = HV.n - 1; w >= 0; w--) {
       var tk = addDays(today(), -w), dd = parse(tk), per = {}, tv = 0;
-      drinksOn(tk).forEach(function (x) { per[x.k] = (per[x.k] || 0) + x.ml; tv += x.ml; used[x.k] = (used[x.k] || 0) + x.ml; });
+      drinksOn(tk).forEach(function (x) { per[x.k] = (per[x.k] || 0) + shown(x.ml); tv += shown(x.ml); used[x.k] = (used[x.k] || 0) + x.ml; });
       dayK.push(tk);
       items.push({ label: HV.n === 7 ? (w === 0 ? 'Today' : dd.toLocaleDateString('en-GB', { weekday: 'short' })) : String(dd.getDate()), v: S.unit === 'oz' ? tv / OZ : tv, parts: KINDS.filter(function (x) { return per[x[0]]; }).map(function (x) { return { v: per[x[0]], color: x[2] }; }) });
     }
@@ -696,14 +708,14 @@ var big = amtN(tot || goal);
     $$('#h7 .ui-bars-col').forEach(function (c, i) { c.onclick = function () { openDay(dayK[i]); }; });
     var lg = KINDS.filter(function (x) { return used[x[0]]; }).sort(function (a, b) { return used[b[0]] - used[a[0]]; });
     $('#h7-lg').innerHTML = lg.map(function (x) { return '<span><i style="background:' + x[2] + '"></i>' + esc(x[1]) + '</span>'; }).join('');
-    var avg = usualDay(HV.n, dayTotal); $('#h7-s').textContent = avg ? amt(avg) + ' on days you logged' : '';
+    var avg = usualDay(HV.n, dayTotal); $('#h7-s').textContent = avg ? amt(avg) + usualSay(HV.n) : '';
     renderCal(days);
     // caffeine a day, against your limit
     var cafItems = [], anyCaf = false; for (var c = 6; c >= 0; c--) { var ck = addDays(today(), -c), cv = caffeineOn(ck); if (cv) anyCaf = true; cafItems.push({ label: c === 0 ? 'Today' : parse(ck).toLocaleDateString('en-GB', { weekday: 'short' }), v: cv, cls: S.caff && cv > S.caff ? 'over' : '' }); }
     if (!nutOn()) anyCaf = false;
     $('#h-caf-w').hidden = !anyCaf;
-    if (anyCaf) { UI.bars($('#h-caf'), { items: cafItems, goal: S.caff || 0, goalLabel: S.caff ? S.caff + ' mg' : '', fmt: function (v) { return Math.round(v) + ' mg'; }, height: 110 }); $('#h-caf-s').textContent = Math.round(usualDay(7, caffeineOn)) + ' mg on days you logged'; }
-    var mix = {}, tot = 0; var from = parse(addDays(today(), -29)).getTime(); all.forEach(function (x) { if (x.t >= from) { mix[x.k] = (mix[x.k] || 0) + x.ml; tot += x.ml; } });
+    if (anyCaf) { UI.bars($('#h-caf'), { items: cafItems, goal: S.caff || 0, goalLabel: S.caff ? S.caff + ' mg' : '', fmt: function (v) { return Math.round(v) + ' mg'; }, height: 110 }); $('#h-caf-s').textContent = Math.round(usualDay(7, caffeineOn)) + ' mg' + usualSay(7); }
+    var mix = {}, tot = 0; var from = parse(addDays(today(), -29)).getTime(); all.forEach(function (x) { if (x.t >= from) { mix[x.k] = (mix[x.k] || 0) + shown(x.ml); tot += shown(x.ml); } });
     var ks = Object.keys(mix).sort(function (a, b) { return mix[b] - mix[a]; });
     $('#h-mix').innerHTML = ks.length ? ks.map(function (k) { var T = kind(k); return '<div class="wa-row"><span class="ic" style="--dc:' + T.c + '">' + cupArt(k, .7) + '</span><span class="m"><b>' + esc(T.name) + '</b><small>' + amt(mix[k]) + '</small></span><time>' + Math.round(mix[k] / tot * 100) + '%</time></div>'; }).join('') : '<div class="wa-none">No drinks in the last 30 days. Add one from Today.</div>';
   }
@@ -739,7 +751,7 @@ var big = amtN(tot || goal);
   function dayState(id, k, goal) {
     var past = k < today(), list = drinksOn(k).slice().sort(function (a, b) { return a.t - b.t; });
     if (id === 'habit21') return enough(dayTotal(k), goal || goalFor(k)) ? 'met' : past ? 'missed' : 'open';
-    if (id === 'morning') { var early = list.some(function (d) { return new Date(d.t).getHours() < 9; }); return early ? 'met' : (past || new Date().getHours() >= 9) ? 'missed' : 'open'; }
+    if (id === 'morning') { var early = list.some(function (d) { return new Date(wall(d)).getHours() < 9; }); return early ? 'met' : (past || new Date().getHours() >= 9) ? 'missed' : 'open'; }
     if (id === 'waterfirst') { if (!list.length) return past ? 'missed' : 'open'; return list[0].k === 'water' || list[0].k === 'sparkling' ? 'met' : 'missed'; }
     if (past && !list.length) return ''; // a day with nothing logged says nothing about what was drunk: not met, not missed, not counted
     if (id === 'fizzfree') return list.some(function (d) { return FIZZ.indexOf(d.k) >= 0; }) ? 'missed' : past ? 'met' : 'open';
@@ -806,12 +818,13 @@ var big = amtN(tot || goal);
     $$('#s-caff [data-c]').forEach(function (b) { var on = +b.getAttribute('data-c') === S.caff; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); b.onclick = function () { S.caff = +b.getAttribute('data-c'); save(); renderSet(); renderHome(); }; });
   }
   var GL = 2000;
-  $('#s-goal').onclick = function () { GL = S.goal; paintGoal(); UI.sheet('sh-goal'); };
+  function openGoal() { GL = S.goal; paintGoal(); UI.sheet('sh-goal'); }
+  $('#s-goal').onclick = openGoal;
   function paintGoal() {
     $('#gl-amt').innerHTML = amtN(GL) + '<small>' + unitL() + '</small>';
     $('#gl-pre').innerHTML = (S.unit === 'oz' ? [1420, 1893, 2366, 2839] : [1500, 2000, 2500, 3000]).map(function (v) { return '<button class="ui-chip' + (GL === v ? ' on' : '') + '" type="button" data-g="' + v + '">' + amt(v) + '</button>'; }).join('');
     $$('#gl-pre [data-g]').forEach(function (b) { b.onclick = function () { GL = +b.getAttribute('data-g'); paintGoal(); }; });
-    $('#gl-adv').innerHTML = ADVISED.map(function (x) { return '<button class="ui-chip' + (GL === x[1] ? ' on' : '') + '" type="button" data-adv="' + x[1] + '">' + x[0] + ', ' + amt(x[1]) + '</button>'; }).join('');
+    $('#gl-adv').innerHTML = ADVISED.map(function (x) { x = [x[0], S.unit === 'oz' ? Math.round(Math.round(x[1] / OZ) * OZ) : x[1]]; return '<button class="ui-chip' + (GL === x[1] ? ' on' : '') + '" type="button" data-adv="' + x[1] + '">' + x[0] + ', ' + amt(x[1]) + '</button>'; }).join('');
     $$('#gl-adv [data-adv]').forEach(function (b) { b.onclick = function () { GL = +b.getAttribute('data-adv'); paintGoal(); }; });
   }
   // what dietitians say drinks should come to in a day: the British Dietetic Association's averages (1,600 ml for women and
@@ -835,7 +848,7 @@ var big = amtN(tot || goal);
     S.cups = vals.sort(function (a, b) { return a - b; }); save(); UI.close('sh-cups'); renderSet(); renderHome(); UI.toast('Cups saved');
   };
   $('#s-copy').onclick = function () {
-    var rows = ['When,Drink,ml,Caffeine (mg),Sugar (g)'].concat(S.drinks.slice().sort(function (a, b) { return a.t - b.t; }).map(function (d) { var T = kind(d.k); return local(d.t).replace('T', ' ') + ',' + T.name + ',' + d.ml + ',' + Math.round(T.caf * d.ml / 100) + ',' + Math.round(T.sug * d.ml / 100); }));
+    var rows = ['When,Drink,ml,Caffeine (mg),Sugar (g)'].concat(S.drinks.slice().sort(function (a, b) { return a.t - b.t; }).map(function (d) { var T = kind(d.k); return local(wall(d)).replace('T', ' ') + ',' + T.name + ',' + d.ml + ',' + Math.round(T.caf * d.ml / 100) + ',' + Math.round(T.sug * d.ml / 100); }));
     UI.copy(rows.join('\n'), 'Copied ' + S.drinks.length + ' drinks');
   };
   $('#s-wipe').onclick = function () {
@@ -860,7 +873,10 @@ var big = amtN(tot || goal);
   $$('[data-ti]').forEach(function (s) { s.innerHTML = icon(s.getAttribute('data-ti')); });
   $$('[data-close]').forEach(function (b) { b.onclick = function () { UI.close(b.getAttribute('data-close')); }; });
   $$('[data-tab]').forEach(function (b) { b.onclick = function () { var to = b.getAttribute('data-tab'); if (UI.top() === to) { var sc = $('#' + to + ' .ui-scroll'); if (sc) sc.scrollTo({ top: 0, behavior: 'smooth' }); return; } if (to === 'hist') renderHist(); else if (to === 'set') renderSet(); else if (to === 'chal') renderChal(); else renderHome(); UI.show(to); }; });
-  document.addEventListener('visibilitychange', function () { if (!document.hidden && UI.top() === 'home') renderHome(); });
+  // open past midnight, or picked up the next morning: the new day by itself, on whichever page is up
+  function newDay() { if (document.hidden || SHOWN === today()) return; M = new Date(); M.setDate(1); redraw(); if (UI.top() === 'chal') renderChal(); }
+  setInterval(newDay, 15000);
+  document.addEventListener('visibilitychange', function () { newDay(); if (!document.hidden && UI.top() === 'home') renderHome(); });
   renderHome(); UI.show('home');
 })();
 </script>

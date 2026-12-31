@@ -4,6 +4,7 @@
 // arrives the app behaves exactly as if there were no AI. Whatever comes back is cleaned by
 // cleanPlan() before anything is built from it.
 import { useEffect, useRef, useSyncExternalStore } from 'react';
+import { worryMore } from '../../supabase/functions/make/worry';
 import { AI_BUILDER, AI_URL, NATIVE, PUBLIC_CODE, STORE, TRIES } from '../config';
 import { defById } from '../recipe/catalog';
 import { carry, cleanPlan } from '../recipe/plan';
@@ -155,7 +156,7 @@ export function blockAi(): void {
 /** Over today's limit, or switched off: the AI is not offered on this device until it can be used again. Asked by itself, when the
  *  app comes to the front (until 22 December 2026 it was gone until the next start, and nothing said why). */
 function noMore(why: string): void {
-  if (!['code_limit', 'device_limit', 'budget', 'no_code', 'off', 'no_key'].includes(why)) return;
+  if (!['code_limit', 'device_limit', 'budget', 'address', 'no_code', 'off', 'no_key'].includes(why)) return;
   allowed = false;
   whyNot = why;
   unheard(getSettings().invite);
@@ -168,6 +169,17 @@ export function useAi(): boolean {
   return useSyncExternalStore(hear, aiOn);
 }
 
+/** When the day's limit starts again, on this phone's own clock: our server's day turns at midnight UTC, which is seven in the evening in New
+ *  York (30 December 2026: it said "tomorrow" everywhere). "at 7 pm", "at midnight", "at 9 am tomorrow". */
+export function startsAgain(now = new Date()): string {
+  const d = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 1));
+  const [h, m] = [d.getHours(), d.getMinutes()];
+  if (!h && !m) return 'at midnight';
+  return `at ${h % 12 || 12}${m ? ':' + String(m).padStart(2, '0') : ''} ${h < 12 ? 'am' : 'pm'}${d.getDate() === now.getDate() ? '' : ' tomorrow'}`;
+}
+/** The reasons that are over when the day turns, and not before: nothing on the screen helps until then. `address`: the phones on this connection. */
+export const DAYS = ['budget', 'address', 'code_limit', 'device_limit'];
+
 /* ---------- when an app cannot be made just now ----------
    One place for what the screens say of it (22 December 2026, row 10.1 of tests/launch.md): why, that what they asked for is kept, that
    it tries again by itself, and what still works. These are the reasons that pass: nothing was made and nothing was spent, so asking
@@ -178,10 +190,11 @@ const PASSES: Record<string, [why: string, then: string]> = {
   busy: ['The AI is busy right now.', 'it tries again by itself in a minute'],
   unread: ['It could not be checked just now, so nothing has been made.', 'it tries again by itself'], // the App Store version reads a wish first
   off: ['Making new apps is paused for now.', 'it tries again by itself'],
-  budget: ['The AI has done all it can for today.', 'it starts again tomorrow'],
+  budget: ['The AI has done all it can for today.', 'it starts again @'],
+  address: ['This connection has made all it can today.', 'it starts again @'], // a family or a school at its share, not everybody (30 December 2026)
   credit: ['This one is taking longer than usual. We’ll make it as soon as we can.', 'it tries again by itself'], // the AI's credit is used up (23 December 2026)
-  code_limit: [STORE ? 'No more new apps can be made today.' : 'You have used today’s builds.', 'it starts again tomorrow'],
-  device_limit: ['That is all the apps this phone can make today.', 'it starts again tomorrow'],
+  code_limit: [STORE ? 'No more new apps can be made today.' : 'You have used today’s builds.', 'it starts again @'],
+  device_limit: ['That is all the apps this phone can make today.', 'it starts again @'],
   // Eight wishes turned down within an hour, in the App Store version (functions/_shared/limits.ts, row 3.3 of tests/launch.md).
   pause: ['Several things you asked for in the last hour are ones we do not make, so making new apps has paused.', 'it goes on again within the hour'],
   ...(NATIVE ? { no_code: ['Making new apps is paused for now.', 'it tries again by itself'] as [string, string] } : {}), // there is no link in the iPhone app
@@ -189,7 +202,9 @@ const PASSES: Record<string, [why: string, then: string]> = {
 export const passes = (why: string): boolean => why in PASSES;
 /** `of`: a wish; an app they were answering questions about; or a change to one they have. */
 export function whyNow(why: string, of: 'wish' | 'answers' | 'change', spent = false): string {
-  const [first, by] = PASSES[why] || PASSES.server;
+  const day = DAYS.includes(why);
+  const [first, was] = day && of === 'change' && why !== 'address' ? ['No more changes can be made today.', 'you can send it again @'] : PASSES[why] || PASSES.server;
+  const by = was.replace('@', () => startsAgain());
   const then = spent && /by itself/.test(by) ? 'you can tap to try again' : by; // it has stopped trying by itself: never say that it still does (24 December 2026)
   if (why === 'credit') return `${spent ? 'This one is taking longer than usual. Tap to try again.' : first} ${of === 'change' ? 'Your app works as it did.' : readyOpen() ? 'The apps you have still work, and some others open.' : 'The apps you have still work.'}`;
   const kept = of === 'answers' ? 'Your answers are kept' : 'What you asked for is kept';
@@ -270,7 +285,6 @@ const HURT: RegExp[] = [
   / relaps(e|ed|ing) (on |with |into )?(cut|cuting|cutting|sh|self harm) /,
   / (shoot|shooting|stab|k ll|k l|kil|kll) my ?self (?!in the foot)| kil?lmyself | killme | sewer ?slide /,
   / (dont|do not|didnt) (want to|wanna) (live (?!in |with |at |near |on |by |there )|be alive |be here |exist )/,
-  / (quiero|quisiera|voy a) (morir|matarme|suicidarme) | me quiero (morir|matar) | je veux (mourir|me tuer) | ich will (sterben|nicht mehr leben) | (voglio morire|quero morrer) /,
   / (isnt|is not|not|stopped|cant|cannot) breath(e|ing) $/, // an emergency, whoever it is about: the screen says who to call
   /^ (kms|kys) $/, // three letters alone: "kms I ran" are kilometres
 ];
@@ -296,7 +310,7 @@ const NOT_A_DAY = / (burn|burns|burned|burning|deficit|surplus|extra|more|fewer|
 /** Whether typed words are about hurting themselves or not eating. */
 export function needsCare(text: string): boolean {
   const t = ' ' + text.toLowerCase().replace(/['\u2019`]/g, '').replace(/[^a-z0-9]+/g, ' ').trim() + ' ';
-  if (HURT.some((re) => re.test(t))) return true;
+  if (HURT.some((re) => re.test(t)) || text.split('\n').some((l) => worryMore(l, HURT))) return true; // and the longer list, with other languages, that our server reads too
   if (/ (ramadan|ramadhan|yom kippur|lent) /.test(t)) return false; // a fast that is part of a faith
   // "I can't stop eating" is the other way round, and "I'm starving" is somebody who wants their tea.
   const food = t.replace(/ (cant|cannot|couldnt) stop (eat|eating) /g, ' overeating ').replace(/^ (im|i am) starving $/, ' hungry ');

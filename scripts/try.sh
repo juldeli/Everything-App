@@ -42,6 +42,11 @@ if [ -n "${RELEASE:-}" ]; then
   for p in "${pids[@]}"; do wait "${p%%:*}" || { bad=1; echo "${p#*:}-check:"; tail -20 "$said/${p#*:}"; }; done
   [ -z "$bad" ] || { echo "The quick checks do not pass: mend that first, nothing was sent."; exit 1; }
 fi
+# A second full run of one version sends only what has not passed on exactly this code since the first began. The gate asks for the same either way.
+if [ -n "${RELEASE:-}" ] && [ -z "${AGAIN:-}" ]; then
+  left=$(python3 tests/speed.py rest) || exit 1
+  [ -z "$left" ] || { RELEASE=; ONLY=$left; echo "This version had a full run already: sending the $(wc -w <<< "$left") parts it still owes (AGAIN=1 sends every part)."; }
+fi
 git fetch -q origin main
 c=$(git commit-tree "HEAD^{tree}" -p origin/main -m "To be tried: $(git log -1 --format=%s)" ${ONLY:+-m "ONLY: $ONLY"} ${RELEASE:+-m "RELEASE: $(node -p "require('./package.json').version")"})
 git push -q -f origin "$c:refs/heads/try"

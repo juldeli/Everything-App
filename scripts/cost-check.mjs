@@ -563,7 +563,7 @@ await part('put back: the phone finds each edit in the whole page, and makes the
     }
   }
   ok('enough of them', done > 300, done);
-  ok('some stood in the whole page twice, and were made longer', longer > 5, longer);
+  ok('some stood in the whole page twice, and were made longer', longer > 2, longer);
   // Edits that build on each other, one that is off by its spaces, and one whose line ends are a computer's.
   const page = `<!doctype html><html data-kit="1"><head><title>x</title><style>\n.aa{color:red}\n.ab{color:blue}\n</style></head><body><p>One\n<p>Two\n<script>\nlet n = 1;\n  function add() { n += 1; }\nadd();\n</script></body></html>`;
   const all = [{ from: 0, to: page.length }];

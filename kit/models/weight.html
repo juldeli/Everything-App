@@ -465,6 +465,14 @@ MODEL: Happy Scale, Monitor Your Weight, Weight Diary, yourWeight, Weigh In -->
   var parse = function (k) { var p = String(k).split('-'); return new Date(+p[0], +p[1] - 1, +(p[2] || 1)); };
   var today = function () { return ymd(new Date()); };
   var addDays = function (d, n) { var x = parse(d); x.setDate(x.getDate() + n); return ymd(x); };
+  // the day a weigh-in now counts for: after a flight west the last one can be dated tomorrow, and then it is still the latest
+  var logDay = function () { var t = today(), l = T.length ? T[T.length - 1].d : ''; return l === addDays(t, 1) ? l : t; };
+  // new words in a page, but the photos that stay are the same ones: one written anew is blank for a frame
+  function paint(el, html) {
+    var old = {}; [].forEach.call(el.querySelectorAll('img'), function (i) { (old[i.src] = old[i.src] || []).push(i); });
+    el.innerHTML = html;
+    [].forEach.call(el.querySelectorAll('img'), function (i) { var k = (old[i.src] || []).shift(); if (k) { k.alt = i.alt; i.replaceWith(k); } });
+  }
   var daysBetween = function (a, b) { return Math.round((parse(b) - parse(a)) / DAY); };
   var r1 = function (n) { return Math.round(n * 10) / 10; };
   var num = function (v) { return UI.num(v, true); };
@@ -582,19 +590,19 @@ MODEL: Happy Scale, Monitor Your Weight, Weight Diary, yourWeight, Weigh In -->
       wireCommon('#su-body'); return;
     }
     // today's number, set on a ruler
-    var sd = o.start && o.start.d, ch = o.start ? o.t - o.start.kg : 0, e0 = S.log.filter(function (x) { return x.d === today(); })[0];
+    var sd = o.start && o.start.d, ch = o.start ? o.t - o.start.kg : 0, e0 = S.log.filter(function (x) { return x.d === logDay(); })[0];
     html += '<button type="button" class="wt-now' + (U() === 'st' ? ' st' : '') + '" id="wt-now" aria-label="Type your weight">' + big(o.last.kg) + '</button>' +
-      '<div class="wt-dn"><span>' + underNumber(o, sd, ch) + '</span><span>' + (e0 ? '' : 'Last on ' + esc(nice(o.last.d))) + '</span></div>' +
+      '<div class="wt-dn"><span>' + underNumber(o, sd, ch, !e0) + '</span><span>' + (e0 ? '' : 'Last on ' + esc(nice(o.last.d))) + '</span></div>' +
       '<div class="wt-ru"><div id="wt-ru" tabindex="0" role="slider" aria-label="Your weight today"></div><u></u></div>' +
       '<button type="button" class="ui-btn wt-save" id="wt-save"></button>';
     // the line, over a week, a month or three
-    html += '<div class="wt-card wt-ln"><div class="ui-seg" id="ln-s">' + [[7, 'Week'], [30, 'Month'], [90, '3 months']].map(function (p) { return '<button type="button" data-n="' + p[0] + '"' + ((S.set.span || 30) === p[0] ? ' class="on"' : '') + '>' + p[1] + '</button>'; }).join('') + '</div><div id="rc-chart"></div><div class="wt-stat" id="rc-stat"></div></div>';
+    html += '<div class="wt-card wt-ln">' + (T.length < 3 ? '' : '<div class="ui-seg" id="ln-s">' + [[7, 'Week'], [30, 'Month'], [90, '3 months']].map(function (p) { return '<button type="button" data-n="' + p[0] + '"' + ((S.set.span || 30) === p[0] ? ' class="on"' : '') + '>' + p[1] + '</button>'; }).join('') + '</div>') + '<div id="rc-chart"></div><div class="wt-stat" id="rc-stat"></div></div>';
     // the goal
     if (!o.goal) html += S.set.adult === false ? '' : '<div class="wt-card"><div class="wt-ch" style="margin:0"><h2>No goal yet</h2><button type="button" id="go-goal">Set a goal</button></div></div>';
     else html += '<div class="wt-card"><div class="wt-ch"><h2>' + (o.done ? 'Goal reached' : 'Goal ' + esc(show(o.goal))) + '</h2><button type="button" id="go-goal">Change</button></div>' +
-      '<p class="wt-to">' + (o.done ? 'You reached <b>' + esc(show(o.goal)) + '</b>' : '<b>' + esc(delta(o.left, { sign: false })) + '</b> to go on your trend, ' + Math.round(o.frac * 100) + '% there') + '</p><div class="wt-bar"><i style="width:' + (o.frac * 100).toFixed(1) + '%"></i></div>' +
+      '<p class="wt-to">' + (o.done ? 'You reached <b>' + esc(show(o.goal)) + '</b>' : '<b>' + esc(delta(o.left, { sign: false })) + '</b> to go on your trend' + (o.frac < 0.01 ? '' : ', ' + Math.round(o.frac * 100) + '% there')) + '</p><div class="wt-bar"><i style="width:' + (o.frac * 100).toFixed(1) + '%"></i></div>' +
       (!o.done && (o.goal - o.last.kg) * o.dir < 0.05 ? '<div class="wt-mlab">Your last weigh-in reached it. Your trend follows more slowly.</div>' : '') +
-      (o.miles > 1 ? '<div class="wt-mlab">' + o.mdone + ' of ' + plural(o.miles, 'milestone') + ' done</div>' : '') + '</div>';
+      (o.miles > 1 ? '<div class="wt-mlab">' + esc(mileLine(o)) + '</div>' : '') + '</div>';
     html += nextHtml(o);
     // changes: the trend now against the trend so many days ago. One weigh-in showed five changes of 0.0, and ten days of them a
     // change "in 90 days" (22 December 2026): a stretch nobody has logged for yet has a dash
@@ -604,14 +612,14 @@ MODEL: Happy Scale, Monitor Your Weight, Weight Diary, yourWeight, Weigh In -->
       return { v: then == null ? null : o.t - then, l: p[1] };
     });
     var want = wantOf(o);
-    if (UI.on('trends') && T.length > 1) html += '<div class="wt-card"><div class="wt-ch"><h2>Weight trends</h2><span>' + (U() === 'kg' ? 'kg' : 'lb') + '</span></div><div class="wt-chg">' + chg.map(function (c) {
+    if (UI.on('trends') && T.length > 1 && daysBetween(o.start.d, today()) >= 7) html += '<div class="wt-card"><div class="wt-ch"><h2>Weight trends</h2><span>' + (U() === 'kg' ? 'kg' : 'lb') + '</span></div><div class="wt-chg">' + chg.map(function (c) {
       var good = c.v != null && Math.abs(c.v) >= 0.05 && Math.sign(c.v) === want;
       return '<div class="' + (good ? 'good' : '') + '"><b>' + esc(c.v == null ? '–' : delta(c.v, { unit: false })) + '</b><small>' + esc(c.l) + '</small></div>';
     }).join('') + '</div>' + rateHtml() + '</div>';
     // progress photos
     if (UI.on('photos') && S.photos.length) html += photoCard();
     // predictions
-    if (UI.on('pred')) html += predHtml(o);
+    if (UI.on('pred')) html += '<div class="wt-card"><div class="wt-ch"><h2>Predictions</h2><button type="button" id="ev-add">Add an event</button></div>' + predHtml(o) + '</div>';
     // not used yet: one row each, under what is
     if (UI.on('photos') && !S.photos.length) html += rowCard('ph-card', 'camera', 'Progress photos', 'See what the scale misses', 'ph-add1', hasPhoto() ? 'Add' : '');
     if (UI.on('body') && !S.body.length) html += rowCard('bd-card', 'person', 'Waist and body fat', 'Every couple of weeks', 'bd-add2', 'Add');
@@ -619,7 +627,7 @@ MODEL: Happy Scale, Monitor Your Weight, Weight Diary, yourWeight, Weigh In -->
     if (UI.on('bmi')) html += bmiHtml(o);
     // waist and body fat
     if (UI.on('body') && S.body.length) html += bodyHtml();
-    $('#su-body').innerHTML = html;
+    paint($('#su-body'), html);
     ruler(o);
     $$('#ln-s button').forEach(function (b) { b.onclick = function () { S.set.span = +b.getAttribute('data-n'); save(); $$('#ln-s button').forEach(function (x) { x.classList.toggle('on', x === b); }); recent(); }; });
     recent();
@@ -630,18 +638,25 @@ MODEL: Happy Scale, Monitor Your Weight, Weight Diary, yourWeight, Weigh In -->
     wireExtras('#su-body');
     wireCommon('#su-body');
   }
+  // the milestone they are on now, and how far off it is: nearer than the goal
+  function mileLine(o) {
+    if (o.done) return o.mdone + ' of ' + plural(o.miles, 'milestone') + ' done';
+    var k = o.mdone + 1, w = o.start.kg + o.dir * k * mileKg(), least = U() === 'kg' ? 0.1 : 0.1 / LB;
+    if (k >= o.miles) return 'Milestone ' + o.miles + ' of ' + o.miles + ' is your goal';
+    return 'Milestone ' + k + ' of ' + o.miles + ': ' + show(w) + ', ' + delta(Math.max(least, Math.abs(w - o.t)), { sign: false }) + ' to go';
+  }
   // the first two weigh-ins say what the scale says; from the third on it is the trend, and the line says so
-  function underNumber(o, sd, ch) {
+  function underNumber(o, sd, ch, old) {
     var own = !sd || sd !== T[0].d;
     if (T.length === 1 && !own) return 'Your first weigh-in';
     if (T.length === 2 && !own) {
-      var df = T[1].kg - T[0].kg, gap = daysBetween(T[0].d, T[1].d), then = gap === 1 ? (T[1].d === today() ? 'yesterday' : 'the day before') : 'on ' + nice(T[0].d, { day: 'numeric', month: 'long' });
+      var df = T[1].kg - T[0].kg, gap = daysBetween(T[0].d, T[1].d), then = old ? 'before' : gap === 1 ? (T[1].d === today() ? 'yesterday' : 'the day before') : 'on ' + nice(T[0].d, { day: 'numeric', month: 'long' });
       return Math.abs(r1(U() === 'kg' ? df : df * LB)) < 0.05 ? 'The same as ' + then : '<b>' + esc(delta(df, { sign: false })) + '</b> ' + (df < 0 ? 'less' : 'more') + ' than ' + esc(then);
     }
-    return 'Trend ' + esc(show(o.t)) + ', ' + (Math.abs(ch) < 0.05 ? 'steady' : '<b>' + esc(delta(ch, { sign: false })) + (ch < 0 ? ' down' : ' up') + '</b>') + ' since ' + since(sd);
+    return 'Trend ' + esc(show(o.t)) + ', ' + (Math.abs(ch) < 0.05 ? 'steady' : '<b>' + esc(delta(ch, { sign: false })) + (ch < 0 ? ' down' : ' up') + '</b>') + (old ? '' : ' since ' + since(sd)); // beside 'Last on' there is room for one line only, and the ruler must not move down
   }
   function wireCommon(scope) {
-    $$(scope + ' [data-log2]').forEach(function (b) { b.onclick = function () { openLog(today()); }; });
+    $$(scope + ' [data-log2]').forEach(function (b) { b.onclick = function () { openLog(logDay()); }; });
     $$(scope + ' [data-import]').forEach(function (b) { b.onclick = importWeights; });
   }
 
@@ -653,14 +668,14 @@ MODEL: Happy Scale, Monitor Your Weight, Weight Diary, yourWeight, Weigh In -->
     var ks = ''; for (var k = lo; k <= hi; k++) ks += '<i style="left:' + ((k - lo) * 10 * G) + 'px" data-v="' + (U() === 'st' && k % 14 === 0 ? k / 14 + ' st' : U() === 'st' ? k % 14 : k) + '"></i>';
     r.innerHTML = '<p style="width:' + ((hi - lo) * 10 * G + 2) + 'px">' + ks + '</p>';
     var kgOf = function () { return v === first ? o.last.kg : kg ? v : v / LB; };
-    var e = S.log.filter(function (x) { return x.d === today(); })[0], b = $('#wt-save');
-    var words = function () { var same = e && v === first; b.textContent = same ? 'Saved today' : e ? 'Change today' : 'Save today'; b.classList.toggle('ok', !!same); r.setAttribute('aria-valuenow', v); r.setAttribute('aria-valuemin', lo); r.setAttribute('aria-valuemax', hi); r.setAttribute('aria-valuetext', show(kgOf())); };
+    var D = logDay(), td = D === today() ? ' today' : '', e = S.log.filter(function (x) { return x.d === D; })[0], b = $('#wt-save');
+    var words = function () { var same = e && v === first; b.textContent = same ? 'Saved' + td : e ? 'Change' + td : 'Save today'; b.classList.toggle('ok', !!same); r.setAttribute('aria-valuenow', v); r.setAttribute('aria-valuemin', lo); r.setAttribute('aria-valuemax', hi); r.setAttribute('aria-valuetext', show(kgOf())); };
     var put = function () { ready = false; r.scrollLeft = (v - lo) * 10 * G; requestAnimationFrame(function () { requestAnimationFrame(function () { ready = r.clientWidth > 0; }); }); };
     r.addEventListener('scroll', function () { if (!ready || !r.clientWidth) return; var n = Math.max(lo, Math.min(hi, Math.round(lo * 10 + r.scrollLeft / G) / 10)); if (n !== v) { v = n; $('#wt-now').innerHTML = big(kgOf()); words(); } }, { passive: true });
     r.onkeydown = function (ev) { var s = ev.key === 'ArrowRight' || ev.key === 'ArrowUp' ? 1 : ev.key === 'ArrowLeft' || ev.key === 'ArrowDown' ? -1 : 0; if (!s) return; ev.preventDefault(); r.scrollLeft = (v - lo) * 10 * G + s * G; };
     if (window.ResizeObserver) new ResizeObserver(put).observe(r); else put();
-    b.onclick = function () { if (e && v === first) { openLog(today()); return; } LG = { d: today(), kg: kgOf(), had: !!e, note: e ? e.note || '' : '' }; sureLog(); };
-    $('#wt-now').onclick = function () { openLog(today()); if (v !== first) { LG.kg = kgOf(); renderLog(); } };
+    b.onclick = function () { if (e && v === first) { openLog(D); return; } LG = { d: D, kg: kgOf(), had: !!e, note: e ? e.note || '' : '' }; sureLog(); };
+    $('#wt-now').onclick = function () { openLog(D, true); if (v !== first) { LG.kg = kgOf(); renderLog(); } };
     words();
   }
 
@@ -668,6 +683,10 @@ MODEL: Happy Scale, Monitor Your Weight, Weight Diary, yourWeight, Weigh In -->
   function recent() {
     var el = $('#rc-chart'); if (!el) return;
     var N = S.set.span || 30, W = 340, x0 = 8, x1 = 300, y0 = 10, y1 = 132, end = T[T.length - 1].d, from = addDays(end, -(N - 1)), pts = T.filter(function (p) { return p.d >= from; });
+    if (T.length < 3) { // the days already done are filled in, so nobody starts at nought
+      el.innerHTML = '<div class="wt-miles" style="margin-top:4px;--done:calc(' + (T.length - 1) + ' * (50% - 6px))">' + [1, 2, 3].map(function (n) { return '<i' + (n <= T.length ? ' class="on"' : '') + '></i>'; }).join('') + '</div><div class="wt-mlab">' + T.length + ' of 3 days done. Your line starts on the third.</div>';
+      statTiles(pts); return;
+    }
     if (pts.length < 3) { el.innerHTML = '<p class="wt-note" style="margin:14px 0 0">Weigh in on ' + (3 - pts.length === 1 ? 'one more day' : 'two more days') + ' and your line shows here.</p>'; statTiles(pts); return; }
     if (T[0].d > from) from = pts[0].d;
     var K = U() === 'kg' ? 1 : LB, len = Math.max(1, daysBetween(from, end)), vals = []; pts.forEach(function (p) { vals.push(p.kg * K, p.t * K); });
@@ -685,7 +704,8 @@ MODEL: Happy Scale, Monitor Your Weight, Weight Diary, yourWeight, Weigh In -->
     statTiles(pts);
   }
   function statTiles(pts) {
-    var ago = function (d) { var n = daysBetween(d, today()); return n === 0 ? 'Today' : n === 1 ? 'Yesterday' : n + ' days ago'; };
+    if (pts.length < 2) { $('#rc-stat').innerHTML = ''; return; } // one number four times says nothing
+    var ago = function (d) { var n = daysBetween(d, today()); return n < -1 ? nice(d) : n < 1 ? 'Today' : n === 1 ? 'Yesterday' : n + ' days ago'; };
     var last = pts[pts.length - 1], maxP = pts.reduce(function (a, p) { return !a || p.kg > a.kg ? p : a; }, null), minP = pts.reduce(function (a, p) { return !a || p.kg < a.kg ? p : a; }, null);
     $('#rc-stat').innerHTML = '<div class="hi"><small>High</small><b>' + esc(short(maxP.kg)) + '</b><em>' + esc(ago(maxP.d)) + '</em></div><div><small>Latest</small><b>' + esc(short(last.kg)) + '</b><em>' + esc(ago(last.d)) + '</em></div>' +
       '<div class="tr"><small>Trend</small><b>' + esc(short(last.t)) + '</b></div><div class="lo"><small>Low</small><b>' + esc(short(minP.kg)) + '</b><em>' + esc(ago(minP.d)) + '</em></div>';
@@ -697,7 +717,7 @@ MODEL: Happy Scale, Monitor Your Weight, Weight Diary, yourWeight, Weigh In -->
   function rel(days) { if (days <= 1) return days <= 0 ? 'today' : 'tomorrow'; if (days < 14) return 'in ' + days + ' days'; if (days < 63) return 'in ' + Math.round(days / 7) + ' weeks'; return 'in ' + Math.round(days / 30.4) + ' months'; }
   // nobody has weighed in for over two weeks: where the trend is now is not known, so no dates
   function stale() { return T.length > 0 && daysBetween(T[T.length - 1].d, today()) > 14; }
-  function predHtml(o) {
+  function predHtml(o, inner) {
     var kind = S.set.rate === 'pace' && !o.goal ? 'recent' : S.set.rate || 'recent', rate = rateFor(o, kind), rows = [], old = stale(), msg = '';
     var seg = '<div class="ui-seg" id="pr-k" style="margin-bottom:10px">' + (o.goal ? '<button type="button" data-v="pace"' + (kind === 'pace' ? ' class="on"' : '') + '>Your pace</button>' : '') + '<button type="button" data-v="recent"' + (kind === 'recent' ? ' class="on"' : '') + '>Last 30 days</button><button type="button" data-v="overall"' + (kind === 'overall' ? ' class="on"' : '') + '>Since the start</button></div>';
     var heading = rate == null ? null : Math.abs(rate) < 0.02 ? 'steady' : rate < 0 ? 'down' : 'up';
@@ -723,14 +743,17 @@ MODEL: Happy Scale, Monitor Your Weight, Weight Diary, yourWeight, Weigh In -->
     rows = evOnly.slice(0, 3).concat(rest).sort(function (a, b) { return a.d < b.d ? -1 : a.d > b.d ? 1 : 0; });
     var warn = !old && rate != null && rate < -1 ? '<div class="wt-warn">' + icon('heart') + '<span>That is faster than ' + (U() === 'kg' ? '1 kg' : '2 lb') + ' a week. ' + health('The NHS says', 'Health services say') + ' to aim for ' + safePace() + '.</span></div>' : '';
     var off = !old && o.goal && rate != null && !toward && !o.done ? '<p class="wt-note">At this rate the trend is not heading towards your goal yet.</p>' : '';
-    return '<div class="wt-card"><div class="wt-ch"><h2>Predictions</h2><button type="button" id="ev-add">Add an event</button></div>' + seg +
+    return (inner ? '' : seg + '<div id="pr-b">') +
       '<p class="wt-note" style="margin:0 0 4px">' + esc(msg) + '</p>' + off +
       rows.map(function (r) { var n = daysBetween(today(), r.d); return '<div class="wt-fc' + (r.goal ? ' goal' : '') + '"' + (r.ev ? ' data-ev="' + r.ev + '" role="button" tabindex="0"' : '') + '><b>' + esc(r.w == null ? r.name : show(r.w)) + '</b><span class="r">' + esc(nice(r.d, { day: 'numeric', month: 'long' })) + '</span><small>' + (r.w == null ? '' : esc(r.name)) + '</small><small class="r">' + esc(rel(n)) + '</small></div>'; }).join('') +
-      (!rows.length && rate != null && !S.events.length ? '<p class="wt-note">Add a date that matters, like a holiday or a wedding, to see what you are likely to weigh by then.</p>' : '') + warn + '</div>';
+      (!rows.length && rate != null && !S.events.length ? '<p class="wt-note">Add a date that matters, like a holiday or a wedding, to see what you are likely to weigh by then.</p>' : '') + warn + (inner ? '' : '</div>');
   }
   function wirePred(o) {
-    $$('#pr-k button').forEach(function (b) { b.onclick = function () { S.set.rate = b.getAttribute('data-v'); save(); renderSummary(); }; });
+    $$('#pr-k button').forEach(function (b) { b.onclick = function () { S.set.rate = b.getAttribute('data-v'); save(); $$('#pr-k button').forEach(function (z) { z.classList.toggle('on', z === b); }); $('#pr-b').innerHTML = predHtml(now(), true); wireEv(); }; });
     var ea = $('#ev-add'); if (ea) ea.onclick = function () { openEvent(null); };
+    wireEv();
+  }
+  function wireEv() {
     $$('#su-body [data-ev]').forEach(function (r) { r.onclick = function () { openEvent(S.events.filter(function (e) { return e.id === r.getAttribute('data-ev'); })[0]); }; });
   }
 
@@ -747,10 +770,29 @@ MODEL: Happy Scale, Monitor Your Weight, Weight Diary, yourWeight, Weigh In -->
 
   /* ---------- logging a weight: the day, one big number, nudge it up or down ---------- */
   var LG = null;
-  function openLog(d) {
+  function openLog(d, type) {
     var e = S.log.filter(function (x) { return x.d === d; })[0], before = series().filter(function (x) { return x.d < d; }).pop() || series().pop();
     LG = { d: d, kg: e ? e.kg : before ? before.kg : null, had: !!e, note: e ? e.note || '' : '' };
-    renderLog(); UI.sheet('sh-log');
+    renderLog(); showLog();
+    if (type || LG.kg == null) setTimeout(typeLog, 380);
+  }
+  function typeLog() { var i = $('#lg-st') || $('#lg-w'); if (i && $('#sh-log').classList.contains('is-open')) i.focus(); }
+  function showLog() { UI.sheet('sh-log', { onClose: function () { UI.store.set(DRAFT, null); } }); }
+  // a weight or a note half typed when the phone rings is there again when they come back within the hour. Never after Cancel or Save
+  var DRAFT = 'weight:draft';
+  function stash() {
+    if (!LG || !LG.touched || !$('#sh-log').classList.contains('is-open')) return;
+    UI.store.set(DRAFT, { d: LG.d, u: U(), v: $$('#lg-body .val input').map(function (i) { return i.value; }), note: $('#lg-note').value, at: Date.now() });
+  }
+  $('#lg-body').addEventListener('input', function () { if (LG) LG.touched = true; stash(); });
+  $('#lg-body').addEventListener('click', stash);
+  async function bringBack() {
+    var o = null; try { o = await UI.store.get(DRAFT); } catch (e) { o = null; }
+    if (!o || typeof o !== 'object') return;
+    if (!(Math.abs(Date.now() - o.at) < 36e5) || !/^\d{4}-\d{2}-\d{2}$/.test(o.d) || o.d > logDay() || o.u !== U() || !Array.isArray(o.v) || document.querySelector('.ui-sheet.is-open')) { UI.store.set(DRAFT, null); return; }
+    var e = S.log.filter(function (x) { return x.d === o.d; })[0];
+    LG = { d: o.d, kg: null, had: !!e, note: String(o.note || ''), touched: true }; renderLog();
+    $$('#lg-body .val input').forEach(function (i, k) { i.value = o.v[k] == null ? '' : String(o.v[k]); }); LG.read(); showLog();
   }
   var WUS = [['kg', 'kg'], ['lb', 'lb'], ['st', 'st, lb']];
   function renderLog() {
@@ -768,18 +810,19 @@ MODEL: Happy Scale, Monitor Your Weight, Weight Diary, yourWeight, Weigh In -->
         (UI.on('photos') && hasPhoto() ? '<button type="button" class="wt-lgb" id="lg-phrow">' + icon('camera') + '<span><b>Add a progress photo</b><small>' + esc(phLine(LG.d)) + '</small></span>' + icon('forward', 'ui-chev') + '</button>' : '') + '</div>' : '') +
       '<div style="padding:16px var(--side) 4px"><button class="ui-btn block" type="button" id="lg-go" style="height:50px">' + (LG.had ? 'Save' : 'Log ' + esc(LG.d === today() ? "today's weight" : 'this weight')) + '</button>' +
       (LG.had ? '<button class="ui-btn danger block" type="button" id="lg-del" style="margin-top:6px">Delete this weight</button>' : '') + '</div><div style="height:12px"></div>';
-    var was = function () { var el = $('#lg-was'); if (!el) return; el.textContent = LG.kg == null ? 'Type what the scale says' : before ? delta(LG.kg - before.kg) + ' since ' + (daysBetween(before.d, LG.d) === 1 ? 'the day before' : nice(before.d, { weekday: 'short', day: 'numeric', month: 'short' })) : 'Your first weigh-in'; };
+    var was = function () { var el = $('#lg-was'); if (!el) return; el.textContent = LG.kg == null ? 'Type what the scale says' : before ? (function (ch, gap) { return (/^0/.test(ch) ? 'The same as ' + (gap === 1 ? '' : 'on ') : ch + ' since ') + (gap === 1 ? 'the day before' : nice(before.d, { weekday: 'short', day: 'numeric', month: 'short' })); })(delta(LG.kg - before.kg), daysBetween(before.d, LG.d)) : 'Your first weigh-in'; };
     var read = function () {
       if (U() === 'st') { var st = num($('#lg-st').value), lb = num($('#lg-lb').value); if (st != null && lb != null) LG.kg = (st * 14 + lb) / LB; }
       else { var v = num($('#lg-w').value); if (v != null) LG.kg = U() === 'kg' ? v : v / LB; }
       was();
     };
     var put = function () { var q = parts(LG.kg); if (U() === 'st') { $('#lg-st').value = q.st; $('#lg-lb').value = q.lb.toFixed(1); } else $('#lg-w').value = (U() === 'kg' ? r1(LG.kg) : r1(LG.kg * LB)).toFixed(1); was(); };
-    $$('#lg-body input').forEach(function (i) { i.addEventListener('input', read); i.addEventListener('focus', function () { setTimeout(function () { try { i.select(); } catch (e) { /* fine */ } }, 30); }); });
+    LG.read = read;
+    $$('#lg-body input').forEach(function (i) { i.addEventListener('input', read); i.addEventListener('focus', function () { var was = i.value; setTimeout(function () { try { if (i.value === was) i.select(); } catch (e) { /* fine */ } }, 30); }); });
     UI.units.choose('lg-u', WUS, U(), function (v) { read(); LG.note = $('#lg-note').value; S.set.unit = v; S.set.mile = null; save(); renderAll(); renderLog(); });
-    $('#lg-minus').onclick = function () { read(); if (LG.kg == null) return; LG.kg = Math.max(20, LG.kg - stepKg()); put(); };
-    $('#lg-plus').onclick = function () { read(); if (LG.kg == null) return; LG.kg = Math.min(400, LG.kg + stepKg()); put(); };
-    var go = function (n) { read(); LG.note = LG.had ? '' : $('#lg-note').value; var d = addDays(LG.d, n); if (d > today()) return; var e = S.log.filter(function (x) { return x.d === d; })[0]; LG.d = d; LG.had = !!e; if (e) { LG.kg = e.kg; LG.note = e.note || ''; } renderLog(); };
+    $('#lg-minus').onclick = function () { read(); if (LG.kg == null) { typeLog(); return; } LG.touched = true; LG.kg = Math.max(20, LG.kg - stepKg()); put(); };
+    $('#lg-plus').onclick = function () { read(); if (LG.kg == null) { typeLog(); return; } LG.touched = true; LG.kg = Math.min(400, LG.kg + stepKg()); put(); };
+    var go = function (n) { read(); LG.note = LG.had ? '' : $('#lg-note').value; var d = addDays(LG.d, n); if (d > today()) return; var e = S.log.filter(function (x) { return x.d === d; })[0]; LG.d = d; LG.had = !!e; if (e) { LG.kg = e.kg; LG.note = e.note || ''; LG.touched = false; UI.store.set(DRAFT, null); } renderLog(); };
     $('#lg-prev').onclick = function () { go(-1); }; $('#lg-next').onclick = function () { go(1); };
     $('#lg-go').onclick = saveLog;
     var lbd = $('#lg-bdrow'); if (lbd) lbd.onclick = function () { openBody(LG.d); };
@@ -1029,8 +1072,8 @@ MODEL: Happy Scale, Monitor Your Weight, Weight Diary, yourWeight, Weigh In -->
       $('#tx-text').value = lines.join('\n'); UI.sheet('sh-text');
     };
     $('#s-wipe').onclick = function () {
-      ask({ t: 'Delete everything?', p: 'Every weigh-in, measurement and photo, your goal and your events. You can undo it straight after.', ok: 'Delete everything', danger: true, onOk: function () {
-        var keep = clone(S); S.log = []; S.events = []; S.body = []; S.photos = []; S.set.goal = null; S.set.start = null; S.set.by = null; save(); renderAll();
+      ask({ t: 'Delete everything?', p: 'Every weigh-in, measurement and photo, your height, your goal and your events. You can undo it straight after.', ok: 'Delete everything', danger: true, onOk: function () {
+        var keep = clone(S); S.log = []; S.events = []; S.body = []; S.photos = []; S.set.goal = null; S.set.start = null; S.set.by = null; S.set.h = null; S.seenMile = 0; save(); renderAll();
         UI.toast('Everything deleted', { undo: function () { S = keep; save(); renderAll(); }, ms: 6000 });
       } });
     };
@@ -1101,13 +1144,9 @@ MODEL: Happy Scale, Monitor Your Weight, Weight Diary, yourWeight, Weigh In -->
   var DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
   function rowCard(id, ic, title, sub, bid, btn) { return '<div class="wt-next" id="' + id + '"><span class="ic">' + icon(ic) + '</span><span style="min-width:0"><b>' + esc(title) + '</b>' + (sub ? '<small>' + esc(sub) + '</small>' : '') + '</span>' + (btn ? '<button class="ui-btn' + (bid === 'nx-go' ? '' : ' gray') + '" type="button" id="' + bid + '">' + btn + '</button>' : '') + '</div>'; }
   function nextHtml(o) {
-    var wd = S.set.wday, t = today(), logged = o.last && o.last.d === t;
+    var wd = S.set.wday, t = logDay(), logged = o.last && o.last.d === t;
+    if (wd == null) return ''; // the ruler and Save today are on this same screen
     var card = function (title, sub, btn) { return rowCard('nx-card', 'scale', title, sub, 'nx-go', btn ? 'Weigh in' : ''); };
-    if (wd == null) {
-      if (logged) return '';
-      var n = o.last ? daysBetween(o.last.d, t) : 0;
-      return card('Time to weigh in', n === 1 ? 'Last time was yesterday' : 'Last time was ' + n + ' days ago', true);
-    }
     var until = (wd - parse(t).getDay() + 7) % 7;
     if (until === 0 && !logged) return card('It’s weigh-in day', 'At the same time as last week, if you can', true);
     var next = until === 0 ? 7 : until;
@@ -1276,7 +1315,7 @@ MODEL: Happy Scale, Monitor Your Weight, Weight Diary, yourWeight, Weigh In -->
   }
   function wirePhotos(scope) { $$(scope + ' [data-ph]').forEach(function (b) { b.onclick = function () { openPv(b.getAttribute('data-ph')); }; }); }
   function wireExtras(scope) {
-    var nx = $('#nx-go'); if (nx) nx.onclick = function () { openLog(today()); };
+    var nx = $('#nx-go'); if (nx) nx.onclick = function () { openLog(logDay()); };
     var all = function () { PH.pose = bestPose(); renderPhotos(); UI.push('ph'); };
     var pa = $('#ph-all'); if (pa) pa.onclick = all; var pa2 = $('#ph-all2'); if (pa2) pa2.onclick = all;
     var p1 = $('#ph-add1'); if (p1) p1.onclick = function () { addPhoto(S.photos.length ? bestPose() : 'front', today()); };
@@ -1291,7 +1330,7 @@ MODEL: Happy Scale, Monitor Your Weight, Weight Diary, yourWeight, Weigh In -->
     var ps = S.photos.filter(function (x) { return x.pose === PH.pose; }).sort(byD).reverse(), nm = poseName(PH.pose).toLowerCase(), h;
     if (!ps.length) h = '<div class="wt-empty">' + PHART + '<h3>No ' + nm + ' photos yet</h3><p>Stand in the same spot, in the same light, each time. They stay on this phone.</p>' + (hasPhoto() ? '<button class="ui-btn" type="button" id="ph-first">Take a ' + nm + ' photo</button>' : '') + '</div>';
     else h = (ps.length >= 2 ? '<div style="padding:14px var(--side) 0"><button class="ui-btn gray block" type="button" id="ph-cmp2">Compare the first and latest</button></div>' : '') + '<div class="wt-phgrid">' + ps.map(phTile).join('') + '</div><p class="wt-pnote">' + plural(ps.length, nm + ' photo') + '. They stay on this phone.</p>';
-    $('#ph-body').innerHTML = h;
+    paint($('#ph-body'), h);
     wirePhotos('#ph-body');
     var f = $('#ph-first'); if (f) f.onclick = function () { addPhoto(PH.pose, today()); };
     var c = $('#ph-cmp2'); if (c) c.onclick = function () { openCmp(PH.pose); };
@@ -1307,10 +1346,10 @@ MODEL: Happy Scale, Monitor Your Weight, Weight Diary, yourWeight, Weigh In -->
     renderPa(); UI.sheet('sh-phadd');
   }
   function renderPa() {
-    $('#pa-body').innerHTML = '<div class="wt-pvimg" style="max-height:38vh"><img src="' + esc(PA.img) + '" alt="The new photo"></div>' +
+    paint($('#pa-body'), '<div class="wt-pvimg" style="max-height:38vh"><img src="' + esc(PA.img) + '" alt="The new photo"></div>' +
       '<div class="wt-sbody"><label class="lb">Which view</label><div class="ui-seg" id="pa-pose" style="margin-top:6px">' + POSES.map(function (p) { var on = PA.pose === p[0]; return '<button type="button" data-v="' + p[0] + '"' + (on ? ' class="on"' : '') + ' aria-pressed="' + on + '">' + p[1] + '</button>'; }).join('') + '</div>' +
       '<label class="lb" for="pa-d">Taken on</label><input class="ui-input" id="pa-d" type="date" max="' + today() + '" value="' + PA.d + '"></div>' +
-      '<div style="padding:16px var(--side) 4px"><button class="ui-btn block" type="button" id="pa-go" style="height:50px">Save photo</button></div><p class="wt-pnote" style="margin-top:4px">It stays on this phone.</p><div style="height:12px"></div>';
+      '<div style="padding:16px var(--side) 4px"><button class="ui-btn block" type="button" id="pa-go" style="height:50px">Save photo</button></div><p class="wt-pnote" style="margin-top:4px">It stays on this phone.</p><div style="height:12px"></div>');
     $$('#pa-pose button').forEach(function (b) { b.onclick = function () { PA.d = $('#pa-d').value || PA.d; PA.pose = b.getAttribute('data-v'); renderPa(); }; });
     $('#pa-go').onclick = savePa;
   }
@@ -1328,11 +1367,11 @@ MODEL: Happy Scale, Monitor Your Weight, Weight Diary, yourWeight, Weigh In -->
     var x = phOf(PV); if (!x) { UI.close('sh-pv'); return; }
     var w = wOn(x.d), same = S.photos.filter(function (y) { return y.pose === x.pose && y.id !== x.id; });
     $('#pv-t').textContent = poseName(x.pose) + ', ' + nice(x.d);
-    $('#pv-body').innerHTML = '<div class="wt-pvimg"><img src="' + esc(x.img) + '" alt="' + esc(poseName(x.pose) + ' photo, ' + nice(x.d, { day: 'numeric', month: 'long' })) + '"></div>' +
+    paint($('#pv-body'), '<div class="wt-pvimg"><img src="' + esc(x.img) + '" alt="' + esc(poseName(x.pose) + ' photo, ' + nice(x.d, { day: 'numeric', month: 'long' })) + '"></div>' +
       '<p class="wt-pvcap">' + esc(nice(x.d, { weekday: 'long', day: 'numeric', month: 'long' })) + (w != null ? ', ' + esc(show(w)) : '') + '</p>' +
       '<div class="wt-sbody"><label class="lb">Which view</label><div class="ui-seg" id="pv-pose" style="margin-top:6px">' + POSES.map(function (p) { var on = x.pose === p[0]; return '<button type="button" data-v="' + p[0] + '"' + (on ? ' class="on"' : '') + ' aria-pressed="' + on + '">' + p[1] + '</button>'; }).join('') + '</div>' +
       '<label class="lb" for="pv-d">Taken on</label><input class="ui-input" id="pv-d" type="date" max="' + today() + '" value="' + x.d + '"></div>' +
-      '<div style="padding:16px var(--side) 4px">' + (same.length ? '<button class="ui-btn gray block" type="button" id="pv-cmp">Compare with another photo</button>' : '') + '<button class="ui-btn danger block" type="button" id="pv-del" style="margin-top:6px">Delete this photo</button></div><div style="height:12px"></div>';
+      '<div style="padding:16px var(--side) 4px">' + (same.length ? '<button class="ui-btn gray block" type="button" id="pv-cmp">Compare with another photo</button>' : '') + '<button class="ui-btn danger block" type="button" id="pv-del" style="margin-top:6px">Delete this photo</button></div><div style="height:12px"></div>');
     var redraw = function () { save(); renderPv(); renderSummary(); if (UI.top() === 'ph') renderPhotos(); };
     $$('#pv-pose button').forEach(function (b) { b.onclick = function () { x.pose = b.getAttribute('data-v'); redraw(); }; });
     $('#pv-d').addEventListener('change', function () { var d = $('#pv-d').value; if (/^\d{4}-\d{2}-\d{2}$/.test(d) && d <= today()) { x.d = d; redraw(); } });
@@ -1355,7 +1394,7 @@ MODEL: Happy Scale, Monitor Your Weight, Weight Diary, yourWeight, Weigh In -->
         '<div class="wt-cmpsum">' + (wa != null && wb != null ? '<b>' + esc(delta(wb - wa)) + '</b> in ' : '') + esc(days < 14 ? plural(days, 'day') : plural(Math.round(days / 7), 'week')) + '</div>' +
         '<div class="wt-sbody"><label class="lb">Before</label>' + chips('cm-a', A.id) + '<label class="lb">After</label>' + chips('cm-b', B.id) + '</div><div style="height:16px"></div>';
     }
-    $('#cm-body').innerHTML = h;
+    paint($('#cm-body'), h);
     $$('#cm-pose button').forEach(function (b) { b.onclick = function () { CM.pose = b.getAttribute('data-v'); CM.a = CM.b = null; renderCmp(); }; });
     $$('#cm-a [data-c]').forEach(function (b) { b.onclick = function () { var id = b.getAttribute('data-c'); if (id === CM.b) CM.b = CM.a; CM.a = id; renderCmp(); }; });
     $$('#cm-b [data-c]').forEach(function (b) { b.onclick = function () { var id = b.getAttribute('data-c'); if (id === CM.a) CM.a = CM.b; CM.b = id; renderCmp(); }; });
@@ -1384,7 +1423,7 @@ MODEL: Happy Scale, Monitor Your Weight, Weight Diary, yourWeight, Weigh In -->
   }
   $$('[data-ti]').forEach(function (s) { s.outerHTML = icon(s.getAttribute('data-ti')); });
   $$('[data-close]').forEach(function (b) { b.onclick = function () { UI.close(b.getAttribute('data-close')); }; });
-  $$('[data-log]').forEach(function (b) { b.innerHTML = icon('add'); b.onclick = function () { openLog(today()); }; });
+  $$('[data-log]').forEach(function (b) { b.innerHTML = icon('add'); b.onclick = function () { openLog(logDay()); }; });
   $('#lg-save').onclick = saveLog;
   $('#bd-save').onclick = function () { saveBody(); };
   $$('[data-back]').forEach(function (b) { b.innerHTML = icon('back'); b.setAttribute('aria-label', 'Back'); b.onclick = function () { UI.pop(); }; });
@@ -1398,9 +1437,8 @@ MODEL: Happy Scale, Monitor Your Weight, Weight Diary, yourWeight, Weigh In -->
       if (to === 'lb') renderBook(); else if (to === 'rp') renderReports(); else if (to === 'set') renderSet(); else renderSummary();
     };
   });
-  var lastDay = today();
-  document.addEventListener('visibilitychange', function () { if (document.hidden) return; if (today() !== lastDay) { lastDay = today(); renderAll(); } });
-  UI.show('su'); renderSummary();
+  UI.onDay(renderAll); // also at midnight, while it is being looked at
+  UI.show('su'); renderSummary(); bringBack();
 })();
 </script>
 <!--IDEAS: Show the week's average next to each weigh-in | Add a waist measurement now and then | Mark the days you exercised on the chart-->

@@ -28,3 +28,11 @@ def take(page, sel, n=0, seconds=4):
     while time.time() < end:
         if use(page) or not page.locator(sel).count(): return
         page.wait_for_timeout(60)  # timing: why — looked at again until it is taken
+
+
+def stop(page):
+    """Out of the build by the cross. Once something has been answered it asks first (30 December 2026)."""
+    page.locator('.scr:visible [aria-label="Stop"]').first.click()
+    page.wait_for_timeout(350)  # timing: why — the question comes up, or the build is gone
+    go = page.get_by_role('button', name='Stop making it', exact=True)
+    if go.count(): go.click()

@@ -51,9 +51,9 @@ export const ASKED: Record<Asked, string> = {
   '': '',
   each: 'You are asked each time.',
   hand: 'An app made with AI asks you each time.',
-  first: 'You are asked once, and again by each app made with AI.',
-  made: 'An app made with AI asks you the first time.',
-  open: 'You are asked each time you open it.',
+  first: 'You are asked once. An app made with AI asks again, and shows you what it sends, each time.',
+  made: 'You are asked once, here or with Claude. An app made with AI asks again.',
+  open: 'You are asked each time you open it, unless a run or a round is still going.',
   phone: 'Your phone asks before anything is called or sent.',
 };
 
@@ -66,7 +66,7 @@ export const HOST: readonly HostRow[] = [
   { op: 'food', part: 'use', icon: 'food', who: 'any', ask: 'first', name: 'Read a meal', say: 'Claude reads it from your words or your photo, and only soon after a tap.' },
   { op: 'import', part: 'use', icon: 'note', who: 'any', ask: 'each', name: 'Bring in a list', say: 'You paste it or choose the file, in our own sheet. It arrives as plain words and numbers.' },
   // Not for an app made with AI in version 1.0 (22 December 2026): it gets no answer at all (AppFrame.tsx).
-  { op: 'call', part: 'use', icon: 'chat', who: 'ours', ask: 'phone', name: 'A phone number or an address', say: 'Only one you tap, like a helpline, with no words of ours in a message.' },
+  { op: 'call', part: 'use', icon: 'chat', who: 'ours', ask: 'phone', name: 'A phone number or an address', say: 'Only one you tap, like a helpline, with no words of ours in a message. An app of ours with a help line keeps it if you have it changed.' },
   { op: 'open', part: 'use', icon: 'globe', who: 'any', ask: '', name: 'A page in Sources', say: 'Only one on our own list, like a page of the NHS, in your browser, and only when you tap it.' },
   { op: 'awake', part: 'use', icon: 'sun', who: 'any', ask: '', name: 'Keep the screen on', say: 'Only while it is open, for a timer or a recipe.' },
   { op: 'loc', part: 'use', icon: 'pin', who: ['running', 'golf'], ask: 'open', name: 'Where you are', say: 'Only Running and Golf Scorecard, while they are open. It stays on your phone.', can: 'where you are', by: /\bhost\.location\b/ },
@@ -207,5 +207,6 @@ export const mayRemind = (html: string): boolean => BRINGS[modelIdOf(html) || (/
 /**
  * The page as it goes into the frame, for an app that has no reminder of its own to ask for: the kit draws a "Daily reminder" row in
  * an app's settings where this mark is (lib/make.ts), and a tap on it would do nothing. Ours is in our own menu, where the app's kind allows one.
+ * `over`: its days are over (isOver in lib/alerts.ts), and it reminds of nothing.
  */
-export const withoutReminder = (doc: string, html: string): string => (NATIVE && !(ours(html) && mayRemind(html)) ? doc.replace("'in-strip','can-remind'", "'in-strip'") : doc);
+export const withoutReminder = (doc: string, html: string, over = false): string => (NATIVE && (over || !(ours(html) && mayRemind(html))) ? doc.replace("'in-strip','can-remind'", "'in-strip'") : doc);

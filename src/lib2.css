@@ -163,9 +163,13 @@ html[data-dark='1'] .lb-card.is-full .lb-tall::after { background-color: rgba(0,
 
 /* ---------- a card that turns into its app (Motion's layout move, screens/Lib2.tsx) ---------- */
 .lb-stage { position: relative; flex: 1; min-height: 0; overflow: hidden; }
+/* Put up and not shown, behind You and the first screen (App.tsx). It keeps its size and its layout, and nothing in it is drawn: with `display: none` all of
+   it, five apps too, was laid out again between a tap on Back and the first picture that moved (30 December 2026: 170 ms on a slowed machine, now 61). */
+.lb-stage[hidden] { display: block; position: absolute; inset: 0; visibility: hidden; content-visibility: hidden; }
 .lb-st { position: absolute; visibility: hidden; width: 1px; height: var(--st); }
 .lb-under { position: absolute; inset: 0; display: flex; flex-direction: column; transform-origin: 50% 50%; }
 .lb-under[data-off] { visibility: hidden; }
+.lb-under[data-off] * { animation-play-state: paused !important; } /* it stays put up under an open app, and does nothing there */
 .lb-shade { position: absolute; inset: 0; background: #000; pointer-events: none; opacity: 0; }
 /* Always as large as the screen: where it is seen, and how small, is a transform alone (lib/flight.ts). */
 .lb-over { position: absolute; inset: 0; overflow: hidden; transform-origin: 0 0; }

@@ -163,3 +163,66 @@ def the_weekly_goal_fits_its_box(a):
     "The goal read 4 a weel, cut off at the edge."
     a.open('demo'); a.tap('History'); a.tap(css='#y-goal')
     for n in (4, 10): a.tap(f'{n} a week'); a.yes(a.js("(e => e.scrollWidth <= e.clientWidth)(document.querySelector('#p-val'))"), f'{n} a week is cut off')
+
+
+def carry_on_never_lies_over_start(a):
+    "After a workout that was stopped, the message with Carry on covered half of Start."
+    for w, h in ((402, 774), (375, 603)):
+        a.open(w=w, h=h); _quick(a, 60); a.tap(css='#r-x')
+        a.yes(a.js("(() => { const s = document.querySelector('#q-play'), r = s.getBoundingClientRect(); return [.1, .5, .9].every(y => s.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height * y))) })()"), f'{w}x{h}: something lies over Start')
+        a.yes(a.js("(e => !!e && e.scrollWidth <= e.clientWidth)(document.querySelector('#q-cont-s'))"), f'{w}x{h}: what is left does not fit')
+
+
+def carry_on_is_still_there_after_a_phone_call(a):
+    "Carry on was gone after eight seconds, or when the app was left."
+    a.open(); _quick(a, 60); a.tap(css='#r-x'); a.reopen(); a.tap(css='#q-cont')
+    a.yes(a.js("!document.querySelector('#run').hidden") and not _hist(a), 'it did not come back')
+    a.yes('Tap to pause' in a.text(), 'it asks for a second tap to carry on')
+
+
+def another_start_or_an_hour_takes_carry_on_away(a):
+    "A workout stopped long ago must not stand beside Start."
+    a.open(); _quick(a, 60); a.tap(css='#r-x'); a.yes(a.count('#q-cont') == 1, 'there is no Carry on beside Start'); a.days(1); a.yes(a.count('#q-cont') == 0, 'yesterday’s is still there')
+    _quick(a, 60); a.tap(css='#r-x'); a.tap(css='#q-play'); a.hours(300 / 3600); a.tap('Done'); a.yes(a.count('#q-cont') == 0, 'it stands there after a whole new one')
+
+
+def a_half_made_timer_is_kept(a):
+    "A phone call in the middle of making a timer lost every step."
+    a.open(); a.tap(css='#h-new'); a.type('Mine', css='#e-name'); a.tap('Add a step'); a.wait(600); a.reopen()
+    a.yes(a.js("document.querySelector('#e-name').value") == 'Mine' and a.count('#e-secs .iv-srow') == 2, 'it is not there')
+    a.tap(css='#e-save'); a.wait(600); a.reopen(); a.yes(a.count('#sh-edit') == 0, 'the editor opens again after Save')
+
+
+def the_end_fills_the_week(a):
+    "The end was a trophy and confetti, the time in small figures."
+    a.open(); a.tap(css='#q-play'); a.hours(300 / 3600)
+    a.yes(a.js("document.querySelectorAll('.iv-dweek i').length") == 3 and a.js("document.querySelectorAll('.iv-dweek b').length") == 1, 'the week has no pieces')
+    a.yes(a.js("parseFloat(getComputedStyle(document.querySelector('.iv-dfigs b')).fontSize)") > 90, 'the time is small')
+
+
+def your_own_timers_stand_first(a):
+    "Your own timers lay under three clocks nobody had asked for."
+    a.open('demo'); a.yes(a.js("document.querySelector('#h-mine').getBoundingClientRect().top < document.querySelector('#h-wods').getBoundingClientRect().top"), 'they are below the workout clocks')
+
+
+def a_button_stays_the_same_button(a):
+    "Each tap on plus drew all four rows again."
+    a.open(); a.js("window.__b = document.querySelector('[data-qn=work][data-qd=\"1\"]')"); a.tap(css='[data-qn=work][data-qd="1"]')
+    a.yes(a.js("__b.isConnected"), 'the button was thrown away under the finger'); a.yes('0:25' in a.text(), 'the length did not change')
+
+
+def it_says_to_stop_if_something_hurts(a):
+    "Nothing said that this is not medical advice."
+    a.open(); a.js("document.querySelector('[data-settings]').click()"); a.wait(700); a.yes('stop if something hurts' in a.text(), 'it is not in the settings')
+
+
+def after_a_timer_from_further_down_start_is_in_view(a):
+    "Stopping a timer started from the list left the page scrolled, with the running screen's colour in the bar above."
+    a.open('demo'); a.js("document.querySelector('#home .ui-scroll').scrollTop = 420"); a.tap(css='#h-mine [data-play]'); a.hours(60 / 3600); a.tap(css='#r-x')
+    a.yes(a.js("document.querySelector('#home .ui-scroll').scrollTop") == 0, 'the page is still scrolled down')
+
+
+def a_workout_past_midnight_on_the_31st_is_in_the_list(a):
+    "The history stayed on the old month, so the workout just done was not in it."
+    a.open(at='2026-12-31T23:58'); a.tap(css='#q-play'); a.hours(300 / 3600); a.tap('Done'); a.tap('History')
+    a.yes('In January' in a.text() and 'TODAY' in a.text(), 'it is not in the list')
