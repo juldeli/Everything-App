@@ -917,7 +917,7 @@ html.ui-still .sv-open .flap, html.ui-still .sv-open .slip { animation: none !im
       '<div class="ui-seg" id="pl-fr">' + ['week', 'fort', 'month'].map(function (k) { return '<button type="button" data-v="' + k + '"' + (st.fr === k ? ' class="on"' : '') + '>' + FREQ[k][2] + '</button>'; }).join('') + '</div>' +
       '<div class="big" style="margin-top:14px"><b id="pl-per">' + money(st.amt, 2) + '</b><span id="pl-fw">' + FREQ[st.fr][1] + '</span></div>' +
       '<p id="pl-say">' + planSay(g, st) + '</p>' +
-      '<div class="sv-slide"><div class="lab"><span id="pl-n">' + nPer(st.n, st.fr) + '</span><span id="pl-end">' + (st.end ? short(st.end) : '') + '</span></div><input type="range" id="pl-r" min="1" max="' + max + '" step="1" value="' + at + '" aria-label="How long to get there" style="--p:' + ((at - 1) / (max - 1) * 100).toFixed(1) + '%"><div class="sv-ticks" aria-hidden="true">' + Array.apply(null, Array(13)).map(function (_, i) { return '<i' + (i % 4 === 0 ? ' class="k"' : '') + '></i>'; }).join('') + '</div></div>' +
+      '<div class="sv-slide"><div class="lab"><span id="pl-n">' + nPer(st.n, st.fr) + '</span><span id="pl-end">' + (st.end ? short(st.end) : '') + '</span></div><input type="range" id="pl-r" min="1" max="' + max + '" step="1" value="' + at + '" aria-label="How long to get there" aria-valuetext="' + nPer(st.n, st.fr) + '" style="--p:' + ((at - 1) / (max - 1) * 100).toFixed(1) + '%"><div class="sv-ticks" aria-hidden="true">' + Array.apply(null, Array(13)).map(function (_, i) { return '<i' + (i % 4 === 0 ? ' class="k"' : '') + '></i>'; }).join('') + '</div></div>' +
       '<div class="sv-quick" id="pl-q">' + quickAmts(st).map(function (v) { return '<button type="button" class="ui-chip' + (PL && PL.g === g.id && PL.amt === v ? ' on' : '') + '" data-amt="' + v + '">' + money(v) + ' ' + FREQ[st.fr][1] + '</button>'; }).join('') + '</div>' +
       (int ? '<p class="sv-note" id="pl-int">With ' + g.rate + '% interest, you’d have about <strong>' + money(int) + '</strong> by then.</p>' : '') +
       '<button class="ui-btn block sv-use" type="button" id="pl-use"' + (st.changed ? '' : ' hidden') + '>Use this plan</button></div></div>';
@@ -926,6 +926,7 @@ html.ui-still .sv-open .flap, html.ui-still .sv-open .slip { animation: none !im
     var st = planState(g), max = MAXN[st.fr], r = $('#pl-r');
     $('#pl-per').textContent = money(st.amt, 2); $('#pl-fw').textContent = FREQ[st.fr][1];
     $('#pl-say').innerHTML = planSay(g, st); $('#pl-n').textContent = nPer(st.n, st.fr); $('#pl-end').textContent = st.end ? short(st.end) : '';
+    if (r) r.setAttribute('aria-valuetext', nPer(st.n, st.fr));
     if (r) r.style.setProperty('--p', ((Math.min(max, st.n) - 1) / (max - 1) * 100).toFixed(1) + '%');
     $('#pl-use').hidden = !st.changed;
     $$('#pl-q [data-amt]').forEach(function (b) { b.classList.toggle('on', !!(PL && PL.amt === +b.getAttribute('data-amt'))); });

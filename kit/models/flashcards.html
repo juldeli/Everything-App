@@ -2130,7 +2130,7 @@ html.kb .fc-fab { visibility: hidden; }
     var c = PC.c, q = String(c.t || c.d || '').trim(), h = '';
     if (c.img) h += '<img class="fc-picprev" src="' + esc(c.img) + '" alt="">' + (c.cr ? '<p class="fc-credit">' + esc(c.cr) + '</p>' : '');
     if (PC.busy) h += '<div class="fc-shimmer" style="height:160px;margin-bottom:12px"></div>';
-    else if (PC.found) h += '<p class="ui-subhead" style="margin:0 0 10px">Found this one. Use it?</p><img class="fc-picprev" src="' + esc(PC.found.image) + '" alt="">' + (PC.found.credit ? '<p class="fc-credit">' + esc(PC.found.credit) + '</p>' : '');
+    else if (PC.found) h += '<p class="ui-subhead" style="margin:0 0 10px">Found this one. Use it?</p><img class="fc-picprev ui-unveil" src="' + esc(PC.found.image) + '" alt="">' + (PC.found.credit ? '<p class="fc-credit">' + esc(PC.found.credit) + '</p>' : '');
     else if (PC.none) h += '<p class="ui-subhead" style="margin:0 0 12px">' + (PC.none === 'not' ? 'Nothing was looked up. Tap Look again, or use a photo of your own.' : 'No picture found for that. Try a photo of your own.') + '</p>';
     else if (!c.img) h += '<p class="ui-subhead" style="margin:0 0 12px">A picture shows on the term side of the card.</p>';
     h += '<div class="fc-picbtns">' +

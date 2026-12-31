@@ -2,7 +2,7 @@
 
 Written by `node scripts/moves-list.mjs` from the code itself (Next round 71, 29 December 2026); never by hand. `npm run check` fails when a move that is seen many times
 a day takes longer than 0.3 seconds, or a sheet or a screen longer than half a second, with no reason in that file. "There by" is when it has gone 95 hundredths of its
-way: a spring's last hundredths are not seen. 514 in the styles, 61 started by a script.
+way: a spring's last hundredths are not seen. 525 in the styles, 61 started by a script.
 
 ## Many times a day
 
@@ -67,7 +67,8 @@ way: a spring's last hundredths are not seen. 514 in the styles, 61 started by a
 | `.ui-iconbtn` | transform, opacity | 160 | 152 |  |
 | `.ui-seg button` | color | 160 | 152 |  |
 | `.ui-switch` | background | 240 | 123 |  |
-| `.ui-switch::after` | transform | 240 | 123 |  |
+| `.ui-switch::after` | left, right | 340 | 247 |  |
+| `.ui-switch[aria-checked="true"]::after` | left, right | 340 | 247 |  |
 | `.ui-chip` | background, color, transform | 160 | 152 |  |
 | `.ui-chip.on` | transform | 160 | 82 |  |
 | `.ui-input` | box-shadow | 160 | 152 |  |
@@ -99,12 +100,19 @@ way: a spring's last hundredths are not seen. 514 in the styles, 61 started by a
 | `.ui-screen.ui-leaving.ui-out` | ui-tab-out | 240 | 144 |  |
 | `.ui-pane.from-r` | ui-pane-r | 680 | 459 |  |
 | `.ui-pane.from-l` | ui-pane-l | 680 | 459 |  |
-| `.ui-seg-thumb` | transform, width | 320 | 153 |  |
+| `.ui-seg-thumb` | left, right | 340 | 247 |  |
+| `.ui-seg-thumb.to-l` | left, right | 340 | 247 |  |
+| `.ui-tabbar.float.has-thumb .ui-tab` | color | 160 | 152 |  |
 | `.ui-seg button:active` | transform | 60 | 43 |  |
 | `.ui-chip.on.is-new, .ui-tick.on.is-new` | ui-pop | 614 | 284 |  |
 | `.ui-rolled-up` | ui-roll-up | 424 | 303 |  |
 | `.ui-rolled-down` | ui-roll-down | 424 | 303 |  |
 | `.ui-switch` | background-color | 220 | 159 |  |
+| `.ui-bub` | opacity | 160 | 152 |  |
+| `.ui-bub b` | ui-bub-in | 424 | 303 |  |
+| `[data-hold]::before` | transform | 260 | 122 |  |
+| `[data-hold].is-held::before` | transform | 900 | 855 | held on purpose, so that nothing is deleted by a slip; let go of, it drains in 0.26 seconds |
+| `.ui-unveil` | ui-unveil | 620 | 463 | a picture that took seconds to find is uncovered; it can be seen and tapped from the start |
 | `.ui-row-value, .ui-figure b` | color | 200 | 145 |  |
 | `button:not(:disabled):active svg.ui-i` | transform | 80 | 58 |  |
 | `.ui-tick` | background | 160 | 152 |  |
@@ -567,7 +575,10 @@ way: a spring's last hundredths are not seen. 514 in the styles, 61 started by a
 | `.k-ring-fg` | stroke-dashoffset, stroke | 500 | 278 |  |
 | `.k-toast` | k-note, k-note-off | 320 | 194 |  |
 | `.k-switch` | background-color | 150 | 108 |  |
-| `.k-switch::after` | transform | 150 | 108 |  |
+| `.k-switch::after` | left, right | 320 | 233 |  |
+| `.k-switch[aria-checked='true']::after` | left, right | 320 | 233 |  |
+| `.k-holds::before` | transform | 260 | 122 |  |
+| `.k-holds[data-held]::before` | transform | 900 | 855 |  |
 | `.b-seg` | background-color | 250 | 181 |  |
 | `.b-q` | b-squash | 680 | 459 |  |
 | `.b-note i` | k-ping (goes on) | - | - |  |

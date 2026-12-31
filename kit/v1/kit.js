@@ -1502,6 +1502,8 @@
       if (el.classList.contains('ui-nav-title') && !el.closest('.is-scrolled, .show-title')) continue;
       // words an app hides on purpose, by making them see-through, stay hidden: "Hidden" lines of a script to learn stood there to be read (30 December 2026)
       var own = rdRgba(st.color); if (own && own.a < 0.05) continue;
+      // and so do words faded right out by the app: "Countdowns", put away over a coloured top, came back grey (31 December 2026). Only a word still on its way in is read
+      if (parseFloat(st.opacity) < 0.02 && !(el.getAnimations && el.getAnimations().length)) continue;
       var lay = [], pic = false, up = 1, fill = null;
       for (var b = el; b && b.nodeType === 1; b = b.parentElement) {
         var s2 = read(b); if (s2.pic) { pic = true; break; }
@@ -1918,18 +1920,70 @@
     setTimeout(function () { var at = b.isConnected ? b : doc.elementFromPoint(x, y), c = at && at.closest ? at.closest(tick ? '.ui-tick.on' : '.ui-chip.on') : null; if (!c) return; c.classList.add('is-new'); setTimeout(function () { c.classList.remove('is-new'); }, 700); }, 0);
   }, true);
   function segThumbs() {
-    var segs = doc.querySelectorAll('.ui-seg');
+    var segs = doc.querySelectorAll('.ui-seg, .ui-tabbar.float');
     for (var i = 0; i < segs.length; i++) {
       var sg = segs[i], on = sg.querySelector('button.on'); if (!sg.offsetParent) continue;
       var th = sg.querySelector(':scope > .ui-seg-thumb');
       if (!on) { if (th) th.style.opacity = '0'; continue; }
-      if (!th) { th = doc.createElement('span'); th.className = 'ui-seg-thumb'; th.setAttribute('aria-hidden', 'true'); th._k = drawnKey('seg', sg); sg.appendChild(th); sg.classList.add('has-thumb'); /* last, so that the first child stays the first choice for an app that counts them */ th.style.transition = 'none'; }
-      var x = on.offsetLeft, w = on.offsetWidth, p = th._x === undefined && Date.now() - tapAt < 400 ? DRAWN[th._k] : null;
-      if (p && p[0] !== x) { th.style.transform = 'translateX(' + p[0] + 'px)'; th.style.width = p[1] + 'px'; void th.offsetWidth; th.style.transition = ''; } // the app drew its picker afresh at the tap: it slides all the same
-      DRAWN[th._k] = [x, w];
-      if (th._x !== x || th._w !== w) { th.style.transform = 'translateX(' + x + 'px)'; th.style.width = w + 'px'; th.style.opacity = '1'; th._x = x; th._w = w; if (th.style.transition === 'none') { void th.offsetWidth; th.style.transition = ''; } }
+      if (!th) { th = doc.createElement('span'); th.className = 'ui-seg-thumb'; th.setAttribute('aria-hidden', 'true'); th._k = sg.classList.contains('ui-tabbar') ? 'floatbar' : drawnKey('seg', sg); /* each screen has a bar of its own: they are one to whoever taps it */ sg.appendChild(th); sg.classList.add('has-thumb'); /* last, so that the first child stays the first choice for an app that counts them */ th.style.transition = 'none'; }
+      var x = on.offsetLeft, r = sg.clientWidth - x - on.offsetWidth, fresh = Date.now() - tapAt < 400, p = fresh && (th._x === undefined || (th._k === 'floatbar' && DRAWN[th._k] && DRAWN[th._k][0] !== th._x)) ? DRAWN[th._k] : null;
+      if (p && p[0] !== x) { th.style.transition = 'none'; th.style.left = p[0] + 'px'; th.style.right = p[1] + 'px'; th._x = p[0]; void th.offsetWidth; th.style.transition = ''; } // the app drew its picker afresh at the tap: it slides all the same
+      DRAWN[th._k] = [x, r];
+      if (th._x !== x || th._r !== r) { if (th._x !== undefined) th.classList.toggle('to-l', x < th._x); th.style.left = x + 'px'; th.style.right = r + 'px'; th.style.opacity = '1'; th._x = x; th._r = r; if (th.style.transition === 'none') { void th.offsetWidth; th.style.transition = ''; } }
     }
   }
+  // A switch slides also where the app draws its page afresh at the tap: the new one starts from where the old one stood (31 December 2026: it was just there).
+  doc.addEventListener('click', function (e) {
+    var t = e.target && e.target.closest ? e.target.closest('.ui-switch, .ui-row') : null, sw0 = t && (t.matches('.ui-switch') ? t : t.querySelector('.ui-switch')); if (!sw0) return;
+    var was = sw0.getAttribute('aria-checked'), b = sw0.getBoundingClientRect();
+    setTimeout(function () {
+      if (sw0.isConnected) return;
+      var at = doc.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2), n = at && at.closest ? at.closest('.ui-switch') : null, now = n && n.getAttribute('aria-checked'); if (!n || now === was) return;
+      n.style.transition = 'none'; n.setAttribute('aria-checked', was); n.classList.add('is-as'); void getComputedStyle(n, '::after').left; n.classList.remove('is-as'); n.style.transition = ''; n.setAttribute('aria-checked', now);
+    }, 0);
+  }, true);
+  // The value over a slider while it is dragged, leaning back with the speed of the finger on a spring worked out exactly (ui-moments, its Spr; MIT). data-bub="none" keeps one without.
+  var BUB = null;
+  function bubSay(i) { return i.getAttribute('aria-valuetext') || (+i.value).toLocaleString() + (i.getAttribute('data-bub') || ''); }
+  function bubStep(t) {
+    var B = BUB; if (!B) return; var i = B.i, dt = Math.min(.034, (t - B.t) / 1000 || .016); B.t = t;
+    var r = i.getBoundingClientRect(), lo = +i.min || 0, hi = i.max === '' ? 100 : +i.max, p = hi > lo ? (i.value - lo) / (hi - lo) : 0, x = r.left + 14 + p * (r.width - 28), v = (x - B.x) / dt; B.x = x;
+    if (!i.isConnected || !r.width) return bubEnd();
+    var to = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : Math.max(-22, Math.min(22, -v * .035)), w = 17, z = .5; B.a += (to - B.a) * Math.min(1, dt * 14) * (B.off ? 0 : 1);
+    var u = B.s - B.a, wd = w * Math.sqrt(1 - z * z), e = Math.exp(-z * w * dt), c = Math.cos(wd * dt), n = Math.sin(wd * dt), q = (B.v + z * w * u) / wd; B.s = B.a + e * (u * c + q * n); B.v = e * ((q * wd - u * z * w) * c - (u * wd + q * z * w) * n);
+    var say = bubSay(i); if (B.say !== say) { B.b.textContent = B.say = say; B.w = 0; } if (!B.w) B.w = B.b.offsetWidth;
+    var lx = Math.max(8, Math.min(innerWidth - 8 - B.w, x - B.w / 2));
+    B.el.style.transform = 'translate(' + lx.toFixed(1) + 'px,' + (r.top + r.height / 2 - 26).toFixed(1) + 'px)'; B.b.style.transform = 'rotate(' + B.s.toFixed(2) + 'deg)';
+    B.raf = requestAnimationFrame(bubStep);
+  }
+  function bubEnd() { var B = BUB; if (!B || B.off) return; B.off = 1; B.a = 0; B.el.classList.add('is-off'); setTimeout(function () { cancelAnimationFrame(B.raf); B.el.remove(); if (BUB === B) BUB = null; }, 180); }
+  doc.addEventListener('pointerdown', function (e) {
+    var i = e.target; if (!i || !i.matches || !i.matches('input[type=range]') || i.disabled || i.getAttribute('data-bub') === 'none') return;
+    if (BUB) { cancelAnimationFrame(BUB.raf); BUB.el.remove(); }
+    var el = doc.createElement('div'), b = doc.createElement('b'); el.className = 'ui-bub'; el.setAttribute('aria-hidden', 'true'); el.appendChild(b); doc.body.appendChild(el);
+    var r = i.getBoundingClientRect(); BUB = { i: i, el: el, b: b, x: e.clientX, a: 0, s: 0, v: 0, t: 0, w: 0, raf: 0 }; BUB.raf = requestAnimationFrame(bubStep);
+  }, true);
+  ['pointerup', 'pointercancel', 'touchend', 'touchcancel'].forEach(function (n) { window.addEventListener(n, bubEnd, true); });
+  window.addEventListener('blur', function (e) { if (e.target === window) bubEnd(); }); // the window's own: a box that lost the cursor to the slider ended it at once
+  // data-hold: for what cannot be undone. Held for 0.9 seconds it goes; let go of early it drains, and says what to do. Somebody who cannot hold taps
+  // it twice; a keyboard or a screen reader presses it as ever.
+  var HOLD = null;
+  function holdOff(eat) { var H = HOLD; if (!H) return; clearTimeout(H.t); H.el.classList.remove('is-held'); HOLD = null; }
+  doc.addEventListener('pointerdown', function (e) {
+    var el = e.target && e.target.closest ? e.target.closest('[data-hold]') : null; if (!el || el.disabled) return;
+    holdOff(); el._eat = false; el.classList.add('is-held');
+    HOLD = { el: el, t: setTimeout(function () { holdOff(); el._eat = true; el._go = true; el.click(); }, 900) };
+  }, true);
+  ['pointerup', 'pointercancel'].forEach(function (n) { window.addEventListener(n, holdOff, true); });
+  doc.addEventListener('click', function (e) {
+    var el = e.target && e.target.closest ? e.target.closest('[data-hold]') : null; if (!el) return;
+    if (el._go) { el._go = false; el._tap = 0; return; }
+    var now = Date.now(), again = el._tap && now - el._tap > 350 && now - el._tap < 5000;
+    if (!el._eat && (e.detail === 0 || again)) { el._tap = 0; return; }
+    e.stopImmediatePropagation(); e.preventDefault(); if (el._eat) { el._eat = false; return; }
+    el._tap = now; var was = el._was = el._was || el.textContent; el.textContent = 'Hold, or tap again';
+    clearTimeout(el._back); el._back = setTimeout(function () { el._tap = 0; if (el.textContent === 'Hold, or tap again') el.textContent = was; }, 5000);
+  }, true);
   // One side margin in an app the AI wrote (24 December 2026, Sweet Stock on the live link: its search box stood at 32 points and its rows at 48, under a
   // title at 16). A list or a search box brings the side margin with it; where the box round it has that margin already, it is not given twice.
   function sides() {

@@ -14,6 +14,7 @@ import { modelIdOf } from '../lib/tour';
 import type { Tool } from '../recipe/types';
 import { useLook } from '../screens/Home';
 import { StillFrame } from './Still';
+import { posterOf } from '../lib/units';
 
 export type { Cut };
 /** Which of our kinds an app is, or ''. */
@@ -31,7 +32,7 @@ export function Cover({ tool }: { tool: Tool }) {
   const [a, , c] = useMemo(() => paint(look.bg || '#ffffff', [look.acc || '#5856d6']).field, [look.bg, look.acc]);
   return (
     <span className="y2-cover" style={{ background: `linear-gradient(160deg, ${a}, ${c})` }} aria-hidden="true">
-      {kind ? <img src={`${import.meta.env.BASE_URL}posters/kit-${kind}.webp`} alt="" draggable={false} /> : <b style={{ fontFamily: look.face }}>{look.mark}</b>}
+      {kind ? <img src={posterOf(kind)} alt="" draggable={false} /> : <b style={{ fontFamily: look.face }}>{look.mark}</b>}
     </span>
   );
 }

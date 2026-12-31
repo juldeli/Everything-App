@@ -681,7 +681,7 @@ def child(browser):
         if not page.locator('.y-row', has_text='Delete my data').count(): return p.go('')  # the code as it was
         page.locator('.y-row', has_text='Delete my data').click(); p.wait(300)
         if 'counts' in page.locator('.k-sheet').inner_text(): problems.append(f'{who}: is told of counts that were never made')
-        p.tap('Delete everything'); page.wait_for_selector('.rd-row', timeout=9000); p.wait(500)
+        page.locator('.k-sheet button', has_text='Delete everything').click(delay=1000); page.wait_for_selector('.rd-row', timeout=9000); p.wait(500)
     p.step('delete what is on the phone', forget)
     p.wait(700)
     close(page)
@@ -755,7 +755,7 @@ def iphone(browser):
     def forget():
         p.go('you'); page.locator('.y-row', has_text='Delete my data').click(); p.wait(3500)  # PostHog sends what it has every three seconds
         n = len(server()); before = people()
-        p.tap('Delete everything'); page.wait_for_selector('.h-start, .rd-row', timeout=9000)
+        page.locator('.k-sheet button', has_text='Delete everything').click(delay=1000); page.wait_for_selector('.h-start, .rd-row', timeout=9000)
         p.go('ready'); p.wait(4500)
         if server()[n:n + 1] != ['the helping records']: problems.append(f'{who}: "Delete my data" asked our server for {server()[n:]}')
         after = people()[len(before):]

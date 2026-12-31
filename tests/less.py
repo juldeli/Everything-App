@@ -48,7 +48,7 @@ SHOTS = OPT.get('shots', '')
 #   iphone-home 4, 1, 74; web-home 4, 1, 141; iphone-day 2, 0, 44; iphone-using 6, 6, 262.
 CAPS = {
     'iphone-made': (14, 10, 426),
-    'web-made': (12, 8, 415),
+    'web-made': (12, 8, 351),
     'iphone-ours': (14, 9, 340),
     'web-ours': (12, 7, 271),
     'iphone-ready': (7, 3, 271),
@@ -173,7 +173,8 @@ def wish(w, words):
         if not reading and now != t: continue  # it moved on while it came in
         seen.append('making' if waiting else at)
         name = 'the-wait' if waiting else re.sub(r'\W+', '-', at.lower()).strip('-')[:32]
-        w.see(name, q=not reading and not waiting)
+        # The looks can come while "Reading" is looked at, and they are counted as a screen of their own next: 351 or 401 words, by the machine (31 December 2026).
+        w.see(name, q=not reading and not waiting, words=w.page.evaluate(SEEN)['words'].split('Pick its look')[0] if reading else None)
         if reading or waiting: continue
         foot = w.page.locator('.q-foot button:not(.k-icon)')
         looks = w.page.locator('.q-look:not(.jn-ghost)')

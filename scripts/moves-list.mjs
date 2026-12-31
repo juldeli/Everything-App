@@ -35,6 +35,8 @@ const CLOCK = 'one second of a clock that runs, so it never stands still';
 const CALM = 'the words of a wind-down or a meditation, slow on purpose';
 const SHAKE = 'a wrong answer: the usual shake (animate.css), seen when something is not right';
 export const ALLOWED = [
+  ['kit/v1/kit.css', '[data-hold].is-held::before', 'held on purpose, so that nothing is deleted by a slip; let go of, it drains in 0.26 seconds'],
+  ['kit/v1/kit.css', '.ui-unveil', 'a picture that took seconds to find is uncovered; it can be seen and tapped from the start'],
   ['kit.css', '.ui-tile.miss', SHAKE], ['kit.css', '.ui-shake', SHAKE], ['workouts.html', '.wo-num.shake', SHAKE],
   ['meditate.html', '.md-orb', BREATH], ['quit.html', '.qt-breath i', BREATH], ['sleep.html', '.sl-breath .orb', BREATH],
   ['meditate.html', '.md-orbbox .ring .bar', CLOCK], ['focus.html', '.fo-dial > svg.ring .b', CLOCK], ['revision.html', '.rv-dial .bar', CLOCK], ['running.html', '.rn-dial .marker', CLOCK],

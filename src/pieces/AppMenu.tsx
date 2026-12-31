@@ -10,6 +10,7 @@ import { markStyle, useLook } from '../screens/Home';
 import { LineIcon } from '../ui/icons';
 import { I, Sheet } from '../ui/kit';
 import { useKind } from './Cover';
+import { posterOf } from '../lib/units';
 
 export type MenuRow = { icon: string; label: ReactNode; own?: boolean; press: () => void; /** One of the round buttons, under this name. */ short?: string };
 
@@ -27,7 +28,7 @@ export function menuColours(bg: string, acc: string): CSSProperties {
 export function AppMenu({ tool, open, onClose, bg, rows, safe, undo, onReport, onRemove, note, foot }: { tool: Tool; open: boolean; onClose: () => void; bg: string; rows: MenuRow[]; safe?: MenuRow; undo?: () => void; onReport: () => void; onRemove: () => void; note?: ReactNode; foot?: ReactNode }): ReactElement {
   const look = useLook(tool);
   const kind = useKind(tool);
-  const art = `${import.meta.env.BASE_URL}posters/kit-${kind}.webp`;
+  const art = posterOf(String(kind));
   // Its drawing is ready before the menu is asked for: fetched and unpacked only then, the sheet set out with an empty place in it (30 December 2026).
   useEffect(() => {
     if (!kind) return;

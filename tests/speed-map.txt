@@ -167,6 +167,8 @@ src/lib/edge.ts                quick native moves
 src/lib/stop.ts                quick @home @build moves
 src/signature.css              quick @home @build moves
 src/ui/Swap.tsx                quick @build
+src/ui/Hold.tsx                quick @you
+tests/smallmoves.py            lint
 src/lib/pull.ts                quick sheets moves consent menus halfway
 src/pieces/SmoothTest.tsx      quick
 src/ui/LICENSE-torph.txt       quick

@@ -1178,7 +1178,7 @@ button.jn-lift { width: 100%; text-align: left; color: var(--ink); }
       LK.v = ''; LK.miss++; paintLock('That\'s not it. Try again.', true);
     });
     var fg = $('#lk-forgot'); if (fg) fg.onclick = function () {
-      box.innerHTML = '<div class="wipe"><h2>Forgot your PIN?</h2><p>The only way back in is to delete everything in this journal and start again. This can\'t be undone.</p><button type="button" class="ui-btn danger block" id="lk-wipe">Delete everything</button><button type="button" class="ui-btn gray block" id="lk-back">Back</button></div>';
+      box.innerHTML = '<div class="wipe"><h2>Forgot your PIN?</h2><p>The only way back in is to delete everything in this journal and start again. This can\'t be undone.</p><button type="button" class="ui-btn danger block" id="lk-wipe" data-hold>Delete everything</button><button type="button" class="ui-btn gray block" id="lk-back">Back</button></div>';
       $('#lk-back').onclick = function () { paintLock('Enter your PIN'); };
       $('#lk-wipe').onclick = function () { S.entries = []; S.mine = []; S.hidden = []; S.goals = []; S.lock = ''; DR = {}; saveDR(); save(); hideLock(); renderAll(); };
     };

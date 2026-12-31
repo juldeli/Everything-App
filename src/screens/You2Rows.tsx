@@ -16,6 +16,7 @@ import { read, useStore } from '../lib/store';
 import { SETTINGS0, type Settings, buzzOn, canBuzz, getSettings, patchSettings, setHelp, setTracking, sharing, track, tooYoung } from '../lib/track';
 import { isIOS, isStandalone } from '../lib/util';
 import { I, Sheet, Slab, Switch, toast } from '../ui/kit';
+import { Hold } from '../ui/Hold';
 import { Swap } from '../ui/Swap';
 import { sayRestore } from './PayV';
 
@@ -255,9 +256,9 @@ function DeleteSheet({ open, onClose }: { open: boolean; onClose: () => void }) 
           We could not reach our server, so nothing was deleted. Check your signal and try again.
         </p>
       )}
-      <Slab size="lg" className="y-danger y-red" disabled={state === 'busy'} onClick={() => void yes()}>
-        <Swap>{state === 'busy' ? 'Deleting' : state === 'failed' ? 'Try again' : 'Delete everything'}</Swap>
-      </Slab>
+      <Hold className="y-danger y-red" busy={state === 'busy'} onDone={() => void yes()}>
+        {(ask) => <Swap>{state === 'busy' ? 'Deleting' : ask ? 'Hold, or tap again' : state === 'failed' ? 'Try again' : 'Delete everything'}</Swap>}
+      </Hold>
       <Slab tone="acc" size="lg" disabled={state === 'busy'} onClick={close}>
         Keep my apps
       </Slab>

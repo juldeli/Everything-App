@@ -119,6 +119,12 @@ class Stuck(Exception):
     """The walk cannot go on: something a person would tap is not there."""
 
 
+# What was done last, for a walk that stops: taps, words and pages, with what they were on.
+DID = """if (window === top) { const did = (what) => { try { const l = JSON.parse(sessionStorage.getItem('__did') || '[]'); l.push(Math.round(performance.now()) + ' ' + what); sessionStorage.setItem('__did', JSON.stringify(l.slice(-14))); } catch {} };
+  did('opened ' + location.hash);
+  for (const k of ['pointerdown', 'pointerup', 'click', 'input', 'focusin', 'focusout', 'hashchange']) addEventListener(k, (e) => did(k + ' ' + (e.target === window ? location.hash : (e.target.tagName + '.' + (e.target.getAttribute?.('class') || '')).slice(0, 30) + (/click|down/.test(k) ? ' in ' + [...document.querySelectorAll('*')].filter((x) => x.contains(e.target)).slice(-5, -1).map((x) => x.tagName + '.' + (x.getAttribute('class') || '')).join(' ') + ' boxes ' + [...document.querySelectorAll('textarea')].map((x) => x.value.slice(0, 9) + '|' + x.isConnected).join() + ' vt ' + document.documentElement.dataset.vt : '')) + (k === 'input' ? ' ' + String(e.target.value).slice(0, 12) : '')), true); }"""
+
+
 class Phone(N.Phone):
     """One phone with the app fresh out of the shop. `net`: what a look-up or a question to Claude is answered with ((kind, body) -> a
     dict, None for no answer). `may`: False, and the phone has said no to the camera and to notes. `place`: what it says to "where am I"."""
@@ -131,6 +137,7 @@ class Phone(N.Phone):
         for s in [REAL] + ([] if web else [N.PHONE, PLACE % json.dumps(place or {'error': 'denied'})]) + [FETCH % (late, OURS)] + ([BIG] if big else []) + ([] if may else ['if (window === top) window.__may = false;']) + ([] if signal else ['if (window === top) window.__online = false;']):
             self.ctx.add_init_script(s)
         self.ctx.route('**/*', self.answer)
+        self.ctx.add_init_script(DID)
         self.page = self.ctx.new_page()
         self.page.set_default_timeout(25000)
         self.cdp = self.ctx.new_cdp_session(self.page) if k.engine == 'chromium' else None
@@ -189,7 +196,7 @@ class Phone(N.Phone):
     def tap(self, name, where=None, exact=True, wait=700, frame=None):
         x = (frame or self.page).locator(where).first if where and name is None else self.on(name, where, exact)
         try: x.click(timeout=15000)
-        except Exception as e: raise Stuck(f'cannot tap "{name or where}" at {self.page.evaluate("location.hash")}, where it says "{self.text()[:160]}": {" ".join(str(e).split())[:120]}')
+        except Exception as e: raise Stuck(f'cannot tap "{name or where}" at {self.page.evaluate("location.hash")}, where it says "{self.text()[:160]}"; before that: {self.page.evaluate("sessionStorage.getItem('__did')")}; {" ".join(str(e).split())[:120]}')
         self.wait(wait)
 
     def has(self, what, ms=0):
@@ -281,9 +288,16 @@ class Phone(N.Phone):
         self.page.wait_for_selector('.h-start, .rd')
         self.wait(900)
 
+    def write(self, words=WISH):
+        """Into the box on the first screen, as a person does it: a tap in it first, and then the words. (Playwright's `fill` gives the box its place and its
+        words in one breath, which no phone does: on a slow machine Safari's engine then drew the box as it was before the words, and they were gone.)"""
+        self.page.click('.h-start .h-box')
+        self.page.wait_for_selector('.h-start.is-typing')
+        self.page.fill('.h-start .h-box', words)
+
     def wish(self, words=WISH, agree='I agree'):
         self.page.wait_for_selector('.h-start .h-box')
-        self.page.fill('.h-start .h-box', words)
+        self.write(words)
         self.wait(300)
         self.tap('Make it', wait=1200)
         if agree and self.has('.k-consent', 6000): self.tap(agree)
@@ -505,7 +519,8 @@ def w5_slow(k):
     k.stop('first-screen')
     until(lambda: w.has('.mg-line'), 15000)
     k.stop('after-eight-seconds')
-    w.page.fill('.h-start .h-box', WISH)
+    w.write()
+    w.wait(300)  # timing: why (nobody writes a wish and sends it within one picture; Safari's engine lost that tap)
     w.tap('Make it', wait=600)
     k.stop('tapped')
     w.wait(11000)
@@ -540,7 +555,8 @@ def w5_full(k):
     w.wait(1500)
     k.stop('first-screen')
     told = k.must(w.has('.mg-line'), 'the day is full, and the first screen does not say so: they are asked whether we may send their words to Claude first, and told after')
-    w.page.fill('.h-start .h-box', WISH)
+    w.write()
+    w.wait(300)  # timing: why (nobody writes a wish and sends it within one picture; Safari's engine lost that tap)
     w.tap('Make it', wait=1500)
     if not told:
         until(lambda: w.has('.k-consent'), 6000)
@@ -555,7 +571,8 @@ def w5_full(k):
     k.stop('first-screen-again')
     k.must(w.has('No more new apps can be made today.'), 'the line by the box does not say that the day is full')
     ask({'settings': {'daily_usd': 50, 'on': False}})
-    w.page.fill('.h-start .h-box', WISH)
+    w.write()
+    w.wait(300)  # timing: why (nobody writes a wish and sends it within one picture; Safari's engine lost that tap)
     w.tap('Make it', wait=2500)
     k.stop('paused')
     ask({'settings': {'on': True}, 'answer': {'ping': {'status': 403, 'body': {'ok': False, 'why': 'blocked'}}}})
@@ -615,7 +632,8 @@ def w5_killed(k):
     w.reopen()
     k.stop('at-the-age')
     w.grow()
-    w.page.fill('.h-start .h-box', WISH)
+    w.write()
+    w.wait(300)  # timing: why (nobody writes a wish and sends it within one picture; Safari's engine lost that tap)
     w.tap('Make it', wait=1200)
     until(lambda: w.has('.k-consent'), 9000)
     k.stop('the-question')
@@ -685,7 +703,7 @@ def w5_change(k):
     w.page.evaluate("location.hash = '#/you'")
     w.wait(900)
     w.tap('Delete my data')
-    w.tap('Delete everything', wait=2500)
+    w.page.locator('.k-sheet button', has_text='Delete everything').click(delay=1000); w.wait(2500)
     k.stop('delete')
 
 
@@ -937,7 +955,8 @@ def w7_more(k):
     w = shop(k, planted={**used('web-tester'), 'pay-demo-first': True, 'ai-ok-3': True, 'terms-ok': dict(N.YES).get('terms-ok'), **one_app()})
     w.page.evaluate("location.hash = '#/start'")
     w.wait(900)
-    w.page.fill('.h-start .h-box', WISH)
+    w.write()
+    w.wait(300)  # timing: why (nobody writes a wish and sends it within one picture; Safari's engine lost that tap)
     w.tap('Make it', wait=1500)
     k.stop('plans')
     w.tap('Continue', wait=2600)
@@ -1095,7 +1114,7 @@ def w8_delete(k):
     k.stop('delete')
     w.tap('Keep my apps')
     w.tap('Delete my data')
-    w.tap('Delete everything', wait=100)
+    w.page.locator('.k-sheet button', has_text='Delete everything').click(delay=1000)
     until(lambda: w.has('.h-start'), 15000)
     line = w.toast(2500)
     k.stop('deleted')
@@ -1137,7 +1156,7 @@ def making(k, w):
     w.page.wait_for_selector('.h-start')
     w.wait(900)
     yield 'first'
-    w.page.fill('.h-start .h-box', WISH)
+    w.write()
     yield 'typed'
     w.tap('Make it', wait=1200)
     until(lambda: w.has('.k-consent'), 9000)
@@ -1338,7 +1357,7 @@ def main():
                                 t, k = time.time(), Kit(browser, engine, n, part, size, mode == 'dark')
                                 try: f(k)
                                 except Exception as e:
-                                    k.fault('the walk stopped: ' + ' '.join(str(e).split())[:400])
+                                    k.fault('the walk stopped: ' + ' '.join(str(e).split())[:3000])
                                     try: k.stop('STOPPED')
                                     except Exception: pass
                                 for w in k.phones:

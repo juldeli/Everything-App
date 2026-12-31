@@ -106,3 +106,11 @@ Licences: `kit/v1/vendor/LICENSES-movements.txt`, `kit/models/LICENSE-body.txt`.
 **The one iPhone and the tray in the questions (`src/pieces/AskPics.tsx`, `src/pieces/ShowPhone.tsx`, 26 December 2026).** The phone and its tray come up together by the sheet curve of Ionic (cubic-bezier(.32,.72,0,1), MIT, as vaul uses it, MIT), in 620 ms; the questions in the tray slide 40 points on the same curve in 420 ms (Motion 15.0.3, MIT). The phone itself never moves. What changes on it (a look, a part, another screen) is the browser's own view transition, a plain dissolve of 220 ms. With Reduce Motion everything is a fade.
 
 **Look here first when a small move is missing: Transitions.dev** (https://transitions.dev, plain CSS, free to use in our products, answers Reduce Motion; looked at 29 December 2026). Its accordion (P21) grows by `grid-template-rows` 0fr to 1fr, as the kit's `.ui-grow` does. Rows that make room while one is dragged (P37: 220 ms, `cubic-bezier(.22, 1, .36, 1)`, the drop itself not animated) are for kinds where order matters, and never the only way to do it.
+
+**The small moves of 31 December 2026 (0.109.0), from the video Julian sent, https://vm.tiktok.com/YNv2frwc4/.** Six of its ten suit an app; the others we had, or they need a mouse.
+| Move | Where | Source, licence |
+|---|---|---|
+| A switch's knob, a picker's pill and the pill of a floating tab bar stretch as they slide: the edge in front goes first (220 ms, `cubic-bezier(.22,1,.36,1)`), the one behind follows (340 ms, `cubic-bezier(.4,0,.2,1)`) | `.ui-switch`, `.ui-seg-thumb` in the kit; `.k-switch` in our screens | Transitions.dev, "Toggle" and "Tabs sliding", https://transitions.dev, its own licence (free to use, change and ship; never passed on as a library) |
+| The value over a slider leans back with the speed of the finger | `.ui-bub`, kit.js | `ui-moments`, its spring `Spr`, MIT |
+| Held to confirm: fills in 900 ms, drains in 260 ms | `data-hold` in the kit, `src/ui/Hold.tsx` | the browser's own transition, with Transitions.dev's curve |
+| What was loading is uncovered by the light that crossed it (620 ms) | `.ui-unveil`, the found picture in Flashcards | the browser's own mask, as the kit's shimmer is |

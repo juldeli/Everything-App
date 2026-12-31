@@ -52,7 +52,8 @@ async function read(phone) {
     const O = await at('/src/lib/ours.ts');
     for (const id of O.OURS_KINDS) for (const l of O.oursAsBrief(id).split('\n').filter(Boolean).map((x) => JSON.parse(x))) put(`the looks of ${id}`, [l.name, l.line, l.alt, l.what]);
     const doc = (await at('/src/lib/make.ts')).peekDoc('<!DOCTYPE html><html><head></head><body><script>1</script></body></html>', {});
-    return { sos: (await at('/src/lib/units.ts')).sosHere(), told: /sos:'(\w*)'/.exec(doc)?.[1], days: doc.includes('P.toLocaleDateString='), out: [...new Set(out)], pics: RISE_APPS.map((a) => a.pics || a.key), keys: RISE_APPS.map((a) => a.key) };
+    const U = await at('/src/lib/units.ts');
+    return { note: (U.posterOf?.('budget') || '').split('/').pop(), sos: U.sosHere(), told: /sos:'(\w*)'/.exec(doc)?.[1], days: doc.includes('P.toLocaleDateString='), out: [...new Set(out)], pics: RISE_APPS.map((a) => a.pics || a.key), keys: RISE_APPS.map((a) => a.key) };
   } finally { await server.close(); }
 }
 
@@ -63,6 +64,14 @@ const au = await read({ language: 'en-AU', languages: ['en-AU'] });
 for (const [who, r, sos, days] of [['an American', us, '911', true], ['a British', gb, '', false], ['an Australian', au, 'away', false]]) {
   if (r.sos !== sos || r.told !== sos) problems.push(`${who} phone's apps are told "${r.told}" about who to call, not "${sos}"`);
   if (r.days !== days) problems.push(`the picture of an app on ${who} phone writes its days the ${days ? 'British' : 'American'} way`);
+}
+// Budget's own picture is money of theirs, and Water's drinks go by the names they have there (31 December 2026).
+for (const [who, r, want] of [['an American', us, 'kit-budget-us.webp'], ['a British', gb, 'kit-budget.webp']])
+  if (r.note !== want || !existsSync(`${root}public/posters/${want}`)) problems.push(`Budget's picture on ${who} phone is ${r.note}, not ${want}`);
+{
+  const { AMERICAN } = await import('../src/lib/american-pages.ts').catch(() => ({ AMERICAN: null }));
+  const water = JSON.stringify(AMERICAN ? AMERICAN.water : (/"water":(\[\[.*?\]\])/.exec(readFileSync(root + 'src/lib/american-pages.ts', 'utf8')) || [])[1] || '');
+  for (const w of ['oda-free', 'ruit punch', 'o soda']) if (!water.includes(w)) problems.push(`Water on an American phone does not say "${w}"`);
 }
 for (const l of us.out) if (BRITISH.test(l.slice(l.indexOf(': ') + 2))) problems.push(`on an American phone, ${l}`);
 if (us.out.length < 500) problems.push(`only ${us.out.length} pieces of text were read: something this looks through has moved`);

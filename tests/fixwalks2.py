@@ -227,7 +227,7 @@ def deleted(k):
     w.wait(900)
     w.tap('Delete my data')
     k.must(w.has('and counts with no name'), 'an adult is not told that the counts stay')
-    w.tap('Delete everything', wait=100)
+    w.page.locator('.k-sheet button', has_text='Delete everything').click(delay=1000)
     until(lambda: w.has('.h-start'), 15000)
     line = w.toast(3000)
     pic(k, 'done')

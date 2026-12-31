@@ -40,6 +40,7 @@ import { AnimName, AnotherRow, AppPeek, CardOptions, HID, Home, HoldMenu, LibFoo
 import { useCalmFrame } from './Journey';
 import { LockMark, PlanLine } from './Locked';
 import { ToolHost } from './ToolHost';
+import { posterOf } from '../lib/units';
 
 const NONE: Record<string, unknown> = {};
 const OPENED = 'lib-opened'; // when each app was last opened, on this phone only: the line under its name says it
@@ -99,7 +100,7 @@ export function Shot({ tool, size = CUT, soon, clear }: { tool: Tool; size?: { w
   const mark = !art && !page && (!still || still.pic === '' || !look.app); // nothing drawn yet, or an app with no drawing and no number on its first screen
   return (
     <span className="lb-shot" ref={ref} data-up={up >= 0 || art ? '' : undefined} data-mid={still?.mid} style={{ background: look.app ? still?.bg || look.bg : undefined }} data-hue={look.app ? undefined : tool.look.hue || undefined} aria-hidden="true">
-      {art && <img className="lb-ours" src={poster('kit-' + ours) + '.webp'} alt="" draggable={false} />}
+      {art && <img className="lb-ours" src={posterOf(ours)} alt="" draggable={false} />}
       {mark &&
         (look.app ? (
           (still || locked) && (
@@ -121,7 +122,6 @@ export function Shot({ tool, size = CUT, soon, clear }: { tool: Tool; size?: { w
   );
 }
 
-const poster = (key: string): string => `${import.meta.env.BASE_URL}posters/${key}`;
 const fills = (page: string): boolean => page.includes('[data-lb-on]{overflow:hidden!important;position:fixed'); // a card of the app's own, to the picture's edges
 // See-through. (A frame whose page and whose place disagree about dark mode is painted solid by the browser: both say light, here and in lib2.css.)
 const bare = (page: string): string => page.replace(/html,body\{background:[^}]*\}/, 'html{color-scheme:light!important}html,body{background:transparent!important}');

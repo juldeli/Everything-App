@@ -25,6 +25,7 @@ const WORDS = [
   ['chores', /\bhoover\b/, 'vacuum'], ['chores', /\bjobs\b/, 'chores'], ['chores', /\bjob\b/, 'chore'], ['chores', /\bholidays\b/, 'vacations'],
   ['todo', /\btake the bins out\b/, 'take the trash out'], ['todo', /\bbins out\b/, 'trash out'], ['todo', /\btrousers\b/, 'pants'], ['todo', /\bpost cards abroad\b/, 'mail cards abroad'], ['todo', /\bsort out the post redirect\b/, 'forward your mail'], ['todo', /\bthe GP\b/, 'your doctor'], ['todo', /\bkettle\b/, 'coffee maker'],
   ['budget', /^council tax$/, 'property tax'], ['budget', /^TV licence$/, 'streaming'], ['budget', /\bpetrol\b/, 'gas'], ['budget', /\bcinema\b/, 'movies'],
+  ['water', /^squash$/, 'fruit punch'], ['water', /^fizzy drink$/, 'soda'], ['water', /^fizz-free week$/, 'soda-free week'], ['water', /^no fizzy, cola or energy drinks for 7 days$/, 'no soda, cola or energy drinks for 7 days'],
   ['quit', /\bbin it\b/, 'throw it out'], ['running', /\btrainers\b/, 'shoes'], ['savings', /\bfortnightly\b/, 'every 2 weeks'],
   ['split', /\bflat\b/, 'apartment'], ['split', /\btoilet roll and bin bags\b/, 'toilet paper and trash bags'], ['split', /\bkeeps the sums\b/, 'does the math'],
   ['brief', /\baeroplane\b/, 'airplane'], ['journal', /\bphone mum\b/, 'call Mom'], ['countdown', /\bhalf term\b/, 'spring break'], ['countdown', /\bpaper 1\b/, 'exam'], ['countdown', /\bpaper 2\b/, 'exam'],

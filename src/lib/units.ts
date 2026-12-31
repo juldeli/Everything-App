@@ -76,3 +76,6 @@ export function unitsHere(): Units {
 /** For one app: what was picked in it (UI.units.pick in the kit keeps it under this key), else the phone's way. */
 export const UNITS_KEY = 'ui:units';
 export const unitsOf = (kv: Record<string, unknown>): Units => (isUnits(kv[UNITS_KEY]) ? (kv[UNITS_KEY] as Units) : unitsHere());
+
+/** The picture of one of our own apps (public/posters): Budget's is a pound note, and a dollar on a phone from the United States or Canada. */
+export const posterOf = (kind: string): string => `${import.meta.env.BASE_URL}posters/kit-${kind}${kind === 'budget' && callsHere() ? '-us' : ''}.webp`;

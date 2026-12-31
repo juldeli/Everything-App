@@ -507,14 +507,14 @@ def part_erase(browser):
         if 'our server' not in said or 'cannot be undone' not in said or 'counts' not in said: fault(where, f'does not say what goes and what stays: {said[:200]}')
         for b in p.page.evaluate(IN_VIEW, '.k-sheet button'):
             if not b['whole'] and b['t']: fault(where, f'"{b["t"]}" is not in view')
-        p.page.click('.k-sheet button:has-text("Delete everything")')
+        p.page.click('.k-sheet button:has-text("Delete everything")', delay=1000)
         if keep != 'yes':
             if not p.has('.k-sheet .y-bad'): fault(where, 'it does not say that it failed')
             elif 'nothing was deleted' not in p.text('.y-bad'): fault(where, f'says "{p.text(".y-bad")}"')
             for k, v in mine.items():
                 if p.store(k) != v and k != 'settings': fault(where, f'"{k}" was not left as it was')
             p.keep = 'yes'
-            p.page.click('.k-sheet button:has-text("Try again")')
+            p.page.click('.k-sheet button:has-text("Try again")', delay=1000)
         if not p.has('.h-start, .rd'): fault(where, 'does not start again from the first screen')
         p.page.wait_for_timeout(400)
         asked = p.of('keep')
@@ -529,7 +529,7 @@ def part_erase(browser):
     p = Phone(browser, ios=True, address='#/you', ping='on', keep='down', seed={k: v for k, v in {**APPS, **GROWN}.items()})
     if p.has('.y-row:has-text("Delete my data")'):
         p.page.click('.y-row:has-text("Delete my data")')
-        p.page.click('.k-sheet button:has-text("Delete everything")')
+        p.page.click('.k-sheet button:has-text("Delete everything")', delay=1000)
         if not p.has('.h-start, .rd'): fault('delete my data, never sent anything', 'does not finish with no signal')
         if p.of('keep'): fault('delete my data, never sent anything', 'our server is asked about a phone it does not know')
     p.done('delete my data, never sent anything')
@@ -622,7 +622,7 @@ def states(browser, size, dark):
     p.page.click('.y-row:has-text("Delete my data")')
     p.page.wait_for_selector('.k-sheet')
     yield p, 'delete'
-    p.page.click('.k-sheet button:has-text("Delete everything")')
+    p.page.click('.k-sheet button:has-text("Delete everything")', delay=1000)
     p.page.wait_for_selector('.y-bad')
     yield p, 'delete-failed'
     p.done('laws')

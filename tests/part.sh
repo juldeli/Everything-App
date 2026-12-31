@@ -20,7 +20,7 @@ export DIST="$WEB" NATIVE_DIST="$IOS" # the names some of them know these two by
 export FONTCONFIG_FILE="${FONTCONFIG_FILE:-$PWD/tools/sim/fonts.conf}" # words as wide as on an iPhone
 
 ALL=(quick main logs live ai apps mended lint sheet_cover laws crit streaks escape sealed heavy worn selftest health privacy ready native survive first landing rise consent sheets library lib2 pay plans2 freefix privacy2 plan planflow links feel feelb feelc fixwalks fixwalks2 shell reviewer reviewer2 another keepy moves jumps change opts less tips listen game play menus askpics stage halfway ends testers uncover ease felt american)
-CLOUD=(quick main logs live ai-{1..2}-2 apps-{1..34}-34 mended-{1..8}-8 lint sheet_cover laws-{1..4}-4 crit-chromium crit-webkit streaks escape-chromium escape-webkit sealed-chromium sealed-webkit heavy-chromium heavy-webkit worn-chromium worn-webkit selftest-chromium selftest-webkit health privacy ready native-chromium native-webkit survive-chromium survive-webkit first landing rise-chromium rise-webkit consent sheets library lib2 pay plans2 freefix privacy2 plan-{1..5}-5 planflow-{1..2}-2 links feel-chromium-{1..2}-2 feel-webkit-{1..2}-2 feelb-{1..4}-4 feelc-{1..2}-2 fixwalks fixwalks2-{1..2}-2 shell-chromium shell-webkit reviewer-chromium-{1..2}-2 reviewer-webkit-{1..2}-2 reviewer2-chromium-{1..4}-4 reviewer2-webkit-{1..4}-4 another-chromium another-webkit keepy-chromium keepy-webkit moves-chromium moves-webkit jumps-chromium jumps-webkit change-{1..2}-2 opts-{1..6}-6 less tips-chromium-{1..4}-4 tips-webkit-{1..4}-4 listen-chromium listen-webkit game play menus-chromium menus-webkit askpics halfway-chromium halfway-webkit stage-chromium stage-webkit ends testers uncover-{1..2}-2 ease-chromium ease-webkit felt-chromium felt-webkit american-{1..3}-3)
+CLOUD=(quick main logs live ai-{1..2}-2 apps-{1..34}-34 mended-{1..8}-8 lint sheet_cover laws-{1..4}-4 crit-chromium crit-webkit streaks escape-chromium escape-webkit sealed-chromium sealed-webkit heavy-chromium heavy-webkit worn-chromium worn-webkit selftest-chromium selftest-webkit health privacy ready native-chromium-{1..2}-2 native-webkit-{1..2}-2 survive-chromium survive-webkit first landing rise-chromium rise-webkit consent sheets library lib2 pay plans2 freefix privacy2 plan-{1..5}-5 planflow-{1..2}-2 links feel-chromium-{1..2}-2 feel-webkit-{1..2}-2 feelb-{1..4}-4 feelc-{1..2}-2 fixwalks fixwalks2-{1..2}-2 shell-chromium shell-webkit reviewer-chromium-{1..2}-2 reviewer-webkit-{1..2}-2 reviewer2-chromium-{1..4}-4 reviewer2-webkit-{1..4}-4 another-chromium another-webkit keepy-chromium keepy-webkit moves-chromium moves-webkit jumps-chromium jumps-webkit change-{1..2}-2 opts-{1..6}-6 less tips-chromium-{1..4}-4 tips-webkit-{1..4}-4 listen-chromium listen-webkit game play menus-chromium menus-webkit askpics halfway-chromium halfway-webkit stage-chromium stage-webkit ends testers uncover-{1..2}-2 ease-chromium ease-webkit felt-chromium felt-webkit american-{1..3}-3)
 
 name="${1:-}"
 [ -z "$name" ] && { printf '%s\n' "${ALL[@]}"; exit 0; }
@@ -66,7 +66,7 @@ case "$name" in
   # Every fault mended in our own apps on 30 December 2026: a check for each, in tests/mended.
   mended) kit; python3 tests/mended.py ${share:+--share=$share} ;;
   # The look check finds every borrowed part on a page made of them, and none on our own apps.
-  lint) kit; python3 tests/lint.py ;;
+  lint) kit; python3 tests/lint.py && python3 tests/smallmoves.py ;;
   # Every tab and button of our 32 apps as an American phone shows them: no British word left.
   american) kit; python3 tests/american.py ${share:+--share=$share} ;;
   # A sheet that opens can be tapped, in the apps the AI wrote (22 December: in two of three of them none could).
@@ -105,7 +105,9 @@ case "$name" in
   # The ready-made apps without the AI: when the list shows, what its search finds, all 32 opened with no signal, and the laws at five sizes.
   ready) built; phone; PORT=8798 python3 tests/ready.py ;;
   # The feel of an iPhone app: the phone stood in for, two sizes.
-  native) built; phone; DIST="$IOS" PORT=8799 python3 tests/native.py $engine ;;
+  native) built; phone  # in two halves, every other test: 15 minutes on a slow machine (31 December 2026)
+    half=''; case "$share" in '') ;; 1-2 | 2-2) half="--only=$(sed -n 's/^def t_\([A-Za-z0-9_]*\)(.*/\1/p' tests/native.py | awk -v s="${share%-*}" 'NR % 2 == s % 2' | paste -sd,)" ;; *) known whole 1-2 2-2 ;; esac
+    DIST="$IOS" PORT=8799 python3 tests/native.py $engine $half ;;
   # A build lives through a locked phone, another app, no signal and being switched off, and a full or silent server costs nobody their wish:
   # the real app against the real app writer, with a stand-in for the AI.
   survive) built; phone; PORT=8891 python3 tests/survive.py $engine ;;

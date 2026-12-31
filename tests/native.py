@@ -1420,7 +1420,7 @@ def t_rung(b, e, s):
     w.page.route('**/functions/v1/keep*', lambda r: r.fulfill(status=200, content_type='application/json', headers={'access-control-allow-origin': '*'}, body='{"ok":true}'))
     w.page.locator('button', has_text='Delete my data').first.click()
     w.wait(500)
-    w.page.locator('.k-sheet button', has_text='Delete').first.click()
+    w.page.locator('.k-sheet button', has_text='Delete').first.click(delay=1000)
     w.wait(2500)
     ok(rung() == [], f'after Delete my data the phone still shows {rung()}')
     return w

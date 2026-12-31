@@ -259,9 +259,15 @@ textarea.k-input { height: 132px; padding: 12px 14px; resize: none; line-height:
 @keyframes k-note-off { to { transform: translateY(40%); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .k-toast { animation: none; } }
 .k-switch { appearance: none; border: 0; flex: none; width: 52px; height: 32px; border-radius: 999px; background: var(--edge); position: relative; transition: background-color 0.15s; }
-.k-switch::after { content: ''; position: absolute; top: 4px; left: 4px; width: 24px; height: 24px; border-radius: 50%; background: #fff; transition: transform 0.15s; }
+.k-switch::after { content: ''; position: absolute; top: 4px; bottom: 4px; left: 4px; right: 24px; border-radius: 12px; background: #fff; transition: left 220ms cubic-bezier(.22, 1, .36, 1), right 320ms cubic-bezier(.4, 0, .2, 1); } /* its front edge first, so it stretches as it slides: as in the kit (31 December 2026) */
 .k-switch[aria-checked='true'] { background: var(--good); }
-.k-switch[aria-checked='true']::after { transform: translateX(20px); }
+.k-switch[aria-checked='true']::after { left: 24px; right: 4px; transition: left 320ms cubic-bezier(.4, 0, .2, 1), right 220ms cubic-bezier(.22, 1, .36, 1); }
+@media (prefers-reduced-motion: reduce) { .k-switch::after, .k-switch[aria-checked='true']::after { transition: none; } }
+/* A button that is held (ui/Hold.tsx): it fills under the finger, stays full while its work goes on, and drains otherwise. */
+.k-holds { position: relative; overflow: hidden; isolation: isolate; -webkit-touch-callout: none; touch-action: manipulation; }
+.k-holds::before { content: ''; position: absolute; z-index: -1; inset: 0; background: color-mix(in srgb, currentColor 14%, transparent); transform: scaleX(0); transform-origin: 0 50%; transition: transform 260ms cubic-bezier(.22, 1, .36, 1); }
+.k-holds[data-held]::before { transform: scaleX(1); transition: transform 900ms linear; }
+.k-holds[data-held='full']::before { transition: none; }
 .k-chips { display: flex; gap: 8px; flex-wrap: wrap; }
 .k-chip { appearance: none; border: 0; height: 36px; padding: 0 13px; border-radius: 999px; background: var(--card); box-shadow: 0 3px 0 var(--edge); font-size: 14px; font-weight: 640; white-space: nowrap; }
 .k-chip:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--edge); }
@@ -1016,8 +1022,9 @@ html[data-dark='1'] .app[data-jn] .k-sheet { --paper: #1c1c1e; --card: #2c2c2e; 
 
 /* Switches: black when on (white in dark), the shape of an iPhone's. */
 .app[data-jn] .k-switch { width: 51px; height: 31px; background: var(--card2); }
-.app[data-jn] .k-switch::after { top: 2px; left: 2px; width: 27px; height: 27px; box-shadow: 0 3px 8px rgba(0, 0, 0, 0.15), 0 1px 1px rgba(0, 0, 0, 0.16); }
+.app[data-jn] .k-switch::after { top: 2px; bottom: 2px; left: 2px; right: 22px; border-radius: 14px; box-shadow: 0 3px 8px rgba(0, 0, 0, 0.15), 0 1px 1px rgba(0, 0, 0, 0.16); }
 .app[data-jn] .k-switch[aria-checked='true'] { background: var(--ink); }
+.app[data-jn] .k-switch[aria-checked='true']::after { left: 22px; right: 2px; }
 html[data-dark='1'] .app[data-jn] .k-switch { background: #39393d; }
 html[data-dark='1'] .app[data-jn] .k-switch[aria-checked='true'] { background: #ffffff; }
 html[data-dark='1'] .app[data-jn] .k-switch[aria-checked='true']::after { background: #000000; }

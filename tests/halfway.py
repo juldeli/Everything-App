@@ -40,7 +40,8 @@ window.H = {
       if (!e || !e.getClientRects().length) { out[s] = null; continue; }
       const c = getComputedStyle(e, after ? '::' + after : null), m = c.transform === 'none' ? new DOMMatrix() : new DOMMatrix(c.transform);
       const g = q.includes('ui-grow') ? parseFloat(getComputedStyle(e).gridTemplateRows) / (e.firstElementChild.scrollHeight || 1) : 0;
-      out[s] = [m.m41 / (e.offsetWidth || 1), m.m42 / (e.offsetHeight || 1), m.a, +c.opacity, g].map((x) => Math.round(x * 1000) / 1000);
+      out[s] = [(m.m41 + (after ? parseFloat(c.left) || 0 : 0)) / (e.offsetWidth || 1), // (the kit's switch goes by its two edges)
+        m.m42 / (e.offsetHeight || 1), m.a, +c.opacity, g].map((x) => Math.round(x * 1000) / 1000);
     }
     return out;
   },
