@@ -799,7 +799,7 @@ def let_go(p):
     p.page.wait_for_timeout(300)
 
 
-EVERY = ['Open', 'Rename', 'Report', 'Remove']
+EVERY = ['Open', 'Rename', 'Copy link', 'Report', 'Remove']
 
 
 def stands(where, h, size, top, foot):
@@ -860,7 +860,7 @@ def part_hold(browser):
         if h['id'] != id or not h['inside']: fault('hold', f'"Options for {names[id]}" opens the menu of {h["id"]}, with VoiceOver in it: {h["inside"]}')
         stands(f'hold, by its button, {id}', h, PRO, 0, 0)
         went = []
-        for _ in range(5):
+        for _ in range(len(EVERY) + 1):
             p.page.keyboard.press('Tab')
             went.append(p.page.evaluate("() => (document.activeElement.closest('.h-hold') || { }) && document.activeElement.textContent.trim()"))
         if went != EVERY + ['Open']: fault('hold', f'a keyboard goes through {went}')
@@ -890,7 +890,7 @@ def part_hold(browser):
     hold(p, 'longapp1')
     p.page.locator('.h-hold-act', has_text='Open').click()
     p.page.wait_for_selector('.ap-frame', timeout=5000)
-    # The page and the row it had are gone (they are there only with web addresses for mini apps: tests/links.py).
+    # The page and the row it had are gone for good (31 December 2026): the library is the list, and a held card copies the link.
     p.go('mine')
     p.page.wait_for_selector('.h-ban', timeout=5000)
     if p.page.locator('.mi-row').count(): fault('hold', '#/mine still opens a page of its own')
@@ -1017,6 +1017,16 @@ def part_customise(browser):
     if not off or not off.group(1).split() or now.replace(off.group(0), '') != water: fault('customise', 'after switching two parts the page is not the built-in one with only its parts mark changed')
     looks.close(p.page)
     if p.page.locator('.sh-ai').count(): fault('customise', 'our own app is marked AI-made after its parts were switched')
+    # The AI's own ideas: one that is in the app by now is no idea any more, and no picture stands there twice (31 December 2026, in a real app).
+    three = '<!--IDEAS: Fuel level: Tap how much petrol is left | Car wash: Show who has the sponge | Seat heights: Show how each of us likes it-->'
+    w = Phone(browser, tools=[tool('carapp01', 'Car Turns', 1), tool('carapp02', 'Our Car')], pages={'carapp01': app('<h1>Cars</h1><p>Fuel level</p>' + three), 'carapp02': app('<h1>Cars</h1>' + three)})
+    for id, want in (('carapp01', 2), ('carapp02', 3)):
+        w.enter(id)
+        looks.customise(w.page)
+        got = w.page.evaluate("() => [...document.querySelectorAll('.cu .aq-tile')].map((t) => [t.innerText.trim(), (t.querySelector('svg, img') || t).outerHTML])")
+        if len(got) != want or len({x[1] for x in got}) != want: fault('customise', f'ideas: {[x[0] for x in got]} with {len({x[1] for x in got})} pictures, wanted {want} of each')
+        looks.close(w.page)
+    w.done('customise')
     # With nothing asked for, nothing is sent and the page stays.
     p.go('make?edit=waterap1&k=1')
     p.page.wait_for_timeout(700)

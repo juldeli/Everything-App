@@ -15,8 +15,9 @@
 //             page can do the same on iOS 26. The microphone on the phone's own keyboard works in any text box, so a screen
 //             that asks people to speak opens the keyboard and points to it.
 //   none      a computer whose browser has no speech recognition (Firefox), and the iPhone app for somebody under 13.
-import { useEffect, useReducer, useRef, useState } from 'react';
+import { useCallback, useEffect, useReducer, useRef, useState } from 'react';
 import { NATIVE } from '../config';
+import { haptic } from './native';
 import { read, write } from './store';
 import { getSettings, track } from './track';
 
@@ -65,7 +66,7 @@ type Plug = {
   start(o: Record<string, unknown>): Promise<unknown>;
   stop(): Promise<unknown>;
   forceStop(): Promise<unknown>;
-  addListener(event: string, f: (d: { matches?: string[]; status?: string; code?: string }) => void): Promise<{ remove(): Promise<void> }>;
+  addListener(event: string, f: (d: { matches?: string[]; status?: string; code?: string; level?: number }) => void): Promise<{ remove(): Promise<void> }>;
 };
 let plug: Plug | null = null; // never awaited or handed back by an async function: it answers to any name, "then" included
 /** What this phone said about listening, null until it has: `no`, they turned it down (or a parent has); `here`, it can do it by itself. */
@@ -169,6 +170,10 @@ export function allSaid(parts: string[]): string {
   return t.reduce(guesses ? follow : add, [] as string[]).join(' ');
 }
 
+let ended = -1e9;
+/** The tick that ends it stands where the arrow comes next, so the second half of a double tap would send it: true for a moment after the tick. */
+export const justEnded = (): boolean => performance.now() - ended < 400;
+
 /** Puts what was said after what was already in the box, with one space between. */
 export function joinSaid(before: string, said: string): string {
   const s = said.replace(/\s+/g, ' ').trimStart();
@@ -177,7 +182,8 @@ export function joinSaid(before: string, said: string): string {
   return before.replace(/\s*$/, ' ') + s;
 }
 
-type Heard = { begin: () => void; words: (said: string) => void; fail: (why: string) => void; end: () => void };
+/** `loud`: how loud they are just now, 0 to 1, for the light on the box (ui/VoiceGlow.tsx). It is a number and nothing of the sound. */
+type Heard = { begin: () => void; loud?: (n: number) => void; words: (said: string) => void; fail: (why: string) => void; end: () => void };
 /** `stop`: they are done, and the last words may still come. `abort`: at once, and nothing more is written. */
 type Listening = { stop: () => void; abort: () => void };
 let last: Listening | null = null; // only one box listens at a time
@@ -221,6 +227,9 @@ const whyOf = (said: unknown, here: boolean): string => {
   if (/audio.(?:engine|session)/i.test(t)) return 'busy'; // a phone call, or another app that has the microphone
   return !here && (/unavailable/i.test(t) || navigator.onLine === false) ? 'network' : 'error';
 };
+/** The plug-in's loudness (0 is 50 decibels under the loudest there is, 1 the loudest) as a voice's: a quiet room is nothing, plain talking at
+ *  arm's length well over half. */
+export const voiceOf = (level: unknown): number => Math.max(0, Math.min(1, ((Number(level) || 0) - 0.24) / 0.46));
 /** Apple's recogniser, in the iPhone app. The phone asks its two questions here, on the tap that needs them, as Apple asks. */
 function nativeEar(h: Heard): Listening {
   const P = plug!; // askPhone put it there, or there would be no button to tap
@@ -242,7 +251,7 @@ function nativeEar(h: Heard): Listening {
     h.fail(why);
     end();
   };
-  const on = async (event: string, f: (d: { matches?: string[]; status?: string; code?: string }) => void) => {
+  const on = async (event: string, f: (d: { matches?: string[]; status?: string; code?: string; level?: number }) => void) => {
     const hand = await P.addListener(event, (d) => over || f(d || {}));
     if (over) void hand.remove().catch(() => undefined);
     else hands.push(hand);
@@ -260,6 +269,7 @@ function nativeEar(h: Heard): Listening {
       });
       await on('listeningState', (d) => (d.status === 'started' ? h.begin() : d.status === 'stopped' && end()));
       await on('error', (d) => fail(whyOf(d.code, here)));
+      await on('audioLevel', (d) => h.loud?.(voiceOf(d.level))); // about fifteen times a second, from the same microphone
       if (over) return;
       begun = true;
       await P.start({ ...howTo(), maxResults: 1, partialResults: true, addPunctuation: true, useOnDeviceRecognition: here });
@@ -296,6 +306,7 @@ export function useDictate(value: string, set: (v: string) => void, max: number,
   const put = useRef(''); // what we last wrote in the box
   const wait = useRef(0);
   const tell = useRef(false); // whether to say where the sound goes
+  const loud = useRef({ n: 0, at: 0 }); // how loud they were last, and when: read by the light for every picture, and never drawn again for it
   const latest = useRef({ set, max });
   latest.current = { set, max };
 
@@ -320,10 +331,14 @@ export function useDictate(value: string, set: (v: string) => void, max: number,
       begin: () => {
         setGoing(true);
         setQuiet(false);
+        loud.current = { n: 0, at: 0 };
         listenOut(true);
         if (tell.current) write(TOLD, true);
       },
+      loud: (n) => (loud.current = { n, at: performance.now() }),
       words: (said) => {
+        // A browser says what it heard and never how loud: there the light swells with each word.
+        if (!NATIVE) loud.current = { n: 0.75, at: performance.now() };
         setQuiet(false);
         listenOut(false);
         const { set: write, max: limit } = latest.current;
@@ -379,20 +394,29 @@ export function useDictate(value: string, set: (v: string) => void, max: number,
     if (value !== put.current && !(value && put.current.startsWith(value))) live.current?.abort();
   }, [value]);
 
+  const level = useCallback(() => loud.current.n * Math.max(0, 1 - Math.max(0, performance.now() - loud.current.at - 200) / 500), []); // no news for a moment is quiet
   const ear = earOf(stays);
   const where = tell.current ? WHERE : '';
   return {
     can: ear === 'native' || ear === 'browser' || on,
     on,
+    /** It really hears them, and how loud they are just now (0 to 1): what the light on the box goes by. */
+    hears: going,
+    level,
     note,
     /** What does the listening here; 'keyboard' means point to the microphone on the phone's own keyboard. */
     ear,
     quiet,
     /** What to say while it listens; '' while the phone is still asking whether it may. */
-    say: !going ? '' : `${NATIVE && quiet ? 'Nothing heard yet. Speak a bit closer, or type it.' : 'Listening. Tap the square when you are done.'} ${where}`.trim(),
+    say: !going ? '' : `${NATIVE && quiet ? 'Nothing heard yet. Speak a bit closer, or type it.' : 'Listening. Tap the tick when you are done.'} ${where}`.trim(),
     /** Where the sound goes, on its own, for a screen with words of its own. */
     where,
-    toggle: () => (on ? stop() : start()),
+    toggle: () => {
+      if (NATIVE) void haptic('light');
+      if (!on) return start();
+      ended = performance.now();
+      stop();
+    },
     /** They typed in the box: it stops listening, so nothing heard later is written over it, and a line about a fault goes. */
     typed: () => {
       live.current?.abort();

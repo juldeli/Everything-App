@@ -2,7 +2,7 @@
 import { dayWay } from '../lib/units';
 import { PROMISE, STEPS, promiseOn } from '../lib/promise';
 import { Fragment, Suspense, createContext, lazy, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { APP_NAME, LIB, LIST32, MAKER, NATIVE, PLAN_WAY, PREVIEW, STORE } from '../config';
+import { APP_LINKS, APP_NAME, LIB, LIST32, MAKER, NATIVE, PLAN_WAY, PREVIEW, STORE } from '../config';
 import { cutsFor } from '../lib/cuts';
 import { modelIdOf } from '../lib/tour';
 import { needsCare, useAi, useAiWhy } from '../lib/ai';
@@ -25,6 +25,7 @@ import { oneFirst, useMaking } from '../lib/making';
 import { IdeaButton } from '../pieces/Idea';
 import { MakingLine } from '../pieces/Making';
 import type { Tool } from '../recipe/types';
+import { justEnded } from '../lib/dictate';
 import { DictField, TextSheet } from '../ui/kit';
 import { createPortal, flushSync } from 'react-dom';
 import { appHtml, renameApp } from '../lib/make';
@@ -50,6 +51,7 @@ import { haptic, keyboardAway } from '../lib/native';
 import { useStore, write } from '../lib/store';
 import { getTools, removeTool, saveTool, useTools } from '../lib/tools';
 import { SETTINGS0, type Settings, buzzOn, patchSettings, setTracking, track, setHelp, tooYoung } from '../lib/track';
+import { copyText, linkOf } from '../lib/links';
 import { cx, isIOS, isStandalone, uid } from '../lib/util';
 import { defById } from '../recipe/catalog';
 import { comeUp, I, IconBtn, Sheet, Slab, toast } from '../ui/kit';
@@ -696,6 +698,22 @@ export function HoldMenu() {
             close();
           },
         },
+        // Its web address (4.7.4; lib/links.ts). It brings nothing onto another phone but one of ours, empty.
+        ...(STORE && APP_LINKS
+          ? [
+              {
+                id: 'link',
+                label: 'Copy link',
+                icon: <LineIcon name="link" size={22} />,
+                go: () => {
+                  sfx('tap');
+                  const link = linkOf(tool);
+                  void copyText(link.url).then((ok) => toast(!ok ? 'The link could not be copied' : link.everywhere ? 'Link copied. Others start with a blank one' : 'Link copied. It opens only on this phone'));
+                  close();
+                },
+              },
+            ]
+          : []),
         ...(STORE
           ? [
               {
@@ -1884,7 +1902,7 @@ function AskBox({ wish, setWish, hint, onGo, onTyping, onEmptySend }: { wish: st
       <span className="ri-type" aria-hidden="true" />
       <canvas className="h-beam" ref={cv} aria-hidden="true" />
       {/* (Pressing it takes nothing from the box before the tap is through: the page was laid out anew under the finger, and in Safari on a computer the tap was lost.) */}
-      <button type="button" className="h-send" aria-label="Make it" data-empty={!ready || undefined} onMouseDown={(e) => e.preventDefault()} onClick={(e) => (ready ? launch(e.currentTarget, onGo) : onEmptySend())}>
+      <button type="button" className="h-send" aria-label="Make it" data-empty={!ready || undefined} onMouseDown={(e) => e.preventDefault()} onClick={(e) => (justEnded() ? undefined : ready ? launch(e.currentTarget, onGo) : onEmptySend())}>
         <SendArrow size={22} />
       </button>
     </div>

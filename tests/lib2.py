@@ -86,7 +86,7 @@ def part_cuts(pw, b):
     only = OPT.get('only', '').split(',') if OPT.get('only') else sorted(T['rows'])
     wide = b.new_page(viewport={'width': 402, 'height': 189})
     small = b.new_page(viewport={'width': 264, 'height': 180})
-    pages = [(k, k + d, T['rows'][k]) for k in only for d in ('-demo', '')] + ([] if OPT.get('only') else [('', os.path.join(ROOT, 'kit', 'samples', f'sample-{i}.html'), []) for i in (1, 2, 3)])
+    pages = [(k, k + d, T['rows'][k]) for k in only for d in ('-demo', '')]
     n = 0
     for w, h in ((375, 607), (402, 755), (440, 837)):
         for kind, page, rows in pages:

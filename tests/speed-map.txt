@@ -90,7 +90,6 @@ public/designs/**              quick plan
 src/lib/{designs,designs-show}.ts  quick plan
 src/screens/Designs.tsx        quick plan
 src/designs.css                quick plan
-kit/samples/**                 quick links
 kit/builds/**                  quick askpics change feel fixwalks links reviewer reviewer2 sheet_cover sheets
 kit/wishes/**                  quick ready
 kit/models/*-draw.html         quick apps laws lint
@@ -145,7 +144,7 @@ src/lib/remake.ts              quick @made
 src/screens/{Pay,PayV,Locked}.tsx  quick @buy
 src/{pay2,freefix}.css         quick @buy @host
 src/lib/{plan,shop,try,first,found}.ts  quick @buy @build @host @you
-src/screens/{You,You2,You2Rows,YouStore,YouSwitch,Private,Mine,Age,Safe}.tsx  quick @you
+src/screens/{You,You2,You2Rows,YouStore,YouSwitch,Private,Age,Safe}.tsx  quick @you
 src/{you,you2,privacy2}.css    quick @you
 src/pieces/{AdultSheet,NeedsOk,No,Report,Left,AiMade}.tsx  quick @you @host @build
 src/lib/{age,consent,contact,terms,report,forget,no}.ts  quick @you @host @build
@@ -167,6 +166,8 @@ tests/felt.py                  felt
 src/lib/edge.ts                quick native moves
 src/lib/stop.ts                quick @home @build moves
 src/signature.css              quick @home @build moves
+src/ui/VoiceGlow.tsx           quick listen sheets
+src/ui/Ear.tsx                 quick listen sheets first landing
 src/ui/Swap.tsx                quick @build
 src/ui/Hold.tsx                quick @you
 tests/smallmoves.py            lint

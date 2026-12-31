@@ -2,7 +2,7 @@
 
 Written by `node scripts/moves-list.mjs` from the code itself (Next round 71, 29 December 2026); never by hand. `npm run check` fails when a move that is seen many times
 a day takes longer than 0.3 seconds, or a sheet or a screen longer than half a second, with no reason in that file. "There by" is when it has gone 95 hundredths of its
-way: a spring's last hundredths are not seen. 525 in the styles, 61 started by a script.
+way: a spring's last hundredths are not seen. 535 in the styles, 61 started by a script.
 
 ## Many times a day
 
@@ -592,6 +592,15 @@ way: a spring's last hundredths are not seen. 525 in the styles, 61 started by a
 | `.br-spin` | br-spin (goes on) | - | - |  |
 | `.ap-spin` | ap-spin (goes on) | - | - |  |
 | `.k-mic` | transform, background-color | 150 | 108 |  |
+| `.vg-in` | opacity | 450 | 339 |  |
+| `.vg-light` | transform, opacity | 140 | 133 |  |
+| `.vg-new b` | vg-off | 420 | 311 |  |
+| `:is(.h-beam, .fi-beam)` | opacity | 400 | 289 |  |
+| `.ear-disc` | transform, opacity | 340 | 141 |  |
+| `.ear > svg, .ear-send` | transform, opacity | 340 | 141 |  |
+| `.ear[data-now='hear'] > .ear-ring` | ear-ring (goes on) | - | - |  |
+| `.k-mic` | color, background-color | 160 | 116 |  |
+| `.h-ask > .h-send` | background-color, color, transform, opacity | 340 | 145 |  |
 | `:is(.h-lib, .h-lookbtn)` | transform, opacity | 100 | 72 |  |
 | `.h-send` | background-color, color, transform | 200 | 145 |  |
 | `.h-chip` | transform, background-color | 150 | 108 |  |
@@ -638,6 +647,7 @@ way: a spring's last hundredths are not seen. 525 in the styles, 61 started by a
 | `.ap-rv-in` | ap-rv-rise | 420 | 201 |  |
 | `html[data-native] .app` | background-color, color, bottom | 250 | 145 |  |
 | `html[data-native] .app:has(.ap-frame)` | background-color, color | 200 | 145 |  |
+| `.h-fade::before` | opacity | 120 | 114 |  |
 
 **src/you.css** (menus and You)
 
@@ -747,7 +757,7 @@ way: a spring's last hundredths are not seen. 525 in the styles, 61 started by a
 | `.fi .scr-body` | fi-in | 340 | 174 |  |
 | `.fi-screen > img` | fi-fade | 500 | 362 |  |
 | `.fi .fi-go` | transform, background-color | 200 | 145 |  |
-| `.fi-go.is-hearing::before` | fi-hear (goes on) | - | - |  |
+| `.fi-go.h-send.is-hearing::before` | fi-hear (goes on) | - | - |  |
 | `.fi-card` | transform | 140 | 72 |  |
 | `.fi-card` | fi-deal | 520 | 249 |  |
 | `.fi-new i` | fi-lay (goes on) | - | - |  |
@@ -856,8 +866,8 @@ way: a spring's last hundredths are not seen. 525 in the styles, 61 started by a
 | `x, line 154` | src/lib/glide.ts, opening and closing an app | many | worked out on the way |
 | `wrap, line 18` | src/lib/pull.ts, a sheet | many | 1 |
 | `el, line 93` | src/lib/pull.ts, a sheet | many | worked out on the way |
-| `el, line 176` | src/lib/rise.ts, first time, making and paying | rare | worked out on the way |
-| `d, line 415` | src/lib/rise.ts, first time, making and paying | rare | worked out on the way |
+| `el, line 178` | src/lib/rise.ts, first time, making and paying | rare | worked out on the way |
+| `d, line 417` | src/lib/rise.ts, first time, making and paying | rare | worked out on the way |
 | `document.documentElement, line 199` | src/lib/router.ts, opening and closing an app | many | worked out on the way |
 | `dot, line 64` | src/lib/stop.ts, first time, making and paying | rare | worked out on the way |
 | `e, line 451` | src/lib/tour-run.js, first time, making and paying | rare | 200 |
@@ -882,10 +892,10 @@ way: a spring's last hundredths are not seen. 525 in the styles, 61 started by a
 | `field, line 75` | src/pieces/RiseStage.tsx, first time, making and paying | rare | worked out on the way |
 | `stand, line 90` | src/pieces/RiseStage.tsx, first time, making and paying | rare | worked out on the way |
 | `x, line 20` | src/pieces/SmoothTest.tsx, first time, making and paying | rare | 1200 |
-| `el, line 796` | src/screens/Home.tsx, an app removed | rare | 240 |
-| `x, line 805` | src/screens/Home.tsx, an app removed | rare | 160 |
-| `x, line 815` | src/screens/Home.tsx, an app removed | rare | 340 |
-| `x, line 825` | src/screens/Home.tsx, an app removed | rare | 260 |
+| `el, line 814` | src/screens/Home.tsx, an app removed | rare | 240 |
+| `x, line 823` | src/screens/Home.tsx, an app removed | rare | 160 |
+| `x, line 833` | src/screens/Home.tsx, an app removed | rare | 340 |
+| `x, line 843` | src/screens/Home.tsx, an app removed | rare | 260 |
 | `e, line 505` | src/screens/Journey.tsx, first time, making and paying | rare | 300 |
 | `paper, line 842` | src/screens/PayV.tsx, first time, making and paying | rare | 320 |
 | `hero, line 844` | src/screens/PayV.tsx, first time, making and paying | rare | 320 |
@@ -908,5 +918,5 @@ way: a spring's last hundredths are not seen. 525 in the styles, 61 started by a
 | `x, line 772` | src/screens/ToolHost.tsx, opening and closing an app | many | 400 |
 | `c, line 189` | src/screens/You2.tsx, menus and You | daily | 900 |
 | `s, line 83` | src/ui/Swap.tsx, menus and You | daily | worked out on the way |
-| `c, line 847` | kit/v1/kit.js, every mini app | many | worked out on the way |
-| `c, line 848` | kit/v1/kit.js, every mini app | many | worked out on the way |
+| `c, line 863` | kit/v1/kit.js, every mini app | many | worked out on the way |
+| `c, line 864` | kit/v1/kit.js, every mini app | many | worked out on the way |

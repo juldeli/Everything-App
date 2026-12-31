@@ -43,7 +43,7 @@ html[data-dark='1'] .app[data-jn] .cu { --paper: #1c1c1e; --card: #2c2c2e; --car
 .cu-go.is-on::before { background: var(--aa); }
 .app[data-jn] .cu-go.is-on { color: var(--aaink); }
 .app[data-jn] .cu-go.is-hearing { color: #fff; }
-.cu-go.is-hearing::before { background: var(--danger); }
+.cu-go .ear { position: absolute; inset: 4px; width: auto; height: auto; }
 .cu-note { margin: 0 18px; font-size: 13px; line-height: 17px; color: var(--ink2); animation: jn-fade .2s ease-out; }
 
 /* its parts: a line and a tick on what is in, and nothing but grey on what is not */

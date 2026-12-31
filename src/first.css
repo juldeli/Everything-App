@@ -59,8 +59,7 @@ html[data-dark='1'] .fi-phone { background: #2c2c2e; box-shadow: 0 0 0 0.5px rgb
 .is-full .fi .fi-go, .fi .is-full .fi-go { width: 44px; height: 44px; }
 .fi .fi-go:disabled { background: rgba(127, 127, 127, 0.18); color: var(--ink2); }
 .fi .fi-go:active:not(:disabled) { transform: scale(0.92); }
-.fi-go.is-hearing > i { width: 16px; height: 16px; border-radius: 4px; background: #fff; }
-.fi-go.is-hearing::before { content: ''; position: absolute; inset: 0; border-radius: 50%; box-shadow: 0 0 0 2px var(--coral); animation: fi-hear 1.3s cubic-bezier(0.2, 0.7, 0.2, 1) infinite; }
+.fi-go.h-send.is-hearing::before { content: ''; position: absolute; inset: 0; border-radius: 50%; box-shadow: 0 0 0 2px var(--coral); animation: fi-hear 1.3s cubic-bezier(0.2, 0.7, 0.2, 1) infinite; }
 @keyframes fi-hear { from { transform: scale(1); opacity: 0.7; } to { transform: scale(1.5); opacity: 0; } }
 .fi-note { margin: 10px 0 0; font: 400 14px/1.35 var(--font); color: var(--ink2); }
 .fi-note.is-on { color: var(--ink); }

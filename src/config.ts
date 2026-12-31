@@ -3,7 +3,7 @@ export const APP_NAME = 'Everything';
 // Shown in the notice that tells people who can see how they use the app.
 export const MAKER = 'Julian';
 // The same as in package.json: npm run check fails if they differ. On the phone our own apps are brought up to date when it changes (lib/renew.ts).
-export const VERSION = '0.112.0';
+export const VERSION = '0.113.0';
 // The version the App Store shows, and the only one the App Store version says on a screen (22 December 2026, row 8.4 of
 // tests/launch.md). The same as MARKETING_VERSION in ios/App/App.xcodeproj/project.pbxproj: npm run check fails if they differ.
 export const STORE_VERSION = '1.0';
@@ -78,9 +78,9 @@ export const STORE = NATIVE || LINK?.kept('apple', 'apple', ['1'], '0') === '1';
  */
 export const SHARE_FIRST: 'adult' | 'asked' = 'asked' as 'adult' | 'asked';
 
-/** A web address for each mini app (22 December 2026, row 3.6 of tests/launch.md; App Review Guideline 4.7.4). Off, and then none of it is
- *  in either build: scripts/ios-check.mjs looks. What has to be there before this may say true stands at the top of lib/links.ts. */
-export const APP_LINKS = false;
+/** A web address for each mini app (22 December 2026, row 3.6 of tests/launch.md; App Review Guideline 4.7.4). On since 31 December
+ *  2026 (Julian: "Yes, add the links"). Off, none of it is in either build: scripts/ios-check.mjs looks. */
+export const APP_LINKS = true;
 
 /**
  * The first screen with our twelve apps, each turning into the next (screens/Land.tsx; Julian picked that change on 23 December 2026), and the
@@ -149,6 +149,8 @@ export const WAITS: '0' | '1' | '2' = NATIVE ? '2' : ((LINK?.kept('wait', 'wait'
 export const OURS = NATIVE || LINK?.kept('ours', 'ours', ['0'], '1') !== '0';
 // The public pages Apple asks for. Links to them open in the browser, from the web link and the iPhone app alike.
 export const SITE = 'https://juldeli.github.io/Everything-App/';
+/** Where the web address of a mini app begins (lib/links.ts): a plain page of our own website, which opens the iPhone app where it is. */
+export const LINK_HOME = 'https://everythingapp.app/t/';
 export const PRIVACY_URL = SITE + 'privacy.html';
 export const SUPPORT_URL = SITE + 'support.html';
 

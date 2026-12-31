@@ -181,7 +181,7 @@ def a_review_begun_on_sunday_goes_on_on_monday(a):
 def the_note_is_the_first_thing_under_the_face(a):
     "To write one line about the day, or read a long one again, you scrolled past 48 things to tap, into a box four lines tall."
     long = 'We walked by the river and talked. ' * 20
-    a.open(_with([_mood('a', '2026-12-14T20:00', 4, note=long.strip())])); a.tap(css='[data-quick="4"]')
+    a.open(_with([_mood('a', '2026-12-14T20:00', 4, note=long.strip())])); a.tap(css='[data-quick="4"]'); a.wait(600)  # it slides up: on a slow machine it was measured on its way
     a.yes(a.js("document.querySelector('#nw-note').getBoundingClientRect().bottom") < 420, 'the note is far down'); a.tap(css='#nw-back'); a.tap(css='#nw-back')
     a.tap(css='#entries [data-edit]'); a.yes(a.js("(()=>{const n=document.querySelector('#nw-note');return n.scrollHeight-n.clientHeight})()") <= 1, 'a long note is cut off')
 

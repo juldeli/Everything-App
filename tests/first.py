@@ -823,7 +823,7 @@ def voice(browser):
 EAR = """(() => {
   if (window !== top || !window.Capacitor) return;
   Object.defineProperty(Navigator.prototype, 'webdriver', { configurable: true, get: () => undefined }); // sheets slide away, as on a phone
-  const P = 'SpeechRecognition', K = Object.assign({ may: 'prompt', answer: 'granted', here: true, line: true, busy: false, fault: '', ask: 80, says: ['My', 'My nan', 'My nan takes', 'My nan takes four'], last: 'My nan takes four tablets', gap: 60 }, __EAR__);
+  const P = 'SpeechRecognition', K = Object.assign({ may: 'prompt', answer: 'granted', here: true, line: true, busy: false, fault: '', ask: 80, says: ['My', 'My nan', 'My nan takes', 'My nan takes four'], last: 'My nan takes four tablets', gap: 60, voice: 0 }, __EAR__);
   const run = Capacitor.nativePromise, back = Capacitor.nativeCallback, subs = [], wait = (ms) => new Promise((r) => setTimeout(r, ms));
   let live = 0, went = 0, timers = [], said = ''; // live: which go this is, or 0
   window.__ear = K; window.__mic = false;
@@ -849,6 +849,8 @@ EAR = """(() => {
       if (K.fault) { live = 0; say('error', { code: K.fault, message: 'Not shown to anybody' }); say('listeningState', { status: 'stopped' }); return {}; }
       window.__mic = true;
       say('listeningState', { state: 'started', status: 'started' });
+      // How loud they are, fifteen times a second, as the plug-in says it: `voice` is a level that stays, or a list gone through over and over.
+      if (K.voice) { let i = 0; const beat = () => { say('audioLevel', { level: Array.isArray(K.voice) ? K.voice[i++ % K.voice.length] : K.voice }); timers.push(setTimeout(beat, 66)); }; beat(); }
       K.says.forEach((m, i) => timers.push(setTimeout(() => hear(m), K.gap * (i + 1))));
       return {};
     },
@@ -866,7 +868,7 @@ EAR = """(() => {
   };
 })();"""
 APPLE = 'Apple gets the sound, to turn it into words.'
-SAYS = 'Listening. Tap the square when you are done.'
+SAYS = 'Listening. Tap the tick when you are done.'
 
 
 def listen():
@@ -1184,6 +1186,117 @@ def l_boxes(phone, N):
         yes(ph.page.locator('.k-sheet h2').inner_text() == 'Name your app' and mic(ph).count() == 0, f'{ph.tag}: a name has none: {ph.page.locator(".k-sheet h2").inner_text()}')
 
 
+GLOW = """() => { const v = document.querySelector('.vg[data-there]'); if (!v) return null; const b = v.parentElement, f = b.querySelector('textarea, input'), m = b.querySelector('[aria-label="Stop dictating"]'), r = f.getBoundingClientRect(), k = m && m.getBoundingClientRect();
+  const top = (x, y) => document.elementsFromPoint(x, y)[0], z = (e) => +getComputedStyle(e).zIndex || 0, own = b.querySelector('.h-beam, .fi-beam') || document.querySelector('.h-start .h-beam');
+  const br = parseFloat(getComputedStyle(b).borderTopLeftRadius), fr = parseFloat(getComputedStyle(f).borderTopLeftRadius);
+  return { round: parseFloat(v.style.borderRadius), box: Math.max(br, fr), high: b.offsetHeight / 2, over: z(f) > z(v), field: top(r.left + 30, r.top + 14) === f, stop: !!k && m.contains(top(k.left + k.width / 2, k.top + k.height / 2)),
+           coral: own ? +getComputedStyle(own).opacity : 0, clear: getComputedStyle(f).backgroundColor }; }"""
+
+
+def colour(ph):
+    """How much coloured light there is in the box that listens: the points of it that are not grey."""
+    import io
+
+    from PIL import Image, ImageChops
+    r = ph.page.evaluate("() => { const r = document.querySelector('.vg').parentElement.getBoundingClientRect(); return { x: r.left, y: r.top, width: r.width, height: r.height }; }")
+    red, green, blue = Image.open(io.BytesIO(ph.page.screenshot(clip=r))).convert('RGB').split()
+    most, least = ImageChops.lighter(ImageChops.lighter(red, green), blue), ImageChops.darker(ImageChops.darker(red, green), blue)
+    return sum(ImageChops.subtract(most, least).histogram()[15:]) / (red.width * red.height)
+
+
+def strip(ph):
+    """How far up from the foot of the box its light can be seen, in points, down the middle of the box."""
+    import io
+
+    from PIL import Image
+    r = ph.page.evaluate("() => { const r = document.querySelector('.vg').parentElement.getBoundingClientRect(); return { x: r.left + r.width * 0.5, y: r.top, width: 2, height: r.height }; }")
+    im = Image.open(io.BytesIO(ph.page.screenshot(clip=r))).convert('RGB')
+    k, plain = im.height / r['height'], im.getpixel((1, int(im.height * 0.12)))
+    up = 0
+    while up < im.height * 0.8 and max(abs(a - b) for a, b in zip(im.getpixel((1, im.height - 1 - up)), plain)) > 10:
+        up += 1
+    return round(up / k)
+
+
+SEEN = """() => { const o = (e) => { const r = e.getBoundingClientRect(), c = getComputedStyle(e); return { x: r.left + r.width / 2, w: r.width, o: +c.opacity } }, m = document.querySelector('.h-start .k-mic'), s = document.querySelector('.h-start .h-send');
+  return { mic: o(m), send: o(s), tick: o(m.querySelector('.ear-tick')).o, pic: o(m.querySelector('.ear-mic')).o, covers: document.querySelectorAll('.h-start .vg-new i').length, went: location.hash }; }"""
+
+
+def l_button(phone, N):
+    """The microphone, the tick and the arrow (Julian, 31 December 2026: "it all looks unsatisfying"): one button while it listens, in the arrow's
+    place, and the two part again after it. The words come in under a soft edge, whole from the start for anybody who reads them."""
+    ph = phone(voice=0.6, gap=700)
+    ph.wait(500)
+    a = ph.page.evaluate(SEEN)
+    yes(a['mic']['x'] < a['send']['x'] - 30 and a['tick'] == 0 and a['pic'] == 1, f'{ph.tag}: before: {a}')
+    mic(ph).tap()
+    ph.page.wait_for_function('window.__mic', timeout=4000)
+    ph.wait(600)
+    b = ph.page.evaluate(SEEN)
+    yes(b['send']['o'] == 0 and abs(b['mic']['x'] - a['send']['x']) < 1.5 and b['tick'] == 1 and b['pic'] == 0, f'{ph.tag}: while it listens one button is left, a tick where the arrow was: {b}')
+    ph.page.wait_for_function("() => document.querySelector('.h-start .vg-new i')", timeout=4000)
+    yes(box_(ph) in ('My', 'My nan', 'My nan takes', 'My nan takes four'), f'{ph.tag}: a word is in the box before its paper has gone: {box_(ph)!r}')
+    ph.wait(3000)
+    yes(ph.page.evaluate(SEEN)['covers'] == 0, f'{ph.tag}: the paper over the new words is gone again')
+    square(ph).dblclick()  # twice: the second one lands on the arrow that comes there, and sends nothing
+    ph.wait(700)
+    c = ph.page.evaluate(SEEN)
+    yes(c['went'] == a['went'] and mic(ph).count() == 1 and not on_(ph), f'{ph.tag}: a double tap on the tick sent it: {c}')
+    yes(c['send']['o'] == 1 and abs(c['mic']['x'] - a['mic']['x']) < 1.5 and c['tick'] == 0 and c['pic'] == 1, f'{ph.tag}: after it both are back in their places: {c}')
+
+
+def l_glow(phone, N):
+    """The voice's light (Julian, 31 December 2026, with a film: "Add voice glow whenever dictation is used in our app."): in every box that
+    listens, louder with the voice, under the words and the button, and gone when it stops."""
+    for f in [f for f in pathlib.Path(ROOT, 'src').rglob('*.tsx') if re.search(r'= useDictate\(', f.read_text())]:
+        t = f.read_text()
+        yes(t.count('= useDictate(') == t.count('<VoiceGlow on={d.hears} level={d.level}'), f'{f.name}: a box that listens has no light of the voice')
+
+    def lit(ph, where):
+        w = f'{ph.tag}, {where}'
+        yes(ph.page.locator('.vg[data-there]').count() == 0, f'{w}: a light before anybody speaks')
+        mic(ph).tap()
+        ph.page.wait_for_function('window.__mic', timeout=4000)
+        ph.page.wait_for_selector('.vg[data-there] canvas, .vg[data-there] [style*="gradient"], .vg[data-there] .vg-in', state='attached', timeout=6000)
+        ph.wait(1200)
+        g = ph.page.evaluate(GLOW)
+        yes(g and g['over'] and g['field'] and g['stop'], f'{w}: the light lies over the words or the button: {g}')
+        yes(g and abs(g['round'] - min(g['box'], g['high'])) < 1.5, f'{w}: its corner is not the box’s: {g}')
+        yes(g and g['coral'] < 0.05, f'{w}: two lights at once: {g}')
+        loud = max(colour(ph) for _ in range(3))
+        # "I just want to make sure it doesn't interfere with any text": as loud as it gets, the paper beside the words is the plain paper.
+        high = strip(ph)
+        yes(3 < high <= 16, f'{w}: the light reaches {high} points up from the foot of the box: 16 at most, below the last line')
+        ph.page.evaluate('__ear.voice = 0.2')
+        ph.wait(1300)
+        low = min(colour(ph) for _ in range(3))
+        yes(loud > low * 1.3 and loud > 0.03, f'{w}: it does not grow with the voice: {loud:.3f} loud, {low:.3f} quiet')
+        square(ph).tap()
+        ph.page.wait_for_selector('.vg[data-there]', state='detached', timeout=4000)
+        ph.page.evaluate('__ear.voice = 0.62')
+        print(f'      {where}: {loud:.3f} loud, {low:.3f} quiet')
+
+    words = [('aiapp1', 'Words', N.app('<h1>Words</h1>', '', 'Words'))]
+    for dark in (False, True):
+        ph = phone(serv=N.Writer(), dark=dark, voice=0.62, items=words)
+        lit(ph, 'the first screen' + (', dark' if dark else ''))
+        ph.go('make')
+        ph.wait(600)
+        lit(ph, 'another one' + (', dark' if dark else ''))
+    ph.go('start')
+    N.start(ph)
+    N.upto(ph, '.q-look')
+    ph.page.locator('.q-own').first.tap()
+    ph.page.wait_for_selector('.k-sheet textarea')
+    lit(ph, 'an answer of their own')
+    import looks
+    ph = phone(voice=0.62, items=words, hash='')
+    ph.enter('aiapp1')
+    looks.customise(ph.page, tap=True)
+    ph.wait(900)
+    lit(ph, 'say a change')
+
+
 LISTEN = {k[2:]: f for k, f in list(globals().items()) if k.startswith('l_')}
 
 
@@ -1195,7 +1308,7 @@ def iphone():
     yes(len(code) > 1_000_000, f'the iPhone build is there: {len(code)} letters of it')
     for w in ('What do you want help with', 'Make one for me', 'A cat that naps while you work', 'fi-area', 'ld-win', 'loops/', 'land/', 'webkitSpeechRecognition', 'to Apple or Google'):
         yes(w not in code, f'the iPhone app holds “{w}”')
-    yes('SpeechRecognition' in code and 'Tap the square when you are done' in code, 'the iPhone app has no microphone in its boxes')
+    yes('SpeechRecognition' in code and 'Tap the tick when you are done' in code, 'the iPhone app has no microphone in its boxes')
     here = sorted(f.name for f in files if f.name.startswith(('First-', 'Land-')) or {'loops', 'land'} & set(f.relative_to(d).parts))
     yes(not here, f'the iPhone app holds {len(here)} files of the first screens on trial, {here[:3]} (vite.config.ts, WEB_ONLY)')
     print(f'  the iPhone app: {len(files)} files looked through')

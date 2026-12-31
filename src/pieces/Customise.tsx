@@ -12,7 +12,9 @@ import { type CSSProperties, type ReactElement, useEffect, useLayoutEffect, useM
 import '../askpics.css';
 import '../customise.css';
 import { STORE } from '../config';
-import { useDictate } from '../lib/dictate';
+import { justEnded, useDictate } from '../lib/dictate';
+import { Ear } from '../ui/Ear';
+import { VoiceGlow } from '../ui/VoiceGlow';
 import { type Feat, offOf, withOff } from '../lib/features';
 import { fontById } from '../lib/fonts';
 import { lineDown } from '../lib/hold';
@@ -72,6 +74,16 @@ const ABOUT: [RegExp, string][] = [
   [/repeat|again|every/i, 'repeat'], [/sound|read aloud|voice/i, 'speaker'], [/recipe|meal|food|eat/i, 'food'], [/map|place|where/i, 'pin'], [/lock|private/i, 'lock'], [/list|tick|check|wrap|still to/i, 'check'], [/idea|tip|suggest/i, 'bulb'],
 ];
 const wordFor = (idea: string): string => ABOUT.find(([re]) => re.test(idea))?.[1] || 'sparkle';
+/** The same for all of them at once: no picture stands there twice (31 December 2026: two of three were the same sparkles). */
+const PLAIN = ['sparkle', 'bulb', 'star'];
+function wordsFor(ideas: string[]): string[] {
+  const had: string[] = [];
+  for (const x of ideas) {
+    const w = wordFor(x);
+    had.push(had.includes(w) ? PLAIN.find((p) => !had.includes(p)) || w : w);
+  }
+  return had;
+}
 const DO = /^(show|add|let me|let|make|give|put|have|use|turn|set|see|keep|mark|allow|include|create)\s+(me\s+)?/i;
 
 export default function Customise(o: Props): ReactElement {
@@ -367,13 +379,13 @@ function Panel({ tool, onClose, parts, canAsk, ideas, text, setText, fixing, onS
         )}
         {three.length > 0 && (
           <div className={cx('aq-tiles', 'n' + three.length, sent && 'is-shut')} role="group" aria-label="Or tap an idea" inert={!!sent}>
-            {three.map((x) => (
+            {three.map((x, i) => (
               <Tile
                 key={x}
                 name={ideaName(x) || shortName(x.replace(DO, '').replace(/^(what|which|how|when|where)\s+(each|every|the|to)?\s*/i, '').replace(/^(\S+(?: \S+)?) (?:will|would|should|does|did|has|have) /i, '$1 '))}
                 own={!!kind}
                 says={x}
-                word={wordFor(x)}
+                word={wordsFor(three)[i]}
                 onPick={() => {
                   // Its whole sentence goes into the box: a change takes a minute or two, so nobody starts one from three words.
                   sfx('tap');
@@ -427,6 +439,7 @@ function Say({ value, set, box, off, typing, onType, onSend, fixing, warns, plan
   const gone = useRef(0);
   useEffect(() => () => window.clearTimeout(gone.current), []);
   const has = value.trim().length > 0;
+  const now = d.on ? 'hear' : has || !d.can ? 'send' : 'mic'; // while it listens the button ends that, or the words so far could only be sent
   useLayoutEffect(() => {
     const el = box.current;
     if (!el) return;
@@ -451,17 +464,30 @@ function Say({ value, set, box, off, typing, onType, onSend, fixing, warns, plan
           onFocus={() => (window.clearTimeout(gone.current), onType(true))}
           onBlur={() => (gone.current = window.setTimeout(() => onType(false), 140))} // the arrow must not move from under the finger that is on it
         />
-        {has || !d.can ? (
-          <button type="button" className={cx('cu-go', has && 'is-on')} aria-label={plan ? 'Change it' : 'Make this change'} disabled={!has} onMouseDown={(e) => e.preventDefault()} onClick={onSend}>
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <path d="M12 19V5M6 11l6-6 6 6" />
-            </svg>
-          </button>
-        ) : (
-          <button type="button" className={cx('cu-go is-mic', d.on && 'is-hearing')} aria-label={d.on ? 'Stop dictating' : 'Dictate'} aria-pressed={d.on} onClick={d.toggle}>
-            <LineIcon name="mic" size={22} />
-          </button>
-        )}
+        {/* One button all the way, so each of its pictures can turn into the next: microphone, tick, arrow. */}
+        <button
+          type="button"
+          className={cx('cu-go', now === 'send' ? has && 'is-on' : 'is-mic', now === 'hear' && 'is-hearing')}
+          aria-label={now === 'send' ? (plan ? 'Change it' : 'Make this change') : now === 'hear' ? 'Stop dictating' : 'Dictate'}
+          aria-pressed={now === 'send' ? undefined : d.on}
+          disabled={now === 'send' && !has}
+          onMouseDown={(e) => now === 'send' && e.preventDefault()}
+          onClick={() => {
+            if (now !== 'send') d.toggle();
+            else if (!justEnded()) onSend();
+          }}
+        >
+          <Ear
+            now={now}
+            size={20}
+            send={
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M12 19V5M6 11l6-6 6 6" />
+              </svg>
+            }
+          />
+        </button>
+        <VoiceGlow on={d.hears} level={d.level} />
       </div>
       {/* Where the words go is said while they are being written, and not before (reports/lookask.md says which row). */}
       {typing && <p className="cu-note">{d.on ? d.say : `Your words and the app go to ${STORE ? 'Claude' : 'our AI'}. What you saved in it does not. ${warns}`}</p>}

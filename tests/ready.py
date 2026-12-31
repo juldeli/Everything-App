@@ -425,11 +425,13 @@ def part_list():
     for i in ids:
         if placed.count(i) != 1: fault('list', f'{i} is in {placed.count(i)} groups')
     cards = dict((m[0], m[1:]) for m in re.findall(r"^  ([a-z]+): \{ name: (?:'([^']*)'|\"([^\"]*)\"), line: (?:'([^']*)'|\"([^\"]*)\"), acc: '(#[0-9a-f]{6})', ask: '[^']+' \},$", src, re.M))
+    # (Two lines a page still says the old way are shown the clearer way: CLEARER in src/lib/make.ts.)
+    clearer = dict(re.findall(r"'([^']+)': '([^']+)'", re.search(r'const CLEARER[^{]*\{(.*?)\};', (ROOT / 'src/lib/make.ts').read_text()).group(1)))
     for i in ids:
         page = (ROOT / f'kit/models/{i}.html').read_text()
         note = page[page.index('<!--'):page.index('-->')]
         of = lambda k: re.search(r'(?:<!--|\n)\s*' + k + r'\s*:\s*([^\n]*)', note).group(1).strip()
-        want = (of('NAME'), of('SHORT'), re.findall(r'#[0-9a-fA-F]{6}\b', of('PALETTE'))[1].lower())
+        want = (of('NAME'), clearer.get(of('SHORT'), of('SHORT')), re.findall(r'#[0-9a-fA-F]{6}\b', of('PALETTE'))[1].lower())
         c = cards.get(i)
         got = (c[0] or c[1], c[2] or c[3], c[4]) if c else None
         if got != want: fault('list', f'{i} says {got} and its page says {want}')

@@ -277,11 +277,11 @@ def part_you(browser):
             for i in range(2):
                 p.hold('.h-ban', i)
                 got = p.page.evaluate("() => ({ acts: [...document.querySelectorAll('.h-hold-act')].map((e) => e.textContent.trim()), said: (document.querySelector('.h-hold-facts') || {}).innerText || '' })")
-                if got['acts'] != (['Open', 'Rename', 'Report', 'Remove'] if store else ['Open', 'Rename', 'Remove']): fault(where, f'a held card offers {got["acts"]}')
+                if got['acts'] != (['Open', 'Rename', 'Copy link', 'Report', 'Remove'] if store else ['Open', 'Rename', 'Remove']): fault(where, f'a held card offers {got["acts"]}')
                 if store and not ('Added ' in got['said'] and 'Can keep ' in got['said']): fault(where, f'a held card says {got["said"]!r}')
                 if not store and got['said']: fault(where, 'the web link’s menu has changed')
                 if i == 0 and store:
-                    p.finger('.h-hold-act', 2)
+                    p.finger('.h-hold-act', 3)
                     p.page.wait_for_selector('.k-sheet', timeout=5000)
                     p.page.wait_for_timeout(500)
                     if 'What is wrong with it?' not in p.page.inner_text('.k-sheet'): fault(where, 'Report does not open the report sheet')

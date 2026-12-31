@@ -84,6 +84,7 @@ const HOSTS = [
   /^wzlxbzkpatcvcgdozpmt\.supabase\.co$/, // our server
   /^(eu\.i|us\.i|us|app|www)?\.?posthog\.com$/, // the tracking library's own names; ours is eu.i (src/config.ts)
   /^juldeli\.github\.io$/, // the privacy and help pages
+  /^everythingapp\.app$/, // where the web address of a mini app begins (src/lib/links.ts)
   /^(www|apps)\.apple\.com$/, /^www\.anthropic\.com$/, // pages a person can open
   ...[...readFileSync(join(root, 'src/lib/sources.ts'), 'utf8').matchAll(/ url: 'https:\/\/([^/']+)/g)].map((m) => new RegExp(`^${m[1].replace(/\./g, '\\.')}$`)), // the pages in Sources a person can open
   /^(www\.)?(w3|schema|json-schema|example)\.org$/, /^react\.dev$/, /^sentry\.io$/, /^yandex\.com$/, /^motion\.dev$/, /^brm\.io$/, // names inside libraries, never opened (brm.io: Matter.js, what a game runs on)
@@ -94,8 +95,8 @@ const HOSTS = [
 const BUYING = ['Where did you find us?', 'Your plan', 'Restore purchases', 'try_end', 'pay_restore', 'pay_view', 'pay_buy', 'Your first app stays open', 'Keep it if you like it', 'It does not end your plan', 'free-tell', 'Not quite right?', 'What is not right?', 'This fix is free', 'try_fix', 'have_it', 'We have this one ready', 'Make my own version', 'own-version', 'plan-keep', 'No plan needed'];
 const PLANS_ON = /export const PAY_LIVE = true;/.test(readFileSync(join(root, 'src/lib/plan.ts'), 'utf8'));
 // A web address for each mini app (row 3.6). While that is off (APP_LINKS in src/config.ts) the app holds none of it: not its words, nor
-// the name it is kept under, nor the three examples that the AI wrote.
-const LINKS = ['Copy its link', 'Three examples made by the AI', 'This mini app is private.', 'See the apps you can open', 'app-link:', 'sample-1', 'appUrlOpen', 'Study Pond', 'Snail Races', 'Ride Diary'];
+// the name it is kept under.
+const LINKS = ['Copy link', 'This mini app is private.', 'Go to your apps', 'app-link:', 'appUrlOpen'];
 const LINKS_ON = /^export const APP_LINKS = true;$/m.test(readFileSync(join(root, 'src/config.ts'), 'utf8'));
 // What is only for people who help test the web link: it is held on the phone there until they are asked, and here nobody is asked.
 const HELPING = ['keep-held', 'Help make Everything better?'];
@@ -548,15 +549,14 @@ function thePhone() {
   const fixed = existsSync(cap) && files(cap).some((f) => f.endsWith('.swift') && readFileSync(join(cap, f), 'utf8').includes('httpInterceptorStartIdentifier'));
   if (!fixed) problems.push('node_modules/@capacitor/ios has no fix for CVE-2026-103922 (it should name httpInterceptorStartIdentifier): update Capacitor');
 
-  // Links to mini apps: a free account cannot sign the right to them, so the project may ask for it only once they are on. And a
+  // Links to mini apps: the project asks for the right to them only while they are on. And a
   // tapped link reaches our page only because the window hands it on (SceneDelegate.swift).
   const asks = /CODE_SIGN_ENTITLEMENTS/.test(readFileSync(join(root, PROJECT), 'utf8'));
   if (asks && !LINKS_ON) problems.push(`${PROJECT} asks Apple for something (CODE_SIGN_ENTITLEMENTS), and the links to mini apps are off (APP_LINKS in src/config.ts)`);
   if (LINKS_ON) {
     const window = readFileSync(join(root, 'ios/App/App/SceneDelegate.swift'), 'utf8');
     if (!/willConnectTo: session, options: connectionOptions\)/.test(window) || !/scene\(scene, continue: userActivity\)/.test(window)) problems.push('ios/App/App/SceneDelegate.swift does not hand a tapped link on to our page');
-    if (!asks) waits.push(`${PROJECT} does not name App.entitlements yet (CODE_SIGN_ENTITLEMENTS)`);
-    if (/TEAMNUMBER/.test(readFileSync(join(root, 'ios/links/apple-app-site-association'), 'utf8'))) waits.push('ios/links/apple-app-site-association has no team number yet');
+    if (!asks) problems.push(`${PROJECT} does not name App.entitlements (CODE_SIGN_ENTITLEMENTS), so no link would open the app`);
   }
 
   const config = readFileSync(join(root, 'capacitor.config.ts'), 'utf8').replace(/^\s*\/\/.*$/gm, '');

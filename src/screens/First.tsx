@@ -9,7 +9,9 @@ import { use, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSPro
 import { flushSync } from 'react-dom';
 import { feels } from '../lib/feel';
 import { wishOf } from '../lib/first';
-import { useDictate } from '../lib/dictate';
+import { justEnded, useDictate } from '../lib/dictate';
+import { Ear } from '../ui/Ear';
+import { VoiceGlow } from '../ui/VoiceGlow';
 import { askForThree, carried, FILMS, filmsFor, FROM_VIDEO, namesCompany, SAID_MAX, sentTo, underAge, type Film, type Idea, type Three } from '../lib/first-words';
 import { holdWish, takeWish } from '../lib/make';
 import { useMaking } from '../lib/making';
@@ -160,13 +162,14 @@ function Box({ text, setText, area, hint, label, go: goLabel, onGo, onTyping, on
     el?.setSelectionRange(el.value.length, el.value.length);
   };
   const send = (btn: Element | null) => {
-    if (!full) return;
+    if (!full || justEnded()) return;
     if (d.on) d.toggle();
     feel?.onSend();
     area.current?.blur();
     launch(btn, () => onGo(said.current));
   };
   const stay = (e: React.SyntheticEvent) => e.preventDefault(); // a tap on a button never takes the keyboard away first
+  const now = d.on && !heard ? 'hear' : full || d.ear === 'none' ? 'send' : 'mic';
   const note = d.on
     ? d.quiet
       ? 'Nothing heard yet. Try again a bit closer, or type it.'
@@ -206,23 +209,28 @@ function Box({ text, setText, area, hint, label, go: goLabel, onGo, onTyping, on
               <MicIcon />
             </button>
           )}
-          {d.on && !heard ? (
-            <button type="button" className="fi-go is-hearing" aria-label="Stop listening" onMouseDown={stay} onClick={d.toggle}>
-              <i />
-            </button>
-          ) : full || d.ear === 'none' ? (
-            <button type="button" className={cx('fi-go h-send', d.on && 'is-hearing')} aria-label={goLabel} disabled={!full} onMouseDown={stay} onClick={(e) => send(e.currentTarget)}>
-              <span className="h-arrows">
-                {arrow('h-ar h-ar-go')}
-                {arrow('h-ar h-ar-back')}
-              </span>
-            </button>
-          ) : (
-            <button type="button" className="fi-go is-mic" aria-label="Say it out loud" onMouseDown={stay} onClick={talk}>
-              <MicIcon />
-            </button>
-          )}
+          {/* One button all the way, so each of its pictures can turn into the next: microphone, tick, arrow. */}
+          <button
+            type="button"
+            className={cx('fi-go', now === 'send' ? 'h-send' : now === 'mic' && 'is-mic', d.on && 'is-hearing')}
+            aria-label={now === 'send' ? goLabel : now === 'hear' ? 'Stop listening' : 'Say it out loud'}
+            disabled={now === 'send' && !full}
+            onMouseDown={stay}
+            onClick={(e) => (now === 'send' ? send(e.currentTarget) : now === 'hear' ? d.toggle() : talk())}
+          >
+            <Ear
+              now={now}
+              size={24}
+              send={
+                <span className="h-arrows">
+                  {arrow('h-ar h-ar-go')}
+                  {arrow('h-ar h-ar-back')}
+                </span>
+              }
+            />
+          </button>
         </div>
+        <VoiceGlow on={d.hears} level={d.level} />
       </div>
       {note && (
         <p className={cx('fi-note', d.on && 'is-on')} role="status">

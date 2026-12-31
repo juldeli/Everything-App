@@ -3,6 +3,7 @@
 #   bash tools/feedback.sh [days]
 #   bash tools/feedback.sh --new      only what is not yet in /mnt/project-files/feedback/seen.txt, for the scheduled check: "NOTHING NEW", or a line and a
 #                                     picture for each, kept in /mnt/project-files/feedback/ and marked as seen
+#   bash tools/feedback.sh address    only the number before our app's name at Apple, for the file on our website (scripts/links-live.mjs)
 # A key is made for this one time; its private half never leaves this machine and is thrown away at the end.
 set -euo pipefail
 R=repos/juldeli/Everything-App; NEW=""; [ "${1:-}" = --new ] && { NEW=/mnt/project-files/feedback; mkdir -p "$NEW"; touch "$NEW/seen.txt"; shift; set -- 14; }
@@ -29,6 +30,7 @@ const box = process.env.NEW, seen = box ? fs.readFileSync(box + "/seen.txt", "ut
 const all = JSON.parse(Buffer.concat([d.update(b.subarray(284)), d.final()]).toString()).filter((s) => !box || !seen.includes(s.createdDate));
 if (box && !all.length) console.log("NOTHING NEW");
 for (const s of all) {
+  if ("address" in s) { console.log("ADDRESS", s.address); continue; }
   const at = s.createdDate.replace(/[:.]/g, "-");
   s.shots.forEach((x, i) => fs.writeFileSync(`${box || "/tmp/feedback"}/${at}-${i}.${/png/.test(x.type) ? "png" : "jpg"}`, Buffer.from(x.data, "base64")));
   if (box) fs.appendFileSync(box + "/seen.txt", s.createdDate + "\n");

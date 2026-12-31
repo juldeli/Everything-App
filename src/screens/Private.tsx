@@ -29,8 +29,8 @@ export function Private() {
         <div className="sh-mid">
           <h1 className="sh-say">This mini app is private.</h1>
           <p style={{ textWrap: 'balance' }}>It lives only on the phone it was made on.</p>
-          <Slab tone="acc" size="lg" onClick={() => go('ready', undefined, true)}>
-            See the apps you can open
+          <Slab tone="acc" size="lg" onClick={() => go('', undefined, true)}>
+            Go to your apps
           </Slab>
         </div>
       </div>

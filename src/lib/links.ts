@@ -2,25 +2,19 @@
 // a universal link to each. What a link must never do is bring an app in: it opens only what is already on the phone it is tapped
 // on, and no server is asked anything.
 //
-//   …/#/m/water      one of our 32, which are on every phone: opened as the shelf opens it (screens/Ready.tsx)
-//   …/#/m/sample-1   one of three that the AI wrote, which come in the build, the same for everyone (kit/samples)
-//   …/#/m/k3f9…      one made on a phone: it opens there, and anywhere else the page that says it is private (screens/Private.tsx).
+//   …/t/#/m/water    one of our 32, which are on every phone: opened as the shelf opens it (screens/Ready.tsx)
+//   …/t/#/m/k3f9…    one made on a phone: it opens there, and anywhere else the page that says it is private (screens/Private.tsx).
 //                    What stands in the link is a random name kept beside the app and used for nothing else, so it says nothing
 //                    about the phone or the app
 //
 // What it names comes after the #, which a browser never sends, so not even the place that holds our page is told. Nor is it counted
-// (openLink in router.ts, App.tsx).
+// (openLink in router.ts, App.tsx). A link is copied from a held card in the library (HoldMenu in screens/Home.tsx): the library is the list.
 //
-// OFF (APP_LINKS in config.ts), and then none of this is in either build. BEFORE THAT MAY SAY TRUE:
-//   1. a paid Apple account, and its team number in ios/links/apple-app-site-association
-//   2. that file at https://juldeli.github.io/.well-known/apple-app-site-association (public, so Julian says when)
-//   3. ios/App/App/App.entitlements named in the Xcode project (CODE_SIGN_ENTITLEMENTS), which a free account cannot sign
-//   4. python3 tests/links.py, then links tapped on a real iPhone: with Everything open, shut, and not there
-import sample1 from '../../kit/samples/sample-1.html?raw';
-import sample2 from '../../kit/samples/sample-2.html?raw';
-import sample3 from '../../kit/samples/sample-3.html?raw';
-import { NATIVE, SITE } from '../config';
-import { pageHash } from '../../supabase/functions/_shared/blocked';
+// WHAT HOLDS IT UP: ios/links holds the two files that stand on our website, everythingapp.app: the page at /t/ for a phone or a computer
+// without the app, and /.well-known/apple-app-site-association, which Apple reads (scripts/links-live.mjs asks whether both are up). The
+// app's right to that address is ios/App/App/App.entitlements. (The three examples and the list page went before any of it was switched on:
+// one more list, behind You, which Julian had turned down on 23 December.)
+import { LINK_HOME, NATIVE } from '../config';
 import { checkTool, type Tool } from '../recipe/types';
 import { NOT_UNDER_13, NOT_UNDER_18 } from '../screens/Ready';
 import { toast } from '../ui/kit';
@@ -29,7 +23,7 @@ import { appHtml, closeOf, conceptOf, holdWish, nearestHue, pageOf, saveAppAccen
 import { MODEL_CARD, type ModelId, isModel, loadModel } from './models';
 import { onLink } from './native';
 import { modelIsOff } from './off';
-import { needsPlan, readyNeedsPlan } from './plan';
+import { readyNeedsPlan } from './plan';
 import { go, openLink } from './router';
 import { read, write } from './store';
 import { getTools, saveTool } from './tools';
@@ -37,28 +31,10 @@ import { modelIdOf } from './tour';
 import { getSettings } from './track';
 import { uid } from './util';
 
-/* ---------- the three examples ---------- */
-
-export type Sample = { id: string; name: string; line: string; acc: string; ask: string; page: string };
-/** Pages the AI wrote (14 December 2026, for wishes of our own), put right since by the checks every AI-made app meets before it opens. Never
- *  one about health, and nobody else's name in any: each name was looked up on the App Store first, and it fits the bar over an app on the
- *  smallest iPhone. The name, line and colour are those of its page, as for our own (tests/links.py fails if one drifts), and `ask` is the
- *  wish kept with it, for when they ask for a change. (Not fetched when asked for, as ours are: a file that is fetched later goes into a
- *  build even when the switch that guards it is off. 75 KB in all, about 20 packed.) */
-export const SAMPLES: readonly Sample[] = [
-  { id: 'sample-1', name: 'Study Pond', line: 'Study while an axolotl swims', acc: '#ff9eb0', ask: 'a focus timer with an axolotl that is happier the longer I study, on one screen', page: sample1 },
-  { id: 'sample-2', name: 'Snail Races', line: 'Time your snails, heat by heat', acc: '#e0653a', ask: 'a race book for my snails, drawn in crayon', page: sample2 },
-  { id: 'sample-3', name: 'Ride Diary', line: 'Every coaster, drop by drop', acc: '#ffb703', ask: 'a log of every roller coaster I ride, in pixel art', page: sample3 },
-];
-
 /* ---------- the link of an app ---------- */
 
-// Kept beside an app: the random name in its link, or which of the three examples it is with a print of its page. One that has been
-// changed since is their own, and gets a name of its own.
+// Kept beside an app: the random name in its link.
 const KEY = (toolId: string): string => 'app-link:' + toolId;
-const printOf = (page: string): string => pageHash(page).slice(0, 16);
-/** What its link names, if it has been given one. */
-const namedOf = (toolId: string): string => read<string>(KEY(toolId), '').split(' ')[0];
 
 /** Twenty letters and figures, by chance alone: nobody can guess one, and it says nothing, not even when it was made. */
 function byChance(): string {
@@ -68,13 +44,12 @@ function byChance(): string {
 
 /** The web address of an app on this phone, and whether it opens anywhere but here. */
 export function linkOf(tool: Tool): { url: string; everywhere: boolean } {
-  const html = appHtml(tool.id);
-  const [name, print] = read<string>(KEY(tool.id), '').split(' ');
-  const same = oursOf(html) || (print && print === printOf(html) ? name : '');
-  if (same) return { url: SITE + '#/m/' + same, everywhere: true };
-  const own = name && !print ? name : byChance();
-  if (own !== name) write(KEY(tool.id), own);
-  return { url: SITE + '#/m/' + own, everywhere: false };
+  const ours = tool.def === 'app' && oursOf(appHtml(tool.id));
+  if (ours) return { url: LINK_HOME + '#/m/' + ours, everywhere: true };
+  const had = read<string>(KEY(tool.id), '');
+  const own = had || byChance();
+  if (!had) write(KEY(tool.id), own);
+  return { url: LINK_HOME + '#/m/' + own, everywhere: false };
 }
 
 /** What a link that the phone hands us names ('' when it names nothing), or null when it is not the link of a mini app. */
@@ -82,7 +57,7 @@ export function namedIn(url: string): string | null {
   try {
     const u = new URL(url);
     const m = /^#\/m(?:\/([^?]*).*)?$/.exec(u.hash);
-    return m && u.origin + u.pathname === SITE ? m[1] || '' : null;
+    return m && u.origin + u.pathname.replace(/\/?$/, '/') === LINK_HOME ? m[1] || '' : null;
   } catch {
     return null; // not an address at all
   }
@@ -117,7 +92,7 @@ const notOffered = (id: ModelId): boolean => {
 /** The app on this phone that a link names: the newest, if there are two. */
 const hereOf = (name: string): string =>
   getTools()
-    .filter((t) => namedOf(t.id) === name || (isModel(name) && t.def === 'app' && modelIdOf(appHtml(t.id)) === name))
+    .filter((t) => read<string>(KEY(t.id), '') === name || (isModel(name) && t.def === 'app' && modelIdOf(appHtml(t.id)) === name))
     .pop()?.id || '';
 
 /** Adds one that came in the build, saved exactly as the shelf saves one of ours (make in screens/Ready.tsx). '' if it cannot be. */
@@ -154,26 +129,24 @@ export async function follow(link: string, replace = false): Promise<void> {
   const name = link.toLowerCase();
   const here = name && hereOf(name);
   if (here) return go('t/' + here, undefined, replace);
-  const sample = SAMPLES.find((s) => s.id === name);
-  const model = isModel(name) ? name : null;
-  if (!sample && !model) return openLink('', replace);
-  if (model && notOffered(model)) {
-    go('ready', undefined, replace);
+  const model = isModel(name) ? (name as ModelId) : null;
+  if (!model) return openLink('', replace);
+  if (notOffered(model)) {
+    go('', undefined, replace);
     return toast('That one does not open on this phone');
   }
-  const app = sample || MODEL_CARD[model as ModelId];
-  if (sample ? needsPlan() : readyNeedsPlan(model as ModelId)) {
+  const app = MODEL_CARD[model];
+  if (readyNeedsPlan(model)) {
     holdWish(app.ask);
     return go('pay', { w: 'more' }, replace);
   }
-  const page = sample ? sample.page : await loadModel(model as ModelId);
+  const page = await loadModel(model);
   // The same link tapped twice makes one app, not two.
   const made = hereOf(name) || add(page, app.name, app.ask);
   if (!made) {
-    go('ready', undefined, replace);
+    go('', undefined, replace);
     return toast('That one did not load. Check your signal and open the link again');
   }
-  if (sample) write(KEY(made), `${sample.id} ${printOf(appHtml(made))}`);
   go('t/' + made, { fresh: '1' }, replace);
 }
 

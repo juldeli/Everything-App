@@ -123,7 +123,7 @@ export function Age() {
         )}
         <div className="age-in">
           <h1 className="h-make">How old are you?</h1>
-          <p className="muted">Your age group goes to our server with what you ask for, and is not kept there.</p>
+          <p className="muted" style={{ textWrap: 'balance' }}>So what you see is right for your age. Your age group is sent with what you ask for. We never keep your age group.</p>
         </div>
       </div>
       <div className="scr-foot">

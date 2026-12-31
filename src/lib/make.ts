@@ -1133,12 +1133,15 @@ const OLD_SHORT: Record<string, string> = {
   "See the trend behind the daily ups and downs, and when you'll reach your goal.": "Your trend towards your goal",
   "Log every set, see last time's numbers, and beat them.": "Log every set, beat last time",
 };
+/** Two short lines that nobody understood (three AI reviewers, 31 December 2026), and what they say now, on every phone that has them. The pages
+ *  themselves stay letter for letter, or the server would not know them as ours. */
+const CLEARER: Record<string, string> = { 'Make a pot as you focus': 'Put your phone down and focus', 'Tap it on, tap it off': 'Tick it off as you shop' };
 /**
  * The few words under an app's name in the library (Julian, 14 December: never cut off with dots). The note's SHORT
  * line, or a ready-made app's, or the idea's first clause when that is short enough; otherwise nothing.
  */
 export function shortOf(c: Concept): string {
-  if (c.short && c.short.length <= 34) return c.short;
+  if (c.short && c.short.length <= 34) return CLEARER[c.short] || c.short;
   if (OLD_SHORT[c.idea]) return OLD_SHORT[c.idea];
   const first = (c.idea.split(/[,:;.!?]|\s[—–-]\s/)[0] || '').trim();
   return first.length <= 34 ? first : '';
@@ -1433,6 +1436,8 @@ export const takeWish = (): string => {
  */
 export function ideasOf(html: string): string[] {
   const m = html.match(/<!--\s*IDEAS:([\s\S]{0,600}?)-->/i);
+  // One they asked for in words of their own since then is in the app, under its name, and is no idea any more ("Fuel level", 31 December 2026).
+  const app = m ? html.replace(/<!--[\s\S]*?-->/g, '').toLowerCase() : '';
   return m
     ? m[1]
         .split('|')
@@ -1440,6 +1445,7 @@ export function ideasOf(html: string): string[] {
         .map((x) => {
           const named = x.match(/^([^:]{2,24}):\s+(\S.*)$/); // "Restock cost: Show what restocking will cost" (since 24 December 2026)
           if (named) IDEA.set(named[2], named[1]);
+          if (named && /\S\s+\S/.test(named[1]) && app.includes(named[1].toLowerCase())) return '';
           return named ? named[2] : x;
         })
         .filter((x) => x.length > 2 && x.length <= 80)

@@ -25,12 +25,18 @@ async function ask(what, path) {
   if (!r.ok) stop(`Apple said no (${r.status}) to reading ${what}: ${(j.errors || []).map((e) => `${e.code}, ${e.title}`).join('; ')}`);
   return j.data;
 }
+const out = [];
 const app = (await ask('the app', 'apps?filter[bundleId]=com.juldeli.everything&limit=50')).find((a) => a.attributes.bundleId === 'com.juldeli.everything');
 if (!app) stop('The app is not there');
+// "address": only the number that stands before our app's name at Apple. It is on our website for everybody to read (ios/links), and GitHub will not
+// print it, because one of the secrets holds the same number.
+if (DAYS === 'address') {
+  const ours = (await ask('the name of the app', 'bundleIds?filter[identifier]=com.juldeli.everything&fields[bundleIds]=identifier,seedId&limit=50')).find((b) => b.attributes.identifier === 'com.juldeli.everything');
+  out.push({ address: ours?.attributes.seedId || '' });
+}
 const wanted = 'comment,createdDate,screenshots,deviceModel,osVersion,screenWidthInPoints,screenHeightInPoints';
 const all = await ask('the screenshots', `apps/${app.id}/betaFeedbackScreenshotSubmissions?limit=50&sort=-createdDate&fields[betaFeedbackScreenshotSubmissions]=${wanted}`);
-const from = Date.now() - (Number(DAYS) || 3) * 864e5;
-const out = [];
+const from = DAYS === 'address' ? Infinity : Date.now() - (Number(DAYS) || 3) * 864e5;
 let pictures = 0;
 for (const s of all.filter((x) => Date.parse(x.attributes.createdDate) > from)) {
   const { screenshots, ...said } = s.attributes;

@@ -736,8 +736,51 @@ textarea.k-input { height: 132px; padding: 12px 14px; resize: none; line-height:
 .k-dict.is-multi .k-mic { top: auto; bottom: 8px; }
 .k-mic svg { width: 22px; height: 22px; }
 .k-mic:active { transform: scale(0.94); }
-/* Listening is plain: a filled round button with a square in it, and nothing that glows or moves (23 December 2026). */
-.k-mic.on { background: var(--bad); color: #fff; }
+/* The voice's light along the foot of a box that listens (ui/VoiceGlow.tsx; Julian, 31 December 2026). Under the words and under the button,
+   and no higher than the strip below the last line; the coral light that goes round some boxes gives way to it. One still picture: only
+   transform and opacity move, from one reading of the voice to the next. */
+.vg { position: absolute; inset: 0; pointer-events: none; z-index: 0; overflow: hidden; }
+:is(.k-dict-box, .cu-box, .fi-box):has(> .vg[data-there]) > :is(textarea, input) { position: relative; z-index: 1; background: transparent !important; transition: none; }
+.vg-in { position: absolute; inset: 0; border-radius: inherit; opacity: 0; transition: opacity 0.45s cubic-bezier(0.3, 0, 0.3, 1); }
+.vg[data-on] > .vg-in { opacity: 1; }
+@starting-style { .vg[data-on] > .vg-in { opacity: 0; } }
+.vg-light { position: absolute; left: 0; right: 0; bottom: 0; height: 21px; transform-origin: 50% 100%; transform: scale(0.8, 0.35); opacity: 0.35; will-change: transform, opacity; transition: transform 0.14s linear, opacity 0.14s linear;
+  background: radial-gradient(38% 100% at 50% 100%, color-mix(in srgb, var(--vg) 42%, transparent), transparent), radial-gradient(56% 78% at 50% 100%, color-mix(in srgb, var(--vg) 28%, transparent), transparent); }
+.vg-edge { position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--vg) 48%, transparent); -webkit-mask-image: linear-gradient(to top, #000, transparent 60%); mask-image: linear-gradient(to top, #000, transparent 60%); }
+.vg { --vg: #ff5a3c; }
+/* New words: a piece of the box's own paper slides off them to the right, soft at its edge. */
+.vg-new { position: absolute; inset: 0; pointer-events: none; z-index: 1; overflow: hidden; }
+.vg-new > i { position: absolute; overflow: hidden; }
+.vg-new b { position: absolute; top: 0; bottom: 0; left: -28px; right: 0; background: linear-gradient(to right, transparent, var(--paper) 28px); animation: vg-off 0.42s cubic-bezier(0.3, 0.1, 0.3, 1) both; }
+@keyframes vg-off { to { transform: translateX(100%); } }
+.k-dict-box > .k-mic, .cu-box > .cu-go, .fi-box > .fi-btns { z-index: 2; }
+:is(.h-beam, .fi-beam) { transition: opacity 0.4s; }
+:is(.h-ask, .h-bar, .fi-box):has(.vg[data-on]) :is(.h-beam, .fi-beam) { opacity: 0; }
+
+/* The button that listens (ui/Ear.tsx), after Perplexity's. Its microphone fills with coral, turns into a tick and, where a bigger button stands
+   beside it, slides into that one's place while it shrinks away; a ring goes out from it. Times and curve are measured on its film: about a
+   third of a second, a hair past its place and back. */
+.ear { --ear: 0.34s cubic-bezier(0.25, 1.12, 0.4, 1); position: relative; display: grid; place-items: center; width: 100%; height: 100%; border-radius: 50%; }
+.ear > * { grid-area: 1 / 1; }
+.ear-disc, .ear-ring { position: absolute; inset: 0; border-radius: 50%; background: var(--coral, #ff5a3c); }
+.ear-disc { transform: scale(0.6); opacity: 0; transition: transform var(--ear), opacity 0.18s; }
+.ear-ring { opacity: 0; }
+.ear > svg, .ear-send { position: relative; transform: scale(0.5); opacity: 0; transition: transform var(--ear), opacity 0.16s; }
+.ear-send { display: grid; place-items: center; }
+.ear[data-now='mic'] > .ear-mic, .ear[data-now='hear'] > .ear-tick, .ear[data-now='send'] > .ear-send { transform: none; opacity: 1; }
+.ear[data-now='hear'] > .ear-disc { transform: none; opacity: 1; }
+.ear[data-now='hear'] > .ear-ring { animation: ear-ring 1.6s cubic-bezier(0.2, 0.6, 0.3, 1) 0.4s infinite; }
+@keyframes ear-ring { from { transform: scale(1); opacity: 0.35; } 75%, to { transform: scale(1.36); opacity: 0; } }
+.k-dict .k-mic.k-mic.k-mic.on { background: transparent; color: #fff; }
+.k-mic { transition: transform var(--ear, 0.34s cubic-bezier(0.25, 1.12, 0.4, 1)), color 0.16s, background-color 0.15s; }
+.k-mic:active { transition-duration: 0.1s; }
+/* The first screen has the arrow beside it: the microphone takes its place, and gives it back. */
+.h-ask:has(> .h-send) .k-mic.k-mic.on { transform: translateX(44px); }
+.h-ask:has(> .h-send) .k-mic.k-mic.on:active { transform: translateX(44px) scale(0.94); }
+.h-ask > .h-send { transition: background-color 0.2s, color 0.2s, transform 0.34s cubic-bezier(0.25, 1.12, 0.4, 1), opacity 0.2s; }
+.h-ask > .h-send:active { transition-duration: 0.1s; }
+.h-ask:has(.k-mic.on) > .h-send { transform: scale(0.4); opacity: 0; pointer-events: none; }
+@media (prefers-reduced-motion: reduce) { .ear *, .k-mic, .h-ask > .h-send, .vg-light { transition-duration: 0.01s !important; } .ear-ring { animation: none !important; } }
 /* Drawn at 40 points, and 44 to a finger. */
 .k-mic::after { content: ''; position: absolute; inset: -2px; }
 .k-dict-note { margin: 0; line-height: 1.25; }
@@ -1006,7 +1049,6 @@ html[data-dark='1'] .app[data-jn] {
 .app[data-jn] .k-input:focus, .app[data-jn] .k-input:focus-visible { border: 0; outline: none; box-shadow: inset 0 0 0 1px var(--ink3); }
 .app[data-jn] .h-ask .k-input:focus, .app[data-jn] .h-ask .k-input:focus-visible { box-shadow: none; }
 .app[data-jn] .k-mic { background: transparent; color: var(--ink2); }
-.app[data-jn] .k-mic.on { background: var(--danger); color: #ffffff; }
 
 /* Sheets: paper, rising from the bottom (or dropping from the top for typing), the title in the brand's face.
    In dark, a sheet sits a step above the page, as on an iPhone. */
@@ -1547,6 +1589,10 @@ html[data-dark='1'] .app[data-jn] .you .y-group { background: #1c1c1e; }
 /* The library's motion (0.44): the hold menu's gaps let taps through to close it; a new name fades in; the cards rise in one after another when the library opens. */
 .h-hold-acts { pointer-events: none; }
 .h-hold-act { pointer-events: auto; }
+/* Five of them share the width of the card they stand under, so the last one is on the screen on the narrowest phone too. */
+.h-hold.is-store .h-hold-acts { gap: 5px; }
+.h-hold.is-store .h-hold-act { flex: 1 1 0; min-width: 0; max-width: 78px; }
+.h-hold.is-store .h-hold-dot { width: 54px; height: 54px; }
 .h-rename { display: inline; animation: h-name-in var(--m-smooth) both; } /* a plain fade: letter by letter, each with a blur of its own, stopped the page dead in WebKit three times out of three (23 December 2026) */
 @keyframes h-name-in { from { opacity: 0; } }
 .h-bans > .h-ban { animation: h-card-in var(--m-smooth) both; animation-delay: calc(min(var(--n, 0), 5) * 55ms); }

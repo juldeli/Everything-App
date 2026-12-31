@@ -1,6 +1,6 @@
 // You: the few settings there are, and the plain truth about what the app shares.
 import { useState } from 'react';
-import { APP_LINKS, MAKER, PREVIEW, PRIVACY_URL, PUBLIC_CODE, STORE, STORE_VERSION, SUPPORT_URL, VERSION } from '../config';
+import { MAKER, PREVIEW, PRIVACY_URL, PUBLIC_CODE, STORE, STORE_VERSION, SUPPORT_URL, VERSION } from '../config';
 import { aiOn } from '../lib/ai';
 import { emptyPhone } from '../lib/forget';
 import { ours } from '../lib/host';
@@ -78,17 +78,6 @@ export function You() {
             </button>
           )}
         </div>
-        {/* Only with web addresses for mini apps (APP_LINKS, off): the list that holds each one's link (screens/Mine.tsx). Without them the list of
-            every mini app is the library itself, and what each is and can use is under a held card (HoldMenu in Home.tsx; Julian, 23 December 2026). */}
-        {STORE && APP_LINKS && (
-          <div className="y-group">
-            <button type="button" className="y-row y-link y-all" onClick={() => (sfx('tap'), go('mine'))}>
-              <span className="y-ico" style={{ ['--t' as string]: '#0a84ff' }}><LineIcon name="list" size={18} /></span>
-              <span className="r-main"><span className="r-title">All your mini apps</span></span>
-              <I.next />
-            </button>
-          </div>
-        )}
         {/* A question with two answers, so that the iPhone app leaves all of it out until plans are on (lib/plan.ts, PAYS). */}
         {PAYS
           ? plansHere() && (

@@ -367,9 +367,10 @@ export function Ready({ words }: { words?: string }) {
             )}
             {show === 'nearest' && (
               <p className="rd-say">
-                <b>None of these does exactly that.</b>
+                {/* What there is comes first (31 December 2026): "None of these does exactly that" read as a let-down to all three who tried it. */}
+                <b>{found.length > 1 ? 'These come closest.' : 'This comes closest.'}</b>
                 <br />
-                {found.length > 1 ? 'These are the nearest.' : 'This is the nearest.'}
+                {back ? 'Not quite it? Say what you want below.' : 'None of ours does exactly that.'}
               </p>
             )}
             {show === 'none' && (
@@ -411,7 +412,7 @@ export function Ready({ words }: { words?: string }) {
       </div>
       {back && !said.care && (
         <div className="scr-foot">
-          <Slab size="lg" sound="pick" onClick={describe}>
+          <Slab size="lg" tone={STORE && (show === 'nearest' || show === 'none') ? 'acc' : undefined} sound="pick" onClick={describe}>
             {ai && !full && said.asked ? 'Make it with AI' : STORE ? 'Describe my own tool' : 'Describe my own app'}
           </Slab>
         </div>

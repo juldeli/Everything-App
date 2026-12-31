@@ -2,10 +2,12 @@
   "applinks": {
     "details": [
       {
-        "appIDs": ["TEAMNUMBER.com.juldeli.everything"],
+        "appIDs": [
+          "TEAMNUMBER.com.juldeli.everything"
+        ],
         "components": [
           {
-            "/": "/Everything-App/",
+            "/": "/t/",
             "#": "/m/*",
             "comment": "The address of one mini app. Nothing else on this site opens the iPhone app."
           }

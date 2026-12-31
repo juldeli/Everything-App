@@ -4,6 +4,8 @@ import { createPortal } from 'react-dom';
 import { NATIVE } from '../config';
 import { usePullDown } from '../lib/pull';
 import { useDictate } from '../lib/dictate';
+import { Ear } from './Ear';
+import { VoiceGlow } from './VoiceGlow';
 import { cx, fmt } from '../lib/util';
 import { type MoStyle, type MoView, plantStage } from '../lib/momentum';
 import { haptic } from '../lib/native';
@@ -459,17 +461,10 @@ export function DictField({
         )}
         {d.can && (
           <button type="button" className={cx('k-mic', d.on && 'on')} aria-label={d.on ? 'Stop dictating' : 'Dictate'} aria-pressed={d.on} onClick={d.toggle}>
-            {d.on ? (
-              <svg viewBox="0 0 24 24" aria-hidden="true">
-                <rect x="7" y="7" width="10" height="10" rx="2" fill="currentColor" />
-              </svg>
-            ) : (
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                <path d="M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3M5 11a7 7 0 0 0 14 0M12 18v3" />
-              </svg>
-            )}
+            <Ear now={d.on ? 'hear' : 'mic'} />
           </button>
         )}
+        <VoiceGlow on={d.hears} level={d.level} />
       </div>
       {(d.on ? d.say : d.note) && (
         <p className={cx('k-dict-note small', d.on ? 'is-on' : 'muted')} role="status">
