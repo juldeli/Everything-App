@@ -35,13 +35,13 @@ class Phone(ready.Phone):
         """One of ours, made as anything else is: its looks to pick from, at once."""
         try: self.page.wait_for_selector('.q-step:has-text("Pick its look")', timeout=8000)
         except Exception as e: fault(where, f'the looks did not come: {str(e)[:80]}')
-        self.page.wait_for_timeout(500)
+        self.page.wait_for_timeout(500)  # timing: anything it sends would have gone by then
 
     def boxed(self, where):
         """The words of a card stand in the first screen's box, and nothing has begun."""
         try: self.page.wait_for_function("() => /start/.test(location.hash) && (document.querySelector('.h-start .h-box') || {}).value?.length > 5", timeout=8000)
         except Exception as e: fault(where, f'a card does not put its words in the box: {str(e)[:80]}')
-        self.page.wait_for_timeout(900)
+        self.page.wait_for_timeout(900)  # timing: the box stands still, or the finger misses its arrow
 
     """The phone of tests/ready.py with a finger, and with the browser's own mark of a test taken away, which turns the screen changes off."""
 
