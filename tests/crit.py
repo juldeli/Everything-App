@@ -279,6 +279,10 @@ def bg(b):
     got = pg.evaluate("""async (code) => { const c = document.createElement('canvas'); c.width = c.height = 50; const x = c.getContext('2d'); x.fillStyle = 'rgb(206, 204, 200)'; x.fillRect(0, 0, 50, 50);
       const f = new Function('soon', code + ';return bgAt')(() => {}), plain = f(); document.getElementById('wall').style.backgroundImage = 'url(' + c.toDataURL() + ')'; f(); await new Promise((r) => setTimeout(r, 200)); return [plain, f()]; }""", code)
     check(got == ['rgb(255, 255, 255)', 'rgb(206, 204, 200)'], f'the strip over a row of choices, and over a picture: {got}'); pg.close()
+    # Two boxes for a time side by side keep to their halves on an iPhone, which gives such a box a width of its own unless it is told not to draw it (1 January 2027).
+    pg = ctx.new_page(); pg.goto('file://' + os.path.join(ROOT, 'kit/out/planner.html')); pg.wait_for_timeout(600)
+    got = pg.evaluate("() => { const d = document.body.appendChild(document.createElement('div')); d.className = 'pl-routine'; d.innerHTML = '<label><span>One</span><input class=\"ui-input\" type=\"time\"></label>'.repeat(2); return [...d.querySelectorAll('input')].map((e) => { const c = getComputedStyle(e), r = e.getBoundingClientRect(); return [c.appearance, c.minWidth, r.left >= 0 && r.right <= innerWidth]; }); }")
+    check(got == [['none', '0px', True]] * 2, f'the two times on the first page of Planner: {got}'); pg.close()
     print(f'  bg: {seen} tabs'); check(seen >= 60, f'only {seen} tabs looked at'); ctx.close()
 
 

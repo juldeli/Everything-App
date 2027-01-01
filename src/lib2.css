@@ -218,3 +218,6 @@ i.lb-coat.h-mk { display: block; box-shadow: none; border-radius: 0; }
   .app .lb-card, .lb-page.is-up { transition: none; }
   .app .lb-card.is-pressing { transform: none; }
 }
+/* The library's cards with the phone's larger text on a small phone: the letter gives its place to the words, which were cut off at the foot (1 January 2027). */
+@media (max-height: 740px) { html[data-big] .h-bans .h-ban .h-ban-icon { display: none; } }
+@media (max-width: 340px) { html[data-big] .h-bans .h-ban .h-ban-name { font-size: 15px !important; } html[data-big] .h-bans .h-ban .h-ban-idea { font-size: 11px; } }

@@ -234,3 +234,10 @@ def a_sleep_nobody_ended_asks_when_they_woke(a):
     _open(a, run={'sleep': {'t': _ms('2026-12-14T13:41')}}); a.tap(css='[data-tile=sleep]')
     a.yes('When did they wake up?' in _words(a, '#sl-cap') and a.count('#sl-stop') == 0, 'it does not ask'); a.tap(css='#sl-save'); a.yes(not _kept(a)['ev'] and a.count('.ui-toast.is-open') == 0, 'saved, or a note lies over the button')
     _put(a, '#sl-to', '2026-12-14T15:11'); a.tap(css='#sl-save'); e = _kept(a)['ev']; a.yes(len(e) == 1 and e[0]['end'] - e[0]['t'] == 90 * 60000 and not _kept(a)['run'], 'the time typed in was not kept')
+
+
+def a_weight_no_baby_has_is_not_taken(a):
+    "999999999 as a weight was kept, and Insights never opened again: its chart drew a line for every ten kilos (the \"try to break it\" test, 1 January 2027)."
+    _open(a, [_ev('grow', '2026-12-10T09:00', kg=999999999, cm=0, head=0), _ev('grow', '2026-12-12T09:00', kg=5.2, cm=0, head=0)])
+    a.tap(css='#home [data-ins]:not(.ui-navbtn)'); a.yes('Growth' in _words(a, '#ins'), 'Insights does not open over a weight kept earlier')
+    n = a.js("() => document.querySelectorAll('#ins line').length"); a.yes(n < 60, f'{n} lines in its charts')

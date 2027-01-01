@@ -648,3 +648,7 @@ Every fault reported becomes a check that fails the build, never only a written 
 | 1 Jan (Julian's recording) | Another look for the library came through a moment of bare background, like a blink | `tests/jumps.py` look (the old one stays until the new one covers it) |
 | 1 Jan (Julian's recording, 4:38) | A tapped idea opened an app at once, and a wish without a plan led to a bare page "Make me a..." | `tests/fixwalks.py` bare; `tests/native.py` wish, words |
 | 1 Jan (found while mending the settings page) | VoiceOver was left nowhere after an app's settings had closed | `tests/native.py` focus |
+| 1 Jan (Julian's recording, 1:24) | On an iPhone Planner's two boxes for a time ran into each other and off the right edge | `tests/crit.py` bg (the kit tells the phone to keep such a box to its place) |
+| 1 Jan (Julian's recording, 1:31 and 3:03) | The strip over an app was a white band over a picture, and took the colour of a row of choices that passed under it | `tests/crit.py` bg |
+| 1 Jan ("try to break it" test) | A weight of 999999999 was kept in Baby and its Insights never opened again | `tests/mended/` baby (too much for a baby is not taken; a chart never draws more lines than can be told apart) |
+| 1 Jan ("try to break it" test) | A name that starts with an emoji had half an emoji as its letter; one long word ran over the picture on You; with the phone's larger text cards cut their words off and words broke in two | `tests/lib2.py` big |

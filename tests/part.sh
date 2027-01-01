@@ -125,7 +125,7 @@ case "$name" in
   sheets) built; phone; PORT=8881 python3 tests/sheets.py ;;
   library) built; phone; PORT=8821 python3 tests/library.py ;;
   # An app opens out of its card and goes back into it, comes off the screen in a hand, and the orange full stop goes along (29 December 2026).
-  lib2) built; DIST="$WEB" PORT=9661 python3 tests/lib2.py own moves edges swift ;;
+  lib2) built; DIST="$WEB" PORT=9661 python3 tests/lib2.py own big moves edges swift ;;
   # Buying: Apple's shop stood in for. Every pay screen and price, every state a plan can be in, and the iPhone app both with plans on (built
   # by the test itself) and as it is sent while they are off.
   pay) built; phone; PORT=8911 python3 tests/pay.py ;;

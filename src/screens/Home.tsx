@@ -432,7 +432,7 @@ function useLook(tool: Tool) {
   const fontId = useStore<string | null>('app-font:' + tool.id, null);
   const picked = useStore<string | null>('app-accent:' + tool.id, null);
   // The iPhone app has only written apps and our own (ToolHost.tsx says the same).
-  if (!NATIVE && tool.def !== 'app') return { app: false, bg: '', ink: '', acc: '', face: undefined as string | undefined, idea: defById(tool.def)?.label || '', mark: (tool.name.trim()[0] || '•').toUpperCase() };
+  if (!NATIVE && tool.def !== 'app') return { app: false, bg: '', ink: '', acc: '', face: undefined as string | undefined, idea: defById(tool.def)?.label || '', mark: markLetter(tool.name) };
   const c = conceptOf(html.slice(0, 1500));
   const bg = c.colours[0] || '#1d1d1f';
   const ink = inkOn(bg);
@@ -440,7 +440,7 @@ function useLook(tool: Tool) {
   const font = fontById(fontId);
   if (font) loadFont(font);
   const face = font ? `'${font.display}', ${font.kind === 'serif' ? 'ui-serif, Georgia, serif' : font.kind === 'mono' ? 'ui-monospace, Menlo, monospace' : 'system-ui, sans-serif'}` : undefined;
-  return { app: true, bg, ink, acc, face, idea: shortOf(c), mark: (tool.name.trim()[0] || '•').toUpperCase() };
+  return { app: true, bg, ink, acc, face, idea: shortOf(c), mark: markLetter(tool.name) };
 }
 
 /** An app's icon (0.42, a friend of Julian's: the letter-and-dot icons looked boring): the app's own colour as a glossy tile,
@@ -1477,6 +1477,8 @@ export function useIdeas(picks: Card[], rows: number, list: React.RefObject<HTML
   };
   return open;
 }
+/** The letter an app is known by: its name's first letter or number, or else its first sign whole. (Half an emoji was taken, and drew a broken one: 1 January 2027.) */
+export const markLetter = (name: string): string => (/[\p{L}\p{N}]/u.exec(name)?.[0] || Array.from(name.trim())[0] || '•').toUpperCase();
 export const cap = (w: string) => w.charAt(0).toUpperCase() + w.slice(1);
 
 /** What an idea is called on its card: one name, three words at most. */
@@ -2019,7 +2021,7 @@ function AppTile({ tool }: { tool: Tool }) {
   const acc = shownAccent(picked, html) || (c[1] && c[1] !== bg ? c[1] : inkOn(bg));
   const font = fontById(fontId);
   if (font) loadFont(font);
-  const mark = (tool.name.trim()[0] || '•').toUpperCase();
+  const mark = markLetter(tool.name);
   return (
     <span className="h-tile" style={{ background: bg, color: acc, fontFamily: font ? `'${font.display}', ui-serif, Georgia, serif` : undefined }} aria-hidden="true">
       {mark}

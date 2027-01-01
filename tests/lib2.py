@@ -17,6 +17,7 @@
   edges   what has no card to grow out of, or no picture on it: a link, a removed app, a reported one, one that can be locked, a card half off the screen,
           the phone's own swipe, the hold menu; each ends where it should and nothing is left over
   own     an app somebody asked for shows itself in a phone in every look, never a letter; all cards one size
+  big     the phone's larger text on small phones, a name that starts with an emoji, a name of one long word
   row     Make another is the row everybody has: a picture and a name, no end, no film
   switch  with nothing picked it is the look with drawn phones
   swift   nothing stands between a tap and the first moving picture; the library is there on the way back; another card can be tapped at once; no app starts
@@ -673,7 +674,39 @@ def part_own(pw, b):
         over(s, f'own, look {look}')
 
 
-PARTS = {'own': part_own, 'cuts': part_cuts, 'facts': part_facts, 'page': part_page, 'looks': part_looks, 'moves': part_moves, 'edges': part_edges, 'row': part_row, 'switch': part_switch, 'swift': part_swift}
+def part_big(pw, b):
+    """The phone's text at 135% on small phones, and names nobody planned for (the "try to break it" test, 1 January 2027): no line of words is cut off at a card's foot, no
+    ordinary word breaks in two, an emoji's half is never drawn as an app's letter, and one long word stays beside the picture on You."""
+    grow = subprocess.run(['node', 'scripts/big-text.mjs'], cwd=ROOT, capture_output=True, text=True, check=True).stdout
+    SIZES['320x568'] = (320, 568, 0, 0)
+    def add(x):
+        for t, n in zip(x['tools'], ('Christmas Shopping', 'Supercalifragilisticexpiali', '\U0001f525 Streaks', 'Budget')): t['name'] = n
+    for size in ('375x667', '320x568'):
+        s = phone(b, ['shopping', 'calories', 'habits', 'budget'], size, q='apple=1', extra=add)
+        s.p.wait_for_selector('.h-ban-name')
+        yes([x[0] for x in s.p.evaluate("() => [...document.querySelectorAll('.h-ban .h-icon2-mark')].map((e) => e.textContent.trim())")] == ['B', 'S', 'S', 'C'], f'big {size}: the letters of the apps are {s.p.evaluate("() => [...document.querySelectorAll(`.h-ban .h-icon2-mark`)].map((e) => e.textContent)")}')
+        s.p.wait_for_timeout(2500)  # timing: the cards have come, as somebody has them before they make their text larger
+        s.p.add_script_tag(content=grow)
+        s.p.evaluate('() => bigText(135)')
+        s.p.wait_for_timeout(700)  # timing: the letters have grown
+        cut = s.p.evaluate("""() => [...document.querySelectorAll('.h-ban')].filter((c) => { const i = c.querySelector('.h-ban-idea'), n = c.querySelector('.h-ban-name'); const a = c.getBoundingClientRect();
+          return i && (i.getBoundingClientRect().bottom > a.bottom + 1 || n.getBoundingClientRect().bottom > i.getBoundingClientRect().top + 1); }).map((c) => c.querySelector('.h-ban-name').textContent)""")
+        yes(not cut, f'big {size}: cut off at the foot of their cards: {cut}')
+        split = """(q) => [...document.querySelectorAll(q)].flatMap((e) => { const out = [], w = document.createTreeWalker(e, 4); for (let n; (n = w.nextNode());) for (const m of n.data.matchAll(/[A-Za-z]{2,12}/g)) { if (n.data.match(/[A-Za-z]{13,}/)) continue;
+          const r = document.createRange(); r.setStart(n, m.index); r.setEnd(n, m.index + m[0].length); if (new Set([...r.getClientRects()].map((x) => Math.round(x.top))).size > 1) out.push(m[0]); } return out; })"""
+        got = s.p.evaluate(split, '.h-ban-name, .h-ban-idea')
+        yes(not got, f'big {size}: words broken in two on the cards: {got}')
+        s.p.evaluate("() => { location.hash = '#you'; }")
+        s.p.wait_for_selector('.y2-app')
+        s.p.wait_for_timeout(1200)  # timing: the page has come
+        got = s.p.evaluate(split, '.y2-app-t > *')
+        yes(not got, f'big {size}: words broken in two on You: {got}')
+        over_ = s.p.evaluate("() => [...document.querySelectorAll('.y2-app')].filter((c) => [...c.querySelectorAll('.y2-app-t > *')].some((e) => { const r = document.createRange(); r.selectNodeContents(e); return r.getBoundingClientRect().right > c.querySelector('.y2-app-p').getBoundingClientRect().left; })).map((c) => c.innerText)")
+        yes(not over_, f'big {size}: words over a picture on You: {over_}')
+        over(s, f'big {size}')
+
+
+PARTS = {'big': part_big, 'own': part_own, 'cuts': part_cuts, 'facts': part_facts, 'page': part_page, 'looks': part_looks, 'moves': part_moves, 'edges': part_edges, 'row': part_row, 'switch': part_switch, 'swift': part_swift}
 
 
 def main():
