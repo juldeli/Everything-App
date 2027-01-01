@@ -6,6 +6,10 @@ name: Stress test tools
 
 on:
   workflow_dispatch:
+    inputs:
+      what:
+        description: 'mac (random taps on a simulated iPhone) or buttons (does each button do the right thing, in Safari and Chrome)'
+        default: mac
   push:
     branches: [stress]
 
@@ -13,11 +17,55 @@ permissions:
   contents: read
 
 concurrency:
-  group: stress-${{ github.ref }}
+  group: stress-${{ github.ref }}-${{ inputs.what || 'mac' }}
   cancel-in-progress: true
 
 jobs:
+  # Each control of a ready-made app, as deep as it goes, tapped by a finger and compared with the list of what it should change (tests/stress/right/).
+  # Needs no secret, opens only the built pages, and reaches no server.
+  buttons:
+    if: ${{ inputs.what == 'buttons' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    env:
+      PLAYWRIGHT: 1.63.0
+      CHROME: 158.0.8127.107
+    strategy:
+      fail-fast: false
+      max-parallel: 6
+      matrix:
+        part: [0, 1, 2, 3, 4, 5, 6, 7]
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.13'
+      - uses: actions/cache@v5
+        with:
+          path: ~/store
+          key: browsers-${{ env.PLAYWRIGHT }}-${{ env.CHROME }}-1
+      - run: npm ci
+      - run: bash scripts/browsers.sh
+      - run: bash scripts/kit-build.sh
+      - name: Every button, in Safari's engine
+        run: |
+          cd tests/stress/right; mkdir -p out
+          awk "NR%8==${{ matrix.part }}" apps.txt > mine.txt; cat mine.txt
+          KIT=$GITHUB_WORKSPACE/kit/out LIST=out ENGINE=webkit SECS=3000 MOST=700 xargs -a mine.txt -P4 -n1 python3 right.py learn 2>&1 | tee out/said-${{ matrix.part }}.txt
+      - uses: actions/upload-artifact@v5
+        if: always()
+        with:
+          name: buttons-${{ matrix.part }}
+          path: tests/stress/right/out
+
   tools:
+    if: ${{ inputs.what != 'buttons' }}
     runs-on: xcode-27 # the machine ios.yml uses; idb is only made for this kind of Mac (Apple silicon)
     timeout-minutes: 330
     env:
