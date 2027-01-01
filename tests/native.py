@@ -720,7 +720,7 @@ def t_tray(b, e, s):
         w.go('t/' + id)
         p.locator('.ap-frame').wait_for()
         w.wait(1200)
-        p.click('.hb-gear')
+        if not p.locator('.mn-sheet').count(): p.click('.hb-gear')
         w.wait(600)
         p.locator('button:visible', has_text='Remove this app').last.click()
         w.wait(600)
@@ -856,8 +856,8 @@ def t_wish(b, e, s):
     ok([x for x in serv.asked[n:] if x != 'ping'] == [], f'something that was here was asked for again: {serv.asked[n:]}')
     # Stopped by hand: the words are in the box, and the next start is a clean one.
     asking.stop(w.page)
-    upto(w, '.mk-text')
-    ok(w.page.input_value('.mk-text') == 'a counter for my press-ups', 'the wish did not come back: "' + w.page.input_value('.mk-text') + '"')
+    upto(w, '.h-start .h-box')
+    ok(w.page.input_value('.h-start .h-box') == 'a counter for my press-ups', 'the wish did not come back: "' + w.page.input_value('.h-start .h-box') + '"')
     w.wait(700)
     ok(w.read('build-now') is None and w.page.evaluate("!('build-now.json' in JSON.parse(localStorage.getItem('__files')))"), 'a build stopped by hand is still remembered')
     # What an app saved a moment ago is written as it is put away, not a while later.
@@ -981,6 +981,11 @@ def t_launch(b, e, s):
     return w
 
 
+def gear(w):
+    """An app's settings, unless they still stand: a sheet opened from them closes back onto them (1 January 2027)."""
+    if not w.page.locator('.mn-sheet').count(): w.page.click('.hb-gear')
+
+
 def t_focus(b, e, s):
     """13: a sheet takes the focus and gives it back to its button; no ring is drawn round either after a tap."""
     w = Phone(b, e, s).plant([('water1', 'Water', model('water'))], hash='t/water1')
@@ -1002,7 +1007,10 @@ def t_focus(b, e, s):
     ok('k-sheet' in w.page.evaluate(at)[0], f'the second sheet did not take the focus: {w.page.evaluate(at)}')
     w.page.locator('.k-sheet .k-icon').tap()
     w.wait(500)
-    ok('hb-gear' in w.page.evaluate(at)[0], f'after a sheet opened from a sheet the focus is lost: {w.page.evaluate(at)}')
+    ok(w.page.evaluate("document.activeElement.textContent.includes('Report')"), f'after a sheet opened from the settings the focus is lost: {w.page.evaluate(at)}')
+    w.page.locator('.mn-sheet').get_by_role('button', name='Back', exact=True).tap()
+    w.wait(700)
+    ok('hb-gear' in w.page.evaluate(at)[0], f'after the settings the focus is lost: {w.page.evaluate(at)}')
     # A box to type in keeps it: the one in Customise, which an app made with AI has. (It opens with the app in view and no keyboard.)
     looks.customise(w.page, tap=True)
     w.page.locator('.cu-box textarea').tap()
@@ -1025,8 +1033,8 @@ def t_focus(b, e, s):
     # Nothing on the page selects or lifts, and what is typed still does.
     got = w.page.evaluate("[...['body', '.y2-n', 'a.y-row', '.y2-covers'].map((q) => getComputedStyle(document.querySelector(q)).webkitUserSelect), getComputedStyle(document.querySelector('a.y-row')).webkitUserDrag]")
     ok(set(got) == {'none'}, f'something can still be picked up: {got}')
-    w.go('make')
-    ok(w.page.evaluate("getComputedStyle(document.querySelector('.mk-text')).webkitUserSelect") in ('text', 'auto'), 'what is typed can no longer be selected')
+    w.go('start')
+    ok(w.page.evaluate("getComputedStyle(document.querySelector('.h-start .h-box')).webkitUserSelect") in ('text', 'auto'), 'what is typed can no longer be selected')
     return w
 
 
@@ -1111,12 +1119,6 @@ def t_keys(b, e, s):
         w.wait(200)
         ok(not w.page.evaluate("document.activeElement.classList.contains('h-box')"), f'{name}: a tap on nothing left the keyboard up')
         w.keyboard(0)
-        w.go('make')
-        w.page.locator('.mk-text').focus()
-        w.keyboard(K)
-        w.page.fill('.mk-text', 'a counter for my press-ups')
-        w.wait(300)
-        seen('.mk-text, .scr-foot .k-slab', 'the box or "Start building"')
         w.keyboard(0)
         w.go('ready')
         ok(not w.page.locator('.rd input').count(), f'{name}: the list of our own apps has a box to type in')  # no search in the App Store version (30 December 2026)
@@ -1270,7 +1272,7 @@ def t_alerts(b, e, s):
         tasks[0]['done'] = None
         put('todo:v1', {'tasks': tasks, 'lists': [], 'log': []})
     n = len(w.calls('LocalNotifications.cancel'))
-    w.page.click('.hb-gear')
+    gear(w)
     w.wait(400)
     w.page.click('.mn-sheet button:has-text("Alert me at a task’s time: on")')
     w.wait(500)
@@ -1396,7 +1398,7 @@ def t_notes(b, e, s):
     w.page.evaluate('window.__may = false')
     w.enter('water1')
     ok(w.page.locator('.k-toast').count() and 'can’t reach you' in w.page.inner_text('.k-toast'), 'the reminder cannot come, and nothing says so')
-    w.page.click('.hb-gear')
+    gear(w)
     w.wait(500)
     ok('Daily reminder: off' in w.page.inner_text('.mn-sheet'), 'the menu says that the reminder is on')
     w.page.keyboard.press('Escape')
@@ -1405,7 +1407,7 @@ def t_notes(b, e, s):
     w.enter('water1')
     ok(not w.page.locator('.k-toast').count(), 'it is said every time')
     w.enter('focus1')
-    w.page.click('.hb-gear')
+    gear(w)
     w.wait(500)
     ok('Tell me when time is up: off' in w.page.inner_text('.mn-sheet'), 'the menu says that the timer’s note is on')
     return w
@@ -1422,7 +1424,7 @@ def t_reported(b, e, s):
     held = lambda: w.page.evaluate("Object.keys(JSON.parse(localStorage.getItem('__left') || '{}')).length")
     def report(id):
         w.enter(id)
-        w.page.click('.hb-gear')
+        gear(w)
         w.wait(400)
         w.page.click('.mn-sheet [aria-label="Report this app"]')
         w.wait(400)
@@ -1469,7 +1471,7 @@ def t_times(b, e, s):
         w.go('t/' + id)
         w.page.locator('.ap-frame').wait_for()
         w.wait(700)
-        w.page.click('.hb-gear')
+        gear(w)
         w.wait(400)
         w.page.click('.mn-sheet button:has-text("Daily reminder")')
         w.wait(400)
@@ -1527,7 +1529,7 @@ def t_skip(b, e, s):
     w.go('t/water1')
     w.page.locator('.ap-frame').wait_for()
     w.wait(700)
-    w.page.click('.hb-gear')
+    gear(w)
     w.wait(400)
     w.page.click('.mn-sheet button:has-text("Daily reminder")')
     w.wait(500)
@@ -1611,7 +1613,7 @@ def t_refused(b, e, s):
     w.wait(800)
     w.page.evaluate('window.__may = false')
     def remind():
-        w.page.click('.hb-gear')
+        gear(w)
         w.wait(400)
         w.page.click('.mn-sheet button:has-text("Daily reminder")')
         w.wait(400)
@@ -1686,7 +1688,7 @@ def t_rung(b, e, s):
     w.page.evaluate("""() => localStorage.setItem('__rung', JSON.stringify([{ id: 5, title: 'To-do', body: 'Collect test result', extra: { tool: 'todo1' } }, { id: 6, title: 'Water', body: 'Your daily reminder. Tap to open it.', extra: { tool: 'water1' } }]))""")
     rung = lambda: [n['id'] for n in w.page.evaluate("JSON.parse(localStorage.getItem('__rung') || '[]')")]
     w.enter('todo1')
-    w.page.click('.hb-gear')
+    gear(w)
     w.wait(400)
     looks.row(w.page, 'Remove this app').click()
     w.wait(500)
@@ -1714,17 +1716,13 @@ def t_words(b, e, s):
             print(f'       note: the iPhone app still holds the words "{bad}" (shown or not: see below)')
     w = Phone(b, e, s, Writer(ping=False)).plant([('aiapp1', 'Words', app('<h1>Words</h1>', '', 'Words'))])
     odd = []
-    for where in ('', 'you', 'make', 'start', 'ready', 't/aiapp1'):
+    for where in ('', 'you', 'start', 'ready', 't/aiapp1'):
         w.go(where)
         said = w.page.evaluate("document.getElementById('app').innerText")
         for word in ('link', 'browser', 'web page', 'website', 'Safari', 'Home Screen'):
             if word.lower() in said.lower():
                 odd.append(f'{where or "library"}: {word}')
     ok(not odd, f'words that say this is a web page: {odd}')
-    w.go('make')
-    w.page.fill('.mk-text', 'a counter')
-    says = w.page.inner_text('.scr-foot .k-slab')
-    ok(says in ('Make it', 'Start building'), 'the button says: ' + says)
     w.ctx.close()
     # Our own code switched off on the server: the line by the first screen's box does not blame a link either.
     w = Phone(b, e, s, lambda which, body: {'ok': True, 'key': True, 'ai': False, 'why': 'no_code'} if which == 'ai' else {'ok': True}).plant()

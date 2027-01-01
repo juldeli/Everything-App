@@ -109,6 +109,18 @@ export function Make({ route }: { route: Route }) {
   const making = useMaking();
   const words = useRef(text);
   words.current = text;
+  // The box itself. In the App Store version that is the first screen's own, with their words in it: this page had a second, bare one, and closing what was being
+  // made ended there (Julian's recording, 1 January 2027, 6:16: "where's the branding?", "no work has been done on it").
+  const toBox = () => {
+    if (!STORE || editId) return setPhase('ask');
+    stop.current?.abort();
+    holdWish(words.current.trim());
+    go('start', undefined, true);
+  };
+  const noBox = STORE && !editId && phase === 'ask' && !have && !gated;
+  useEffect(() => {
+    if (noBox) toBox();
+  }, [noBox]); // eslint-disable-line react-hooks/exhaustive-deps
   useCalmFrame();
 
   useEffect(() => {
@@ -158,7 +170,7 @@ export function Make({ route }: { route: Route }) {
     }
     if (!old && vague(wish)) {
       setEmpty(true);
-      return setPhase('ask');
+      return toBox();
     }
     setEmpty(false);
     const ready = PAYS && !old ? readyFor(wish) : null;
@@ -464,7 +476,7 @@ export function Make({ route }: { route: Route }) {
       <HaveIt
         id={have}
         wish={text.trim()}
-        onBack={() => (setHave(null), setPhase('ask'))}
+        onBack={() => (setHave(null), toBox())}
         onOwn={() => {
           setHave(null);
           run(text.trim());
@@ -479,10 +491,10 @@ export function Make({ route }: { route: Route }) {
         quiet={here}
         k={route.q.k}
         from={round === 1 ? held : null}
-        onBack={() => setPhase('ask')}
+        onBack={() => toBox()}
         onFail={(w) => {
           // "Not now" to sending it to the AI: back to their words, nothing lost.
-          if (w === 'consent') return setPhase('ask');
+          if (w === 'consent') return toBox();
           if (w === 'plan') return toPlans(text.trim());
           setWhy(w);
           setPhase('fail');
@@ -501,7 +513,7 @@ export function Make({ route }: { route: Route }) {
         own={why === 'adult'}
         asked={old ? ask : text.trim()}
         change={old ? 'Back to the app' : 'Change what I asked for'}
-        onChange={() => (old ? back() : setPhase('ask'))}
+        onChange={() => (old ? back() : toBox())}
         onBack={back}
         onSafe={(wish) => {
           // Another app, started the way any other is, from the words the server gave for it.
@@ -510,7 +522,7 @@ export function Make({ route }: { route: Route }) {
         }}
       />
     );
-  if (phase === 'fail' && why === 'declined_care') return <Care say={STORE ? lastNo().say : ''} change={old ? 'Back to the app' : 'Change what I asked for'} onChange={() => (old ? back() : setPhase('ask'))} onBack={back} />;
+  if (phase === 'fail' && why === 'declined_care') return <Care say={STORE ? lastNo().say : ''} change={old ? 'Back to the app' : 'Change what I asked for'} onChange={() => (old ? back() : toBox())} onBack={back} />;
   if (phase === 'fail') {
     return (
       <div className="scr mk">
@@ -537,13 +549,15 @@ export function Make({ route }: { route: Route }) {
               Try again
             </Slab>
           )}
-          <Slab size="lg" sound="back" onClick={() => (old ? back() : setPhase('ask'))}>
+          <Slab size="lg" sound="back" onClick={() => (old ? back() : toBox())}>
             {old ? 'Back to the app' : 'Change what I asked for'}
           </Slab>
         </div>
       </div>
     );
   }
+
+  if (noBox) return <div className="scr mk" />;
 
   // Nothing to make yet: an empty box, or words that say nothing. The same words get the same answer from the first screen's arrow (run,
   // above). Until 22 December 2026 four letters were counted instead: "test" was sent off to do nothing at all, and "gym" and "5k" were not.

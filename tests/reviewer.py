@@ -723,19 +723,7 @@ def walk3(w):
     w.wish('test', 900)
     w.stop('test')
     w.must(not [x for x in w.log if x['fn'] == 'make'], '"test" was sent to the AI', 'sent')
-    was = w.text()
-    w.must('Say in a few words what it should do.' in was, 'after "test" the button is grey and nothing says why', 'dead')
-    # A finger, not a click: the button says that it cannot go on yet (aria-disabled) and takes the tap all the same, to say why.
-    at = w.page.get_by_role('button', name='Make it', exact=True).last.bounding_box()
-    w.page.mouse.click(at['x'] + at['width'] / 2, at['y'] + at['height'] / 2)
-    w.wait(1200)
-    w.stop('test-again')
-    w.must(w.text() != was, '"Make it" with only "test" in the box is black, takes the tap, and does nothing at all', 'dead')
-    for t in ('gym', '5k'):
-        w.page.locator('.mk-ask textarea').first.fill(t)
-        w.wait(200)
-        w.must(w.page.get_by_role('button', name='Make it', exact=True).last.is_enabled(), f'"{t}" can be sent from the first screen and not from this one: "Make it" stays grey under four letters', 'dead')
-    w.stop('gym')
+    w.must('Say in a few words what it should do.' in w.text() and w.page.locator('.h-start').count() == 1, 'after "test" nothing says why it does not go on', 'dead')
 
     w.say['ask'] = lambda b: no(row('R1')) if 'football bets' in b['wish'] else no(CARE) if 'hurt myself' in b['wish'] else no({'row': 'R58', 'say': words('W11'), 'care': False}) if 'cocktail' in b['wish'] else None
     w.home()

@@ -34,6 +34,8 @@ import { getTools } from '../lib/tools';
 import { modelIdOf } from '../lib/tour';
 import { cx } from '../lib/util';
 import { StillFrame } from '../pieces/Still';
+import { PhoneTop, useFace, useMoving } from '../pieces/PhoneTop';
+import { paint } from '../lib/deep';
 import { isModel } from '../lib/models';
 import type { Tool } from '../recipe/types';
 import { Blob } from '../ui/kit';
@@ -64,14 +66,6 @@ function useShot(tool: Tool) {
   return { html, still, data, locked: !!html && !mark };
 }
 
-/** The picture it moves with: one that can be locked has one too (moveMark in lib/still.ts). */
-function useMoving(tool: Tool): Still | null {
-  const html = drawn(useKept(tool.id));
-  const font = useStore<string | null>('app-font:' + tool.id, null);
-  const accent = useStore<string | null>('app-accent:' + tool.id, null);
-  return useStill(tool.id, useMemo(() => moveMark(html, font, accent), [html, font, accent]));
-}
-
 /** How wide a thing is, and again whenever that changes. */
 function useWidth(ref: React.RefObject<HTMLElement | null>): number {
   const [w, setW] = useState(0);
@@ -92,7 +86,10 @@ function useWidth(ref: React.RefObject<HTMLElement | null>): number {
 export function Shot({ tool, size = CUT, soon, clear }: { tool: Tool; size?: { w: number; h: number }; soon?: boolean; clear?: boolean }) {
   const { still, locked, html } = useShot(tool);
   const look = useLook(tool);
-  const ours = locked ? modelIdOf(html) : '';
+  const model = useMemo(() => modelIdOf(html), [html]);
+  const ours = locked ? model : '';
+  const moving = useFace(tool);
+  const phone = look.app && !clear && !isModel(model) ? moving : null; // one made from their own words: the app itself, in a phone
   const ref = useRef<HTMLSpanElement>(null);
   const w = useWidth(ref);
   const page = useMemo(() => (clear ? bare(still?.pic || '') : still?.pic || ''), [still, clear]);
@@ -106,8 +103,15 @@ export function Shot({ tool, size = CUT, soon, clear }: { tool: Tool; size?: { w
     const t = window.setTimeout(() => setHad((l) => l.slice(-1)), 260);
     return () => window.clearTimeout(t);
   }, [had, up]);
+  const field = useField(tool);
   const art = !!ours && isModel(ours);
   const mark = !art && !page && (!still || still.pic === '' || !look.app); // nothing drawn yet, or an app with no drawing and no number on its first screen
+  if (phone)
+    return (
+      <span className="lb-shot has-phone" ref={ref} data-up="" style={{ background: field }} aria-hidden="true">
+        <PhoneTop still={phone} wait={soon} />
+      </span>
+    );
   return (
     <span className="lb-shot" ref={ref} data-up={up >= 0 || art ? '' : undefined} data-mid={still?.mid} style={{ background: look.app ? still?.bg || look.bg : undefined }} data-hue={look.app ? undefined : tool.look.hue || undefined} aria-hidden="true">
       {art && <img className="lb-ours" src={posterOf(ours)} alt="" draggable={false} />}
@@ -129,6 +133,32 @@ export function Shot({ tool, size = CUT, soon, clear }: { tool: Tool; size?: { w
           <StillFrame key={x.k} page={x.page} wait={soon} onUp={() => setUp((n) => Math.max(n, x.k))} className={cx('lb-page', (up >= x.k || x === had[0]) && 'is-up')} style={{ width: size.w, height: size.h, transform: `scale(${w / size.w})` }} />
         ))}
     </span>
+  );
+}
+
+/** The colour a phone stands on: the app's own two, as on its cover (pieces/Cover.tsx). */
+function useField(tool: Tool): string {
+  const look = useLook(tool);
+  return useMemo(() => {
+    const a = paint(look.bg || '#ffffff', [look.acc || '#5856d6']).field[0];
+    return `linear-gradient(180deg, ${a}, color-mix(in oklab, ${a} 76%, #000))`; // one colour, a little deeper at its foot: calm
+  }, [look.bg, look.acc]);
+}
+/** The one opened last, over the whole top of version 2: its real screen in a large phone, the sheet over its lower half. A small drawing stood there blown up
+ *  until 1 January 2027, and looked blurred (Julian's recording, 6:37: "it looks off"). */
+function Hero({ tool }: { tool: Tool }) {
+  const still = useFace(tool);
+  const field = useField(tool);
+  const look = useLook(tool);
+  const top = paint(look.bg || '#ffffff', [look.acc || '#5856d6']).field[0];
+  if (!still || !look.app) return <Tall tool={tool} soon />;
+  return (
+    <>
+      <i className="lb-above" style={{ background: top }} />
+      <span className="lb-stand" style={{ background: field }}>
+        <PhoneTop still={still} wait />
+      </span>
+    </>
   );
 }
 
@@ -282,8 +312,8 @@ function AppCard({ tool, kind, n }: { tool: Tool; kind: 'wide' | 'low' | 'row' |
   );
 }
 
-/** One app in the plain list: its mark, its name and its one true line. */
-function Line({ tool }: { tool: Tool }) {
+/** One app in the plain list: a small picture of it, its name and its one true line. */
+function Line({ tool, n }: { tool: Tool; n: number }) {
   const look = useLook(tool);
   const hidden = useHidden(tool.id);
   const fact = useFact(tool);
@@ -292,11 +322,8 @@ function Line({ tool }: { tool: Tool }) {
   return (
     <button type="button" className={cx('lb-line', hidden && 'is-hid')} data-tid={tool.id} {...hold} onClick={() => openApp(tool)} aria-label={`Open ${tool.name}. ${line}`}>
       {look.app ? (
-        <span className="lb-mk h-mk" style={markStyle(look.acc)} aria-hidden="true">
-          <span className="h-icon2-mark" style={{ fontFamily: look.face }}>
-            {look.mark}
-            <i />
-          </span>
+        <span className="lb-pic" aria-hidden="true">
+          <Shot tool={tool} size={CUT_S} soon={n < 9} />
         </span>
       ) : (
         <span className="lb-mk" data-hue={tool.look.hue || undefined} aria-hidden="true">
@@ -316,17 +343,6 @@ function Line({ tool }: { tool: Tool }) {
 
 // ---------- the library ----------
 
-/** Which cards are large: all of them up to three apps, then the first two. When one is taken out the others keep the size they have, so nothing under a
- *  finger grows: they are shared out again when an app has been opened or made. */
-function useWide(all: Tool[], last: string): (id: string) => boolean {
-  const was = useRef<{ last: string; ids: string[]; low: Set<string> } | null>(null);
-  const ids = all.map((t) => t.id);
-  const w = was.current;
-  if (!w || w.last !== last || ids.some((id) => !w.ids.includes(id))) was.current = { last, ids, low: new Set(ids.length > 3 ? ids.slice(2) : []) };
-  const low = was.current!.low;
-  return (id) => !low.has(id);
-}
-
 function Lib2({ tools, ai, look }: { tools: Tool[]; ai: boolean; look: LibLook }) {
   const lastId = useStore<string>('last-open', '');
   const newest = tools.slice().reverse();
@@ -335,7 +351,6 @@ function Lib2({ tools, ai, look }: { tools: Tool[]; ai: boolean; look: LibLook }
   useCalmFrame(useContext(Runs) !== 'off');
   useFirstPlans(all);
   const cards = useCards(tools, ai);
-  const wide = useWide(all, lastId);
   const top = <LibTop n={tools.length} />;
   const plan = <PlanLine />; // PAY: one line, only when there is something to know about the plan
   const another = <AnotherRow picks={cards} tools={all} />;
@@ -347,7 +362,7 @@ function Lib2({ tools, ai, look }: { tools: Tool[]; ai: boolean; look: LibLook }
             <>
               {/* The one opened last, over the whole top; it is the first in the list on the sheet as well, which is how it is named and held. */}
               <div className="lb-hero" data-hero={all[0].id} onClick={() => openApp(all[0])} aria-hidden="true">
-                <Tall tool={all[0]} soon />
+                <Hero tool={all[0]} />
               </div>
               <div className="lb-sheet">
                 {top}
@@ -384,7 +399,7 @@ function Lib2({ tools, ai, look }: { tools: Tool[]; ai: boolean; look: LibLook }
               {top}
               {plan}
               <div className="lb-list">
-                {all.flatMap((t) => [<Line key={t.id} tool={t} />, <CardOptions key={t.id + '-o'} tool={t} />])}
+                {all.flatMap((t, i) => [<Line key={t.id} tool={t} n={i} />, <CardOptions key={t.id + '-o'} tool={t} />])}
               </div>
               {another}
             </>
@@ -393,7 +408,7 @@ function Lib2({ tools, ai, look }: { tools: Tool[]; ai: boolean; look: LibLook }
               {top}
               {plan}
               {all.map((t, i) => (
-                <AppCard key={t.id} tool={t} n={i} kind={wide(t.id) ? 'wide' : 'low'} />
+                <AppCard key={t.id} tool={t} n={i} kind="wide" />
               ))}
               {another}
             </>
@@ -549,7 +564,7 @@ export default function Stage({ tool, route, kept }: { tool?: Tool; route: Route
     // Reported, switched off, locked: another page than the one on its card comes, or no picture stands there.
     if (!all.length || all.some((c) => c.matches('.is-hid') || c.querySelector('.pl-lock'))) return null;
     const card = all.find((c) => c === touched.current) || all[0];
-    return card.querySelector<HTMLElement>('.h-peek-screen, .lb-pic, .lb-mk');
+    return card.querySelector<HTMLElement>('.h-peek-screen, .pt-screen') || card.querySelector<HTMLElement>('.lb-pic, .lb-mk');
   };
   const measure = (x: string): Spot | null => {
     const el = picOf(x);
@@ -570,9 +585,9 @@ export default function Stage({ tool, route, kept }: { tool?: Tool; route: Route
     const r = el.getBoundingClientRect();
     const st = box.querySelector<HTMLElement>('.lb-st')?.offsetHeight || 0;
     const [W, H] = [b.width, b.height];
-    const phone = el.classList.contains('h-peek-screen');
+    const phone = el.matches('.h-peek-screen, .pt-screen');
     // What of it is on the screen: a drawn phone goes on under its card's lower edge, and a card under the list's.
-    const edges = [b, ...(phone ? [el.closest('.h-ban')!.getBoundingClientRect(), el.closest('.h-bans')!.getBoundingClientRect()] : [])];
+    const edges = [b, ...(phone ? [el.closest('.h-ban, .lb-pic, .lb-hero'), el.closest('.h-bans, .lb-scroll')].map((q) => q!.getBoundingClientRect()) : [])];
     const [l, t, e, f] = [Math.max(r.left, ...edges.map((q) => q.left)), Math.max(r.top, ...edges.map((q) => q.top)), Math.min(r.right, ...edges.map((q) => q.right)), Math.min(r.bottom, ...edges.map((q) => q.bottom))];
     if (e - l < Math.min(r.width * 0.6, 60) || f - t < Math.min(r.height, 36)) return null;
     const c = getComputedStyle(el);
@@ -979,7 +994,7 @@ export default function Stage({ tool, route, kept }: { tool?: Tool; route: Route
   }, [away]);
   const had = useRef(false); // the library has been seen: from then on it stays put up
   if (!away) had.current = true;
-  const pics = look === '1' || look === '2' || look === '3';
+  const pics = look === '1' || look === '2' || look === '3' || look === '4'; // (the plain list has a small picture too)
   return (
     <>
       <div className="lb-stage" ref={root} hidden={kept} inert={kept}>

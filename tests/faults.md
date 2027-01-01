@@ -643,3 +643,8 @@ Every fault reported becomes a check that fails the build, never only a written 
 | 1 Jan (Julian's recording, 4:22 and 4:57) | The screen hopped at every tap on the microphone, the example typed on while it listened, a fourth line was cut in half at the top, and the keyboard covered the box before it climbed out | `tests/first.py listen --case=still`; `tests/native.py` typing (the page goes with the touch, and comes back if no keyboard comes) |
 | 1 Jan (Julian's recording, 4:00) | The voice's light was not seen | `tests/first.py listen --case=glow` (it goes round the outside of the box as well) |
 | 1 Jan (Julian's recording, 4:38) | "Tracker of who takes out the" was offered "one tap to add", and a tap made it "the, plus one tap to add" | `scripts/ideas-check.mjs` HALF (a sentence that stops half way gets its end or nothing), and no idea says how a button works |
+| 1 Jan (Julian's recording, 3:28 and 3:30) | In the picture looks two cards were large and the rest small rows, and an app somebody had asked for stood as a bare letter | `tests/lib2.py` own |
+| 1 Jan (Julian's recording, 6:37) | The top of the look "Latest" was a small drawing blown up until it blurred | `tests/lib2.py` own (the app's real screen in a large phone) |
+| 1 Jan (Julian's recording) | Another look for the library came through a moment of bare background, like a blink | `tests/jumps.py` look (the old one stays until the new one covers it) |
+| 1 Jan (Julian's recording, 4:38) | A tapped idea opened an app at once, and a wish without a plan led to a bare page "Make me a..." | `tests/fixwalks.py` bare; `tests/native.py` wish, words |
+| 1 Jan (found while mending the settings page) | VoiceOver was left nowhere after an app's settings had closed | `tests/native.py` focus |

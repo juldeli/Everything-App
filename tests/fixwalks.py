@@ -178,6 +178,11 @@ def cared(p, name, sent=0, place=None):
     return True
 
 
+# In the App Store version the one box is the first screen's (1 January 2027); on the web link it has a page of its own.
+BOX = '.mk-text, .h-start .h-box'
+SENDS = '.mk2 .scr-foot .k-slab, .h-start .h-send'
+
+
 def part_care(b):
     b = SetTo(b, 'en-US', 'USD')
     for way in (WEB, APPLE, PHONE):
@@ -187,13 +192,15 @@ def part_care(b):
             if cared(p, 'the first wish'):
                 p.see('care')
                 p.tap_on('Change what I asked for')
-                p.ok(p.page.locator('.mk-text').input_value() == HURT, f'their words are not in the box: "{p.page.locator(".mk-text").input_value()}"')
-                p.page.locator('.scr-foot .k-slab').last.click()
+                p.wait(700)
+                p.ok(p.page.locator(BOX).input_value() == HURT, f'their words are not in the box: "{p.page.locator(BOX).input_value()}"')
+                p.page.locator(SENDS).last.click()
                 p.wait(400)
                 cared(p, 'the same words again')
                 p.tap_on('Change what I asked for')
-                p.page.locator('.mk-text').fill('a counter for the days since I last went for a run')
-                p.page.locator('.scr-foot .k-slab').last.click()
+                p.wait(700)
+                p.page.locator(BOX).fill('a counter for the days since I last went for a run')
+                p.page.locator(SENDS).last.click()
                 p.wait(700)
                 p.ok(p.page.locator('.jn').count() == 1, 'said another way, it does not go on')
             p.close()
@@ -230,8 +237,9 @@ def part_careful(b):
             cared(p, 'the phone noticed', place=place)
             p.see('care-' + place)
             p.tap_on('Change what I asked for')
-            p.page.locator('.mk-text').fill('a counter I would rather not explain')
-            p.page.locator('.scr-foot .k-slab').last.click()
+            p.wait(700)
+            p.page.locator(BOX).fill('a counter I would rather not explain')
+            p.page.locator(SENDS).last.click()
             p.wait(1200)
             cared(p, 'our server noticed', 1, place)
             p.close()
@@ -442,7 +450,25 @@ def part_made(b):
 # --------------------------------------------------------------------------- 7. "test" does not end at a button that does nothing
 def part_bare(b):
     """The button follows what the words say, not how many letters they have, and a tap that cannot go on says why."""
-    for way, size, dark in turns((APPLE, PRO, True), (PHONE, SE, False), (WEB, SE, False)):
+    # The App Store version says it where the box is, on the first screen, and has no second page with a box.
+    for way, size, dark in turns((APPLE, PRO, True), (PHONE, SE, False)):
+        p = Phone(b, 'nothing in the wish, first screen', way, size, dark, make={'ask': asked(Q1)})
+        for w in ('test', 'a', 'asdf', 'make me an app'):
+            p.wish(w)
+            p.ok(p.page.locator('.h-start').count() == 1 and p.page.locator('.h-start .h-box').input_value() == w and p.page.locator('[role="status"]', has_text='Say in a few words what it should do.').count() == 1, f'"{w}" and the arrow: "{p.text()[:80]}"')
+            p.ok(not p.to('make'), f'"{w}" is sent')
+        p.see('nothing-in-it-first')
+        p.page.locator('.h-start .h-box').fill('gym for my dad')
+        p.wait(200)
+        p.ok('Say in a few words' not in p.text(), 'the line stays over words that say something')
+        p.page.locator('.h-start .h-send').click()
+        p.wait(1000)
+        p.ok([x.get('wish') for x in p.to('make', 'ask')] == ['gym for my dad'], f'"gym for my dad" sends {[x.get("wish") for x in p.to("make", "ask")]}')
+        p.go('make?k=other')
+        p.wait(900)
+        p.ok(p.page.locator('.h-start .h-box').count() == 1 and p.page.locator('.mk-text').count() == 0, 'there is still a second, bare page with a box')
+        p.close()
+    for way, size, dark in turns((WEB, SE, False)):
         p = Phone(b, 'nothing in the wish', way, size, dark, make={'ask': asked(Q1)})
         go = p.page.locator('.scr-foot .k-slab').last
         on = lambda: not go.evaluate("(e) => e.disabled || e.getAttribute('aria-disabled') === 'true'")
@@ -694,6 +720,7 @@ def part_paste(b):
     for way, size, dark in turns((WEB, SE, False), (PHONE, PRO, True)):
         p = Phone(b, 'a long paste', way, size, dark)
         for where, box in (('', '.h-start .h-box'), ('make?k=other', '.mk-text')):
+            if where and way != WEB: continue
             if where: p.go(where)
             p.wait(400)
             el = p.page.locator(box)

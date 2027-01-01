@@ -21,6 +21,7 @@ import type { Card } from '../lib/rank';
 import { sawIdeas, tookIdea, whoIs } from '../lib/ranked';
 import { type Chip, STARTERS, suggest } from '../lib/suggest';
 import { isOpen } from '../lib/wants';
+import { vague } from '../lib/no';
 import { firstScreen } from '../lib/first';
 import { oneFirst, useMaking } from '../lib/making';
 import { MakingLine } from '../pieces/Making';
@@ -30,7 +31,7 @@ import { DictField, TextSheet } from '../ui/kit';
 import { createPortal, flushSync } from 'react-dom';
 import { appHtml, renameApp } from '../lib/make';
 import { drawn, isPlan, keptAs, setPlan, useAppPage, useKept } from '../lib/plans';
-import { type ModelId, cardOf, retitle } from '../lib/models';
+import { MODEL_CARD, type ModelId, cardOf, retitle } from '../lib/models';
 import { aiKitOf, kitOf } from '../lib/kit';
 import { read } from '../lib/store';
 import { useCalmFrame } from './Journey';
@@ -51,7 +52,7 @@ import { sfx } from '../lib/sound';
 import { haptic, keyboardAway } from '../lib/native';
 import { useStore, write } from '../lib/store';
 import { getTools, saveTool, useGone, useTools } from '../lib/tools';
-import { SETTINGS0, type Settings, buzzOn, patchSettings, setTracking, track, setHelp, tooYoung } from '../lib/track';
+import { SETTINGS0, type Settings, buzzOn, getSettings, patchSettings, setTracking, track, setHelp, tooYoung } from '../lib/track';
 import { copyText, linkOf } from '../lib/links';
 import { cx, isIOS, isStandalone, uid } from '../lib/util';
 import { defById } from '../recipe/catalog';
@@ -1450,6 +1451,12 @@ export function useIdeas(picks: Card[], rows: number, list: React.RefObject<HTML
     sfx('pick');
     track('idea_tap', { key: e.key, place: place + 1, top: TOP_TEN.findIndex((t) => t.key === e.key) + 1 });
     tookIdea(e.key);
+    // The first screen, with the idea in its box and what it could have under it: one more tap makes it (Julian's recording, 1 January 2027, 3:42: "you
+    // shouldn't open instantly like that, there should be customizations available").
+    if (STORE && !tooYoung(getSettings().age)) {
+      holdWish(e.model ? MODEL_CARD[e.model].ask : e.words);
+      return go('start');
+    }
     const make = () => {
       holdWish(e.words);
       go('make', { k: uid() });
@@ -1637,10 +1644,13 @@ export function Start({ preview = false }: { preview?: boolean }) {
   useLayoutEffect(() => () => letGo(), []);
   const begin = (text: string) => {
     if (!text.trim()) return;
+    if (STORE && vague(text)) return setMissed(true); // "an app": said here, where the box is
     if (needsCare(text)) return start(text); // to the numbers to call (Make.tsx), whether or not an app can be made just now
     if (!making.can && !opensAnyway(text)) return void making.again().then((ok) => ok && start(latest.current)); // asked once more; if not, the words stay
     start(text);
   };
+  const [missed, setMissed] = useState(false);
+  const bare = missed && vague(wish) && !!wish.trim();
   const latest = useRef(wish);
   latest.current = wish;
   const start = (text: string) => {
@@ -1711,7 +1721,7 @@ export function Start({ preview = false }: { preview?: boolean }) {
             "it's unclear what the bottom four things are"). */}
         {ideas && (
         <>
-        <p className={cx('h-chips-say', ear.say && 'k-dict-note', ear.on && 'is-on')} role={ear.say ? 'status' : undefined}>{ear.say ? ear.say : chips.length ? (wish.trim() ? 'Tap to add' : 'Or start with one of these') : STORE && wish.trim() ? isOpen(wish) ? 'Go on, and ideas come here' : 'Say what it is for, and ideas come here' : '\u00a0'}</p>
+        <p className={cx('h-chips-say', ear.say && 'k-dict-note', ear.on && 'is-on')} role={ear.say || bare ? 'status' : undefined}>{ear.say ? ear.say : bare ? 'Say in a few words what it should do.' : chips.length ? (wish.trim() ? 'Tap to add' : 'Or start with one of these') : STORE && wish.trim() ? isOpen(wish) ? 'Go on, and ideas come here' : 'Say what it is for, and ideas come here' : '\u00a0'}</p>
         {/* In the iPhone app a tap on one leaves the keyboard up, so a sentence can be built word by word (22 December 2026). */}
         <div className="h-chips h-chips-v2" role="group" aria-label="Ideas to finish the sentence" onMouseDown={(e) => e.preventDefault()}>
           {chips.map((c, i) => (

@@ -9,7 +9,7 @@ import { cx } from '../lib/util';
 export function PushPage({ open, onClose, title, className, style, behind, children }: { open: boolean; onClose: () => void; title: string; className?: string; style?: CSSProperties; /** The screen it comes over, which goes a little to the left. */ behind: RefObject<HTMLElement | null>; children: ReactNode }) {
   const { shown, leaving, page, under, shade } = usePushed<'on'>(open ? 'on' : null, onClose);
   (under as RefObject<HTMLElement | null>).current = behind.current;
-  const box = useSheetFocus(open);
+  const box = useSheetFocus(open && !!shown); // (once it is there: it is put on the page a moment after it is asked for)
   const last = useRef(children);
   if (open) last.current = children; // what it showed is kept while it goes
   useEffect(() => {

@@ -13,6 +13,7 @@ import { useStore } from '../lib/store';
 import { modelIdOf } from '../lib/tour';
 import type { Tool } from '../recipe/types';
 import { useLook } from '../screens/Home';
+import { PhoneTop, useFace } from './PhoneTop';
 import { StillFrame } from './Still';
 import { posterOf } from '../lib/units';
 
@@ -29,10 +30,11 @@ export function useKind(tool: Tool): string {
 export function Cover({ tool }: { tool: Tool }) {
   const look = useLook(tool);
   const kind = useKind(tool);
+  const still = useFace(tool);
   const [a, , c] = useMemo(() => paint(look.bg || '#ffffff', [look.acc || '#5856d6']).field, [look.bg, look.acc]);
   return (
     <span className="y2-cover" style={{ background: `linear-gradient(160deg, ${a}, ${c})` }} aria-hidden="true">
-      {kind ? <img src={posterOf(kind)} alt="" draggable={false} /> : <b style={{ fontFamily: look.face }}>{look.mark}</b>}
+      {kind ? <img src={posterOf(kind)} alt="" draggable={false} /> : still && look.app ? <PhoneTop still={still} /> : <b style={{ fontFamily: look.face }}>{look.mark}</b>}
     </span>
   );
 }
