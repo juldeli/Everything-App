@@ -45,6 +45,24 @@ export function ended(id: string, who: 'peek' | 'app' = 'peek'): void {
   if (live.delete(who + ':' + id) || a) note();
 }
 export const stuckKey = (id: string): string => 'app-stuck:' + id;
+/** It has run properly for a while: it is an app like any other again. */
+export function trust(id: string): void {
+  write(stuckKey(id), false);
+  hits({ ...hits(), [id]: 0 });
+}
+// How often each app was the one that was starting when we stopped. Once may be chance: swiped away in the app switcher while the library starts its previews,
+// Everything is told nothing, and the app whose turn it was is as innocent as the rest. So after one clean start its preview is tried once more; the second time it
+// stays a picture until the person has opened it. (Until 1 January 2027 the first time was for good: an empty phone with a "P" on it for days.)
+const HITS = 'ev-hits';
+function hits(set?: Record<string, number>): Record<string, number> {
+  try {
+    if (set) return localStorage.setItem(HITS, JSON.stringify(Object.fromEntries(Object.entries(set).filter(([, n]) => n > 0)))), set;
+    const had = JSON.parse(localStorage.getItem(HITS) || '{}') as unknown;
+    return had && typeof had === 'object' && !Array.isArray(had) ? (had as Record<string, number>) : {};
+  } catch {
+    return {};
+  }
+}
 export const isStuck = (id: string): boolean => read<boolean>(stuckKey(id), false) === true;
 
 const listed = (key: string): string[] => {
@@ -77,7 +95,10 @@ export function bootGuard(): boolean {
   // tells a page nothing when Everything is swiped away in the app switcher (WebKit bugs 206213 and 199854), so every app in the
   // library lost its picture until it had been opened again (22 December 2026, found by the review of 0.85.0).
   const ids = first.length ? first : reopened() ? rest : [];
-  for (const id of ids) write(stuckKey(id), true);
+  const had = hits();
+  for (const id of Object.keys(had)) if (had[id] === 1 && !ids.includes(id)) write(stuckKey(id), false), (had[id] = 1.5); // a clean start: once more
+  for (const id of ids) write(stuckKey(id), true), (had[id] = had[id] || reopened() ? 2 : 1); // (opened again by the phone itself: no chance)
+  if (ids.length || Object.values(had).includes(1.5)) hits(had);
   const seen = (gone: boolean): void => {
     away = gone;
     note();

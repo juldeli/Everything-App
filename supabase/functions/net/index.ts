@@ -40,7 +40,7 @@ const ORIGINS = ['https://juldeli.github.io', 'capacitor://localhost', 'http://1
 const MODEL = 'claude-haiku-5-5';
 const PRICE = { in: 0.1 / 1e6, out: 0.5 / 1e6, write: 1.25, read: 0.1 };
 // Open Food Facts and Wikipedia ask every app to say who it is, with a way to reach its maker.
-const UA = 'EverythingApp/1.0 (juliandelorenzo1@gmail.com)';
+const UA = 'EverythingApp/1.0 (everythingapp4@gmail.com)';
 
 type Json = Record<string, unknown>;
 

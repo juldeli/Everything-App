@@ -14,6 +14,7 @@ import { LOOK } from '../config';
 import { type Cut, pick } from './cuts';
 import { STRIP, sealStill } from './make';
 import { kitOf } from './kit';
+import { read } from './store';
 
 /** `card` is how it stands in a drawn phone, `strip` how it stands on this phone, under our strip, where its own name and its gear are left
  *  out. `of` is the page it is a picture of, `dark` how the phone was, `tint` the colour at its very top, `top` how far down the app starts in a drawn phone (AppPeek). */
@@ -48,7 +49,15 @@ const isDark = (): boolean => typeof matchMedia === 'function' && matchMedia('(p
 const LOCKS = /\bhost\.cover\b|\bPINs?\b|\bpasscode\b/;
 /** Which page a picture is of, in a few letters: its length and a sum over it, and the font and colour picked for it. */
 export function markOf(html: string, font: string | null, accent: string | null): string {
-  if (LOCKS.test(html)) return '';
+  return LOCKS.test(html) ? '' : sumOf(html, font, accent);
+}
+/** The same for its moves, and for its preview on a card: one that can be locked has a picture too, for as long as Everything is open and never written down, and
+ *  only while nothing in it has changed since (a PIN put on is such a change). Its preview shows as much. Without one, My Mind's phone was black each time the
+ *  library came back, and the app went in and out of its card see-through (Julian's recording, 1 January 2027). */
+export const moveMark = (html: string, font: string | null, accent: string | null): string => markOf(html, font, accent) || (html ? HELD + sumOf(html, font, accent) : '');
+const HELD = 'held:';
+const fresh2 = (id: string, s: Still): boolean => !s.of.startsWith(HELD) || s.sig === sigOf(read('d:' + id, null));
+function sumOf(html: string, font: string | null, accent: string | null): string {
   let h = 0;
   for (let i = 0; i < html.length; i += 7) h = (Math.imul(h, 31) + html.charCodeAt(i)) | 0;
   return [html.length, (h >>> 0).toString(36), font || '', accent || ''].join(':');
@@ -60,11 +69,11 @@ export function useStill(id: string, of: string): Still | null {
     (f) => (subs.add(f), () => void subs.delete(f)),
     () => all.get(id),
   );
-  return s && of && s.of === of && s.dark === isDark() ? s : null;
+  return s && of && s.of === of && s.dark === isDark() && fresh2(id, s) ? s : null;
 }
 /** The same, once, for whoever is about to move it. */
 export const stillNow = (id: string, of: string): Still | null => (hasStill(id, of) ? all.get(id)! : null);
-export const hasStill = (id: string, of: string): boolean => !!of && all.get(id)?.of === of && all.get(id)?.dark === isDark();
+export const hasStill = (id: string, of: string): boolean => !!of && all.get(id)?.of === of && all.get(id)?.dark === isDark() && fresh2(id, all.get(id)!);
 
 /** How far down an app starts in its drawn phone, in its own points (23 December 2026, Julian on the empty band there was at the top, as tall
  *  as the round corner: "It just looks weird"). Right at the top: the page has room of its own over its first words, so they are clear of the
@@ -213,7 +222,8 @@ export async function askStill(frame: HTMLIFrameElement, id: string, of: string,
   if (v && strip) {
     const s: Still = { card: sealStill(v), strip: sealStill(strip), of, dark: isDark(), top, over: over?.top || 0, tint: over?.tint || tint, ...(from && at ? { at: [...from, ...at] as At } : {}), ...(pic && lib ? { pic: pic.v && sealStill(pic.v), bg: pic.bg, mid: pic.mid, sig: lib.sig } : {}) };
     all.set(id, s);
-    if (drawer) void set(id, s, drawer).catch(() => undefined);
+    if (drawer && of.startsWith(HELD)) void del(id, drawer).catch(() => undefined); // one from before it could be locked goes
+    else if (drawer) void set(id, s, drawer).catch(() => undefined);
     say();
   }
   if (bare && keep) await ask(1); // it goes on as it was asked first

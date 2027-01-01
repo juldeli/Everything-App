@@ -45,7 +45,7 @@ import { opensAnyway } from './HaveIt';
 import { Ready, makeReady, seeAll, useHowMany, useShelf } from './Ready';
 import { LineIcon } from '../ui/icons';
 import { go, isMoving, moves, redraw, useSettled } from '../lib/router';
-import { PEEK_TOP, room, askStill, keepStills, markOf, sigOf, stillHead, useStill } from '../lib/still';
+import { PEEK_TOP, room, askStill, keepStills, markOf, moveMark, sigOf, stillHead, useStill } from '../lib/still';
 import { StillFrame } from '../pieces/Still';
 import { sfx } from '../lib/sound';
 import { haptic, keyboardAway } from '../lib/native';
@@ -1060,7 +1060,7 @@ export function AppPeek({ tool, n, unseen }: { tool: Tool; n: number; unseen?: b
   const fontReady = useFontReady(fontById(fontId));
   const id = tool.id;
   // What it drew the last time (lib/still.ts), from the first moment and until it has drawn itself again.
-  const mark = useMemo(() => markOf(html, fontId, accent), [html, fontId, accent]);
+  const mark = useMemo(() => moveMark(html, fontId, accent), [html, fontId, accent]);
   const last = useStill(id, mark);
   const lastPage = last ? (bare ? last.strip : last.card) : '';
   const lastTop = (bare ? last?.over : last?.top) || 0;

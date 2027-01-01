@@ -22,7 +22,7 @@ import { kindTold } from '../lib/brings';
 import { keep, withoutName } from '../lib/keep';
 import { kitOf, withKit } from '../lib/kit';
 import { go, goAs, type Route, useSettled } from '../lib/router';
-import { markOf, stillNow, useStill } from '../lib/still';
+import { moveMark, stillNow, useStill } from '../lib/still';
 import { StillFrame } from '../pieces/Still';
 import { saveTool, useTools } from '../lib/tools';
 import { fixStep, useFreeFix, useTry } from '../lib/try';
@@ -890,7 +890,7 @@ function WrittenApp({ tool, wish, fresh = false, onReport }: { tool: Tool; wish:
   const [look, setLookRaw] = useState<AppLook>(() => {
     // The colour at the top of its last picture, which is what comes out of the card with it: it came with a white strip over a blue app, and turned blue at the end
     // (31 December 2026).
-    const seen = stillNow(tool.id, markOf(html, read<string | null>('app-font:' + tool.id, null), read<string | null>('app-accent:' + tool.id, null)))?.tint;
+    const seen = stillNow(tool.id, moveMark(html, read<string | null>('app-font:' + tool.id, null), read<string | null>('app-accent:' + tool.id, null)))?.tint;
     return { bg: seen || tops[shade()] || '', s: false, n: false };
   });
   useEffect(() => {
@@ -982,7 +982,7 @@ function WrittenApp({ tool, wish, fresh = false, onReport }: { tool: Tool; wish:
   if (settled) begun.current = true;
   // How it looked the last time (lib/still.ts), where it is about to be: the screen grows into place with the app already in it, and the
   // app itself fades in over that once it is up (23 December 2026: the page was empty until well after the move).
-  const mark = useMemo(() => markOf(html, read<string | null>('app-font:' + tool.id, null), read<string | null>('app-accent:' + tool.id, null)), [html]); // eslint-disable-line react-hooks/exhaustive-deps
+  const mark = useMemo(() => moveMark(html, read<string | null>('app-font:' + tool.id, null), read<string | null>('app-accent:' + tool.id, null)), [html]); // eslint-disable-line react-hooks/exhaustive-deps
   const still = useStill(tool.id, mark);
   const [was] = useState(() => (still && !shut && !rv && !isStuck(tool.id) ? still.strip : '')); // as it was on the way in: one taken meanwhile changes nothing here
   const [isUp, setIsUp] = useState(false);

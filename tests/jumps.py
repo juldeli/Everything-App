@@ -4,7 +4,7 @@ of the way, a layout that leapt from one picture to the next, two layers of word
 passed, because they looked at our own clock and the phone's was ahead of its first picture by 60 to 100 ms.
 
   npm run build && python3 tests/jumps.py             everything
-  python3 tests/jumps.py pages apps make hold remove look note press seen     any of the parts (press=ready: every button of our 32 apps' first screens too)
+  python3 tests/jumps.py pages apps make hold remove look note press seen solid     any of the parts (press=ready: every button of our 32 apps' first screens too)
       --engine=chromium|webkit   --size=402x874   --dist=DIR   --shots=DIR (a sheet of the pictures of pages and apps)
 
 What moves by the phone's graphics chip (pages, apps) is stopped and moved on by hand, as a phone shows it: LOST ms of its clock are gone before the first picture, and then a
@@ -486,7 +486,52 @@ def seen(b, o):
     print('     seen: the strip, the edges, the pull, the tap and the cursor', flush=True)
 
 
-ALL = {'pages': pages, 'apps': apps, 'make': make, 'hold': hold, 'remove': remove, 'look': look, 'note': note, 'press': press, 'seen': seen}
+# An app in the air is one solid thing with round corners: never see-through over the cards, never a square sheet, never a second phone beside the one on its card,
+# whatever it has to show (Julian's recording, 1 January 2027: "it exits as a rectangle and then it clips on, so it's not smooth at all").
+AIR = """() => { const o = document.querySelector('.lb-over'); if (!o || o.hasAttribute('data-rest')) return null; let see = 1; for (let p = o; p && p !== document.body; p = p.parentElement) see *= +getComputedStyle(p).opacity;
+  const c = document.querySelector('.lb-cover'), a = document.querySelector('.ap-frame.is-loaded, .ap-last'), id = (document.querySelector('.lb-over') && window.__id) || '', s = [...document.querySelectorAll('.lb-under .h-peek')].find((e) => e.closest('[data-tid]')?.dataset.tid === id);
+  return { see, round: parseFloat(o.style.borderRadius) || 0, moved: o.getAnimations().some((x) => 'borderTopLeftRadius' in (x.effect.getKeyframes()[0] || {})), cover: c ? +getComputedStyle(c).opacity : 0, app: !!a, twice: !!s && getComputedStyle(s).visibility !== 'hidden' }; }"""
+
+
+def solid(b, o):
+    for what, kind in (('scrolled', 'budget'), ('one with a PIN to put on', 'journal'), ('one that stopped us once', 'todo')):
+        s = phone(b, o, kinds=(kind, 'water'), init=f"({GRAB})(); addEventListener('DOMContentLoaded', () => document.documentElement.style.setProperty('--st', '59px'));" + ("if (location.protocol === 'http:' && !window.__once) { window.__once = 1; localStorage.setItem('ev-starting', '[\"todo0\"]'); }" if kind == 'todo' else ''))
+        p = s.p
+        p.wait_for_selector('.h-ban', timeout=20000)
+        id = p.evaluate("(k) => [...document.querySelectorAll('.h-ban')].map((e) => e.dataset.tid).find((x) => x.startsWith(k)) || document.querySelector('.h-ban').dataset.tid", kind)
+        p.evaluate('(id) => { window.__id = id; }', id)
+        if kind == 'todo': yes(p.locator('.h-peek-still').count() == 1, f'{what}: it is started again at once')
+        p.wait_for_timeout(3200)  # timing: the pictures of the apps are taken
+        card = f'.h-ban[data-tid="{id}"]'
+        for way, sel in (('opening', card), ('closing', '.hb-home')):
+            p.evaluate('() => { window.__stop = true; }')
+            finger(s, sel)
+            p.wait_for_timeout(700)  # timing: the move is held, and everything else has been done
+            ends = p.evaluate(f"() => Math.max(0, ...({FLY})().map((a) => a.effect.getComputedTiming().endTime))")
+            if not yes(ends > 0, f'{way} {what}: it did not fly'): break
+            seen, pics = [], []
+            for i in range(12):
+                p.evaluate(f"(t) => ({FLY})().forEach((a) => (a.currentTime = Math.min(t, a.effect.getComputedTiming().endTime - 0.01)))", 90 + i * 30)
+                seen.append(p.evaluate(AIR))
+                pics.append(s.shot())
+            seen = [x for x in seen if x]
+            M.sheet(f'{way}-{kind}', pics)
+            yes(min((x['see'] for x in seen), default=1) > 0.99, f'{way} {what}: the cards show through it')
+            yes(all(x['round'] > 20 and not x['moved'] for x in seen), f'{way} {what}: its corners are square, or change on the way, which an iPhone does not draw')
+            yes(not any(x['twice'] for x in seen), f'{way} {what}: there are two of it, one in the air and one on its card')
+            p.evaluate(f"() => {{ window.__stop = false; ({FLY})().forEach((a) => a.finish()); }}")
+            if way == 'opening':
+                p.wait_for_selector('.ap-frame.is-loaded', timeout=9000)
+                p.wait_for_timeout(4200)  # timing: it has run long enough to be an app like any other
+                p.mouse.move(200, 500)
+                p.mouse.wheel(0, 260)
+                p.wait_for_timeout(300)  # timing: scrolled
+        p.wait_for_timeout(1500)  # timing: home
+        yes(p.locator('.h-peek-still').count() == 0, f'{what}: its phone on the card is still empty')
+        s.end('solid')
+
+
+ALL = {'pages': pages, 'apps': apps, 'make': make, 'hold': hold, 'remove': remove, 'look': look, 'note': note, 'press': press, 'seen': seen, 'solid': solid}
 
 
 def main():

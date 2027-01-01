@@ -1053,7 +1053,7 @@ def w8_rows(k):
         k.stop(name.split()[0].lower() + '-end')
         w.tap('Back')
         k.must(w.has('AI permission'), f'Back from {name} does not lead to You')
-    for name in ('Privacy Policy', 'Help and contact juliandelorenzo1@gmail.com'):
+    for name in ('Privacy Policy', 'Help and contact everythingapp4@gmail.com'):
         where = leads(k, w, name)
         k.must('juldeli.github.io' in where, f'{name} leads to {where}')
     w.tap('Back')

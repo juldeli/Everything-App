@@ -4,6 +4,8 @@
 //   node scripts/abuse-check.mjs               every rule, then every play, and the table of what each one cost (about two minutes)
 //   node scripts/abuse-check.mjs --rules       only the rules, one by one (this is what scripts/server-check.mjs runs)
 //   node scripts/abuse-check.mjs --only=lent   the plays with that word in their names
+//   node scripts/abuse-check.mjs --rush=50,200,500   not somebody who means it: so many new people typing a wish within one minute, by the
+//                                              real clock (about four minutes each). --with='{"small":120}' sets limits, --cap=20 the day's money
 //   SUPABASE_DIR=/some/other/supabase          that copy instead, to see these cases on older code
 //
 // WHAT IS REAL: the functions (supabase/functions), loaded as they are; the SQL files, on a Postgres of their own, thrown away afterwards; and
@@ -1556,6 +1558,81 @@ function printTable() {
   for (const [k, how] of [['now', 'As it is'], ['on', 'All on']]) console.log(`\n${how}, the furthest a day went past its limit: ${worst(k)[0] > 0 ? usd(worst(k)[0]) : 'never past it; the nearest was ' + usd(-worst(k)[0]) + ' under'} (${worst(k)[1]})`);
 }
 
+/* ---------- a rush: one video does well (1 January 2027, Next round 79) ---------- */
+
+/** So many new phones within a minute, each from a connection of its own: suggestions while they type, the first step, and on to a finished app.
+ *  By the real clock, so what waits for the database or for us is waited for. A phone that hears "busy" asks again after a minute, five
+ *  times at the most, as useAgain in src/lib/ai.ts does; suggestions that do not come in 6 seconds are the phone's own. */
+async function rush(many) {
+  const arg = (k) => (process.argv.find((a) => a.startsWith(`--${k}=`)) || '').slice(k.length + 3);
+  const cap = Number(arg('cap')) || 20;
+  await morning({ model: 'claude-sonnet-5-5', ...JSON.parse(arg('with') || '{}') }, { ours: true, cap, link: Number(arg('link')) || 2000, phone: 500 });
+  clock.at = 0; // from here on the database goes by the real clock too
+  db.seen.length = 0;
+  const [did, peak, t00] = [{}, { in: new Map(), out: new Map(), n: new Map() }, Date.now()];
+  const minute = () => Math.floor((Date.now() - t00) / 60000);
+  const plain = globalThis.fetch;
+  globalThis.fetch = async (url, init) => {
+    if (String(url).includes('api.anthropic.com')) {
+      const b = JSON.parse(init.body);
+      const k = `${/haiku/.test(b.model) ? 'haiku' : 'sonnet'} ${minute()}`;
+      const sys = [].concat(b.system || []).map((x) => x.text || String(x)).join('');
+      for (const [m, v] of [[peak.n, 1], [peak.in, tokens(sys, true) + tokens(JSON.stringify(b.messages), false)], [peak.out, b.stream ? USUAL[b.max_tokens] || 20000 : 120]]) m.set(k, (m.get(k) || 0) + v);
+    }
+    return plain(url, init);
+  };
+  const step = async (who, kind, body) => {
+    const t = Date.now();
+    const x = (did[kind] ||= { ok: 0, why: {}, first: [], all: [] });
+    const res = await handlers.make(new Request('http://fn.test/make', { method: 'POST', headers: { origin: 'capacitor://localhost', 'cf-connecting-ip': who.ip }, body: JSON.stringify({ code: 'app-ios', device: who.name, store: true, age: 'adult', kind, ...body }) }));
+    let text = '';
+    if (res.body) for await (const part of res.body.pipeThrough(new TextDecoderStream())) (text || x.first.push(Date.now() - t), (text += part));
+    x.all.push(Date.now() - t);
+    let json = null;
+    try { json = JSON.parse(text); } catch { /* a page */ }
+    const why = res.status === 200 ? '' : `${json?.why || res.status}${json?.of ? ` (${json.of})` : ''}`;
+    why ? (x.why[why] = (x.why[why] || 0) + 1) : (x.ok += 1);
+    return { text, json, why };
+  };
+  const ends = {};
+  const one = async (i) => {
+    await wait((60000 * i) / many);
+    const who = { name: 'rush-' + String(i).padStart(8, '0'), ip: `10.${i >> 8}.${i & 255}.7` };
+    const wish = `${WISH} for my ${['garden', 'balcony', 'mum', 'desk', 'class'][i % 5]} number ${i}`;
+    const here = Date.now();
+    await step(who, 'suggest', { said: wish, day: false });
+    let r;
+    for (let go = 0; go < 6; go += 1) {
+      if (go) await wait(60000);
+      r = await step(who, 'ask', { wish });
+      if (!/^(busy|server|unread)/.test(r.why)) break;
+    }
+    if (r.why) return `no questions: ${r.why}`;
+    const pass = passOf(r);
+    const late = Date.now() - here > 60000 ? ', after trying again' : '';
+    await wait(9000);
+    r = await step(who, 'design', { wish, pass, app: 'Plant Diary', look: 'Fresh cut' });
+    if (r.why) return `stopped after the questions: ${r.why}`;
+    r = await step(who, 'code', { wish, pass, app: 'Plant Diary', look: 'Fresh cut', answers: 'Which plants?\n- Houseplants', html: pageOf(20000) });
+    if (r.why) return `stopped after the design: ${r.why}`;
+    r = await step(who, 'check', { wish, html: PAGE, pass });
+    return r.json?.passed === true ? 'has an app' + late : `its app does not open yet: ${r.why || r.json?.why || 'unread'}`;
+  };
+  let lag = 0; // how long this one program was too busy to answer anybody: Supabase spreads people over many workers, this does not
+  let was = Date.now();
+  const beat = setInterval(() => ((lag = Math.max(lag, Date.now() - was - 100)), (was = Date.now())), 100);
+  for (const e of await at(many, one)) ends[e] = (ends[e] || 0) + 1;
+  clearInterval(beat);
+  globalThis.fetch = plain;
+  const mid = (a, q) => (a.length ? (a.sort((x, y) => x - y)[Math.min(a.length - 1, Math.floor(a.length * q))] / 1000).toFixed(1) : '-');
+  console.log(`\n${many} wishes in a minute, the day at ${usd(cap)}${arg('with') ? ', with ' + arg('with') : ''}`);
+  for (const [k, x] of Object.entries(did)) console.log(`  ${k.padEnd(8)} ${String(x.ok).padStart(4)} answered; first word after ${mid(x.first, 0.5)} s, the slowest ${mid(x.first, 1)} s ${Object.keys(x.why).length ? '; ' + Object.entries(x.why).map(([w, n]) => `${n} ${w}`).join(', ') : ''}`);
+  console.log('  people:  ' + Object.entries(ends).sort((a, b) => b[1] - a[1]).map(([w, n]) => `${n} ${w}`).join('; '));
+  for (const m of ['sonnet', 'haiku']) console.log(`  ${m}: at most ${Math.max(0, ...[...peak.n].filter(([k]) => k.startsWith(m)).map((x) => x[1]))} requests, ${Math.round(Math.max(0, ...[...peak.in].filter(([k]) => k.startsWith(m)).map((x) => x[1])) / 1000)}k tokens in and ${Math.round(Math.max(0, ...[...peak.out].filter(([k]) => k.startsWith(m)).map((x) => x[1])) / 1000)}k out begun in one minute; ${AI.top} answers written at once`);
+  console.log(`  bill ${usd(AI.usd)}, written down ${usd(await logged())}; ${db.seen.length} trips to the database; this machine was held up ${lag} ms at the most`);
+  ok(`${many}: the day's money is not passed`, AI.usd <= cap + 0.01, usd(AI.usd));
+}
+
 /* ---------- here it goes ---------- */
 
 const dying = { dead: false };
@@ -1589,9 +1666,11 @@ try {
     return { from: (t) => mortal(c.from(t)), rpc: (...a) => (dying.dead ? never : c.rpc(...a)) };
   };
   handlers.dies = await loadOne('make', '?dies');
-  takeTime();
-  if (!ONLY.length || RULES) await rules();
-  if (!RULES) await plays();
+  const RUSH = (process.argv.find((a) => a.startsWith('--rush=')) || '').slice(7);
+  if (RUSH) for (const n of RUSH.split(',').map(Number).filter(Boolean)) await rush(n);
+  else takeTime();
+  if (!RUSH) if (!ONLY.length || RULES) await rules();
+  if (!RULES && !RUSH) await plays();
 } catch (e) {
   problems.push('stopped: ' + String(e?.stack || e).split('\n').slice(0, 3).join(' '));
 } finally {

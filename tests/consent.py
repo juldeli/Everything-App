@@ -163,7 +163,7 @@ def part_words(browser):
     v = const('src/config.ts', 'VERSION')
     if re.search(r'Version\W{0,12}' + re.escape(v), js): fault('words', f'the iPhone app shows the version of the web link, {v}')
     page = flat(re.sub(r'<[^>]+>', ' ', (ready.DIST / 'privacy.html').read_text()))
-    for w in ['within 30 days', 'not used to train', 'AI permission', 'Delete my data', 'read once more', 'Open Food Facts', 'under 13', 'PostHog', 'juliandelorenzo1@gmail.com']:
+    for w in ['within 30 days', 'not used to train', 'AI permission', 'Delete my data', 'read once more', 'Open Food Facts', 'under 13', 'PostHog', 'everythingapp4@gmail.com']:
         if w.lower() not in page.lower(): fault('words', f'the privacy page says nothing of "{w}"')
     for w in ['Nothing you put inside your apps is sent', 'once and not kept there', 'none of it is sent to us', 'No name, email, contacts, location']:
         if w.lower() in page.lower(): fault('words', f'the privacy page still says "{w}"')

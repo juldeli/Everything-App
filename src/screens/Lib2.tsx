@@ -28,7 +28,7 @@ import { asked, begun, over } from '../lib/felt';
 import { go, moveYourself, moves, movingOn, type Route, useSettled } from '../lib/router';
 import { useHidden } from '../lib/report';
 import { sfx } from '../lib/sound';
-import { PEEK_TOP, markOf, sigOf, stillNow, useStill } from '../lib/still';
+import { type Still, PEEK_TOP, markOf, moveMark, sigOf, stillNow, useStill } from '../lib/still';
 import { read, useStore, write } from '../lib/store';
 import { getTools } from '../lib/tools';
 import { modelIdOf } from '../lib/tour';
@@ -62,6 +62,14 @@ function useShot(tool: Tool) {
   // An app that can be locked has no picture kept of it (markOf in lib/still.ts), and nothing out of it stands on its card: our own drawing of its kind
   // does, and the line says when it was opened.
   return { html, still, data, locked: !!html && !mark };
+}
+
+/** The picture it moves with: one that can be locked has one too (moveMark in lib/still.ts). */
+function useMoving(tool: Tool): Still | null {
+  const html = drawn(useKept(tool.id));
+  const font = useStore<string | null>('app-font:' + tool.id, null);
+  const accent = useStore<string | null>('app-accent:' + tool.id, null);
+  return useStill(tool.id, useMemo(() => moveMark(html, font, accent), [html, font, accent]));
 }
 
 /** How wide a thing is, and again whenever that changes. */
@@ -181,8 +189,9 @@ function Taker({ tools, open }: { tools: Tool[]; open: boolean }) {
   );
 }
 function Watch({ tool, onOld }: { tool: Tool; onOld: (sig: string) => void }) {
-  const { still, data, locked } = useShot(tool);
-  const off = useHidden(tool.id) || locked;
+  const { data } = useShot(tool);
+  const still = useMoving(tool);
+  const off = useHidden(tool.id);
   useEffect(() => {
     const sig = sigOf(data);
     onOld(off || still?.sig === sig ? '' : sig);
@@ -190,7 +199,7 @@ function Watch({ tool, onOld }: { tool: Tool; onOld: (sig: string) => void }) {
   return null;
 }
 function Take({ tool, open, last, onLate }: { tool: Tool; open: boolean; last: { current: number }; onLate: () => void }) {
-  const { still } = useShot(tool);
+  const still = useMoving(tool);
   const [on, setOn] = useState(false);
   useEffect(() => {
     // A moment after the last thing was saved, so that somebody who is in the middle of something has the whole phone to themselves.
@@ -417,10 +426,12 @@ drawLibrary(Lib2);
 const HOME = 1.25; // an app goes home a quarter quicker than it came: what leaves is not waited for
 const THERE = 500; // there to the eye: the last hair's breadth of a spring is nobody's to wait for
 const LIFT = 0.94; // how small an app is the moment it is asked to go home
-const RIM = 44; // how round an app is while it is in the air, on a phone whose own screen is round (one with a notch or an island): the screen's corners hide it as it lands
+const RIM = 54; // how round an app is while it is in the air, on a phone whose own screen is round (one with a notch or an island): the screen's corners hide it as it lands
 const AFTER = 6; // pictures: the page of an app is put up this many after it was sent off
 const OFF = 50; // the cover goes this long after the app has left its card
-const ON = 90; // and is back this long after the app has set off for it, in SOFT ms, in case it was left on another page than the one on its card
+const ON = 210; // and is back this long after the app has set off for it, in SOFT ms, in case it was left on another page than the one on its card: by then it is small. (At 90 two pages of the
+// size of the screen lay over each other, and an app went home as a sheet of plain colour; Julian's recording, 1 January 2027.)
+const BLANK = 1600; // an app with no picture of it is waited for so long under its cover, and no longer
 const SOFT = 120;
 
 let stages = 0;
@@ -449,12 +460,12 @@ const landed = (): void => {
 
 /** `x`, `y`, `w`, `h`: the piece of the card's picture that is on the screen, and its corners. `X`, `Y`, `s`: where the app's whole page would lie, and how small,
  *  for its main thing to stand on the picture's. `on`: the picture on the page, in the page's own points (a cut-out one: its height, its top, and whether it is laid out for a large place). */
-type Spot = { x: number; y: number; w: number; h: number; round: number[]; W: number; H: number; X: number; Y: number; s: number; kind: 'page' | 'pic' | 'mark' | 'none'; on: { x: number; y: number; k: number } };
+type Spot = { x: number; y: number; w: number; h: number; round: number[]; W: number; H: number; X: number; Y: number; s: number; kind: 'page' | 'pic' | 'mark' | 'plain'; on: { x: number; y: number; k: number } };
 const flat = (s: Spot): At => ({ x: s.x, y: s.y, w: s.w, h: s.h, X: s.X, Y: s.Y, s: s.s, d: 0 });
 
 /** What lies over the app's page as it leaves its card and as it comes back: the picture that is on the card. */
 function Picture({ tool, spot }: { tool: Tool; spot: Spot }) {
-  const { still } = useShot(tool);
+  const still = useMoving(tool);
   const look = useLook(tool);
   const [page] = useState(still?.strip || '');
   if (spot.kind === 'mark')
@@ -464,6 +475,15 @@ function Picture({ tool, spot }: { tool: Tool; spot: Spot }) {
           {look.mark}
           <i />
         </span>
+      </span>
+    ) : null;
+  // No picture of it is kept (one that can be locked, or that has never drawn itself): its own colour and its letter, as on its card, and always solid. Until
+  // 1 January 2027 it came up see-through over the cards, and then as an empty white page (Julian's recording).
+  if (spot.kind === 'plain')
+    return look.app ? (
+      <span className="lb-plain" style={{ color: look.acc, fontFamily: look.face, fontSize: (44 * spot.W) / spot.w }}>
+        {look.mark}
+        <i />
       </span>
     ) : null;
   if (spot.kind === 'pic')
@@ -477,9 +497,9 @@ function Picture({ tool, spot }: { tool: Tool; spot: Spot }) {
 /** Its own colour under the picture, over the whole window: what goes is one whole sheet, never a picture with a strip of the app on either side of it. It is
  *  the window's, not the page's, so its colours run from edge to edge and are the card's own when it lands. */
 function Coat({ tool, kind }: { tool: Tool; kind: Spot['kind'] }) {
-  const { still } = useShot(tool);
+  const still = useMoving(tool);
   const look = useLook(tool);
-  return <i className={cx('lb-coat', kind === 'mark' && look.app && 'h-mk')} style={kind === 'mark' ? (look.app ? markStyle(look.acc) : undefined) : { background: look.app ? (kind === 'page' ? still?.tint : still?.bg) || look.bg : undefined }} />;
+  return <i className={cx('lb-coat', kind === 'mark' && look.app && 'h-mk')} style={kind === 'mark' ? (look.app ? markStyle(look.acc) : undefined) : { background: look.app ? (kind === 'page' ? still?.tint : kind === 'pic' ? still?.bg : '') || look.bg : undefined }} />;
 }
 
 export default function Stage({ tool, route, kept }: { tool?: Tool; route: Route; /** Put up and not shown: another screen is over it (App.tsx). */ kept?: boolean }) {
@@ -492,6 +512,7 @@ export default function Stage({ tool, route, kept }: { tool?: Tool; route: Route
   const [wait, setWait] = useState(false); // about to move: a picture it needs is not drawn yet
   const [lib, setLib] = useState(false); // the library is put up under an open app: somebody is on the way back to it
   const [at, setAt] = useState(want); // the address that has been taken in: a new one is not, on the first drawing after it changed
+  const [veil, setVeil] = useState(false); // its cover stays on though it has landed: the app under it has nothing to show yet
   const [pull, setPull] = useState(false); // the app follows a finger, and the library is seen behind it
   const tools = useStore<Tool[]>('tools', NO_TOOLS);
   const look = useLib(tools.length);
@@ -507,8 +528,9 @@ export default function Stage({ tool, route, kept }: { tool?: Tool; route: Route
   const cover = useRef<HTMLDivElement | null>(null);
   const shade = useRef<HTMLDivElement>(null);
   const behind = useRef<HTMLDivElement>(null);
-  const [glide] = useState(() => new Glide(1, 1, () => ({ over: over.current, pages: [...(over.current?.querySelectorAll<HTMLElement>('.lb-page2') || [])], shade: shade.current, under: behind.current })));
+  const [glide] = useState(() => new Glide(1, 1, () => ({ cut: over.current?.parentElement || null, over: over.current, pages: [...(over.current?.querySelectorAll<HTMLElement>('.lb-page2') || [])], shade: shade.current, under: behind.current })));
   const rim = () => Array<number>(4).fill((root.current?.querySelector<HTMLElement>('.lb-st')?.offsetHeight || 0) > 40 ? RIM : 0);
+  const size = (box: HTMLElement | null) => glide.size(box?.offsetWidth || 1, box?.offsetHeight || 1, !rim()[0], look === '');
   const touched = useRef<Element | null>(null); // the card under the finger: the same app can stand in the library twice
   // The library an iPhone starts with is there whole as the launch screen's mark goes (ios/App/App/Opening.swift): its cards came up while the page was at its
   // busiest, so they stood still half drawn and then leapt (his recording, 29 December 2026).
@@ -525,7 +547,7 @@ export default function Stage({ tool, route, kept }: { tool?: Tool; route: Route
     const q = CSS.escape(x);
     const all = [...at.querySelectorAll<HTMLElement>(`[data-hero="${q}"], [data-tid="${q}"]`)];
     // Reported, switched off, locked: another page than the one on its card comes, or no picture stands there.
-    if (!all.length || all.some((c) => c.matches('.is-hid') || c.querySelector('.pl-lock, .h-peek-still'))) return null;
+    if (!all.length || all.some((c) => c.matches('.is-hid') || c.querySelector('.pl-lock'))) return null;
     const card = all.find((c) => c === touched.current) || all[0];
     return card.querySelector<HTMLElement>('.h-peek-screen, .lb-pic, .lb-mk');
   };
@@ -567,8 +589,8 @@ export default function Stage({ tool, route, kept }: { tool?: Tool; route: Route
       const y = st + 60 + Math.max(0, Math.min(H - st - 60 - win, mid - win / 2));
       return { ...cut, X: x0, Y: y0 - y * small, s: small, kind: 'pic', on: { x: r.height / small, y, k: r.width < 200 ? 0 : 1 } };
     }
-    const still = stillNow(id2, markOf(drawn(keptAs(id2)), read<string | null>('app-font:' + id2, null), read<string | null>('app-accent:' + id2, null)));
-    if (!still) return { ...cut, X: x0, Y: y0, s: small, kind: 'none', on: { x: 0, y: 0, k: 1 } };
+    const still = stillNow(id2, moveMark(drawn(keptAs(id2)), read<string | null>('app-font:' + id2, null), read<string | null>('app-accent:' + id2, null)));
+    if (!still) return { ...cut, X: x0, Y: y0, s: small, kind: 'plain', on: { x: 0, y: 0, k: 1 } };
     // One and the same page, as wide in both (onCard in Home.tsx): it stands on the card's picture to the point, whatever is on it.
     const s = r.width / W;
     const by = W / onCard().w; // (1 on every iPhone)
@@ -581,7 +603,7 @@ export default function Stage({ tool, route, kept }: { tool?: Tool; route: Route
   const timers = useRef<number[]>([]);
   const later = (ms: number, f: () => void) => void timers.current.push(window.setTimeout(f, ms));
   const stopFade = useRef<() => void>(() => undefined);
-  const uncover = (off: boolean, ms: number) => {
+  const uncover = (off: boolean, ms: number, since = performance.now()) => {
     stopFade.current();
     timers.current.forEach((t) => window.clearTimeout(t));
     timers.current = [];
@@ -612,9 +634,12 @@ export default function Stage({ tool, route, kept }: { tool?: Tool; route: Route
       const v = animate(+(e.style.opacity || 1), off ? 0 : 1, { duration: s, ease: 'linear', onUpdate: (o) => void (e.style.opacity = String(o)) });
       stopFade.current = () => v.stop();
     };
-    if (off && none()) return later(16, () => uncover(off, Math.max(1, ms - 16)));
+    if (off && none()) return later(16, () => uncover(off, Math.max(1, ms - 16), since));
+    // Nothing of the app to be seen yet, not even a picture of it: what lies over it stays, or an empty page would be uncovered.
+    if (off && performance.now() - since < BLANK && !over.current?.querySelector('.ap-last, .ap-frame.is-loaded')) return later(30, () => uncover(off, Math.max(1, ms - 30), since));
     later(ms, () => fade(off ? pic : el, 0.06));
     later(ms + 70, () => (stopFade.current(), ((off ? pic : el).style.opacity = off ? '0' : '1'), fade(off ? el : pic, 0.08)));
+    if (off) later(ms + 170, () => setVeil(false));
   };
 
   // ---------- getting ready ----------
@@ -625,7 +650,7 @@ export default function Stage({ tool, route, kept }: { tool?: Tool; route: Route
     const at = x ? measure(x) : null;
     // The one that was made ready under the finger is the one that goes, though the card has given a little under it meanwhile: only where it stands is measured
     // again. (Made anew, its picture was drawn a second time, and every tap waited for that; 30 December 2026.)
-    const card = stillNow(x, markOf(drawn(keptAs(x)), read<string | null>('app-font:' + x, null), read<string | null>('app-accent:' + x, null)))?.strip;
+    const card = stillNow(x, moveMark(drawn(keptAs(x)), read<string | null>('app-font:' + x, null), read<string | null>('app-accent:' + x, null)))?.strip;
     const same = !!at && now.current.spot?.kind === at.kind && madeOf.current === card;
     madeOf.current = card;
     flushSync(() => {
@@ -664,7 +689,7 @@ export default function Stage({ tool, route, kept }: { tool?: Tool; route: Route
   // It goes as the finger lifts (lib/sure.ts): with the library come up under it, an iPhone sent no click for the first press.
   const homeward = (e: React.PointerEvent, b: HTMLElement) => {
     const finger = e.pointerId;
-    glide.size(root.current?.offsetWidth || 1, root.current?.offsetHeight || 1);
+    size(root.current);
     flushSync(() => setPull(true));
     glide.to(lifted(), rim(), () => undefined);
     requestAnimationFrame(() => window.setTimeout(() => now.current.rest && under(), 0));
@@ -746,6 +771,7 @@ export default function Stage({ tool, route, kept }: { tool?: Tool; route: Route
     setWait(false);
     setLib(false);
     setPull(false);
+    if (!to || !letGo) setVeil(false);
     if (to) {
       write('last-open', now.current.want || now.current.held);
       const all = read<Tool[]>('tools', NO_TOOLS);
@@ -792,6 +818,7 @@ export default function Stage({ tool, route, kept }: { tool?: Tool; route: Route
       setSpot(measure(before));
     }
     setRest(false);
+    setVeil(to && now.current.spot?.kind !== 'page');
     // A finger has had its picture made ready: it goes in the very picture that answers the tap.
     if (to && soonUp === want && [...(cover.current?.querySelectorAll('iframe') || [])].every((e) => drawnIn.current.has(e))) {
       setOpen(true);
@@ -839,7 +866,7 @@ export default function Stage({ tool, route, kept }: { tool?: Tool; route: Route
   useLayoutEffect(() => {
     const box = root.current;
     if (!box) return;
-    glide.size(box.offsetWidth, box.offsetHeight);
+    size(box);
     if (rest && held && soonUp !== held) return void (pull || glide.clear(true));
     if (!over.current) return void glide.clear(false);
     if (rest || wait) {
@@ -852,6 +879,17 @@ export default function Stage({ tool, route, kept }: { tool?: Tool; route: Route
     if (open) glide.to(glide.whole, rim(), () => ended.current(true));
     else if (spot) glide.to(flat(spot), spot.round, () => ended.current(false), HOME);
   }, [rest, wait, open, spot, held, near, pull]); // eslint-disable-line react-hooks/exhaustive-deps
+  // There is one of it: while it is in the air, or in the hand, its place on the card is empty. (Two of them, the one that came down and the one it came down on,
+  // were two edges that did not meet.)
+  const flies = !!held && (!rest || pull);
+  useLayoutEffect(() => {
+    if (!flies) return;
+    const pic = picOf(held);
+    const e = pic?.closest<HTMLElement>('.h-peek') || pic;
+    if (!e) return;
+    e.style.visibility = 'hidden';
+    return () => void (e.style.visibility = '');
+  }, [flies, held, spot, lib]); // eslint-disable-line react-hooks/exhaustive-deps
   const ended = useRef<(to: boolean) => void>(() => undefined);
   ended.current = (to) => {
     const q = now.current;
@@ -951,14 +989,14 @@ export default function Stage({ tool, route, kept }: { tool?: Tool; route: Route
         </div>
         <div className="lb-shade" ref={shade} aria-hidden="true" />
         {shown && (
+          <div className="lb-cut" key={id + near.n} data-rest={rest && page && !pull ? '' : undefined}>
           <div
             className="lb-over"
-            key={id + near.n}
             ref={over}
             data-rest={rest && page ? '' : undefined}
             data-pull={pull ? '' : undefined}
             data-wait={(wait && !open) || !held ? '' : undefined}
-            data-none={spot?.kind === 'none' && !rest ? '' : undefined}
+            data-phone={look === '' ? '' : undefined}
             onPointerDown={(e) => {
               const at = e.target as Element;
               if (!rest || !at.closest('.ap-hb') || !moves() || calm()) return;
@@ -972,7 +1010,7 @@ export default function Stage({ tool, route, kept }: { tool?: Tool; route: Route
             <div className="lb-page2">
               <div className="lb-fix">{page && host}</div>
             </div>
-            {spot && spot.kind !== 'none' && !(rest && page) && (
+            {spot && !(rest && page && !veil) && (
               <div
                 className="lb-cover"
                 aria-hidden="true"
@@ -993,6 +1031,7 @@ export default function Stage({ tool, route, kept }: { tool?: Tool; route: Route
                 </div>
               </div>
             )}
+          </div>
           </div>
         )}
       </div>
