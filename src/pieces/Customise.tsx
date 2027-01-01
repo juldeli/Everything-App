@@ -368,6 +368,9 @@ function Panel({ tool, onClose, parts, canAsk, ideas, text, setText, fixing, onS
   const things = thingsFor(some.map((f) => partWord(kind, f.id, f.icon)));
   return (
     <div ref={root} className={cx('cu', sent && 'is-making', typing && 'is-typing', lift > 0 && 'is-lift', !here && 'is-out')} role="dialog" aria-label={customise()} style={{ ['--turn' as string]: TURN + 'ms', ['--lift' as string]: -lift + 'px', ['--ease' as string]: EASE, ['--aa' as string]: acc, ['--aaink' as string]: inkOn(acc), ['--abg' as string]: bg } as CSSProperties}>
+      <span className={cx('cu-light', sent && 'is-on')} style={{ ['--aa' as string]: readable(appAccent(tool.id) || colours[1] || '#8e8e93', bg, 3) }} aria-hidden="true">
+        <i />
+      </span>
       <AnimatePresence>
         {cover && (
           <motion.div key="cover" className="cu-cover" initial={{ opacity: 0 }} animate={{ opacity: up ? 1 : 0 }} transition={FADE}>

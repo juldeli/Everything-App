@@ -133,3 +133,12 @@ Licences: `kit/v1/vendor/LICENSES-movements.txt`, `kit/models/LICENSE-body.txt`.
 | The foot of the card of now in Planner is pulled; the card grows with the finger and the times that move roll over, 160 ms; back on the snappy spring | `wireMore` in `kit/models/planner.html` | The foot of an event in the iPhone's Calendar, and one wheel that moves all of tomorrow, @peterdev934, https://x.com/peterdev934/status/2138647854646211022. The idea; no code or picture taken |
 | The two versions of an app lie over each other before Undo; the line between them comes in from the left to the middle and follows the finger | `src/pieces/Versions.tsx`, `src/versions.css` | Version history with Compare and Restore, @peterdev934, https://x.com/peterdev934/status/2131592379060896231, and our own line from Customise (`Before`). No code or picture taken |
 | The tape in Budget goes with the finger and rolls on once the grip is near its end; the grip grows a little while it is held, on the snappy spring | `tape` in `kit/models/budget.html`, on the kit's own `UI.slide` | "measuring tape for usage limits", @peterdev934, https://x.com/peterdev934/status/2130899057833120032. The idea only, no code |
+
+## Two of the ten moves he sent on 1 January 2027 (https://www.instagram.com/reel/Dhga_iNRW4_/)
+
+| Move | Where | Made with |
+|---|---|---|
+| A tapped idea flies into the box in an arc | `src/lib/arc.ts` | the browser's own `animate`, across and up on a curve each |
+| A light breathes round the app while it is being changed | `src/customise.css`, `.cu-light` | a still picture whose strength changes, after the light round an iPhone's edge while Siri listens |
+
+Of the other eight, six were there: a switch that stretches, words that change in place, ideas that come in one after another, an app that goes back into its card, the microphone that turns into the arrow, numbers that roll. Two have no natural place: no search icon opens into a bar anywhere (where there is a search, its bar always stands there), and our waits end with the app itself and not with a tick.

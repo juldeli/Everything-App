@@ -628,6 +628,7 @@ def walk2(w):
     w.stop('customise')
     w.page.locator('.cu-box textarea').fill('ask who gets a present this year')
     w.tap('Make this change', 1200)
+    w.must(w.page.locator('.cu-light.is-on').count() == 1, 'no light round the app while it is being changed')
     w.stop('changing')
     end, still, heads = time.time() + 60, [], []
     while time.time() < end and not w.page.evaluate(looks.MADE):

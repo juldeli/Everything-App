@@ -269,6 +269,17 @@ def make(b, o):
     judge('a wish is sent', log)
     yes(p.evaluate("() => !document.querySelector('.ev-stop')"), 'a wish is sent: the full stop flies loose')
     s.end('make')
+    # A tapped idea flies into the box and is part of the sentence as it lands; a second tap meanwhile leaves neither out.
+    s = phone(b, o, at='#/start', q='apple=1')
+    p = s.p
+    p.wait_for_selector('.h-start textarea', timeout=15000)
+    p.fill('.h-start textarea', 'a water tracker')
+    p.wait_for_selector('.h-chip.is-part')
+    p.wait_for_timeout(600)  # timing: the ideas have come
+    p.evaluate("() => { const c = document.querySelectorAll('.h-chip'); c[1].click(); window.__arc = [...document.querySelectorAll('.arc')].map((e) => e.textContent); c[0].click(); }")
+    p.wait_for_timeout(700)  # timing: it has landed
+    yes(len(p.evaluate('() => __arc')) == 1 and p.input_value('.h-start textarea').startswith('a water tracker, plus ') and not p.locator('.arc').count(), 'a tapped idea does not fly into the box: ' + p.input_value('.h-start textarea'))
+    s.end('make')
     # "Reading what you asked" closed (his recording, 1 January 2027, 6:09): it was cut to a bare page with a box. It slides away over the first screen, whole.
     s = phone(b, o, at='#/start', q='apple=1')
     p = s.p

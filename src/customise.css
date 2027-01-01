@@ -93,5 +93,15 @@ html[data-dark='1'] .app[data-jn] .cu { --paper: #1c1c1e; --card: #2c2c2e; --car
   .cu .aq-tiles { --th: 66px; }
 }
 @media (prefers-reduced-motion: reduce) { .cu-sparks svg { opacity: 1; } }
-.cu-making { display: inline-flex; align-items: center; gap: 6px; }
+.cu-making { display: flex; align-items: center; gap: 6px; }
 .cu-making .mo-hourglass { margin: -6px 0; }
+
+/* While the app is being changed a soft light breathes round its edge, in the app's own colour (the first of ten moves Julian sent, 1 January 2027; as an iPhone's
+   edge is lit while Siri listens). One still picture under the sheet: only how strong it is changes, so it costs the phone next to nothing. */
+.cu-light { position: absolute; z-index: 3; left: 0; right: 0; bottom: 0; top: calc(-60px - var(--st)); pointer-events: none; opacity: 0; visibility: hidden; transition: opacity .45s cubic-bezier(.3, 0, .3, 1), visibility 0s .45s; }
+.cu-light.is-on { opacity: 1; visibility: visible; transition-delay: 0s; }
+.cu-light i { position: absolute; inset: 0; border-radius: 55px 55px 0 0; box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--aa) 55%, transparent), inset 0 0 30px 3px color-mix(in srgb, var(--aa) 50%, transparent); opacity: .7; }
+.cu-light.is-on i { animation: cu-breathe 1.7s cubic-bezier(.45, .05, .55, .95) infinite alternate; }
+@keyframes cu-breathe { from { opacity: .35; } to { opacity: 1; } }
+@media (max-height: 700px) { .cu-light i { border-radius: 0; } } /* a phone with square corners */
+@media (prefers-reduced-motion: reduce) { .cu-light.is-on i { animation: none; } }

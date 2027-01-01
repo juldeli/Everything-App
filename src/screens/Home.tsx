@@ -22,6 +22,7 @@ import { sawIdeas, tookIdea, whoIs } from '../lib/ranked';
 import { type Chip, STARTERS, suggest } from '../lib/suggest';
 import { isOpen } from '../lib/wants';
 import { vague } from '../lib/no';
+import { flyInto } from '../lib/arc';
 import { firstScreen } from '../lib/first';
 import { oneFirst, useMaking } from '../lib/making';
 import { MakingLine } from '../pieces/Making';
@@ -1731,13 +1732,15 @@ export function Start({ preview = false }: { preview?: boolean }) {
               key={c.label + i}
               type="button"
               className={cx('h-chip', c.wild && 'is-wild', c.part && 'is-part')}
-              onClick={() => {
+              onClick={(e) => {
                 sfx('tap');
                 // A part says what their app is about, so only that one was tapped is counted.
                 track('start_chip', { label: c.part ? 'part' : c.label.slice(0, 40), wild: !!c.wild, step: wish.trim() ? 'next' : 'start' });
-                setWish(c.next);
-                const box = root.current?.querySelector('textarea');
-                requestAnimationFrame(() => box && (box.scrollTop = box.scrollHeight)); // what was added is in sight
+                const box = root.current?.querySelector('textarea') || null;
+                flyInto(e.currentTarget.lastElementChild, box, () => {
+                  setWish(c.next);
+                  requestAnimationFrame(() => box && (box.scrollTop = box.scrollHeight)); // what was added is in sight
+                });
               }}
             >
               {c.part && <LineIcon name="plus" size={16} />}
