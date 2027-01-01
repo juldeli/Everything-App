@@ -328,3 +328,13 @@ def a_word_that_has_a_card_says_so(a):
         a.tap(css='#set-edit'); a.js("host => { try { Object.defineProperty(window.host || {}, 'importRows', { value: null, configurable: true }); } catch (e) {} }"); a.tap(css='#ed-imp'); a.wait(500)
         a.type(text, '#im-text'); a.tap(css='#im-add'); a.wait(600); a.yes(want in a.text(), f'{want!r} is not said'); a.tap(css='#ed-done'); a.wait(600)
         a.yes(len(_s(a)['sets'][0]['cards']) == n, f"{len(_s(a)['sets'][0]['cards'])} cards, not {n}")
+
+
+def a_card_is_fixed_by_a_tap_and_can_change_sets(a):
+    "A word in the list of a set could only be put right through the whole set's editor, and a card in the wrong set had to be typed again."
+    a.open(_data(_set([('el perro', 'the dog'), ('comer', 'to eat')]), _set([('beber', 'to drink')], title='Verbs', i='s2')))
+    _go(a); card = _s(a)['sets'][0]['cards'][1]; row = f"#terms [data-fix=\"{card['id']}\"]"
+    a.tap(css=row); a.wait(500); a.page.locator('#ce-d').fill('to eat, to have lunch'); a.page.locator('#ce-set').select_option('s2'); a.tap(css='#ce-save'); a.wait(600)
+    one, two = _s(a)['sets']; a.yes(len(one['cards']) == 1 and [c['t'] for c in two['cards']] == ['beber', 'comer'] and two['cards'][1]['d'] == 'to eat, to have lunch', 'it did not go over, or not as it was put right')
+    a.yes('Moved to Verbs' in a.text(), 'nothing says so'); a.tap('Undo'); a.wait(400)
+    a.yes([len(x['cards']) for x in _s(a)['sets']] == [2, 1] and _s(a)['sets'][0]['cards'][1]['id'] == card['id'], 'Undo does not bring it back to its place')
