@@ -20,6 +20,7 @@ import { TOP_TEN } from '../lib/top-ten';
 import type { Card } from '../lib/rank';
 import { sawIdeas, tookIdea, whoIs } from '../lib/ranked';
 import { type Chip, STARTERS, suggest } from '../lib/suggest';
+import { isOpen } from '../lib/wants';
 import { firstScreen } from '../lib/first';
 import { oneFirst, useMaking } from '../lib/making';
 import { MakingLine } from '../pieces/Making';
@@ -1628,7 +1629,10 @@ export function Start({ preview = false }: { preview?: boolean }) {
   const [installFirst] = useState(() => !NATIVE && !PREVIEW && isIOS() && !isStandalone()); // said once: a line that comes later pushes the phone smaller
   const [typing, setTyping] = useState(false);
   const root = useRef<HTMLDivElement>(null);
-  const show = useRise(root, wish, typing);
+  // What the microphone says stands where "Tap to add" does, so nothing moves as it starts and stops (Julian's recording, 1 January 2027: the whole screen hopped
+  // at each tap on it), and while it listens the screen is laid out as it is for writing, and no example is typed into the box.
+  const [ear, setEar] = useState({ say: '', on: false });
+  const show = useRise(root, wish, typing || ear.on);
   useCalmFrame(); // also loads the brand font
   useLayoutEffect(() => () => letGo(), []);
   const begin = (text: string) => {
@@ -1646,7 +1650,7 @@ export function Start({ preview = false }: { preview?: boolean }) {
   };
   // What is there only while they write goes out before its room closes, and a tap on the way to another screen closes nothing at all: that screen goes
   // as it stands (31 December 2026: the page was laid out anew, twice, just before it slid away).
-  const asking = typing || !!wish.trim();
+  const asking = typing || !!ear.say || ear.on || !!wish.trim();
   const [ideas, setIdeas] = useState(asking);
   if (asking && !ideas) setIdeas(true);
   useEffect(() => {
@@ -1657,6 +1661,11 @@ export function Start({ preview = false }: { preview?: boolean }) {
   const leave = (to: () => void) => {
     if (NATIVE) letGo = keyboardAway();
     to();
+  };
+  // The next app on the phone. Words of their own stay as they are; an example's words that stand in the box go on with the phone (1 January 2027).
+  const turn = (dir: number) => {
+    const to = show.step(dir);
+    if (RISE_APPS.some((a) => a.words === wish.trim())) setWish(RISE_APPS[to].words);
   };
   const chips = useParts(wish);
   const many = useHowMany();
@@ -1678,9 +1687,9 @@ export function Start({ preview = false }: { preview?: boolean }) {
           )}
           {STORE && tools.length === 0 && <YouButton />}
         </div>
-        <RiseStage at={show.at} onSwipe={show.step} onTap={() => (setWish(RISE_APPS[show.said()].words), sfx('tap')) /* what the box says, which may be the next one already (31 December 2026) */} />
+        <RiseStage at={show.at} onSwipe={turn} onTap={() => turn(1)} />
         {promise ? <h1 className="h-make h-promise">{PROMISE}</h1> : <h1 className="h-make">Make me a…</h1>}
-        <AskBox wish={wish} setWish={setWish} hint={RISE_APPS[show.at].words} onGo={() => begin(wish)} onTyping={setTyping} onEmptySend={() => setWish(RISE_APPS[show.said()].words)} />
+        <AskBox wish={wish} setWish={setWish} hint={RISE_APPS[show.at].words} onGo={() => begin(wish)} onTyping={setTyping} onEmptySend={() => setWish(RISE_APPS[show.said()].words)} onSay={(say, on) => setEar({ say, on })} />
         <MakingLine making={making} typed={wish} />
         {/* The way to our own, whatever they said to the question about Claude (30 December 2026). Away while they write. */}
         {LIST32 && readyOpen() && !typing && !wish.trim() && (
@@ -1702,7 +1711,7 @@ export function Start({ preview = false }: { preview?: boolean }) {
             "it's unclear what the bottom four things are"). */}
         {ideas && (
         <>
-        <p className="h-chips-say">{chips.length ? (wish.trim() ? 'Tap to add' : 'Or start with one of these') : STORE && wish.trim() ? 'Say what it is for, and ideas come here' : '\u00a0'}</p>
+        <p className={cx('h-chips-say', ear.say && 'k-dict-note', ear.on && 'is-on')} role={ear.say ? 'status' : undefined}>{ear.say ? ear.say : chips.length ? (wish.trim() ? 'Tap to add' : 'Or start with one of these') : STORE && wish.trim() ? isOpen(wish) ? 'Go on, and ideas come here' : 'Say what it is for, and ideas come here' : '\u00a0'}</p>
         {/* In the iPhone app a tap on one leaves the keyboard up, so a sentence can be built word by word (22 December 2026). */}
         <div className="h-chips h-chips-v2" role="group" aria-label="Ideas to finish the sentence" onMouseDown={(e) => e.preventDefault()}>
           {chips.map((c, i) => (
@@ -1921,7 +1930,7 @@ export function useBeam(box: () => HTMLElement | null, canvas: () => HTMLCanvasE
 }
 
 /** The box, with the light going round it, the microphone and the arrow. */
-function AskBox({ wish, setWish, hint, onGo, onTyping, onEmptySend }: { wish: string; setWish: (w: string) => void; hint: string; onGo: () => void; onTyping: (on: boolean) => void; onEmptySend: () => void }) {
+function AskBox({ wish, setWish, hint, onGo, onTyping, onEmptySend, onSay }: { onSay: (say: string, listening: boolean) => void; wish: string; setWish: (w: string) => void; hint: string; onGo: () => void; onTyping: (on: boolean) => void; onEmptySend: () => void }) {
   const ref = useRef<HTMLDivElement>(null);
   const cv = useRef<HTMLCanvasElement>(null);
   useBeam(
@@ -1938,7 +1947,7 @@ function AskBox({ wish, setWish, hint, onGo, onTyping, onEmptySend }: { wish: st
   return (
     <>
     <div className={cx('h-ask', ready && 'is-ready')} ref={ref} onFocus={(e) => e.target.matches('textarea') && onTyping(true)} onBlur={(e) => e.target.matches('textarea') && onTyping(false)}>
-      <DictField className="h-box" multiline value={wish} onChange={put} max={WISH_BOX} placeholder={hint} label="Make me a" />
+      <DictField className="h-box" multiline value={wish} onChange={put} max={WISH_BOX} placeholder={hint} label="Make me a" onSay={onSay} />
       <span className="ri-type" aria-hidden="true" />
       <canvas className="h-beam" ref={cv} aria-hidden="true" />
       {/* (Pressing it takes nothing from the box before the tap is through: the page was laid out anew under the finger, and in Safari on a computer the tap was lost.) */}

@@ -13,7 +13,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 // voice-glow 0.5.0, Jakub Antalik, MIT: seconds to rise and to settle, what is left in a silence, and how long one breath is.
 const RISE = 0.325;
 const SETTLE = 0.86;
-const IDLE = 0.23;
+const IDLE = 0.27; // (0.23 until 1 January 2027: "the voice glow should be more obvious")
 const BREATH = 5.2;
 const EVERY = 100; // ms from one reading to the next: the phone gives about fifteen a second
 
@@ -24,6 +24,7 @@ export function VoiceGlow({ on, level, back, settle }: { on: boolean; level: () 
   const [box, setBox] = useState<{ round: number; paper: string } | null>(null);
   const at = useRef<HTMLSpanElement>(null);
   const light = useRef<HTMLElement>(null);
+  const halo = useRef<HTMLElement>(null);
   if (on && !there) setThere(true);
   useLayoutEffect(() => {
     const host = at.current?.parentElement;
@@ -56,6 +57,7 @@ export function VoiceGlow({ on, level, back, settle }: { on: boolean; level: () 
       if (!el) return;
       el.style.transform = `scale(${(0.8 + 0.2 * n).toFixed(3)}, ${(0.3 + 0.7 * n).toFixed(3)})`;
       el.style.opacity = (0.3 + 0.7 * n).toFixed(3);
+      if (halo.current) halo.current.style.opacity = n.toFixed(3);
     };
     read();
     const id = window.setInterval(read, EVERY);
@@ -73,6 +75,12 @@ export function VoiceGlow({ on, level, back, settle }: { on: boolean; level: () 
   useSlideBack(at, on, back, settle);
   return (
     <>
+      {/* Round the box, where there are no words: it swells with the voice. */}
+      {there && box && (
+        <span className="vg-out" aria-hidden="true" data-on={on || undefined}>
+          <i ref={halo} style={{ borderRadius: box.round }} />
+        </span>
+      )}
       <span ref={at} className="vg" aria-hidden="true" data-on={on || undefined} data-there={(there && !!box) || undefined} style={there && box ? { background: box.paper, borderRadius: box.round } : undefined}>
         {there && box && (
           <span className="vg-in">
@@ -194,6 +202,7 @@ function copyOf(over: HTMLElement, field: Field, gone: () => void): Copy {
     const edge = field.clientLeft;
     pane.style.cssText = `left:${(f.left - h.left) / k + edge}px;top:${(f.top - h.top) / k + field.clientTop}px;width:${field.clientWidth}px;height:${field.clientHeight}px`;
     // What they are saying now stays in sight, however long it gets.
+    if (!one) pane.toggleAttribute('data-over', text.offsetHeight > field.clientHeight + 1);
     text.style.transform = one ? `translateX(${-Math.max(0, text.scrollWidth - field.clientWidth)}px)` : `translateY(${-Math.max(0, text.offsetHeight - field.clientHeight)}px)`;
   };
   let begun = false;

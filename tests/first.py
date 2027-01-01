@@ -1388,6 +1388,42 @@ def l_glow(phone, N):
     lit(ph, 'say a change')
 
 
+def l_still(phone, N):
+    """Julian's recording, 1 January 2027 ("the box with the keyboard and microphone is pretty glitchy"): at each tap on the microphone a line under the box came or
+    went and the whole screen hopped; the example went on being typed into the box while it listened; and a fourth line cut the first in half at the top."""
+    tops = "(q) => { window.__t = []; window.__g = true; const f = () => { if (!window.__g) return; window.__t.push(Math.round(document.querySelector('.h-start .h-make').getBoundingClientRect().top)); requestAnimationFrame(f); }; f(); }"
+    ph = phone(gap=250)
+    ph.page.locator('.h-start .h-box').fill('a list of the films I have seen')
+    ph.page.evaluate('document.activeElement.blur()')
+    ph.wait(1200)  # timing: why the box glides to its place with its first words, and only what the microphone does is looked at
+    ph.page.evaluate(tops)
+    mic(ph).tap()
+    ph.page.wait_for_function('window.__mic')
+    ph.wait(900)  # timing: why what would move is over within half a second of the tap
+    told = line_(ph)
+    square(ph).tap()
+    ph.wait(900)  # timing: why the same, as it stops
+    at = ph.page.evaluate('() => { window.__g = false; return window.__t; }')
+    yes(told and max(at) - min(at) <= 1, f'{ph.tag}: the screen hops {max(at) - min(at)} points as the microphone is tapped ({told!r})')
+    ph = phone(says=[], last='')
+    ph.page.wait_for_selector('.ri-live .ri-type')
+    mic(ph).tap()
+    ph.page.wait_for_function('window.__mic')
+    ph.page.wait_for_function("!document.querySelector('.ri-live')", timeout=1500)
+    ph.wait(600)
+    yes(ph.page.locator('.ri-live').count() == 0, f'{ph.tag}: an example is typed into the box while it listens')
+    ph = phone(says=['a list of ' + 'the long films that I have seen with my sister ' * 4], last='', gap=200)
+    mic(ph).tap()
+    ph.page.wait_for_function("document.querySelector('.h-start .h-box').value.length > 150")
+    fades = "(q) => { const e = document.querySelector(q), m = e && getComputedStyle(e); return !!m && (m.maskImage || m.webkitMaskImage).includes('gradient'); }"
+    ph.wait(900)  # timing: why the words glide up to their last line
+    yes(ph.page.evaluate(fades, '.h-start .vg-pane'), f'{ph.tag}: a line is cut in half at the top of the box while it listens')
+    square(ph).tap()
+    ph.page.wait_for_selector('.h-start .vg-pane', state='detached')
+    ph.wait(100)
+    yes(ph.page.evaluate(fades, '.h-start .h-box'), f'{ph.tag}: a line is cut in half at the top of the box once it has stopped')
+
+
 LISTEN = {k[2:]: f for k, f in list(globals().items()) if k.startswith('l_')}
 
 

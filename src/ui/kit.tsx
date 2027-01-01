@@ -425,7 +425,10 @@ export function DictField({
   className,
   label,
   stays,
+  onSay,
 }: {
+  /** What it says while it listens, and what went wrong: for a screen that has a place of its own for it. Without it, a line comes and goes under the box. */
+  onSay?: (say: string, listening: boolean) => void;
   value: string;
   onChange: (v: string) => void;
   max: number;
@@ -438,12 +441,16 @@ export function DictField({
   label?: string;
 }) {
   const d = useDictate(value, onChange, max, stays);
+  const say = (d.on ? d.say : d.note) || '';
+  useLayoutEffect(() => onSay?.(say, d.on), [say, d.on]); // eslint-disable-line react-hooks/exhaustive-deps
+  // A line that is half out of sight at the top fades there.
+  const over = (e: { currentTarget: HTMLTextAreaElement }) => e.currentTarget.toggleAttribute('data-over', e.currentTarget.scrollTop > 1);
   const typed = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => (d.typed(), onChange(e.target.value));
   return (
     <div className={cx('k-dict', multiline && 'is-multi')}>
       <div className="k-dict-box">
         {multiline ? (
-          <textarea className={cx('k-input', className)} autoFocus={autoFocus} value={value} maxLength={max} placeholder={placeholder} aria-label={label} onChange={typed} />
+          <textarea className={cx('k-input', className)} autoFocus={autoFocus} value={value} maxLength={max} placeholder={placeholder} aria-label={label} onChange={typed} onScroll={over} />
         ) : (
           <input
             className={cx('k-input', className)}
@@ -466,9 +473,9 @@ export function DictField({
         )}
         <VoiceGlow on={d.hears} level={d.level} back={d.back} settle={d.settle} />
       </div>
-      {(d.on ? d.say : d.note) && (
+      {say && !onSay && (
         <p className={cx('k-dict-note small', d.on ? 'is-on' : 'muted')} role="status">
-          {d.on ? d.say : d.note}
+          {say}
         </p>
       )}
     </div>

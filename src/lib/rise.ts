@@ -326,8 +326,10 @@ export class Rise {
   }
 
   /** The change itself. `quick`: they asked for this one, by typing or by a swipe, so nothing flies: it comes from where they were. */
-  private play(i: number, quick = false): void {
+  private play(i: number, quick = false, dir = 0): void {
     const { scr, phone, screen, ask } = this.e;
+    // Swiped on before the last one had come: the next slides in whole. Filled and dealt out as below, a quick thumb saw empty colours and circles, and never an app (1 January 2027).
+    const whole = quick && !!dir && this.moving;
     if (!this.next || this.next.i !== i) this.next = this.make(i);
     this.end();
     this.clear();
@@ -369,6 +371,16 @@ export class Rise {
     // 2. It lands, and becomes the screen: a ring of orange with the app's own colour close behind it. The phone gives a little.
     screen.insertBefore(l.el, this.hands);
     this.e.things.append(l.box);
+    if (whole) {
+      this.put(l);
+      this.spring(l.el, (p) => `translateX(${(dir * 100 * (1 - p)).toFixed(3)}%)`, 0.36, 0);
+      this.spring(was.el, (p) => `translateX(${(-dir * 30 * p).toFixed(3)}%)`, 0.36, 0);
+      l.things.forEach((t, j) => this.out(l, t, j, 40));
+      this.at = i;
+      this.seen++;
+      this.told(i);
+      return this.settle(l, 620);
+    }
     const s0 = (D * small) / FLOOD;
     this.go(l.flood[0], [{ transform: `scale(${s0})`, opacity: 0 }, { transform: `scale(${s0})`, opacity: 1 }], 1, fly, 'linear');
     this.go(l.flood[0], [{ transform: `scale(${s0})` }, { transform: 'scale(1)' }], 460, fly + 1, 'cubic-bezier(.3, 0, .2, 1)', 'forwards');
@@ -530,8 +542,9 @@ export class Rise {
 
   // ---------- by hand ----------
   /** The one they asked for, by what they type or by a swipe. */
-  show(i: number): void {
-    if (i === this.at) return;
+  show(i: number, dir = 0): void {
+    if (i === this.want) return; // on its way already
+    if (i === this.at) return void (this.want = -1);
     this.want = i;
     void warm(i).then(
       () => {
@@ -543,10 +556,14 @@ export class Rise {
           this.end();
           return this.fade(i);
         }
-        this.play(i, true);
+        this.play(i, true, dir);
       },
       () => undefined,
     );
+  }
+  /** The one that is on its way, or there. */
+  get going(): number {
+    return this.want >= 0 ? this.want : this.at;
   }
   /** Whether a change is going. */
   get moving(): boolean {

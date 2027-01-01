@@ -8,7 +8,7 @@ import { ends } from './rank';
 import { kept, unasked } from './kept';
 import { getSettings } from './track';
 import { plainly } from './ours';
-import { ANY_PART, partsOf, partsOurs, partsToDo } from './wants';
+import { ANY_PART, endsFor, isOpen, partsOf, partsOurs, partsToDo } from './wants';
 
 export type Chip = {
   /** What the button says. */
@@ -278,6 +278,15 @@ function british(text: string): Chip[] {
     // What the thing itself could do comes first (31 December 2026, lib/wants.ts), and stays while they go on about the same thing.
     // A part already added never changes what it is about ("what it was for" is not somebody who has yet to say what for).
     const [said] = t.split(PLUS);
+    // It stops on a little word: first its end, and never a part after it.
+    if (said === t && wordsOf(t).length > 1 && isOpen(t)) {
+      const more = WAITING.test(t.trimEnd()) && kindOf(t) ? context(t) : [];
+      if (more.length > 1) return more;
+      return endsFor(t)
+        .filter((e) => !unasked(e, t) && !unsaid(e) && !wordsOf(e).some((w) => w.length > 3 && wordsOf(t).includes(w)))
+        .slice(0, 4)
+        .map((e) => ({ label: e, next: join(t, e) }));
+    }
     const waits = said === t && WAITING.test(t.trimEnd());
     if (!waits) {
       const ours = plainly(said);

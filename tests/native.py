@@ -2041,6 +2041,16 @@ def typed(b, e, s):
         over = [f for f in got if f['clear'] > 0.4 and (f['phone'][1] > f['words'][0] + 8 or (f['phone'][1] - f['phone'][0] > 40 and f['phone'][0] < f['name'][1] - 8))]
         ok(not over, f'{what}: the phone lies over the name or the words: {over[:2]}')
         ok(all(f['app'][1] == s[1] for f in got), f'{what}: bare paper shows where the keyboard is not yet')
+    # The word of the keyboard comes after the keyboard (Julian's recording, 1 January 2027: it covered the box, which then climbed out): the page goes with the touch.
+    w.wait(300)
+    at = [f['words'][0] for f in film(w, f"document.querySelector('.h-start .h-box').focus(); setTimeout(() => __fire('Keyboard.keyboardWillShow', {{ keyboardHeight: {K} }}), 300)", 280)]
+    ok(at[0] - at[-1] > 60, f'the box waits for word of the keyboard: {at[:3]} to {at[-1]}')
+    w.wait(200)
+    w.page.evaluate(down)
+    w.wait(900)
+    # And when no keyboard comes (one of their own on an iPad), the page comes back down.
+    at = [f['words'][0] for f in film(w, "document.querySelector('.h-start .h-box').focus()", 1400)]
+    ok(w.page.evaluate("getComputedStyle(document.documentElement).getPropertyValue('--kb')") == '0px', 'room is kept for a keyboard that never came')
     return w
 
 

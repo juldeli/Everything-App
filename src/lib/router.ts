@@ -250,7 +250,15 @@ function second(e: MouseEvent): void {
 }
 function press({ x, y }: Spot): void {
   const el = document.elementFromPoint(x, y);
-  el?.closest<HTMLElement>('input, textarea')?.focus();
+  const box = el?.closest<HTMLInputElement | HTMLTextAreaElement>('input, textarea');
+  if (box) {
+    box.focus();
+    try {
+      box.setSelectionRange(box.value.length, box.value.length); // an iPhone puts the cursor before the first letter of a box that a script gives the keyboard to
+    } catch {
+      /* a box with no words in it, such as a date */
+    }
+  }
   el?.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, view: window, detail: 1, clientX: x, clientY: y }));
 }
 

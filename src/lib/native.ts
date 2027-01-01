@@ -228,7 +228,10 @@ export function keyboardAway(): () => void {
 async function keyboard(): Promise<void> {
   const { Keyboard } = await import('@capacitor/keyboard');
   const root = document.documentElement;
+  let tall = 0; // how tall it was last time
+  let soon = 0;
   const to = (h: number): void => {
+    window.clearTimeout(soon);
     if (held && h <= 0) return void (down = true);
     down = false;
     root.style.setProperty('--kb', Math.round(h) + 'px');
@@ -240,7 +243,15 @@ async function keyboard(): Promise<void> {
     if (h > 0) window.setTimeout(showBox, 280);
   };
   settle = () => to(0);
-  await Keyboard.addListener('keyboardWillShow', (i) => to(i.keyboardHeight));
+  await Keyboard.addListener('keyboardWillShow', (i) => to((tall = i.keyboardHeight)));
+  // The word of it comes a few pictures after the keyboard itself has started, so on the first screen the box was covered by it and then climbed out (Julian's
+  // recording, 1 January 2027: "pretty glitchy"). From the second time on the page knows how tall it is, and goes up with the touch. No keyboard after all
+  // (one of its own on an iPad): down again, and it no longer guesses.
+  document.addEventListener('focusin', (e) => {
+    if (!tall || held || root.hasAttribute('data-kb') || !(e.target as HTMLElement).matches?.('.h-ri textarea')) return;
+    to(tall);
+    soon = window.setTimeout(() => ((tall = 0), to(0)), 700);
+  });
   await Keyboard.addListener('keyboardWillHide', () => to(0));
   await Keyboard.setAccessoryBarVisible({ isVisible: false });
 }
