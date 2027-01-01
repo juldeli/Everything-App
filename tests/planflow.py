@@ -86,8 +86,11 @@ def wish(p, words, look=2, font=1, name=1, typed='', bring=None):
     """From the box to the wait: the look, every question (the first answer), a font, a colour, a name."""
     pg = p.page
     p.go('make?k=' + str(time.time_ns()))
-    pg.locator('.mk-box textarea').fill(words)
-    pg.get_by_role('button', name=re.compile('^(Start building|Make it)$')).click()
+    box = pg.locator('.mk-box textarea').or_(pg.locator('.h-start .h-box')).first
+    box.wait_for(); first = box.evaluate("e => e.matches('.h-box')")  # the App Store version has one box, on the first screen (1 January 2027)
+    box.fill(words)
+    if first: pg.locator('.h-start .h-send').click()
+    else: pg.get_by_role('button', name=re.compile('^(Start building|Make it)$')).click()
     try: pg.locator('.q-look').nth(3).wait_for()
     except Exception: raise AssertionError(f'no looks came for "{words}": {[q["kind"] for q in p.to("make")]}, and the screen says "{p.words()[:160]}"')
     asking.take(pg, '.q-look', look)

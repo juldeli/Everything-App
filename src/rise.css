@@ -58,6 +58,7 @@ html[data-native][data-kb]:not([data-kbs]) .h-ri { padding-bottom: var(--kb, 0px
 .h-ri .ri { transition: opacity .2s ease-out .36s; } /* there as the words land, and not before most of their way is behind them (until 1 January 2027 it came half a second late) */
 .h-ri .ri-dot { transition: opacity .1s linear; }
 .h-ri.is-typing .ri { opacity: 0; transition: opacity .18s ease-out; pointer-events: none; }
+@media (max-height: 700px) { .h-ri:not(.is-typing) .ri { transition-delay: .48s; } .h-ri.is-typing .ri { transition-duration: .09s; } } /* on a short phone the words pass closer to it */
 .h-ri.is-typing .ri-dot { opacity: 0; }
 @media (max-height: 700px) { .h-ri .h-make { font-size: 28px; margin: 2px 0 8px; } }
 @media (prefers-reduced-motion: reduce) { .ri.is-set .ri-stand, .ri { transition: none; } .h-ri .h-chips-say, .h-ri .h-chips { animation: none; } }

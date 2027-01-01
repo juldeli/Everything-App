@@ -1782,9 +1782,9 @@ html[data-kit] .cl-top .cl-streak { font-size: 17px; } .cl-wnow b { font-size: 2
   };
   $('#w-save').onclick = function () {
     var kg = readKg(); if (!kg) return;
-    var k = W.when, before = S.weights[k];
+    var k = W.when, before = S.weights[k], pk = S.prof && S.prof.kg;
     S.weights[k] = r1(kg); if (S.prof) S.prof.kg = kgNow(); save(); UI.close('weigh'); renderAll();
-    UI.toast('Weight saved: ' + wS(kg), { undo: function () { if (before == null) delete S.weights[k]; else S.weights[k] = before; save(); renderAll(); } });
+    UI.toast('Weight saved: ' + wS(kg), { undo: function () { if (before == null) delete S.weights[k]; else S.weights[k] = before; if (S.prof) S.prof.kg = pk; save(); renderAll(); } });
   };
 
   /* ---------- an item already logged ---------- */
