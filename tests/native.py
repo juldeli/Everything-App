@@ -456,8 +456,8 @@ def t_swipe(b, e, s):
     never = lambda which, body: {'ok': True, 'key': True, 'ai': True} if which == 'ai' else {'ok': True}
     ai = app('<div id="one"><h1>First</h1><input id="r" type="range" style="position:absolute;left:0;top:300px;width:300px;margin:0"><canvas id="c" style="position:absolute;left:0;top:380px;width:300px;height:60px;touch-action:none;background:#eee"></canvas></div><div id="two" hidden style="position:fixed;inset:0;background:#fff"><button onclick="two.hidden=true" style="height:44px">‹ Back</button></div><div id="pop" role="dialog" hidden style="position:fixed;left:10px;right:10px;bottom:0;height:300px;background:#ddd">Sheet</div>', '', 'Paper')
     w = Phone(b, e, s, never).plant([('paper1', 'Paper', ai), ('water1', 'Water', model('water'))] + [(k + '1', k.title(), model(k)) for k, _ in PLAYERS])
-    # The shell: from You and from Make back to the library, where there is nowhere further to go.
-    for where in ('you', 'make'):
+    # The shell: from You back to the library, where there is nowhere further to go.
+    for where in ('you',):
         w.go(where)
         w.swipe()
         till(w, lambda: w.hash() == '')
@@ -1599,8 +1599,16 @@ def t_point(b, e, s):
     w.page.click('.cu-aim')
     f.locator('#go').click()
     ok(f.evaluate('window.n') == 1, 'pointing was stopped, and the app still does nothing')
-    w.page.click('.cu-aim')
+    # The ring goes round the words and not across the whole row (Julian's recording, 1 January 2027, 1:41).
+    tap('h1')
+    ring = f.evaluate("[...document.body.children].filter((x) => getComputedStyle(x).zIndex === '2147483647').map((x) => parseFloat(x.style.width))[0]")
+    ok(ring < 220, f'the ring round one word is {ring} wide')
+    w.page.fill('.cu-box textarea', '')
+    # Closed, the app is whole again behind the sheet before that sets out: a white band stood between them for a picture (the same recording, 1:47).
+    w.page.evaluate("""() => { window.__band = []; const s = document.querySelector('.cu-sheet'), at = s.getBoundingClientRect().top; (function f() { const c = document.querySelector('.cu-sheet'); if (!c) return;
+      if (c.getBoundingClientRect().top > at + 2 && document.querySelector('.has-cu')) __band.push(c.getBoundingClientRect().top - at); requestAnimationFrame(f); })(); }""")
     looks.close(w.page)
+    ok(not w.page.evaluate('__band.length'), f'as Customise goes there is a bare band over it: {w.page.evaluate("__band")}')
     f.locator('#go').click()
     w.wait(200)
     ok(f.evaluate('window.n') == 2, 'Customise is closed, and the app still does nothing')

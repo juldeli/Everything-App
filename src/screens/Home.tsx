@@ -2001,9 +2001,10 @@ export function launch(btn: Element | null | undefined, then: () => void) {
   if (!btn || slow || !moves()) return then();
   if (btn.classList.contains('is-launch')) return;
   btn.classList.add('is-launch');
-  if (NATIVE) void haptic('light');
+  if (NATIVE) void haptic('medium'); // felt as the wish is sent, and again as it leaves (Julian, 1 January 2027: nothing was heard or felt)
   if (NATIVE) letGo = keyboardAway();
   window.setTimeout(() => {
+    if (NATIVE) void haptic('light');
     const at = location.hash;
     then();
     if (location.hash === at) letGo(); // they stay here: it could not be made just now

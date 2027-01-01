@@ -97,6 +97,12 @@ def pages(b, o):
     s.p.wait_for_timeout(1500)  # timing: the slide is watched to its end
     got = [t for t in s.p.evaluate('() => __txt') if t]
     yes(len(set(got[-12:])) <= 1, f'library to You: its numbers run while it slides ({len(set(got))} different ones)')
+    # From You an app grows out of its picture there (Julian's recording, 1 January 2027, 7:46: nothing, and then it was simply there).
+    s.p.evaluate("() => document.querySelector('.y2-app').scrollIntoView({ block: 'center' })")
+    s.p.wait_for_timeout(300)  # timing: the list has been rolled
+    s.p.evaluate("() => { window.__from = null; new MutationObserver(() => { const r = document.documentElement; if (r.dataset.from !== undefined) __from = +r.style.getPropertyValue('--fs'); }).observe(document.documentElement, { attributes: true }); }")
+    page_move(s, 'You to an app', M.tap(s, '.y2-app'))
+    yes(0.1 < (s.p.evaluate('() => __from') or 0) < 0.6, f'You to an app: it does not set out from its picture: {s.p.evaluate("() => __from")}')
     s.end('pages')
 
 

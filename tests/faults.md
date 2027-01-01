@@ -652,3 +652,6 @@ Every fault reported becomes a check that fails the build, never only a written 
 | 1 Jan (Julian's recording, 1:31 and 3:03) | The strip over an app was a white band over a picture, and took the colour of a row of choices that passed under it | `tests/crit.py` bg |
 | 1 Jan ("try to break it" test) | A weight of 999999999 was kept in Baby and its Insights never opened again | `tests/mended/` baby (too much for a baby is not taken; a chart never draws more lines than can be told apart) |
 | 1 Jan ("try to break it" test) | A name that starts with an emoji had half an emoji as its letter; one long word ran over the picture on You; with the phone's larger text cards cut their words off and words broke in two | `tests/lib2.py` big |
+| 1 Jan (Julian's recording, 1:47) | As Customise closed a white band stood between the app and the sheet for a picture | `tests/native.py` point |
+| 1 Jan (Julian's recording, 1:41) | Pointing at two words drew a box across the whole row, over the word above | `tests/native.py` point |
+| 1 Jan (Julian's recording, 7:46) | Opened from You an app did nothing for a moment and was then simply there | `tests/jumps.py` pages (it sets out from its picture) |

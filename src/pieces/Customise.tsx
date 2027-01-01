@@ -122,7 +122,7 @@ function Panel({ tool, onClose, parts, canAsk, ideas, text, setText, fixing, onS
   useLayoutEffect(() => comeUp(root.current), []);
   useEffect(() => {
     if (here) return;
-    const t = window.setTimeout(() => gone(), calm() ? 0 : 300);
+    const t = window.setTimeout(() => gone(), calm() ? 0 : 350);
     return () => window.clearTimeout(t);
   }, [here, gone]);
   const sheet = useSheetFocus(here); // it takes the focus as it opens, and gives it back to its button as it goes, like every other sheet
@@ -157,8 +157,9 @@ function Panel({ tool, onClose, parts, canAsk, ideas, text, setText, fixing, onS
     return () => {
       window.clearTimeout(t);
       host.classList.add('cu-goes');
-      const whole = () => host.classList.remove('has-cu');
-      calm() ? whole() : requestAnimationFrame(() => requestAnimationFrame(whole)); // the sheet sets out first: laying the app out again must not hold up its first picture
+      // The app is whole again behind the sheet before that sets out, three pictures later (.cu.is-out in customise.css). The other way round a white band stood
+      // between them for a picture (Julian's recording, 1 January 2027, 1:47).
+      host.classList.remove('has-cu');
     };
   }, [here]);
   useLayoutEffect(() => {

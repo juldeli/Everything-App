@@ -683,6 +683,7 @@ def walk2(w):
             w.stop('report-in-words')
         w.must('Thanks' in w.text(), f'a report ("{why}") is not answered')
         w.tap('Keep it' if w.there('Keep it') else 'Done', 800)
+        if w.page.locator('.mn-sheet').count(): w.tap('Back', 800)  # the app's settings are a page of their own, and stand there still
     told = [x['body'] for x in w.log if x['fn'] == 'report' and 'reason' in x['body']]
     w.must(len(told) == 5, f'{len(told)} of 5 reports were sent')
     w.must(not any('Our Christmas' in json.dumps(b) for b in told), 'the name they gave the app was sent with a report', 'sent')
@@ -881,7 +882,7 @@ def taps(w):
     w.must(w.there('Report this app') and w.there('Remove this app') and w.there('How your apps are kept safe'), 'Report, Remove or the safety page is not in the menu of an app')
     path('Report', 'an open app', 'the gear at its top right', 'Report this app', 'a reason')
     path('Remove', 'an open app', 'the gear at its top right', 'Remove this app', 'Remove it')
-    w.tap('Close', 600)
+    w.tap('Back', 800)
     w.tap('Home', 1300)
     said = w.hold_card('To Do')
     w.must('Added ' in said and 'Can keep ' in said, f'a held card in the library does not say when the app came and what it can use: {said!r}')

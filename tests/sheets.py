@@ -12,6 +12,7 @@ IOS is the iPhone app's build (VITE_NATIVE=1); without one the part "iphone" is 
 before these screens: with it, the part "web" checks that a tester on the web link sees the very same pictures as before.
 
 Every address but our own is stopped, and what our server would say is played by the test: nothing here can reach the live app."""
+import traceback
 import functools, http.server, json, os, pathlib, re, socketserver, sys, threading, time
 import looks
 
@@ -712,8 +713,9 @@ def part_refused(browser):
         p.page.wait_for_selector('.pn', state='detached', timeout=6000)
         if 'Sent. We’ll take another look.' not in p.words(): fault('refused', f'after it went: "{p.words()[:160]}"')
         p.page.get_by_role('button', name='Change what I asked for').click()
-        p.page.wait_for_timeout(300)
-        if p.page.locator('.mk-text').input_value() != wish: fault('refused', 'their words are not in the box any more')
+        p.page.wait_for_selector('.h-start .h-box')
+        p.page.wait_for_timeout(600)
+        if p.page.locator('.h-start .h-box').input_value() != wish: fault('refused', 'their words are not in the box any more')
         p.done('refused')
     # The words about hurting themselves or not eating stay as they were, with the numbers of the place the phone is set to (the others: tests/fixwalks.py).
     p = Phone(browser, make={'ask': {'ok': False, 'why': 'declined_care'}})
@@ -745,14 +747,13 @@ def part_refused(browser):
         p = Phone(browser, make={'ask': ASK_LINES})
         p.page.fill('.h-start .h-box', w)
         p.page.click('.h-send')
-        p.page.wait_for_selector('.mk-make', timeout=4000)
+        p.page.wait_for_timeout(500)
         t = p.words()
-        eg = p.page.locator('.mk-idea')
-        if 'What should it do?' not in t or eg.count() != 3 or p.page.locator('.mk-text').input_value() != w: fault('refused', f'"{w}": "{t[:80]}", {eg.count()} examples')
+        if 'Say in a few words what it should do.' not in t or p.page.locator('.h-start .h-box').input_value() != w: fault('refused', f'"{w}": "{t[:160]}"')
         if p.to('make'): fault('refused', f'"{w}" was sent')
         if w == 'test':
-            eg.nth(1).click()
-            p.page.get_by_role('button', name='Make it', exact=True).click()
+            p.page.fill('.h-start .h-box', 'a shopping list sorted by aisle')
+            p.page.click('.h-send')
             p.page.wait_for_selector('.q-step', timeout=6000)
             for _ in range(40):
                 if p.to('make', 'ask'): break
@@ -1059,7 +1060,7 @@ def part_mic(browser):
     for query, name in (('?i=t-secret', 'the web link'), ('?i=t-secret&apple=1', 'the App Store version')):
         for size in (SE, PRO):
             p = Phone(browser, size=size, query=query, tools=[tool('aiapp001', 'Plant Diary')], pages={'aiapp001': app('<h1>Plants</h1>')})
-            for where in ('the describe page', 'Customise'):
+            for where in ('the describe page', 'Customise') if 'apple' not in query else ('Customise',):  # the App Store version has one box, the first screen's
                 # In Customise (23 December 2026) the box begins as one line, and the arrow takes the microphone's place once there are words.
                 box, mic = ('.k-dict textarea', '.k-dict .k-mic') if where == 'the describe page' else ('.cu-box textarea', '.cu-box .cu-go')
                 if where == 'the describe page':
@@ -1216,7 +1217,7 @@ def screens(browser, size, dark, show=False):
     p.go('start')
     p.page.fill('.h-start .h-box', 'test')
     p.page.click('.h-send')
-    p.page.wait_for_selector('.mk-make')
+    p.page.wait_for_selector('.h-chips-say:has-text("Say in a few words")')
     p.page.wait_for_timeout(200)
     yield p, 'what should it do'
     p.done('laws')
@@ -1573,7 +1574,7 @@ def main():
                 if not name.startswith(ONLY): continue
                 t, BEFORE = time.time(), len(bad)
                 try: part(b)
-                except Exception as e: fault(name, 'the test itself stopped: ' + str(e).split('\n')[0][:220])
+                except Exception as e: fault(name, 'the test itself stopped: ' + str(e).split('\n')[0][:200] + ', at line ' + ', '.join(str(x.lineno) for x in traceback.extract_tb(e.__traceback__) if x.filename.endswith('sheets.py')))
                 if os.environ.get('TIMES'): print(f'    ({name}: {time.time() - t:.0f} s)', flush=True)
         b.close()
     print(f'SHEETS {len([n for n in PARTS if n.startswith(ONLY)])} part(s): {len(bad)} fault(s), {len(waits)} waiting for a line in a file that is not ours')

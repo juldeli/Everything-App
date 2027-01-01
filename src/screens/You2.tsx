@@ -116,8 +116,20 @@ const pale = (c: string): boolean => {
 const DAYS7 = 7 * 86400000;
 type Screen = { tools: Tool[]; last: Tool | null; groups: Group[] };
 
-const openApp = (tool: Tool) => {
+/** The app grows out of its picture here, as it does out of its card in the library (moves.css, data-from). Until 1 January 2027 the whole screen was simply there, a
+ *  little small, in one jump (Julian's recording, 7:46). */
+const openApp = (tool: Tool, e?: { currentTarget: HTMLElement }) => {
   sfx('tap');
+  const pic = e?.currentTarget.querySelector('.y2-app-p, .y2-best, .y2-cover')?.getBoundingClientRect();
+  const app = document.getElementById('app')?.getBoundingClientRect();
+  if (pic && app && pic.width > 40) {
+    const root = document.documentElement;
+    root.style.setProperty('--fx', `${pic.left}px`);
+    root.style.setProperty('--fy', `${pic.top}px`);
+    root.style.setProperty('--fs', String(pic.width / window.innerWidth));
+    root.dataset.from = '';
+    window.setTimeout(() => delete root.dataset.from, 1100);
+  }
   go('t/' + tool.id);
   window.setTimeout(() => write('last-open', tool.id), 700); // as from its card in the library
 };
@@ -150,7 +162,7 @@ function AppCard({ tool, line }: { tool: Tool; line: string }) {
   const kind = useKind(tool);
   const idea = useLook(tool).idea.replace(/\.$/, '');
   return (
-    <button type="button" className="y2-app" data-tap onClick={() => openApp(tool)} aria-label={`Open ${tool.name}. ${fact || idea}`}>
+    <button type="button" className="y2-app" data-tap onClick={(e) => openApp(tool, e)} aria-label={`Open ${tool.name}. ${fact || idea}`}>
       <span className="y2-app-t">
         <b>{tool.name}</b>
         {fact ? <strong>{fact}</strong> : idea && <em>{idea}</em>}
@@ -267,7 +279,7 @@ function Cash({ tools, last, groups }: Screen) {
       <div className="y2-field" aria-hidden="true" />
       <div className="y2-list" ref={list} onScroll={onScroll} tabIndex={-1}>
         {last ? (
-          <button type="button" className="y2-card" data-tap onClick={() => openApp(last)} aria-label={'Open ' + last.name}>
+          <button type="button" className="y2-card" data-tap onClick={(e) => openApp(last, e)} aria-label={'Open ' + last.name}>
             {/* What shows at rest is its colour and its name, as their card shows a colour and a number; pulled down, there is the app. */}
             <span className="y2-pic">
               {settled && <BestThing tool={last} />}
@@ -359,7 +371,7 @@ function Journal({ tools, last, groups }: Screen) {
             <Covers tools={tools} last={last} />
           </button>
           {last ? (
-            <button type="button" className={`y2-tile is-pic${darkWords ? ' is-pale' : ''}`} style={best.bg ? { ['--y2-ground' as string]: best.bg } : undefined} data-tap onClick={() => openApp(last)} aria-label={'Open ' + last.name}>
+            <button type="button" className={`y2-tile is-pic${darkWords ? ' is-pale' : ''}`} style={best.bg ? { ['--y2-ground' as string]: best.bg } : undefined} data-tap onClick={(e) => openApp(last, e)} aria-label={'Open ' + last.name}>
               <span className="y2-pic">
                 <BestThing tool={last} small />
               </span>

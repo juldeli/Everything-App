@@ -31,6 +31,18 @@ SHOW = {'375': SE, '402': PRO}
 
 
 class Phone(ready.Phone):
+    def looks(self, where):
+        """One of ours, made as anything else is: its looks to pick from, at once."""
+        try: self.page.wait_for_selector('.q-step:has-text("Pick its look")', timeout=8000)
+        except Exception as e: fault(where, f'the looks did not come: {str(e)[:80]}')
+        self.page.wait_for_timeout(500)
+
+    def boxed(self, where):
+        """The words of a card stand in the first screen's box, and nothing has begun."""
+        try: self.page.wait_for_function("() => /start/.test(location.hash) && (document.querySelector('.h-start .h-box') || {}).value?.length > 5", timeout=8000)
+        except Exception as e: fault(where, f'a card does not put its words in the box: {str(e)[:80]}')
+        self.page.wait_for_timeout(900)
+
     """The phone of tests/ready.py with a finger, and with the browser's own mark of a test taken away, which turns the screen changes off."""
 
     def __init__(self, browser, size=SE, dark=False, ping='on', make='down', seed=None, address='', site='ios/'):
@@ -209,18 +221,21 @@ def part_tap(browser):
     key = cards[0][0]
     if not key.startswith('kit-'): fault('tap', f'the first card, {key}, is not one of ours: nothing to try')
     p.finger('.h-next-item')
-    p.opened('tap', key.replace('kit-', ''))
-    p.page.wait_for_timeout(700)
+    p.boxed('tap')
+    if len(p.store('tools')) != 1: fault('tap', 'a card made an app before anybody had said yes to it')
+    p.finger('.h-start .h-send')
+    p.looks('tap')
     if len(p.ours()) != asked: fault('tap', f'opening one of ours asked our server: {p.ours()[asked:]}')
-    if p.page.locator('.k-consent:visible, .q-step:visible').count(): fault('tap', 'opening one of ours asks something')
-    if len(p.store('tools')) != 2: fault('tap', f'{len(p.store("tools"))} apps saved after opening one more')
+    if p.page.locator('.k-consent:visible').count(): fault('tap', 'one of ours asks about Claude, and nothing goes to it')
     p.done('tap')
     # With no signal at all, too.
     p = Phone(browser, size=SE, seed={**people(1), 'ai-last': {'code': 'app-ios', 'ok': True}}, ping='down')
     p.page.wait_for_selector('.h-next-item', timeout=12000)
     p.page.wait_for_timeout(1200)
     p.finger('.h-next-item')
-    p.opened('tap, no signal')
+    p.boxed('tap, no signal')
+    p.finger('.h-start .h-send')
+    p.looks('tap, no signal')
     p.done('tap, no signal')
     # One the AI writes: its build starts, with its words.
     p = Phone(browser, size=PRO, seed=people(1))
@@ -232,10 +247,12 @@ def part_tap(browser):
         p.page.locator('.h-next-item').nth(n).evaluate("(e) => e.scrollIntoView({ inline: 'start', block: 'nearest' })")
         p.page.wait_for_timeout(700)
         p.finger('.h-next-item', n)
-        p.page.wait_for_timeout(1500)
+        p.boxed('tap')
+        p.finger('.h-start .h-send')
+        p.page.wait_for_timeout(1900)
         if '#/make' not in p.page.url or not p.page.locator('.k-consent').count(): fault('tap', f'a card for the AI leads to {p.page.url} with no question about Claude first')
     p.done('tap')
-    say('tap: one of ours opens at once with nothing asked or sent, with no signal too; one for the AI starts its build')
+    say('tap: a card puts its words in the box, to be added to (Julian, 1 January 2027); sent, one of ours goes straight to its looks with nothing sent, with no signal too, and one for the AI starts its build')
 
 
 NOT_THERE = re.compile(r'ready now|ready.made', re.I)

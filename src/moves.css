@@ -7,6 +7,9 @@
    moment, less than a tenth of a second. */
 html[data-vt='open']::view-transition-old(root) { animation-name: vt-back; }
 html[data-vt='open']::view-transition-new(root) { animation-name: vt-size, vt-seen; animation-duration: 0.54s, 0.07s; animation-timing-function: cubic-bezier(0.32, 0.72, 0, 1), linear; }
+/* From a list (You): out of the app's own picture there. */
+html[data-vt='open'][data-from]::view-transition-new(root) { animation-name: vt-out-of, vt-seen; animation-duration: 0.64s, 0.06s; animation-delay: 0s, 0.07s; animation-timing-function: linear, linear; animation-fill-mode: both; transform-origin: 0 0; } /* (it stands still at first, as the pages do: an iPhone loses the first moments) */
+@keyframes vt-out-of { 0%, 16% { transform: translate(var(--fx), var(--fy)) scale(var(--fs)); animation-timing-function: cubic-bezier(0.4, 0.3, 0.1, 1); } to { transform: none; } }
 html[data-vt='close']::view-transition-new(root) { animation-name: vt-forth; }
 html[data-vt='close']::view-transition-old(root) { animation-name: vt-less, vt-unseen; animation-duration: 0.54s, 0.08s; animation-timing-function: cubic-bezier(0.32, 0.72, 0, 1), linear; }
 /* One page turning into the other, in its place: the new one comes over the old one, which stays. */

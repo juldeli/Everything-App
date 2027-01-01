@@ -65,6 +65,14 @@ def menu(page, tap=False):
     """An app's menu, from the gear."""
     press(page.locator('.hb-gear'), tap)
     page.wait_for_selector('.mn-sheet .mn-row')
+    page.wait_for_function("() => { const e = document.querySelector('.mn-sheet'); return e && Math.abs(new DOMMatrix(getComputedStyle(e).transform).m41) < 1; }", polling=50)  # it has come in from the right
+
+
+def leave_menu(page):
+    """Back to the app from its settings, which stand under every sheet that was opened from them (1 January 2027)."""
+    if page.locator('.mn-sheet').count():
+        page.locator('.mn-sheet').get_by_role('button', name='Back', exact=True).click()
+        page.wait_for_selector('.mn-sheet', state='detached')
 
 
 def menu_rows(page):

@@ -55,7 +55,7 @@ html[data-native] .app:has(> .h-ri) { bottom: 0; }
 html[data-native][data-kb]:not([data-kbs]) .h-ri { padding-bottom: var(--kb, 0px); }
 .h-ri .h-chip { background: color-mix(in srgb, var(--card) 78%, transparent); }
 /* While they write, the phone is not there: it goes as the box is touched, before anything else moves, and comes back once the words stand again (31 December 2026). */
-.h-ri .ri { transition: opacity .24s ease-out .31s; } /* there as the words land, and not before most of their way is behind them (until 1 January 2027 it came half a second late) */
+.h-ri .ri { transition: opacity .2s ease-out .36s; } /* there as the words land, and not before most of their way is behind them (until 1 January 2027 it came half a second late) */
 .h-ri .ri-dot { transition: opacity .1s linear; }
 .h-ri.is-typing .ri { opacity: 0; transition: opacity .18s ease-out; pointer-events: none; }
 .h-ri.is-typing .ri-dot { opacity: 0; }

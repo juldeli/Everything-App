@@ -16,7 +16,7 @@
 .cu-sheet { position: absolute; left: 0; right: 0; bottom: 0; z-index: 4; pointer-events: auto; background: var(--paper); border-radius: 14px 14px 0 0; box-shadow: 0 -6px 28px rgba(0, 0, 0, .12); padding: 6px 16px calc(14px + var(--sb)); display: flex; flex-direction: column; gap: 14px; outline: 0; }
 /* The sheet's spring (SwiftUI's default, lib/spring.ts) as the plain curve that lies on it, so the phone's graphics chip moves it. */
 .cu-sheet { transition: transform 420ms cubic-bezier(.32, .72, 0, 1); } /* as every other sheet of ours, up and down */
-.cu.is-out .cu-sheet { transition-duration: 280ms; }
+.cu.is-out .cu-sheet { transition-duration: 280ms; transition-delay: 50ms; }
 .cu.is-lift .cu-sheet { transform: translateY(var(--lift)); transition: transform 250ms cubic-bezier(.38, .7, .125, 1); } /* with the keyboard, in its own time and on its own curve (styles.css, the iPhone app) */
 .cu.is-from .cu-sheet, .cu.is-out .cu-sheet { transform: translateY(100%); }
 .cu.is-out .cu-sheet { pointer-events: none; }
