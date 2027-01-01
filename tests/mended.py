@@ -17,6 +17,17 @@ FILES = sorted(p for p in (ROOT / 'tests/mended').glob('*.py') if not A or p.ste
 if 'share' in O: n, of = map(int, O['share'].split('-')); FILES = [p for i, p in enumerate(FILES) if i % of == n - 1]
 bad = []
 
+class Finger:
+    """A real touch. With a mouse a pull can pass that the phone takes away from a finger for a scroll of its own (1 January 2027). WebKit here has only the mouse."""
+    def __init__(self, page): self.p, self.x, self.y, self.on, self.cdp = page, 0, 0, False, page.context.new_cdp_session(page) if page.context.browser.browser_type.name == 'chromium' else None
+    def _go(self, kind): self.cdp.send('Input.dispatchTouchEvent', {'type': kind, 'touchPoints': [] if kind == 'touchEnd' else [{'x': self.x, 'y': self.y}]})
+    def move(self, x, y):
+        self.x, self.y = x, y
+        if not self.cdp: self.p.mouse.move(x, y)
+        elif self.on: self._go('touchMove')
+    def down(self): self.on = True; self._go('touchStart') if self.cdp else self.p.mouse.down()
+    def up(self): self.on = False; self._go('touchEnd') if self.cdp else self.p.mouse.up()
+
 class App:
     def __init__(self, b, name): self.b, self.name, self.saved, self.page, self.where = b, name, {}, None, ''
     def open(self, data='empty', us=False, at='2026-12-15T09:41', w=402, h=760, touch=True):
@@ -26,6 +37,7 @@ class App:
         us, w, h, touch = self.how
         if self.page: self.page.context.close()
         c = self.b.new_context(viewport={'width': w, 'height': h}, has_touch=touch, locale='en-US' if us else 'en-GB', timezone_id='Europe/London', reduced_motion='reduce'); p = self.page = c.new_page()
+        self.finger = Finger(p)
         p.on('pageerror', lambda e: self.yes(False, f'the page broke: {str(e)[:200]}'))
         p.clock.install(time=self.now)
         p.expose_function('__set', lambda k, v: self.saved.__setitem__(k, json.loads(v)))
@@ -47,12 +59,12 @@ class App:
     def js(self, x): return self.page.evaluate(x)
     def _mid(self, css, to='nearest'): self.js(f"document.querySelector({json.dumps(css)}).scrollIntoView({{ block: '{to}' }})"); return self.js(f"(r => [r.left + r.width / 2, r.top + r.height / 2])(document.querySelector({json.dumps(css)}).getBoundingClientRect())")
     def drag(self, css, dx=0, dy=0, up=True):  # pulled as a finger does
-        x, y = self._mid(css, 'center'); m = self.page.mouse; m.move(x, y); m.down()
+        x, y = self._mid(css, 'center'); m = self.finger; m.move(x, y); m.down()
         for i in range(1, 9): m.move(x + dx * i / 8, y + dy * i / 8)
         if up: m.up(); self.wait(700)
         return self
     def carry(self, css, to, up=True):  # held for a moment, then carried onto something else (UI.carry)
-        x, y = self._mid(css); m = self.page.mouse; m.move(x, y); m.down(); self.wait(400); m.move(x + 4, y + 12)
+        x, y = self._mid(css); m = self.finger; m.move(x, y); m.down(); self.wait(400); m.move(x + 4, y + 12)
         u, v = self.js(f"(r => [r.left + Math.min(60, r.width / 2), r.top + Math.min(30, r.height / 2)])(document.querySelector({json.dumps(to)}).getBoundingClientRect())")
         for i in range(1, 9): m.move(x + (u - x) * i / 8, y + (v - y) * i / 8)
         if up: m.up(); self.wait(700)

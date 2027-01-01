@@ -9,7 +9,7 @@ import { use, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSPro
 import { flushSync } from 'react-dom';
 import { feels } from '../lib/feel';
 import { wishOf } from '../lib/first';
-import { justEnded, useDictate } from '../lib/dictate';
+import { justEnded, SLIDE, useDictate } from '../lib/dictate';
 import { Ear } from '../ui/Ear';
 import { VoiceGlow } from '../ui/VoiceGlow';
 import { askForThree, carried, FILMS, filmsFor, FROM_VIDEO, namesCompany, SAID_MAX, sentTo, underAge, type Film, type Idea, type Three } from '../lib/first-words';
@@ -139,10 +139,10 @@ function Box({ text, setText, area, hint, label, go: goLabel, onGo, onTyping, on
   const heard = d.on && text !== before.current;
   // They have stopped talking: it stops listening by itself, and the arrow is already there. One tap fewer.
   useEffect(() => {
-    if (!heard) return;
+    if (!heard || d.sliding) return; // (a finger taking words back is not silence)
     const id = window.setTimeout(d.toggle, 2200);
     return () => window.clearTimeout(id);
-  }, [heard, text]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [heard, text, d.sliding]); // eslint-disable-line react-hooks/exhaustive-deps
   // As tall as the words need, up to six lines: everything they said stays in sight.
   useLayoutEffect(() => {
     const el = area.current;
@@ -174,7 +174,7 @@ function Box({ text, setText, area, hint, label, go: goLabel, onGo, onTyping, on
     ? d.quiet
       ? 'Nothing heard yet. Try again a bit closer, or type it.'
       : heard
-        ? 'Listening. Carry on, or tap the arrow. ' + d.where
+        ? `Tap the arrow when done. ${SLIDE} ${d.where}`.trim()
         : d.say
     : tip && !full
       ? 'Tap the microphone on your keyboard, then talk. Your words land here.'
@@ -230,7 +230,7 @@ function Box({ text, setText, area, hint, label, go: goLabel, onGo, onTyping, on
             />
           </button>
         </div>
-        <VoiceGlow on={d.hears} level={d.level} />
+        <VoiceGlow on={d.hears} level={d.level} back={d.back} settle={d.settle} />
       </div>
       {note && (
         <p className={cx('fi-note', d.on && 'is-on')} role="status">

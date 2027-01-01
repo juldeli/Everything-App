@@ -726,6 +726,8 @@ html.ui-still .sv-open .flap, html.ui-still .sv-open .slip { animation: none !im
     }
     put($('#h-body'), html + '<div style="height:20px"></div>');
     $$('#h-body [data-g]').forEach(function (b) { b.onclick = function () { openGoal(b.getAttribute('data-g')); }; });
+    // held, a goal is carried onto another, and its money can move over (1 January 2027): it was four taps inside the goal, behind "Take out"
+    UI.carry('#h-body', { item: '.sv-g.mv, .sv-t.mv', key: 'data-g', zone: '.sv-g.mv, .sv-t.mv', onto: true, drop: function (id, z) { openMove(id, z.getAttribute('data-g')); } });
     $$('#h-body [data-idea]').forEach(function (b) { b.onclick = function () { var x = b.getAttribute('data-idea').split('|'); openGoalForm(null, { name: x[1], pic: x[0], col: COLS[+x[2]] }); }; });
     $$('#h-body [data-chal]').forEach(function (b) { b.onclick = function () { openChal(b.getAttribute('data-chal')); }; });
     $$('#h-body [data-lay]').forEach(function (b) { b.onclick = function () { var v = b.getAttribute('data-lay'); if (S.set.lay === v) return; S.set.lay = v; save(); renderHome(); }; });
@@ -824,11 +826,11 @@ html.ui-still .sv-open .flap, html.ui-still .sv-open .slip { animation: none !im
   function goalCard(g) {
     var f = frac(g), s = saved(g), h = hint(g);
     var sub = g.target ? (fresh(g) ? 'to save' : 'of ' + money(g.target)) + (g.date && !g.kind && g.how === 'date' && !done(g) ? ' · by ' + short(g.date) : '') : 'No limit';
-    return '<button type="button" class="sv-g' + (done(g) ? ' done' : '') + '" data-g="' + g.id + '">' + thing(g) + '<div><span class="nm"><b>' + esc(g.name) + '</b>' + (f != null && !fresh(g) ? '<span>' + Math.floor(Math.min(1, f) * 100) + '%</span>' : '') + '</span><strong>' + money(fresh(g) ? g.target : s) + '</strong><small>' + esc(sub) + '</small>' + (g.target ? '<div class="bar"><i style="width:' + Math.min(100, f * 100).toFixed(1) + '%;background:' + g.col + '"></i></div>' : '') + '<span class="hint ' + h[0] + '">' + (h[2] ? icon(h[2]) : '') + '<span>' + esc(h[1]) + '</span></span></div></button>';
+    return '<button type="button" class="sv-g' + (done(g) ? ' done' : '') + (g.kind ? '' : ' mv') + '" data-g="' + g.id + '">' + thing(g) + '<div><span class="nm"><b>' + esc(g.name) + '</b>' + (f != null && !fresh(g) ? '<span>' + Math.floor(Math.min(1, f) * 100) + '%</span>' : '') + '</span><strong>' + money(fresh(g) ? g.target : s) + '</strong><small>' + esc(sub) + '</small>' + (g.target ? '<div class="bar"><i style="width:' + Math.min(100, f * 100).toFixed(1) + '%;background:' + g.col + '"></i></div>' : '') + '<span class="hint ' + h[0] + '">' + (h[2] ? icon(h[2]) : '') + '<span>' + esc(h[1]) + '</span></span></div></button>';
   }
   function goalTile(g) {
     var f = frac(g);
-    return '<button type="button" class="sv-t' + (done(g) ? ' done' : '') + '" data-g="' + g.id + '">' + thing(g) + '<b>' + esc(g.name) + '</b><strong>' + money(fresh(g) ? g.target : saved(g)) + '</strong><small>' + (g.target ? (done(g) ? 'Reached' : fresh(g) ? 'to save' : 'of ' + money(g.target)) : 'No limit') + '</small></button>';
+    return '<button type="button" class="sv-t' + (done(g) ? ' done' : '') + (g.kind ? '' : ' mv') + '" data-g="' + g.id + '">' + thing(g) + '<b>' + esc(g.name) + '</b><strong>' + money(fresh(g) ? g.target : saved(g)) + '</strong><small>' + (g.target ? (done(g) ? 'Reached' : fresh(g) ? 'to save' : 'of ' + money(g.target)) : 'No limit') + '</small></button>';
   }
   function helloHtml() {
     var art = '<svg class="art" viewBox="0 0 320 150" preserveAspectRatio="xMidYMid meet" aria-hidden="true">' + UI.obj3('pig', 320, 150, .8) + '</svg>';
@@ -1096,6 +1098,10 @@ html.ui-still .sv-open .flap, html.ui-still .sv-open .slip { animation: none !im
     $('#mf-t').textContent = sign > 0 ? (x.k === 'int' ? 'Interest paid' : x.k === 'bonus' ? 'A bonus' : 'Add money') : 'Take money out'; $('#mf-save').textContent = sign > 0 ? 'Add' : 'Take out';
     renderMoney(); UI.sheet('sh-money', { onClose: dropDraft }); setTimeout(function () { var i = $('#mf-v'); if (i && !MF.v) i.focus(); }, 320);
   }
+  function openMove(a, b) {
+    var g = gById(a), to = gById(b); if (!g || !to || a === b) return; if (saved(g) < 0.005) { UI.toast('There’s nothing in ' + g.name + ' yet'); return; }
+    openMoney(a, -1); MF.to = b; MF.move = true; $('#mf-t').textContent = 'Move money'; $('#mf-save').textContent = 'Move'; renderMoney();
+  }
   // a payment that is already in, to put right
   function changePay(g, id) {
     var p = g.pays.filter(function (x) { return x.id === id; })[0]; if (!p) return;
@@ -1108,9 +1114,10 @@ html.ui-still .sv-open .flap, html.ui-still .sv-open .slip { animation: none !im
     if (MF.sign > 0) { if (per) quick.push([per, m2(per)]); if (g.reg && g.reg.v !== per) quick.push([g.reg.v, m2(g.reg.v)]); [5, 10, 20, 50].forEach(function (q) { if (!quick.some(function (x) { return x[0] === q; })) quick.push([q, m2(q)]); }); }
     else { var all = saved(g); quick = [10, 20, 50, 100].filter(function (q) { return q < all; }).slice(0, 3).map(function (q) { return [q, m2(q)]; }); if (all > 0) quick.push([all, 'All ' + m2(all)]); }
     var html = '<div class="sv-amtbox"><span>' + esc(cur()) + '</span><input enterkeyhint="done" id="mf-v" type="text" inputmode="decimal" maxlength="9" placeholder="0" value="' + esc(MF.v) + '" aria-label="Amount"></div>';
+    if (MF.move) html = '<p class="sv-help" style="text-align:center;margin:0 0 4px">From <strong>' + esc(g.name) + '</strong> to <strong>' + esc(gById(MF.to).name) + '</strong></p>' + html;
     if (!MF.fixed) html += '<div class="ui-chips" style="justify-content:center">' + quick.slice(0, 5).map(function (q) { return '<button type="button" class="ui-chip' + (parseAmt(MF.v) === q[0] ? ' on' : '') + '" data-q="' + q[0] + '">' + esc(q[1]) + '</button>'; }).join('') + '</div>';
     if (MF.sign > 0 && !MF.fixed) html += '<div class="sv-lab">Where it came from (if you like)</div><div class="ui-chips">' + IN_NOTES.map(function (t) { return '<button type="button" class="ui-chip' + (MF.note === t ? ' on' : '') + '" data-nt="' + esc(t) + '">' + esc(t) + '</button>'; }).join('') + '</div>';
-    if (MF.sign < 0 && !MF.edit) html += '<div class="sv-lab">Where it went</div><div class="ui-chips">' + OUT_NOTES.map(function (t) { return '<button type="button" class="ui-chip' + (MF.note === t && !MF.to ? ' on' : '') + '" data-nt="' + esc(t) + '">' + esc(t) + '</button>'; }).join('') + (others.length ? '<button type="button" class="ui-chip' + (MF.to ? ' on' : '') + '" id="mf-move">To another goal</button>' : '') + '</div>' +
+    if (MF.sign < 0 && !MF.edit && !MF.move) html += '<div class="sv-lab">Where it went</div><div class="ui-chips">' + OUT_NOTES.map(function (t) { return '<button type="button" class="ui-chip' + (MF.note === t && !MF.to ? ' on' : '') + '" data-nt="' + esc(t) + '">' + esc(t) + '</button>'; }).join('') + (others.length ? '<button type="button" class="ui-chip' + (MF.to ? ' on' : '') + '" id="mf-move">To another goal</button>' : '') + '</div>' +
       (MF.to ? '<div class="sv-lab">Which goal</div><div class="ui-chips">' + others.map(function (o) { return '<button type="button" class="ui-chip' + (MF.to === o.id ? ' on' : '') + '" data-to="' + o.id + '">' + esc(o.name) + '</button>'; }).join('') + '</div>' : '');
     html += '<input enterkeyhint="done" class="ui-input" id="mf-note" type="text" maxlength="40" placeholder="' + (MF.sign > 0 ? 'A note, like birthday money' : 'A note, like a car repair') + '" value="' + esc(MF.note) + '" style="margin-top:10px">';
     html += '<div class="sv-lab">When</div><div class="ui-chips"><button type="button" class="ui-chip' + (MF.d === today() ? ' on' : '') + '" data-md="' + today() + '">Today</button><button type="button" class="ui-chip' + (MF.d === addDays(today(), -1) ? ' on' : '') + '" data-md="' + addDays(today(), -1) + '">Yesterday</button><input class="ui-input" type="date" id="mf-d" value="' + MF.d + '" max="' + today() + '" style="width:auto;flex:1;min-width:140px;height:34px"></div>';

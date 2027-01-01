@@ -109,6 +109,7 @@ A part that is switched off for Apple must not be in the app at all: hidden is n
 ## The microphone in our own boxes (23 December 2026)
 
 - **The voice's light** (31 December 2026, Julian's film): `src/ui/VoiceGlow.tsx`, inside every box that uses `useDictate`, under the words and no higher than the strip below the last line; the button that listens is `src/ui/Ear.tsx` (microphone, tick, arrow: one button). The plug-in says how loud it is as `audioLevel`, about 0.24 (silence) to 0.70 (loud), so nothing else of ours opens the microphone for it.
+- **Words taken back while it listens** (1 January 2027, after @peterdev934): a slide to the left on any box that listens takes the last words, one for each 26 points, and back to the right returns them (`useSlideBack` in `src/ui/VoiceGlow.tsx`, `back` and `settle` in `src/lib/dictate.ts`). The ear is not stopped: it goes on sending all it ever heard, and `saidSince` leaves out what was there when the finger came up. Not tried on a real iPhone.
 
 Julian, by voice, 23 December, 02:53: "We need to add a dictation button in the app, simple as, for mobile." The first version was to have none (decided on 22 December); that is over, and the switch `VITE_SPEECH` with it. `src/lib/dictate.ts` is the whole of it on our side; the button is in `DictField` (`src/ui/kit.tsx`).
 

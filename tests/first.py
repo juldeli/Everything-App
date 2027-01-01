@@ -758,7 +758,7 @@ def voice(browser):
     s.p.get_by_role('button', name='Say it out loud').click()
     s.p.wait_for_timeout(500)
     yes(area(s) == 'My money is gone by the 20th', 'Android, Chrome 159: the words land in the box: ' + area(s))
-    yes(s.p.locator('.fi-note').inner_text() == 'Listening. Carry on, or tap the arrow. Your browser may send the sound to Apple or Google to turn it into words.', 'it says it is listening, and where the sound goes, for as long as it does: ' + s.p.locator('.fi-note').inner_text())
+    yes(s.p.locator('.fi-note').inner_text() == 'Tap the arrow when done. ' + BACK + ' Your browser may send the sound to Apple or Google to turn it into words.', 'it says it is listening, and where the sound goes, for as long as it does: ' + s.p.locator('.fi-note').inner_text())
     look_at(s, 'voice, listening 390x844 light')
     s.p.wait_for_timeout(2300)
     yes(s.p.locator('.is-hearing').count() == 0 and s.p.locator('.fi-go.h-send').is_enabled(), 'two seconds after the last word it stops by itself, the arrow ready')
@@ -773,6 +773,16 @@ def voice(browser):
     s.p.get_by_role('button', name='Add more by talking').click()
     s.p.wait_for_timeout(450)
     yes(area(s) == 'What’s for dinner and I am always out of milk', 'Android, an older Chrome that repeats itself: said once, written once, after what was there: ' + area(s))
+    s.done()
+
+    # Words taken back with a slide, and then they go on talking (1 January 2027).
+    s = Screen(browser, 'a', ua=ANDROID % 159, init=R.DICT_STUB.replace('260));', '1900));').replace('slice(0, 2)', 'slice(0, 5)') + ";window.__dictSay = 'my money is gone by the 20th';")
+    s.p.get_by_role('button', name='Say it out loud').click()
+    s.p.wait_for_timeout(500)  # timing: why the words come after 100 ms, and the box stands still a moment later
+    slide(s.p, '.fi-area', 16 + 26 + 4)
+    yes(area(s) == 'My money is' and s.p.locator('.fi-go.is-hearing').count() == 1, 'a slide to the left takes the last two words, and it goes on listening: ' + area(s))
+    s.p.wait_for_timeout(1500)  # timing: why the next words are said 1.9 seconds in
+    yes(area(s) == 'My money is the 20th', 'what is said next goes on from what was left: ' + area(s))
     s.done()
 
     # A word put right while it listens is theirs (23 December 2026: the next words heard wrote over it).
@@ -829,6 +839,7 @@ EAR = """(() => {
   window.__ear = K; window.__mic = false;
   const say = (event, d) => subs.filter((s) => s.event === event).forEach((s) => s.f(d));
   const hear = (m, more) => { said = m; say('partialResults', { matches: [m], ...more }); };
+  K.hear = (m) => live && hear(m); // said when the test asks, for one that must not race the clock
   const off = () => { timers.forEach(clearTimeout); timers = []; window.__mic = false; };
   const gone = () => { live = 0; say('listeningState', { state: 'stopped', status: 'stopped' }); };
   const no = (code, message) => { setTimeout(() => say('error', { code, message }), 0); throw new Error(message); };
@@ -868,7 +879,8 @@ EAR = """(() => {
   };
 })();"""
 APPLE = 'Apple gets the sound, to turn it into words.'
-SAYS = 'Listening. Tap the tick when you are done.'
+BACK = 'Slide left to erase.'
+SAYS = 'Tap the tick when done. ' + BACK
 
 
 def listen():
@@ -967,6 +979,55 @@ def l_allowed(phone, N):
         o = [b for which, b in ph.sent if which.startswith('make') and b.get('kind') == 'ask']
         yes(o and set(map(type, o[0].values())) and 'tablets a day' in json.dumps(o[0]), f'{w}: as words, like typed ones')
         yes(not [k for b in o for k in b if re.search('audio|sound|voice|speech', k, re.I)], f'{w}: and no sound with them')
+
+
+def slide(p, sel, *to, y=None):
+    """A finger on the words, `to` so far to the left, one place after another, and up."""
+    r = p.locator(sel).bounding_box()
+    x, y = r['x'] + r['width'] * .75, r['y'] + (y or min(24, r['height'] / 2))
+    finger = p.context.browser.browser_type.name == 'chromium'  # a real touch: with a mouse it worked while a finger erased nothing. WebKit here has only the mouse
+    cdp = finger and p.context.new_cdp_session(p)
+
+    def go(kind, at=None):
+        if finger:
+            return cdp.send('Input.dispatchTouchEvent', {'type': kind, 'touchPoints': [] if at is None else [{'x': at, 'y': y}]})
+        {'touchStart': lambda: (p.mouse.move(at, y), p.mouse.down()), 'touchMove': lambda: p.mouse.move(at, y), 'touchEnd': p.mouse.up}[kind]()
+    go('touchStart', x)
+    at = 0
+    for t in to:
+        for i in range(1, 9):
+            go('touchMove', x - at - (t - at) * i / 8)
+        at = t
+    go('touchEnd')
+
+
+def l_back(phone, N):
+    """A wrong word meant stopping, a tap between two letters, and starting again."""
+    long = 'my nan takes four tablets now'
+    ph = phone(says=[long], gap=600, last='')  # the rest is said between the slides: on a slow machine the clock said it in the middle of one, and it went with the words taken
+    felt = lambda: len([c for c in ph.calls('Haptics.') ])
+    mic(ph).tap()
+    ph.page.wait_for_function('window.__mic', timeout=4000)
+    ph.page.wait_for_function("document.querySelector('.h-start .h-box').value.endsWith('now')", timeout=6000)
+    ph.wait(1000)  # timing: why the box glides up to its place with the first words, and a finger aims at it once it stands
+    was = felt()
+    slide(ph.page, '.h-start .h-box', 10)
+    yes(box_(ph) == 'My nan takes four tablets now' and felt() == was, f'{ph.tag}: a finger that only trembles takes nothing: {box_(ph)!r}')
+    slide(ph.page, '.h-start .h-box', 100, 46)
+    ph.wait(200)
+    yes(box_(ph) == 'My nan takes four' and on_(ph), f'{ph.tag}: as far as it is slid, and back to the right returns words: {box_(ph)!r}')
+    yes(felt() > was, f'{ph.tag}: each word is felt')
+    yes(ph.page.locator('.vg-pane span').count() == 4, f'{ph.tag}: the words on the screen are the words in the box')
+    ph.page.evaluate('(t) => { __ear.hear(t + " and"); __ear.hear(t + " and two at night"); }', long)
+    ph.page.wait_for_function("document.querySelector('.h-start .h-box').value.endsWith('night')", timeout=7000)
+    ph.wait(300)
+    yes(box_(ph) == 'My nan takes four and two at night' and on_(ph), f'{ph.tag}: what is said next goes on from there, and the words taken never come again: {box_(ph)!r}')
+    slide(ph.page, '.h-start .h-box', 100, 0)
+    yes(box_(ph) == 'My nan takes four and two at night', f'{ph.tag}: all the way back, nothing is taken: {box_(ph)!r}')
+    square(ph).tap()
+    ph.wait(400)
+    slide(ph.page, '.h-start .h-box', 100)
+    yes(box_(ph) == 'My nan takes four and two at night', f'{ph.tag}: when it does not listen, a slide is only a slide: {box_(ph)!r}')
 
 
 def l_refused(phone, N):
@@ -1140,7 +1201,7 @@ def l_silence(phone, N):
     ph = phone(says=[], last='', clock=True)
     mic(ph).tap()
     ph.page.clock.run_for(1500)
-    yes(on_(ph) and line_(ph) == SAYS, f'{ph.tag}: it listens: {line_(ph)!r}')
+    yes(on_(ph) and line_(ph) == 'Listening. Tap the tick when you are done.', f'{ph.tag}: it listens: {line_(ph)!r}')
     ph.page.clock.run_for(5500)
     yes(line_(ph) == 'Nothing heard yet. Speak a bit closer, or type it.', f'{ph.tag}: six seconds of nothing, and it says so: {line_(ph)!r}')
     ph.page.clock.run_for(25000)

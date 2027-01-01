@@ -200,7 +200,7 @@ def past_midnight_the_water_starts_again(a):
 def a_late_start_is_pulled_round_the_ring(a):
     "Started two hours before they pressed the button: it took a sheet and two wheels to say so (1 January 2027)."
     a.open(_data()); a.tap(css='#go'); a.felt(); a.drag('#dial .knob circle', dx=10, dy=-70, up=False); got = a.felt(); a.yes(got and set(got) == {4}, f'pulling is felt as {got}')
-    a.page.mouse.up(); a.wait(900); ago = (a.js('Date.now()') - a.saved['fasting:v1']['run']['s']) / 36e5; a.yes(1 < ago < 7, f'pulled, the fast began {ago:.2f} hours ago')
+    a.finger.up(); a.wait(900); ago = (a.js('Date.now()') - a.saved['fasting:v1']['run']['s']) / 36e5; a.yes(1 < ago < 7, f'pulled, the fast began {ago:.2f} hours ago')
     a.tap('Undo', wait=900); ago = (a.js('Date.now()') - a.saved['fasting:v1']['run']['s']) / 36e5; a.yes(ago < .02, f'taken back, it began {ago:.2f} hours ago')
 
 

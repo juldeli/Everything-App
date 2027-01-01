@@ -439,7 +439,10 @@ try {
       const { ICON_NAMES } = await server.ssrLoadModule('/src/ui/icons.tsx');
       const told = (readFileSync(root + 'supabase/functions/make/index.ts', 'utf8').match(/exactly one of: ([a-z ]+)\)/) || [])[1] || '';
       same('the icons the AI is told about', told.split(' ').sort(), [...ICON_NAMES].sort());
-      const { joinSaid } = await server.ssrLoadModule('/src/lib/dictate.ts');
+      const { joinSaid, lessWords, saidSince } = await server.ssrLoadModule('/src/lib/dictate.ts');
+      same('words taken back', [lessWords('My nan takes four. ', 1), lessWords('One', 3), lessWords('我要一个', 1)], ['My nan takes', '', '我要一']);
+      // The ear goes on with all it heard: a comma, a capital, or two words made into one meanwhile must not bring a word back, or lose one.
+      same('said since then', [['', 'a b'], ['my nan takes', 'my nan takes four'], ['my nan takes', 'My nan takes, four now'], ['take twenty five now', 'Take 25 now and rest'], ['a b', 'a b']].map(([t, n]) => saidSince(t, n)), ['a b', 'four', 'four now', 'and rest', '']);
       same('dictation joins', [joinSaid('', 'a revision app'), joinSaid('Make me', '  a planner'), joinSaid('Make me ', 'a planner'), joinSaid('Kept', '')], ['A revision app', 'Make me a planner', 'Make me a planner', 'Kept']);
       const { nearestHue } = await server.ssrLoadModule('/src/lib/make.ts');
       same('home tile colours', [nearestHue(['#ff6b4a']), nearestHue(['#ffffff', '#ffd166']), nearestHue(['#2f7d4f']), nearestHue(['#111111']), nearestHue([])], ['tomato', 'sunflower', 'leaf', 'sky', 'sky']);

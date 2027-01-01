@@ -147,10 +147,20 @@ def a_drink_is_felt(a):
 def the_level_in_the_glass_can_be_pulled(a):
     "A drink left half full had to be found in the list, opened and counted down in steps of 25 (1 January 2027)."
     a.open(_data()); a.yes(not a.count('.wn-pull'), 'an empty glass has a handle'); a.open(_data([_d('2026-12-15T08:00', 500), _d('2026-12-15T09:00', 500, 'coffee')]), at='2026-12-15T10:00')
-    d = lambda: {x['k']: x['ml'] for x in a.saved['water:v1']['drinks']}; m = a.page.mouse
+    d = lambda: {x['k']: x['ml'] for x in a.saved['water:v1']['drinks']}; m = a.finger
     def pull(by):
-        x, y = a._mid('.wn-pull'); m.move(x, y); m.down(); [m.move(x, y + by * i / 8) for i in range(1, 9)]; said = _words(a, '.wn-pull em'), _words(a, '#num b'); m.up(); a.wait(900); return said
+        x, y = a._mid('.wn-pull'); m.move(x, y); m.down(); [m.move(x, y + by * i / 8) for i in range(1, 9)]; a.wait(60); said = _words(a, '.wn-pull em'), _words(a, '#num b'); m.up(); a.wait(900); return said
     was = a.js("document.querySelector('.wn-pull').getBoundingClientRect().top"); said = pull(24); now = d(); by = 500 - now['coffee']
     a.yes(now['water'] == 500 and 150 <= by <= 450, f'24 points down made it {now}'); a.yes(said[0] == f"Coffee {now['coffee']} ml" and said[1].startswith(f"{now['coffee'] + 500:,}"), f'on the way it said {said}')
     moved = a.js("document.querySelector('.wn-pull').getBoundingClientRect().top") - was; a.yes(abs(moved - 24) < 2.5, f'the level went {moved} for 24 of the finger'); a.yes(a.js("document.querySelector('#glass .wn-pull').getBoundingClientRect().height") >= 44, 'the handle is small')
     a.tap('Undo'); a.yes(d()['coffee'] == 500, 'Undo does nothing'); pull(-20); a.yes(d()['coffee'] > 600, f'up: {d()}'); pull(400); a.yes(d()['coffee'] == 10, f'it can be pulled to nothing: {d()}'); pull(2); a.yes(d()['coffee'] == 10, 'a touch changed it')
+
+def today_is_compared_with_the_same_hour_of_other_days(a):
+    "Before noon today always looked poor beside whole days, with nothing to say that it was a usual morning."
+    w = "document.querySelector('#bynow')"; days = [x for n in (12, 13, 14) for x in _full(n)]
+    a.open(_data(days), at='2026-12-15T10:30'); a.yes('Usually 1,000 ml by now' in _words(a, '#bynow') and '1,000 ml to catch up' in _words(a, '#bynow'), _words(a, '#bynow'))
+    a.tap(css='[data-cup="3"]'); a.wait(2500); a.yes('500 ml to catch up' in _words(a, '#bynow'), 'a drink did not move it: ' + _words(a, '#bynow'))
+    a.open(_data(days + [_d('2026-12-15T08:00', 1250)]), at='2026-12-15T10:30'); a.yes('250 ml ahead' in _words(a, '#bynow'), _words(a, '#bynow'))
+    a.open(_data(days + [_d('2026-12-15T08:00', 2000)]), at='2026-12-15T10:30'); a.yes(a.js(w + '.hidden'), 'it goes on after the goal is met')
+    a.open(_data(_full(13) + _full(14)), at='2026-12-15T10:30'); a.yes(a.js(w + '.hidden'), 'two days are called usual')
+    a.open(_data(days), at='2026-12-15T06:00'); a.yes(a.js(w + '.hidden'), 'it says usually nothing by now')

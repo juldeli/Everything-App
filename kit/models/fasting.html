@@ -452,6 +452,8 @@ html[data-kit] .fs-top h1.ui-largetitle { font: 600 28px/36px var(--ui-display);
     };
     el.addEventListener('pointermove', move); el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end);
   });
+  // and the page stays where it is meanwhile: without this a finger that pulled upwards scrolled it, and the ring let go (only a mouse could pull it)
+  $('#dial').addEventListener('touchmove', function (e) { if (this.classList.contains('pull') && e.cancelable) e.preventDefault(); }, { passive: false });
   function paintTick() {
     if ($('#dial').classList.contains('pull')) return; // under a finger it shows what the finger says
     var r = S.run, now = Date.now(), b = $('#t-big'), s = $('#t-sub'); if (!b) return;

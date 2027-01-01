@@ -18,7 +18,7 @@ def _go(a, set_id='s1', mode=None):
 
 def _swipe(a, way):
     b = a.page.locator('#fl-wrap').bounding_box(); x, y = b['x'] + b['width'] / 2, b['y'] + 150
-    a.page.mouse.move(x, y); a.page.mouse.down(); [a.page.mouse.move(x + way * 30 * k, y) for k in range(1, 8)]; a.page.mouse.up(); a.wait(900)
+    a.finger.move(x, y); a.finger.down(); [a.finger.move(x + way * 30 * k, y) for k in range(1, 8)]; a.finger.up(); a.wait(900)
 
 
 def _figures(a): return a.js("[...document.querySelectorAll('#prog em')].map(e => +e.textContent)")  # know, still learning, not studied

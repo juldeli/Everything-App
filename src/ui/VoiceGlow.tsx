@@ -19,7 +19,7 @@ const EVERY = 100; // ms from one reading to the next: the phone gives about fif
 
 const still = (): boolean => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-export function VoiceGlow({ on, level }: { on: boolean; level: () => number }) {
+export function VoiceGlow({ on, level, back, settle }: { on: boolean; level: () => number; back: (n: number) => void; settle: () => void }) {
   const [there, setThere] = useState(false); // from the first word heard until its light has gone out
   const [box, setBox] = useState<{ round: number; paper: string } | null>(null);
   const at = useRef<HTMLSpanElement>(null);
@@ -70,6 +70,7 @@ export function VoiceGlow({ on, level }: { on: boolean; level: () => number }) {
   }, [on, there]);
 
   useArriving(at, on);
+  useSlideBack(at, on, back, settle);
   return (
     <>
       <span ref={at} className="vg" aria-hidden="true" data-on={on || undefined} data-there={(there && !!box) || undefined} style={there && box ? { background: box.paper, borderRadius: box.round } : undefined}>
@@ -83,6 +84,58 @@ export function VoiceGlow({ on, level }: { on: boolean; level: () => number }) {
       <span className="vg-new" aria-hidden="true" />
     </>
   );
+}
+
+const FIRST = 16; // points to the left before the first word goes, so a tap or a scroll never takes one
+const EACH = 26; // and for each word after it
+/** While it listens, a slide to the left on the words takes the last ones back, one after another, and to the right again returns them: nobody has to
+ *  stop, tap between two letters and start again (after @peterdev934's recorder, where the sound is dragged back: design/motion-sources.md). */
+function useSlideBack(at: React.RefObject<HTMLSpanElement | null>, on: boolean, back: (n: number) => void, settle: () => void): void {
+  useEffect(() => {
+    const host = at.current?.parentElement;
+    if (!on || !host) return;
+    let from: { id: number; x: number; y: number; going: boolean } | null = null;
+    const down = (e: PointerEvent) => {
+      if (from?.going) settle();
+      from = e.isPrimary && !(e.target as Element).closest('button') ? { id: e.pointerId, x: e.clientX, y: e.clientY, going: false } : null;
+    };
+    const move = (e: PointerEvent) => {
+      if (!from || e.pointerId !== from.id) return;
+      const left = from.x - e.clientX;
+      if (!from.going) {
+        if (left < FIRST || left < Math.abs(e.clientY - from.y) * 1.3) return;
+        from.going = true;
+        host.setPointerCapture?.(e.pointerId);
+      }
+      back(left < FIRST ? 0 : 1 + Math.floor((left - FIRST) / EACH));
+    };
+    const up = (e: PointerEvent) => {
+      if (!from || e.pointerId !== from.id) return;
+      if (from.going) settle();
+      from = null;
+    };
+    // The slide is ours, not the phone's: said on the field as well, which scrolls by itself and so goes by its own word alone. Without it
+    // the phone took the finger away after the first few points, and only a mouse could erase.
+    const keep = (e: TouchEvent) => from?.going && e.cancelable && e.preventDefault();
+    const ours = [host, host.querySelector<HTMLElement>('textarea, input')].filter((x) => !!x);
+    const ways = ours.map((x) => x.style.touchAction);
+    ours.forEach((x) => (x.style.touchAction = 'pan-y'));
+    host.addEventListener('touchmove', keep, { passive: false });
+    host.addEventListener('pointerdown', down);
+    // (On the window: a mouse that presses the first screen's box gives it the keyboard, and the box moves from under it.)
+    window.addEventListener('pointermove', move);
+    window.addEventListener('pointerup', up);
+    window.addEventListener('pointercancel', up);
+    return () => {
+      ours.forEach((x, i) => (x.style.touchAction = ways[i]));
+      host.removeEventListener('touchmove', keep);
+      host.removeEventListener('pointerdown', down);
+      window.removeEventListener('pointermove', move);
+      window.removeEventListener('pointerup', up);
+      window.removeEventListener('pointercancel', up);
+      settle();
+    };
+  }, [on, back, settle]); // eslint-disable-line react-hooks/exhaustive-deps
 }
 
 const COPY = ['fontFamily', 'fontSize', 'fontWeight', 'fontStyle', 'letterSpacing', 'wordSpacing', 'lineHeight', 'paddingTop', 'paddingRight', 'paddingBottom', 'paddingLeft', 'textAlign'] as const;

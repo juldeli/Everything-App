@@ -518,7 +518,7 @@ function Say({ value, set, box, off, typing, onType, onSend, fixing, warns, plan
             }
           />
         </button>
-        <VoiceGlow on={d.hears} level={d.level} />
+        <VoiceGlow on={d.hears} level={d.level} back={d.back} settle={d.settle} />
       </div>
       <div className="cu-point" onMouseDown={(e) => e.preventDefault()}>
         {next ? (

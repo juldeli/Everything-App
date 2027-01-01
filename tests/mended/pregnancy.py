@@ -191,7 +191,7 @@ def a_slow_tap_is_never_lost(a):
     "The buttons were drawn again each second, so a finger down at that moment did nothing."
     a.open(_s()); _tool(a, 'mov'); a.tap(css='#mov-btn'); a.tap(css='#mov-btn')
     for css in ('#mov-btn b', '#mov-done'):
-        b = a.page.locator(css).bounding_box(); a.page.mouse.move(b['x'] + b['width'] / 2, b['y'] + b['height'] / 2); a.page.mouse.down(); a.wait(1300); a.page.mouse.up(); a.wait(300)
+        b = a.page.locator(css).bounding_box(); a.finger.move(b['x'] + b['width'] / 2, b['y'] + b['height'] / 2); a.finger.down(); a.wait(1300); a.finger.up(); a.wait(300)
         if css == '#mov-btn b': a.yes(a.saved['pregnancy:v1']['movOn']['n'] == 2, 'a kick was lost')
     a.yes(not a.saved['pregnancy:v1']['movOn'], 'Done was lost')
 

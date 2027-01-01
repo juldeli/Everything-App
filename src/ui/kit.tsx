@@ -464,7 +464,7 @@ export function DictField({
             <Ear now={d.on ? 'hear' : 'mic'} />
           </button>
         )}
-        <VoiceGlow on={d.hears} level={d.level} />
+        <VoiceGlow on={d.hears} level={d.level} back={d.back} settle={d.settle} />
       </div>
       {(d.on ? d.say : d.note) && (
         <p className={cx('k-dict-note small', d.on ? 'is-on' : 'muted')} role="status">

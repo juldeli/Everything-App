@@ -864,7 +864,7 @@
   // (1 January 2027, Julian on the Planner's line: "if you make things easy for them, you go above and beyond"). Until then it took a menu and a list of 14 days.
   // item and zone: what can be picked up, and where it can be put, as CSS. key: the attribute that holds the thing's id, so it can be seen landing once the page
   // is drawn again. drop(id, zone): move it, save, draw, and a toast with Undo. held(id): let go where it was picked up, as a long press. grip: the part it is held by, when the
-  // rest of it has buttons and boxes of its own. For an order: zone is item too, and drop puts it in that one's place. The delay and the
+  // rest of it has buttons and boxes of its own. For an order: zone is item too, and drop puts it in that one's place. onto: zone is item too, but it is put on the other, not beside it. The delay and the
   // threshold are SortableJS's for touch; the landing is FLIP (Paul Lewis). The same move always has a button too: nobody has to know that it can be carried.
   function carryTo(box, o) {
     box = $(box); if (!box) return; var first = !box._carry; box._carry = o; if (!first) return;
@@ -873,8 +873,8 @@
     var place = function () { ghost.style.translate = (x - x0) + 'px ' + (y - y0) + 'px'; };
     var look = function () {
       var e = doc.elementFromPoint(x, y), z = e && e.closest ? e.closest(box._carry.zone) : null; if (z && !box.contains(z)) z = null;
-      if (z === over) return; if (over) over.classList.remove('ui-onto', 'is-after', 'is-before'); over = z; if (z) { z.classList.add('ui-onto'); if (z.matches(box._carry.item)) z.classList.add(it.compareDocumentPosition(z) & 4 ? 'is-after' : 'is-before'); if (!z.contains(it)) feel('tick'); }
-      ghost.classList.toggle('is-small', !!z && z.offsetWidth < r0.width * .7); // small over a small place, so the place is seen
+      if (z === over) return; if (over) over.classList.remove('ui-onto', 'is-after', 'is-before'); over = z; if (z) { z.classList.add('ui-onto'); if (z.matches(box._carry.item) && !box._carry.onto) z.classList.add(it.compareDocumentPosition(z) & 4 ? 'is-after' : 'is-before'); if (!z.contains(it)) feel('tick'); }
+      ghost.classList.toggle('is-small', !!z && (box._carry.onto ? !z.contains(it) : z.offsetWidth < r0.width * .7)); // small over a small place, so the place is seen
     };
     var run = function () { // near the top or the foot the page goes along
       raf = requestAnimationFrame(run); if (!sc || !moved) return;

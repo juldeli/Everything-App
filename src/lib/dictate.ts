@@ -130,6 +130,8 @@ const SAY: Record<string, string> = {
 
 /** Said while it listens, so nobody has to guess where the sound goes. In the iPhone app only where Apple gets it, and the first time. */
 const WHERE = NATIVE ? 'Apple gets the sound, to turn it into words.' : 'Your browser may send the sound to Apple or Google to turn it into words.';
+/** Said once there are words to take back. */
+export const SLIDE = 'Slide left to erase.';
 const TOLD = 'mic-told'; // that they have been told so, on this phone
 
 const flat = (s: string): string =>
@@ -184,6 +186,22 @@ export function joinSaid(before: string, said: string): string {
   if (!s) return before;
   if (!before.trim()) return s.charAt(0).toUpperCase() + s.slice(1);
   return before.replace(/\s*$/, ' ') + s;
+}
+
+/** The same words without the last `n`. Where a language writes no spaces, one sign at a time. */
+export function lessWords(text: string, n: number): string {
+  let t = text.trimEnd();
+  for (let i = 0; i < n && t; i += 1) t = (/[\p{sc=Han}\p{sc=Hiragana}\p{sc=Katakana}\p{sc=Thai}]$/u.test(t) ? [...t].slice(0, -1).join('') : t.replace(/\S+$/, '')).trimEnd();
+  return t;
+}
+/** What was said since words were taken back. The ear goes on with everything it ever heard, and may have put a word of it right meanwhile. */
+export function saidSince(then: string, said: string): string {
+  if (!then) return said;
+  if (said.startsWith(then)) return said.slice(then.length).replace(/^[\s.,;:!?]+/, '');
+  const a = flat(then).split(' ');
+  const b = said.trim().split(/\s+/);
+  const at = [a.length, a.length - 1, a.length + 1].find((n) => n > 0 && flat(b[n - 1] || '') === a[a.length - 1]);
+  return b.slice(at ?? a.length).join(' ');
 }
 
 /** `loud`: how loud they are just now, 0 to 1, for the light on the box (ui/VoiceGlow.tsx). It is a number and nothing of the sound. */
@@ -308,6 +326,8 @@ export function useDictate(value: string, set: (v: string) => void, max: number,
   const live = useRef<Listening | null>(null);
   const base = useRef('');
   const put = useRef(''); // what we last wrote in the box
+  const ago = useRef({ now: '', then: '', whole: null as string | null }); // all it has heard; how much of that was there when words were taken back; the box as the slide began
+  const [sliding, setSliding] = useState(false);
   const wait = useRef(0);
   const tell = useRef(false); // whether to say where the sound goes
   const loud = useRef({ n: 0, at: 0 }); // how loud they were last, and when: read by the light for every picture, and never drawn again for it
@@ -320,6 +340,32 @@ export function useDictate(value: string, set: (v: string) => void, max: number,
     if (first) wait.current = window.setTimeout(() => (setQuiet(true), NATIVE && (wait.current = window.setTimeout(stop, 24000))), 6000);
     else if (NATIVE) wait.current = window.setTimeout(stop, 30000);
   };
+  const heardNow = () => {
+    const { set: write, max: limit } = latest.current;
+    write((put.current = joinSaid(base.current, saidSince(ago.current.then, ago.current.now)).slice(0, limit)));
+  };
+  /** Words taken back with a slide to the left while it listens (1 January 2027): the last `n` of what stood there, or back again with fewer. */
+  const back = useCallback((n: number) => {
+    if (!live.current) return;
+    const a = ago.current;
+    if (a.whole === null) (setSliding(true), (a.whole = put.current));
+    const now = n ? lessWords(a.whole, n) : a.whole;
+    if (now === put.current) return;
+    void haptic('tick');
+    latest.current.set((put.current = now));
+  }, []);
+  /** The finger is up. What they say next goes on from what is left; whatever was heard during the slide goes with the words taken. */
+  const settle = useCallback(() => {
+    const a = ago.current;
+    if (a.whole === null) return;
+    const same = a.whole === put.current;
+    a.whole = null;
+    setSliding(false);
+    if (!live.current) return;
+    if (same) heardNow();
+    else (base.current = put.current), (a.then = a.now);
+    listenOut(false);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const stop = () => {
     // The microphone goes off with the tap, so the screen says so with the tap. The last words land a moment later.
     if (NATIVE) (window.clearTimeout(wait.current), setOn(false), setGoing(false));
@@ -330,6 +376,8 @@ export function useDictate(value: string, set: (v: string) => void, max: number,
     if (ear !== 'native' && ear !== 'browser') return;
     if (NATIVE) last?.abort();
     base.current = put.current = value;
+    ago.current = { now: '', then: '', whole: null };
+    setSliding(false);
     let mine: Listening | null = null;
     const h: Heard = {
       begin: () => {
@@ -346,8 +394,8 @@ export function useDictate(value: string, set: (v: string) => void, max: number,
         if (!NATIVE) loud.current = { n: 0.75, at: performance.now() };
         setQuiet(false);
         listenOut(false);
-        const { set: write, max: limit } = latest.current;
-        write((put.current = joinSaid(base.current, said).slice(0, limit)));
+        ago.current.now = said;
+        if (ago.current.whole === null) heardNow();
       },
       fail: (why) => {
         if (why !== 'aborted' && why !== 'no-speech') setNote(SAY[why] || 'Dictation stopped. Try again, or type it.');
@@ -409,12 +457,16 @@ export function useDictate(value: string, set: (v: string) => void, max: number,
     /** It really hears them, and how loud they are just now (0 to 1): what the light on the box goes by. */
     hears: going,
     level,
+    back,
+    settle,
+    /** A finger is taking words back just now. */
+    sliding,
     note,
     /** What does the listening here; 'keyboard' means point to the microphone on the phone's own keyboard. */
     ear,
     quiet,
     /** What to say while it listens; '' while the phone is still asking whether it may. */
-    say: !going ? '' : `${NATIVE && quiet ? 'Nothing heard yet. Speak a bit closer, or type it.' : 'Listening. Tap the tick when you are done.'} ${where}`.trim(),
+    say: !going ? '' : `${NATIVE && quiet ? 'Nothing heard yet. Speak a bit closer, or type it.' : ago.current.now ? 'Tap the tick when done. ' + SLIDE : 'Listening. Tap the tick when you are done.'} ${where}`.trim(),
     /** Where the sound goes, on its own, for a screen with words of its own. */
     where,
     toggle: () => {

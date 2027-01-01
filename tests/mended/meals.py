@@ -337,4 +337,4 @@ def a_meal_is_carried_to_another_day(a):
     a.carry('[data-meal=m1]', '#pl-strip [data-day="2026-12-17"]'); a.yes(day() == ['2026-12-17'], f'carried to Thursday it is on {day()}'); a.yes(a.count('.ui-ghost') == 0, 'what was carried is still there')
     a.tap('Undo'); a.yes(day() == ['2026-12-15'], f'taken back it is on {day()}')
     a.carry('[data-meal=m1]', '[data-meal=m1]'); a.yes(day() == ['2026-12-15'], 'put back where it was, it moved')
-    x, y = a._mid('[data-meal=m1]'); a.page.mouse.move(x, y); a.page.mouse.down(); a.wait(500); a.page.mouse.up(); a.wait(700); a.yes('Move to another day' in a.text(), 'a long press no longer opens its menu')
+    x, y = a._mid('[data-meal=m1]'); a.finger.move(x, y); a.finger.down(); a.wait(500); a.finger.up(); a.wait(700); a.yes('Move to another day' in a.text(), 'a long press no longer opens its menu')

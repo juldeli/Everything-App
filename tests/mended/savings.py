@@ -280,3 +280,13 @@ def a_paused_payment_started_again_says_so(a):
 def dollars_outside_america_are_not_american(a):
     "Dollars alone made an Australian phone say Biweekly, color and checking account."
     a.open(_save(_goal('a', 'Hat', 600), cur='$')); a.tap(css='#h-add'); a.tap('By a date'); t = a.text(); a.yes('Fortnightly' in t and 'Its colour' in t and 'Biweekly' not in t and 'Checking' not in t, 'American words')
+
+
+def money_is_carried_from_one_goal_to_another(a):
+    "Moving money was four taps deep behind Take out (1 January 2027). One goal is held and carried onto the other, and the amount is asked."
+    a.open(_save(_goal('a', 'Aa', 500, [{'d': '2026-12-10', 'v': 200}]), _goal('b', 'Bb', 500, [{'d': '2026-12-10', 'v': 100}]), _goal('c', 'Cc', 500)))
+    at = lambda: a.js("document.querySelector('.sv-g[data-g=\"b\"]').scrollIntoView({ block: 'center' })"); at()
+    a.carry('.sv-g[data-g="a"]', '.sv-g[data-g="b"]')
+    a.yes('From Aa to Bb' in a.text() and a.count('#mf-move') == 0, 'it does not say from where to where'); a.type('50', css='#mf-v'); a.tap(css='#mf-save')
+    a.yes((_sum(a, 'Aa'), _sum(a, 'Bb')) == (150, 150), f"carried: {_sum(a, 'Aa')} and {_sum(a, 'Bb')}"); _undo(a); a.wait(400); a.yes((_sum(a, 'Aa'), _sum(a, 'Bb')) == (200, 100), 'Undo did not bring both back')
+    at(); a.carry('.sv-g[data-g="c"]', '.sv-g[data-g="a"]'); a.yes('nothing in Cc yet' in a.text() and a.js("document.querySelector('#sh-money').hidden"), 'an empty goal asks how much to move')

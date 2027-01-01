@@ -53,7 +53,7 @@ def americans_are_told_911_and_their_own_words(a):
 def steps_can_be_dragged_and_stay(a):
     "There was no way to change the order of the steps."
     a.open(_data([_p('c', 'cleanser'), _p('a', 'serum', 'A serum'), _p('b', 'serum', 'B serum'), _p('m', 'moisturiser')])); a.tap(css='[data-edit]'); a.page.wait_for_timeout(500)  # timing: why the page slides in by the browser's own clock, and the lines were measured on the way
-    r = a.js("(() => { const r = document.querySelectorAll('.sk-grip')[2].getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2, r.height] })()"); m = a.page.mouse
+    r = a.js("(() => { const r = document.querySelectorAll('.sk-grip')[2].getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2, r.height] })()"); m = a.finger
     m.move(r[0], r[1]); m.down(); [m.move(r[0], r[1] - r[2] * i / 8) for i in range(1, 9)]; m.up(); a.wait(700)
     a.yes(_names(a) == ['Cleanser', 'B serum', 'A serum', 'Moisturiser'], str(_names(a))); a.reopen(); a.yes(a.js("[...document.querySelectorAll('.sk-step small')].map(e => e.innerText)")[1] == 'B serum', 'the order was not kept')
     a.tap(css='[data-edit]'); a.tap(css='#rt-ours'); a.yes(_names(a)[1] == 'A serum', 'our order does not come back')

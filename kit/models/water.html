@@ -247,6 +247,7 @@ MODEL: Water Reminder - Daily Tracker, Waterllama, WaterMinder, Plant Nanny -->
 .wn-day .g { position: relative; width: 30px; height: 34px; } .wn-day .g svg { width: 30px; height: 34px; display: block; }
 .wn-day .g > i { position: absolute; inset: 7px 0 0; display: grid; place-items: center; color: #fff; } .wn-day .g > i svg { width: 15px; height: 15px; stroke-width: 3.2; } .wn-day.ice .g > i { color: var(--accent); }
 .wn-day.now { color: var(--accent); }
+.wn-bynow { margin: 12px var(--side) 0; text-align: center; font: 500 15px/20px var(--ui-font); color: var(--ink2); text-wrap: balance; } .wn-bynow span, .wn-bynow b { display: inline-block; } .wn-bynow b { font-weight: 600; color: var(--ink); } .wn-bynow[hidden] { display: none; }
 #home .wa-sec { margin-top: 26px; }
 #home .wa-list { border-radius: 0; background: none; overflow: visible; }
 #home .wa-row { padding: 12px 0; background: var(--bg); }
@@ -280,6 +281,7 @@ MODEL: Water Reminder - Daily Tracker, Waterllama, WaterMinder, Plant Nanny -->
         <div class="wn-row" id="cups" role="group" aria-label="Add a drink"></div>
         <div class="wa-boostrow" id="boost"></div>
         <div class="wn-week" id="week" role="group" aria-label="The last seven days"></div>
+        <p class="wn-bynow" id="bynow" hidden></p>
         <div class="wa-panel">
         <div class="wa-sec"><div class="wa-sh"><h2>Drinks</h2><button type="button" class="wn-add" id="add-other">Add a drink</button></div><div class="wa-list" id="list"></div></div>
         <div id="nut"></div>
@@ -634,6 +636,17 @@ MODEL: Water Reminder - Daily Tracker, Waterllama, WaterMinder, Plant Nanny -->
     el.setAttribute('data-day', k); el.setAttribute('aria-label', 'A glass, ' + Math.round(dayTotal(k) / goal * 100) + ' per cent full');
     setBands(drinksOn(k).slice().sort(function (a, b) { return a.t - b.t; }), goal, first || day || still());
   }
+  // today beside the days before it up to the same hour, so a morning never looks like a bad day (1 January 2027)
+  function byNow() {
+    var n = new Date(), m = n.getHours() * 60 + n.getMinutes(), sum = 0, days = 0;
+    for (var i = 1; i < 15; i++) { var l = drinksOn(addDays(today(), -i)); if (l.length) { days++; l.forEach(function (d) { var w = new Date(wall(d)); if (w.getHours() * 60 + w.getMinutes() <= m) sum += shown(d.ml); }); } }
+    return days < 3 ? 0 : sum / days;
+  }
+  function renderByNow(tot, met) {
+    var el = $('#bynow'), u = byNow(), step = S.unit === 'oz' ? OZ : 50, usual = Math.round(u / step) * step, gap = Math.round((tot - usual) / step) * step;
+    el.hidden = met || !usual; if (el.hidden) return;
+    el.innerHTML = '<span>Usually ' + near(usual) + ' by now.</span> ' + (gap > 0 ? '<b>You\'re ' + near(gap) + ' ahead</b>' : gap < 0 ? '<b>' + near(-gap) + ' to catch up</b>' : '<b>You\'re right there</b>');
+  }
   // the last seven days, each a small glass
   function renderWeek(r) {
     var t = today(), html = '';
@@ -646,7 +659,7 @@ MODEL: Water Reminder - Daily Tracker, Waterllama, WaterMinder, Plant Nanny -->
     SHOWN = today();
     checkChallenges();
     var k = today(), tot = dayTotal(k), goal = goalFor(k), f = tot / goal, left = enough(tot, goal) ? 0 : goal - tot, b = S.boost[k] || {};
-        var r = run(); renderWeek(r); $('#streak').textContent = r.n > 1 ? r.n + ' days in a row' : '';
+        var r = run(); renderWeek(r); renderByNow(tot, !!tot && !left); $('#streak').textContent = r.n > 1 ? r.n + ' days in a row' : '';
     // until the first drink of the day the big number is the goal, never a zero (pick A, 21 December 2026)
 var big = amtN(tot || goal);
     $('#num').classList.toggle('met', !!tot && !left);
