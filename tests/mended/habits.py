@@ -279,3 +279,24 @@ def a_habit_is_carried_to_another_place(a):
     a.open(_s([_h('Walk', order=0), _h('Read', order=1), _h('Stretch', order=2)])); o = lambda: a.js("[...document.querySelectorAll('#list .hb-it')].map(e => e.dataset.h)")
     a.yes(o() == ['Walk', 'Read', 'Stretch'], str(o())); a.carry('.hb-it[data-h=Walk]', '.hb-it[data-h=Stretch]'); a.yes(o() == ['Read', 'Stretch', 'Walk'], f'carried to the foot: {o()}'); a.yes(not any(a.saved['habits:v2']['done'].values()), 'carrying it ticked it')
     a.tap('Undo'); a.yes(o() == ['Walk', 'Read', 'Stretch'], f'taken back: {o()}')
+
+
+def a_day_off_keeps_every_run(a):
+    "A bad day meant skipping each habit by hand, or losing its run (1 January 2027)."
+    a.open(_s([_h('Walk', order=0), _h('Read', order=1), _h('Gym', order=2, freq='weekly', n=3)], {'Walk': {_d(i): True for i in range(1, 6)}, 'Read': {_d(i): True for i in range(0, 6)}})); shown = lambda: a.js("[...document.querySelectorAll('#list .hb-it')].map(e => e.dataset.h)")
+    done = a.saved['habits:v2']['done']; a.yes(sorted(shown()) == ['Gym', 'Read', 'Walk'], str(shown())); a.tap(css='#off-go', wait=900)
+    a.yes(shown() == ['Read'] and 'Today is off' in a.text(), f'{shown()} {a.text()[:200]}'); a.yes(a.saved['habits:v2']['done'] == done, 'the ticks were changed')
+    a.tap('Undo', wait=900); a.yes(len(shown()) == 3, 'Undo does not bring them back'); a.tap(css='#off-go', wait=900); a.tap(css='#off-back', wait=900); a.yes(len(shown()) == 3 and not a.count('#off-back'), 'not all back')
+
+
+def the_run_goes_on_after_days_off(a):
+    "Three days off in a row, more than the one day a run forgives."
+    s = _s([_h('Walk')], {'Walk': {_d(i): True for i in (0, 4, 5, 6, 7)}}); a.open(s); a.yes('5 days in a row' not in a.text(), 'this measures nothing')
+    s['habits:v2']['offs'] = [{'from': _d(3), 'to': _d(1)}]; a.open(s); a.yes('5 days in a row' in a.text(), a.text()[:300])
+
+
+def a_week_with_days_off_asks_for_less(a):
+    "Three times a week, in a week with six days off, is once."
+    h = [_h('Gym', freq='weekly', n=3)]; d = {'Gym': {_d(i): True for i in (0, 8, 15, 16, 17)}}; s = _s(h, d); a.open(s); a.yes('weeks in a row' not in a.text(), 'this measures nothing')
+    w = a.js("(() => { const p = new Date('2026-12-15T12:00'); return (p.getDay() + 6) % 7; })()"); s['habits:v2']['offs'] = [{'from': _d(w + 7), 'to': _d(w + 2)}]; s['habits:v2']['done']['Gym'] = {_d(w + 1): True, **{_d(w + i): True for i in (8, 9, 10)}}
+    a.open(s); a.yes('2 weeks in a row' in a.text(), a.text()[:300])

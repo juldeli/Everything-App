@@ -182,6 +182,8 @@ html.in-host #d-mon svg { width: 22px; height: 22px; }
 .pl-ai .ui-chips { margin-top: 10px; }
 .pl-prev { margin-top: 16px; }
 .pl-empty { text-align: center; padding: 26px 30px 0; }
+.pl-off { margin: 16px var(--side) 0; padding: 20px 16px; border-radius: 24px; background: var(--surface); text-align: center; } .pl-off h3 { margin: 0; font: 800 22px/28px var(--ui-display); letter-spacing: -0.02em; } .pl-off p { margin: 4px 0 0; font: 400 15px/20px var(--ui-font); color: var(--ink2); } .pl-offs { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 16px 0 12px; }
+.pl-calloff { display: block; margin: 18px auto 0; min-height: 44px; padding: 0 20px; font: 600 15px/20px var(--ui-font); color: var(--ink2); }
 .pl-empty svg.art { width: 150px; height: auto; display: block; margin: 0 auto 12px; }
 .pl-empty h3 { margin: 0; font: 800 22px/28px var(--ui-display); letter-spacing: -0.02em; }
 .pl-empty p { margin: 6px auto 0; max-width: 300px; font: 400 15px/20px var(--ui-font); color: var(--ink2); }
@@ -508,7 +510,17 @@ html.in-host #d-mon svg { width: 22px; height: 22px; }
     if (r.kind === 'monthly') { var a = parse(t.date), b = parse(day), mm = (b.getFullYear() - a.getFullYear()) * 12 + b.getMonth() - a.getMonth(); if (mm % every) return false; return b.getDate() === Math.min(r.dom || a.getDate(), new Date(b.getFullYear(), b.getMonth() + 1, 0).getDate()); }
     return false;
   }
-  var dayTasks = function (day) { return S.tasks.filter(function (t) { return occurs(t, day); }); };
+  // A day called off (1 January 2027): the plans it had then are put aside, not deleted. What is ticked, added or moved there afterwards still shows.
+  var offOn = function (day) { return (S.offs || []).filter(function (o) { return day >= o.from && day <= o.to; })[0]; };
+  var offKey = function (t) { return repeats(t) ? t.of || t.id : t.id + '@' + t.date; };
+  var aside = function (t, day) { var o = offOn(day); return !!o && !isDone(t, day) && (o.ids || []).indexOf(offKey(t)) >= 0; };
+  var dayTasks = function (day) { return S.tasks.filter(function (t) { return occurs(t, day) && !aside(t, day); }); };
+  // `n` days more than the first; the days an earlier one had before this one stay called off
+  function callOff(day, n) {
+    var to = addDays(day, n), ids = {}; for (var k = day; k <= to; k = addDays(k, 1)) S.tasks.forEach(function (t) { if (occurs(t, k)) ids[offKey(t)] = 1; });
+    bringBack(day); S.offs.push({ from: day, to: to, ids: Object.keys(ids) });
+  }
+  function bringBack(day) { S.offs = (S.offs || []).filter(function (o) { return o.from < day || o.from > day && !(offOn(day) === o); }).map(function (o) { return o.to >= day && o.from < day ? Object.assign({}, o, { to: addDays(day, -1) }) : o; }); }
   // the first day it falls on, from a day on; null when it never does again
   var firstOn = function (t, from) { if (!t.date) return null; if (!repeats(t)) return t.date >= from ? t.date : null; var d = from > t.date ? from : t.date, end = t.rep && t.rep.end; for (var i = 0; i < 800; i++) { if (end && d > end) return null; if (occurs(t, d)) return d; d = addDays(d, 1); } return null; };
   var repeats = function (t) { return !!(t.rep && t.rep.kind && t.rep.kind !== 'once'); };
@@ -605,7 +617,8 @@ html.in-host #d-mon svg { width: 22px; height: 22px; }
   }
   // One-off things of the last week that nobody ticked. Steps of a routine belong to their own day, and what they chose to leave is left.
   function leftOver() {
-    var t0 = today(), from = addDays(t0, -7); if (S.set.left && S.set.left > from) from = S.set.left;
+    var t0 = today(), from = addDays(t0, -7); if (offOn(t0)) return []; // back from days off, what was put aside then can be picked up too
+    (S.offs || []).forEach(function (o) { if (o.to >= addDays(t0, -7) && o.from < from) from = o.from; }); if (S.set.left && S.set.left > from) from = S.set.left;
     return S.tasks.filter(function (t) { return t.date && t.date >= from && t.date < t0 && !repeats(t) && !t.rt && !isDone(t, t.date) && !isBed(t) && !isWake(t) && !(t.start && !t.allDay && t.date === addDays(t0, -1) && endOf(t) - 1440 > nowMins()); }).sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : mins(a.start) - mins(b.start); });
   }
   function renderLeft() {
@@ -740,8 +753,9 @@ html.in-host #d-mon svg { width: 22px; height: 22px; }
     }
     if (allDay.length) html += '<div class="pl-allday">' + allDay.map(function (t) { return '<button type="button" class="pl-ad' + (isDone(t, V.day) ? ' done' : '') + '" data-open="' + t.id + '"><span class="c" style="--c:' + col(t.col) + '">' + icon(t.ic || 'check') + '</span><small>' + esc(t.title) + '</small></button>'; }).join('') + '</div>';
     var isToday = V.day === today(), nm = nowMins(), left = isToday ? leftOver() : [];
-    if (left.length) html += '<button type="button" class="pl-left" id="lf-open" data-k="left">' + icon('list') + '<span>' + plural(left.length, 'thing') + (left.every(function (t) { return t.date === addDays(today(), -1); }) ? ' not done yesterday' : ' still not done') + '</span>' + icon('forward') + '</button>';
-    if (!list.length) html += '<div class="pl-empty" style="padding-top:18px"><p>Nothing planned' + (isToday ? ' today' : '') + '. Tap + to add a task' + (canAI() && UI.on('ai') ? ', or plan it with AI' : '') + '.</p></div>';
+    if (left.length) html += '<button type="button" class="pl-left" id="lf-open" data-k="left">' + icon('list') + '<span>' + plural(left.length, 'thing') + (left.every(function (t) { return aside(t, t.date); }) ? ' put aside on your day off' : left.every(function (t) { return t.date === addDays(today(), -1); }) ? ' not done yesterday' : ' still not done') + '</span>' + icon('forward') + '</button>';
+    var off = offOn(V.day); if (off) html += offCard(off);
+    if (!list.length && !off) html += '<div class="pl-empty" style="padding-top:18px"><p>Nothing planned' + (isToday ? ' today' : '') + '. Tap + to add a task' + (canAI() && UI.on('ai') ? ', or plan it with AI' : '') + '.</p></div>';
     // what is on now, or else what comes next, in a card of its own; the rest of the day in lists
     // Last night's too, until it ends: a night shift is still on at one in the morning.
     var on = null, next = null;
@@ -770,15 +784,34 @@ html.in-host #d-mon svg { width: 22px; height: 22px; }
           '<button type="button" class="ck" data-done="' + t.id + '" aria-label="' + (done ? 'Mark not done' : 'Mark done') + '"><svg viewBox="0 0 256 256" aria-hidden="true"><path fill="currentColor" d="M232.49,80.49l-128,128a12,12,0,0,1-17,0l-56-56a12,12,0,1,1,17-17L96,183,215.51,63.51a12,12,0,0,1,17,17Z"/></svg></button>' + (i && touch(g[i - 1], t) ? '<span class="pl-grip" data-seam="' + g[i - 1].id + ' ' + t.id + '" aria-hidden="true"><i></i></span>' : '') + '</div>';
       }).join('') + '</div>';
     });
-    html += fitIn(all) + '</div>';
+    html += (off ? '' : fitIn(all)) + '</div>';
+    if (!off && V.day >= today() && all.some(function (t) { return !isDone(t, V.day) && !isBed(t) && !isWake(t); })) html += '<button type="button" class="pl-calloff" id="off-go" data-k="off">Take ' + dayWord(V.day) + ' off</button>';
     $('#tl-body').innerHTML = html;
     $$('#tl-body [data-fit-in]').forEach(function (b) { b.onclick = function () { fitOne(b.getAttribute('data-fit-in')); }; });
     $$('#tl-body [data-open]').forEach(function (b) { b.onclick = function () { var t = taskOf(b.getAttribute('data-open')); if (t) openTask(t, { day: b.getAttribute('data-day') }); }; });
     $$('#tl-body [data-done]').forEach(function (b) { b.onclick = function () { toggleDone(b.getAttribute('data-done'), b.getAttribute('data-day') || V.day); }; });
     $$('#tl-body [data-seam]').forEach(wireSeam); $$('#tl-body .pl-more').forEach(wireMore);
+    wireOff();
     if ($('#lf-open')) $('#lf-open').onclick = function () { renderLeft(); UI.sheet('sh-left'); };
     // all-day circles: a long press opens, a tap ticks
     $$('#tl-body .pl-ad').forEach(function (b) { var tmr = null, long = false; b.onpointerdown = function () { long = false; tmr = setTimeout(function () { long = true; var t = taskOf(b.getAttribute('data-open')); if (t) openTask(t); }, 450); }; b.onpointerup = b.onpointerleave = b.onpointercancel = function () { clearTimeout(tmr); }; b.onclick = function (e) { e.stopImmediatePropagation(); if (!long) toggleDone(b.getAttribute('data-open'), V.day); }; });
+  }
+
+  /* ---------- a day called off in one tap ---------- */
+  function dayWord(k) { return k === today() ? 'today' : k === addDays(today(), 1) ? 'tomorrow' : parse(k).toLocaleDateString('en-GB', { weekday: 'long' }); }
+  function offCard(o) {
+    var n = S.tasks.filter(function (t) { return occurs(t, V.day) && aside(t, V.day) && !isBed(t) && !isWake(t); }).length, w = dayWord(V.day), long = daysBetween(V.day, o.to);
+    return '<div class="pl-off" data-k="off"><h3>' + w[0].toUpperCase() + w.slice(1) + ' is off</h3><p>' + (n ? plural(n, 'plan') + (n === 1 ? ' is' : ' are') + ' put aside' : 'Nothing to do') + (o.to > V.day ? ', until ' + parse(o.to).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' }).replace(',', '') : '') + '.</p>' +
+      (V.day >= today() ? '<div class="pl-offs">' + [[0, '1 day'], [1, '2 days'], [6, '1 week'], [13, '2 weeks']].map(function (x) { return '<button type="button" class="ui-chip' + (x[0] === long ? ' on' : '') + '" data-off="' + x[0] + '">' + x[1] + '</button>'; }).join('') + '</div><button type="button" class="ui-btn tinted" id="off-back">Bring it back</button>' : '') + '</div>';
+  }
+  function wireOff() {
+    // the day comes in anew from its top, where the card stands: rows sliding up from the foot ran over it
+    var show = function () { save(); renderAll(); $('#tl .ui-scroll').scrollTop = 0; $$('#tl-body > *').forEach(function (e) { e.classList.add('ui-rise'); }); };
+    var go = function (fn, words) { var was = S.offs || []; fn(); UI.feel('tap'); show(); UI.toast(words, { undo: function () { S.offs = was; show(); } }); };
+    var w = dayWord(V.day), W = w[0].toUpperCase() + w.slice(1);
+    if ($('#off-go')) $('#off-go').onclick = function () { go(function () { callOff(V.day, 0); }, W + ' is off'); };
+    if ($('#off-back')) $('#off-back').onclick = function () { go(function () { bringBack(V.day); }, W + ' is back'); };
+    $$('#tl-body [data-off]').forEach(function (b) { b.onclick = function () { var n = +b.getAttribute('data-off'); if (b.classList.contains('on')) return; go(function () { callOff(V.day, n); }, n ? plural(n + 1, 'day') + ' off' : W + ' is off'); }; });
   }
 
   /* ---------- routines: a set of steps added to a day in one tap ---------- */

@@ -178,6 +178,11 @@ MODEL: YNAB, Emma, Snoop, Spending Tracker, Money Manager, Spendee -->
 .bg-save .ui-btn { width: 100%; height: 50px; font-size: 17px; }
 
 /* a category */
+.bg-tape { position: relative; height: 62px; margin: 14px var(--side) 0; } .bg-tape .r { position: absolute; inset: 0 0 6px; overflow: hidden; border-radius: 14px; background-color: var(--surface); background-image: repeating-linear-gradient(90deg, var(--ink3, var(--ink2)) 0 1px, transparent 1px var(--t)); background-size: calc(var(--t) * 10) 7px; background-repeat: repeat-x; }
+.bg-tape .r i { position: absolute; left: 0; bottom: 0; width: 100%; height: 20px; will-change: transform; } .bg-tape .p { background: color-mix(in srgb, var(--money) 26%, transparent); } .bg-tape .s { background: var(--money); }
+.bg-tape b { position: absolute; top: 11px; padding-left: 4px; font: 500 11px/14px var(--ui-font); color: var(--ink2); font-variant-numeric: tabular-nums; }
+.bg-tape u { position: absolute; left: -1px; top: 0; bottom: 0; width: 2px; background: var(--ink); border-radius: 1px; } .bg-tape u::after { content: ''; position: absolute; left: -13px; bottom: 0; width: 28px; height: 32px; border-radius: 9px; background: linear-gradient(90deg, transparent 9px, rgba(0, 0, 0, .28) 9px 11px, transparent 11px 17px, rgba(0, 0, 0, .28) 17px 19px, transparent 19px) center / 100% 12px no-repeat, #fff; box-shadow: 0 1px 4px rgba(0, 0, 0, .3); transition: scale var(--m-snappy); } .bg-tape.on u::after { scale: 1.12; }
+.bg-tnote { position: relative; z-index: 1; margin: 8px var(--side) 0; text-align: center; font: 500 13px/17px var(--ui-font); color: var(--ink2); font-variant-numeric: tabular-nums; } .bg-tnote.o { color: var(--over); }
 .bg-chero { padding: 6px var(--side) 0; text-align: center; }
 .bg-chero small { display: block; font: 600 13px/17px var(--ui-font); color: var(--ink2); }
 .bg-chero b { display: block; margin-top: 2px; font: 800 40px/46px var(--ui-display); letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
@@ -890,7 +895,7 @@ MODEL: YNAB, Emma, Snoop, Spending Tracker, Money Manager, Spendee -->
       '<div class="bg-chero"><small>' + (av < 0 ? 'Overspent' : 'Available') + '</small><b class="' + (av < 0 ? 'o' : av > 0 ? 'ok' : '') + '">' + money(av) + '</b></div>' +
       '<div class="bg-cfig"><div><small>From last month</small><b>' + money(prev) + '</b></div><div><small>Planned</small><b>' + money(as) + '</b></div><div><small>Spent</small><b>' + money(sp) + '</b></div></div>' +
       (cov.length ? '<div class="bg-card bg-cover"><b>Cover the ' + money(-av) + ' from</b><div class="ui-chips">' + cov.map(function (o, i) { return '<button type="button" class="ui-chip" data-cov="' + i + '">' + esc(o.name) + ' <span class="num">' + money(o.has, { whole: true }) + '</span></button>'; }).join('') + '</div></div>' : '') +
-      '<label class="bg-assign"><span>Planned in ' + esc(monthLong(m)) + '</span><input id="ct-as" inputmode="decimal" enterkeyhint="done" value="' + (as ? as.toFixed(2) : '') + '" placeholder="0.00" aria-label="Assigned this month"></label>';
+      '<label class="bg-assign"><span>Planned in ' + esc(monthLong(m)) + '</span><input id="ct-as" inputmode="decimal" enterkeyhint="done" value="' + (as ? as.toFixed(2) : '') + '" placeholder="0.00" aria-label="Assigned this month"></label><div class="bg-tape" id="ct-tape" aria-hidden="true"><div class="r"><i class="p"></i><i class="s"></i></div><u></u></div><p class="bg-tnote" id="ct-tnote"></p>';
     $('#ct-rest').innerHTML =
       (quick.length ? '<div class="bg-quick">' + quick.map(function (q, i) { return '<button type="button" class="ui-chip" data-q="' + i + '">' + esc(q.t) + '</button>'; }).join('') + '</div>' : '') +
       targetHtml(c, m) + moveHtml(c, m) +
@@ -903,6 +908,9 @@ MODEL: YNAB, Emma, Snoop, Spending Tracker, Money Manager, Spendee -->
     inp.addEventListener('focus', function () { setTimeout(function () { var n = $('#ct-next'); if (document.activeElement === inp && !n.hidden) n.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }, 520); });
     inp.addEventListener('input', function () { var l = r2(rta + as - (num(inp.value) || 0)), sp = $('#ct-next span'); sp.textContent = l < 0 ? money(-l) + ' too much' : money(l) + ' left to plan'; sp.style.color = l < 0 ? 'var(--over)' : ''; });
     inp.addEventListener('change', function () { var v = num(inp.value); put(v == null ? 0 : v); });
+    tape(inp, { as: as, sp: sp, low: Math.max(0, r2(sp - Math.max(0, prev))), most: Math.max(as, sp, need, avg), rta: rta }, function (v) {
+      var was = clone(S.assign); put(v); UI.toast(money(v) + ' planned for ' + c.name, { undo: function () { S.assign = was; save(); renderAll(); if (CV.id === c.id && !$('#sh-cat').hidden) renderCat(); } });
+    });
     inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') inp.blur(); });
     $$('#ct-body [data-q]').forEach(function (b) { b.onclick = function () { var q = quick[+b.getAttribute('data-q')]; put(q.v, q.v ? money(q.v) + ' planned for ' + c.name : null); }; });
     wireTx('#ct-tx');
@@ -918,6 +926,28 @@ MODEL: YNAB, Emma, Snoop, Spending Tracker, Money Manager, Spendee -->
       var used = S.tx.filter(function (t) { return t.cat === c.id; }).length;
       ask({ t: 'Delete ' + c.name + '?', p: used ? 'Its ' + plural(used, 'payment') + ' will need a new category. The money you gave it goes back to Left to plan.' : 'The money you gave it goes back to Left to plan.', ok: 'Delete', danger: true, onOk: function () { delCat(c.id); } });
     };
+  }
+  // A measuring tape for how much (1 January 2027; the idea is @peterdev934's "measuring tape for usage limits"). It stops at what is already spent, rolls on
+  // past its end, and the box above still takes an exact amount.
+  var TAPE = {};
+  function tape(inp, o, done) {
+    var el = $('#ct-tape'), w = el.offsetWidth || Math.min(innerWidth, 560) - 2 * parseFloat(getComputedStyle(el).marginLeft), at = CV.id + V.m; // drawn before its sheet is up
+    if (TAPE.at !== at || !el.offsetWidth) TAPE = { at: at, top: o.most >= 1 ? o.most : Math.max(100, o.rta / 5) }; // one scale for as long as it is open
+    var top = TAPE.top, raw = top / 50, ten = Math.pow(10, Math.floor(Math.log10(raw))), step = [1, 2, 5, 10].map(function (x) { return x * ten; }).filter(function (x) { return x >= raw; })[0];
+    if (UI.money.dp(UI.money.local()) === 0 || step < 1) step = Math.max(1, step);
+    var px = w * 0.62 / top, big = step * 10, r = el.querySelector('.r'), snap = function (v) { return r2(Math.max(o.low, Math.round(v / step) * step)); };
+    while (big * px < 44) big *= 2;
+    r.style.setProperty('--t', big / 10 * px + 'px');
+    var covers = function (d, k) { return d < 4 && d > -(8 + 7 * Math.round(k).toLocaleString('en-GB').length); }; // no number under the line
+    var draw = function (v) {
+      var x = Math.min(v * px, w - 34), off = v * px - x, h = '', from = Math.floor(off / px / big) * big;
+      r.style.backgroundPositionX = -off + 'px'; r.querySelector('.p').style.transform = 'translateX(' + (x - w) + 'px)'; r.querySelector('.s').style.transform = 'translateX(' + (Math.max(0, Math.min(w, o.sp * px - off)) - w) + 'px)'; el.querySelector('u').style.transform = 'translateX(' + x + 'px)';
+      for (var k = from; k * px - off < w; k = r2(k + big)) if (!covers(k * px - off - x, k)) h += '<b style="left:' + (k * px - off) + 'px">' + Math.round(k).toLocaleString('en-GB') + '</b>';
+      r.querySelectorAll('b').forEach(function (b) { b.remove(); }); r.insertAdjacentHTML('beforeend', h);
+      var l = r2(o.rta + o.as - v), n = $('#ct-tnote'); n.textContent = l < -0.004 ? money(-l) + ' more than you have' : money(l) + ' left to plan'; n.classList.toggle('o', l < -0.004);
+    };
+    draw(o.as);
+    UI.slide(el, { value: function () { return o.as; }, min: -1e9, max: 1e9, step: step, per: step * px, show: function (v) { var n = v === o.as ? v : snap(v); inp.value = n ? n.toFixed(2) : ''; draw(n); }, done: function (v) { var n = snap(v); if (n === o.as) { inp.value = n ? n.toFixed(2) : ''; draw(n); } else done(n); } });
   }
   // where an overspent category can be covered from: money with no job first, then what is spent day to day, and bills and savings last
   function coverFrom(c, m) {

@@ -326,6 +326,7 @@ export function useDictate(value: string, set: (v: string) => void, max: number,
   const live = useRef<Listening | null>(null);
   const base = useRef('');
   const put = useRef(''); // what we last wrote in the box
+  const wrote = useRef<string[]>([]); // all we wrote that the box may still be on its way to showing, oldest first
   const ago = useRef({ now: '', then: '', whole: null as string | null }); // all it has heard; how much of that was there when words were taken back; the box as the slide began
   const [sliding, setSliding] = useState(false);
   const wait = useRef(0);
@@ -342,7 +343,8 @@ export function useDictate(value: string, set: (v: string) => void, max: number,
   };
   const heardNow = () => {
     const { set: write, max: limit } = latest.current;
-    write((put.current = joinSaid(base.current, saidSince(ago.current.then, ago.current.now)).slice(0, limit)));
+    wrote.current.push((put.current = joinSaid(base.current, saidSince(ago.current.then, ago.current.now)).slice(0, limit)));
+    write(put.current);
   };
   /** Words taken back with a slide to the left while it listens (1 January 2027): the last `n` of what stood there, or back again with fewer. */
   const back = useCallback((n: number) => {
@@ -352,7 +354,8 @@ export function useDictate(value: string, set: (v: string) => void, max: number,
     const now = n ? lessWords(a.whole, n) : a.whole;
     if (now === put.current) return;
     void haptic('tick');
-    latest.current.set((put.current = now));
+    wrote.current.push((put.current = now));
+    latest.current.set(now);
   }, []);
   /** The finger is up. What they say next goes on from what is left; whatever was heard during the slide goes with the words taken. */
   const settle = useCallback(() => {
@@ -376,6 +379,7 @@ export function useDictate(value: string, set: (v: string) => void, max: number,
     if (ear !== 'native' && ear !== 'browser') return;
     if (NATIVE) last?.abort();
     base.current = put.current = value;
+    wrote.current = [value];
     ago.current = { now: '', then: '', whole: null };
     setSliding(false);
     let mine: Listening | null = null;
@@ -445,6 +449,9 @@ export function useDictate(value: string, set: (v: string) => void, max: number,
   // What they do to the box themselves wins (23 December 2026): the next words heard wrote over a word they had just put right, over
   // an idea they tapped, and into a box that had been emptied. So then it stops. A box that is full keeps the front of what we wrote.
   useEffect(() => {
+    // On a busy phone the box is drawn a word behind what we have written since: that is still ours (1 January 2027: a quick slide ended the listening).
+    const ours = wrote.current.lastIndexOf(value);
+    if (ours >= 0) return void wrote.current.splice(0, ours);
     if (value !== put.current && !(value && put.current.startsWith(value))) live.current?.abort();
   }, [value]);
 

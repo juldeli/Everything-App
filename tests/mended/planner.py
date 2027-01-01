@@ -278,3 +278,25 @@ def what_is_on_now_can_take_longer(a):
     pull(-300); a.yes(got() == [('Emails', '09:00', 25), *start[1:]], f'done sooner never ends before now, and moves nothing: {got()}')
     a.open(_with(_daily('Emails', '2026-12-09', '09:00', 30), _daily('Plan', '2026-12-09', '09:30', 60)), at='2026-12-11T09:20')
     pull(12); a.yes('just today' in a.text(), 'it does not say that it is for today'); a.tap(css='[data-d="2026-12-12"]'); a.yes('09:30' in a.js("document.querySelector('.pl-line').innerText"), 'the other days changed too')
+
+def a_day_is_called_off_in_one_tap(a):
+    "A bad day meant moving or skipping every plan by hand (1 January 2027)."
+    at = '2026-12-16T09:00'; names = ('Dentist', 'Shop', 'Call bank', 'Stretch'); seen = lambda: [n for n in names if n in a.js("document.querySelector('#tl-body').innerText")]
+    a.open(_with(_once('Dentist', '2026-12-16', '11:00'), _once('Shop', '2026-12-16', '14:00'), _once('Call bank', '2026-12-16', '08:00', done={'2026-12-16': 1}), _daily('Stretch', '2026-12-10', '20:00')), at=at)
+    a.yes(len(seen()) == 4, f'this measures nothing: {seen()}'); before = a.saved['planner:v1']['tasks']
+    a.tap(css='#off-go', wait=900); a.yes(seen() == ['Call bank'], f'still on a day that is off: {seen()}'); a.yes('Today is off' in a.text() and '3 plans are put aside' in a.text(), a.text()[:300])
+    a.yes(sorted(a.saved['planner:v1']['offs'][0]['ids']) == ['Callbank@2026-12-16', 'Dentist@2026-12-16', 'Shop@2026-12-16', 'Stretch'], 'the phone reads these names to stay quiet (aside in src/lib/alerts.ts, tests/native.py)')
+    a.yes(a.saved['planner:v1']['tasks'] == before, 'the plans themselves were changed'); a.tap('Undo', wait=900); a.yes(len(seen()) == 4, 'Undo does not bring them back')
+    a.tap(css='#off-go', wait=900); a.tap(css='#tl-body [data-off="1"]', wait=900); a.yes('until Thursday 17 December' in a.text(), a.text()[:300])
+    a.tap(css='[data-d="2026-12-17"]'); a.yes(not seen(), 'the second day is not off'); a.tap(css='[data-d="2026-12-18"]'); a.yes(seen() == ['Stretch'], 'the day after is off too')
+    a.tap(css='[data-d="2026-12-16"]'); a.tap(css='#off-back', wait=900); a.yes(len(seen()) == 4 and not a.count('.pl-off'), f'not all back: {seen()}')
+
+def a_plan_added_to_a_day_off_shows(a):
+    "What is added after the day was called off is wanted, so it is not put aside with the rest."
+    a.open(_with(_once('Dentist', '2026-12-16', '11:00')), at='2026-12-16T09:00'); a.tap(css='#off-go', wait=900); a.tap(css='#tl [data-add]'); a.type('Soup', css='#tk-n'); a.tap(css='#tk-save', wait=900)
+    a.yes('Soup' in a.text() and 'Dentist' not in a.text(), a.text()[:300])
+
+def plans_of_a_day_off_can_be_picked_up_after(a):
+    "Put aside is not lost: the day after offers the one-off plans again."
+    s = _with(_once('Dentist', '2026-12-15', '11:00')); s['planner:v1']['offs'] = [{'from': '2026-12-15', 'to': '2026-12-15', 'ids': ['Dentist@2026-12-15']}]
+    a.open(s, at='2026-12-16T09:00'); a.yes('put aside on your day off' in a.text(), a.text()[:300]); a.tap(css='#lf-open'); a.tap(css='#lf-body [data-lf^=t]', wait=900); a.yes('Dentist' in a.js("document.querySelector('#tl-body').innerText"), 'it is not on today')

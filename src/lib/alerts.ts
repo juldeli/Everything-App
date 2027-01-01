@@ -47,11 +47,18 @@ export function fallsOn(t: Kv, day: string): boolean {
   const months = (b.getFullYear() - a.getFullYear()) * 12 + b.getMonth() - a.getMonth();
   return months % every === 0 && b.getDate() === Math.min(r.dom || a.getDate(), new Date(b.getFullYear(), b.getMonth() + 1, 0).getDate());
 }
+/** On a day called off, a plan it had then (`aside` in kit/models/planner.html): it is put aside, and says nothing. */
+const aside = (offs: Kv[], t: Kv, day: string): boolean => {
+  const once = ((t.rep || {}) as { kind?: string }).kind ?? 'once';
+  const key = once === 'once' || !once ? `${String(t.id)}@${String(t.date)}` : String(t.of || t.id);
+  return offs.some((o) => day >= String(o.from) && day <= String(o.to) && Array.isArray(o.ids) && o.ids.includes(key));
+};
 const planned = (s: unknown): Alert[] => {
+  const offs = rows(s, 'offs');
   const tasks = rows(s, 'tasks').filter((t) => t.date && t.start && !t.allDay && !/^(wake up|go to bed)$/i.test(words(t.title)));
   const d = new Date();
   return !tasks.length ? [] : Array.from({ length: 14 }, (_, i) => dayOf(new Date(d.getFullYear(), d.getMonth(), d.getDate() + i, 12))).flatMap((day) =>
-    tasks.filter((t) => fallsOn(t, day) && !(t.done as Kv | undefined)?.[day]).map((t) => ({ key: `${String(t.id)} ${day}`, at: when(day, t.start), body: words(t.title) })));
+    tasks.filter((t) => fallsOn(t, day) && !(t.done as Kv | undefined)?.[day] && !aside(offs, t, day)).map((t) => ({ key: `${String(t.id)} ${day}`, at: when(day, t.start), body: words(t.title) })));
 };
 
 const KINDS: Record<string, { key: string; list: (s: unknown) => Alert[] }> = {

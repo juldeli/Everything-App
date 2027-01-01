@@ -1030,6 +1030,25 @@ def l_back(phone, N):
     yes(box_(ph) == 'My nan takes four and two at night', f'{ph.tag}: when it does not listen, a slide is only a slide: {box_(ph)!r}')
 
 
+def l_quick(phone, N):
+    """A quick slide on a slow phone: the box was drawn one word behind what was already taken, which looked as if somebody had typed in it, and the listening stopped."""
+    long = ' '.join(f'word{i}' for i in range(40))
+    ph = phone(says=[long], gap=300, last='')
+    mic(ph).tap()
+    ph.page.wait_for_function("document.querySelector('.h-start .h-box').value.endsWith('word39')", timeout=6000)
+    ph.wait(1000)  # timing: why the box glides up to its place with the first words, and a finger aims at it once it stands
+    # the finger moves on the very moment a change is drawn (the watcher), before the page has looked at what it drew
+    ph.page.evaluate("""() => { const host = document.querySelector('.vg').parentElement; host.setPointerCapture = () => {}; let x = 380, n = 0; window.__over = false;
+      const at = (k, on) => on.dispatchEvent(new PointerEvent(k, { pointerId: 7, isPrimary: true, bubbles: true, clientX: x, clientY: 300 }));
+      const next = () => { if (n > 8) return; n++; x -= 30; at('pointermove', window); };
+      const eye = new MutationObserver(next); eye.observe(host, { childList: true, subtree: true, attributes: true, characterData: true });
+      at('pointerdown', host); next(); setTimeout(() => { eye.disconnect(); at('pointerup', window); window.__over = n; }, 1500); }""")
+    ph.page.wait_for_function('window.__over', timeout=15000)
+    ph.wait(300)
+    yes(ph.page.evaluate('__over') > 8 and not box_(ph).endswith('word39'), f'{ph.tag}: this measures nothing: {ph.page.evaluate("__over")} {box_(ph)[-20:]!r}')
+    yes(on_(ph) and square(ph).count() == 1, f'{ph.tag}: it goes on listening through a quick slide')
+
+
 def l_refused(phone, N):
     ph = phone(answer='denied')
     mic(ph).tap()

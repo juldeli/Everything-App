@@ -1499,6 +1499,13 @@ def t_times(b, e, s):
     w.wait(900)
     says = [n['body'] for n in left() if 'at' in n['schedule']]
     ok(says.count('Dentist') == 1 and says.count('Run') == 13 and len(says) == 14, f'the planner should say the dentist once and each run of two weeks: {says}')
+    # A day called off in the planner (1 January 2027): the phone says nothing for the plans it had, and something for one added to it since.
+    pl['offs'] = [{'from': day, 'to': day, 'ids': ['a@' + day, 'b', 'c']}]
+    pl['tasks'].append({'id': 'd', 'title': 'Soup', 'date': day, 'start': '12:00', 'mins': 30, 'rep': once, 'done': {}})
+    w.inner().evaluate('(v) => window.host.set("planner:v1", v)', pl)
+    w.wait(900)
+    says = [n['body'] for n in left() if 'at' in n['schedule']]
+    ok(says.count('Dentist') == 0 and says.count('Run') == 12 and says.count('Soup') == 1, f'a day called off should be quiet but for what was added since: {says}')
 
 
 def t_skip(b, e, s):

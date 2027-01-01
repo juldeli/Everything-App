@@ -311,3 +311,20 @@ def a_category_can_be_carried_where_you_want_it(a):
     a.carry('[data-cat=food]', '[data-cat=bus]'); a.yes(o()['g2'] == ['bus', 'food', 'fun'], f'carried down one: {o()}')
     a.carry('[data-cat=food]', '[data-g=g1]'); a.yes(o()['g2'] == ['bus', 'fun'] and o()['g1'] == ['rent', 'food'], f'carried onto another group: {o()}'); a.yes(a.count('[data-cat=food]'), 'its new group stayed shut')
     a.js("document.querySelector('[data-cat=food]').click()"); a.wait(700); a.js("document.querySelector('#ct-place').click()"); a.wait(700); a.tap('Put in Everyday'); a.wait(500); a.yes(o()['g2'] == ['bus', 'fun', 'food'], f'by taps: {o()}')
+
+
+def how_much_is_pulled_on_a_tape(a):
+    "How much a category gets could only be typed; now a tape is pulled to it, and it stops at what is spent (1 January 2027)."
+    def up():  # the sheet has come to rest: a finger that aims at the tape while it slides up lands beside it
+        y = None
+        for _ in range(40):
+            a.wait(100); z = a.js("document.querySelector('#ct-tape').getBoundingClientRect().top")
+            if z == y and z > 0: return
+            y = z
+    st = _state(tx=[_in(900), _out(42, 'food')], assign={'2026-12': {'food': 120}}); a.open(st); a.js("document.querySelector('[data-g=g2]').getAttribute('aria-expanded') === 'false' && document.querySelector('[data-g=g2]').click()"); a.wait(600); a.js("document.querySelector('[data-cat=food]').click()"); a.wait(900); up()
+    box = lambda: float(a.js("document.querySelector('#ct-as').value") or 0); kept = lambda: {k: v.get('food', 0) for k, v in _s(a)['assign'].items()}
+    was, had = box(), kept(); a.drag('#ct-tape', dx=90); more = box(); a.yes(more > was, f'pulled right: {was} to {more}'); a.yes(more in kept().values(), f'not saved: {kept()}')
+    a.yes(a.js("document.querySelector('#ct-tnote').textContent").endswith(('left to plan', 'more than you have')), 'it does not say what is left'); _undo(a); a.yes(box() == was and kept() == had, f'Undo: {box()} {kept()}')
+    up(); a.drag('#ct-tape', dx=-380); spent = a.js("parseFloat(document.querySelectorAll('.bg-cfig b')[2].textContent.replace(/[^0-9.]/g, ''))"); prev = a.js("parseFloat(document.querySelectorAll('.bg-cfig b')[0].textContent.replace(/[^0-9.]/g, ''))")
+    a.yes(abs(box() - max(0, spent - prev)) < 0.01, f'it does not stop at what is spent: {box()}, spent {spent}, from last month {prev}')
+    st['budget:v1']['assign'] = {}; st['budget:v1']['tx'] = [_in(900)]; a.open(st); a.js("document.querySelector('[data-cat=food]').click()"); a.wait(900); up(); a.drag('#ct-tape', dx=90); a.yes(20 <= box() <= 200, f'on an empty one a pull is no sensible amount: {box()}')
