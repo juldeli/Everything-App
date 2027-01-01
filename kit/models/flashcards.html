@@ -289,6 +289,7 @@ mark { background: #ffe68a; color: inherit; border-radius: 3px; padding: 0 1px; 
 .fc-ecard { padding: 14px 16px 16px; background: var(--surface); border-radius: 18px; box-shadow: var(--shadow); display: grid; gap: 12px; }
 .fc-ecard .top { display: flex; align-items: center; justify-content: space-between; font: 700 15px/19px var(--ui-font); color: var(--ink3); margin: -4px -8px -6px 0; }
 .fc-ecard .top div { display: flex; }
+.fc-twin { margin: -4px 0 0; font: 500 13px/18px var(--ui-font); color: var(--ink2); overflow-wrap: anywhere; } .fc-twin:empty { display: none; }
 .fc-ecard img { width: 72px; height: 72px; border-radius: 12px; object-fit: cover; }
 .fc-fab { position: absolute; right: calc(var(--side) + 2px); bottom: calc(22px + var(--safe-bottom)); width: 58px; height: 58px; border-radius: 50%; background: var(--accent); color: var(--accent-ink); display: grid; place-items: center; box-shadow: 0 6px 16px rgba(0, 0, 0, .18), 0 1px 3px rgba(0, 0, 0, .1); z-index: 4; transition: transform var(--t-tick) var(--ease); }
 .fc-fab:active { transform: scale(.9); transition-duration: 60ms; }
@@ -1794,17 +1795,29 @@ html.kb .fc-fab { visibility: hidden; }
   // The first card is in view above the keyboard while the title is typed; the rest waits behind one line
   function edMore(on) { $('#ed-more').hidden = on; $$('[data-edx]').forEach(function (e) { e.hidden = !on; }); }
   $('#ed-more').onclick = function () { edMore(true); $('#ed-desc').focus({ preventScroll: true }); };
+  // A term that has a card already says so, and where (the most wanted thing on Mochi's board, 1 January 2027: forum.mochi.cards). It only tells: two sets may well share a word
+  var plain = function (s) { return String(s || '').trim().toLowerCase().replace(/\s+/g, ' '); };
+  function twins() { // every term once, with the first card that has it: this set's own, then the others'
+    var m = new Map(), put = function (c, at, i) { var k = plain(c.t); if (!k) return; var l = m.get(k); if (!l) m.set(k, l = []); if (l.length < 2) l.push({ c: c, at: at, i: i }); };
+    E.cards.forEach(function (c, i) { put(c, '', i); }); S.sets.forEach(function (st) { if (!E.set || st.id !== E.set.id) st.cards.forEach(function (c, i) { put(c, st.title, i); }); }); return m;
+  }
+  function twinOf(c, m) {
+    var x = (m.get(plain(c.t)) || []).find(function (o) { return o.c.id !== c.id; }); if (!x) return '';
+    var d = String(x.c.d || '').trim(); return (x.at ? 'Also in ' + x.at : 'Same as card ' + (x.i + 1)) + (d ? ': ' + (d.length > 60 ? d.slice(0, 58).trim() + '…' : d) : '');
+  }
+  function tellTwins() { if (!E) return; var m = twins(); E.cards.forEach(function (c) { var p = $('#ed-cards [data-c="' + c.id + '"] .fc-twin'), t = twinOf(c, m); if (p && p.textContent !== t) p.textContent = t; }); }
   function editCard(c, i) {
     return '<div class="fc-ecard" data-c="' + c.id + '"><div class="top"><span>' + (i + 1) + '</span><div>' + (host && (host.photo || host.web) ? '<button class="fc-ibtn" type="button" data-img="' + c.id + '" aria-label="' + (c.img ? 'Change the picture' : 'Add a picture') + '">' + icon('camera') + '</button>' : '') + '<button class="fc-ibtn" type="button" data-del="' + c.id + '" aria-label="Delete card">' + icon('delete') + '</button></div></div>' +
-      '<div class="fc-field"><input enterkeyhint="next" type="text" data-f="t" value="' + esc(c.t) + '" placeholder="Enter term" autocomplete="off" lang="' + esc($('#ed-tl').value || 'en') + '"><label>Term</label></div>' +
+      '<div class="fc-field"><input enterkeyhint="next" type="text" data-f="t" value="' + esc(c.t) + '" placeholder="Enter term" autocomplete="off" lang="' + esc($('#ed-tl').value || 'en') + '"><label>Term</label></div><p class="fc-twin" aria-live="polite"></p>' +
       '<div class="fc-field"><input enterkeyhint="next" type="text" data-f="d" value="' + esc(c.d) + '" placeholder="Enter definition" autocomplete="off" lang="' + esc($('#ed-dl').value || 'en') + '"><label>Definition</label></div>' + (c.img ? '<img src="' + esc(c.img) + '" alt="">' : '') + '</div>';
   }
-  function renderEditCards() { if (!E) return; $('#ed-cards').innerHTML = E.cards.map(editCard).join(''); draftSoon(); }
+  function renderEditCards() { if (!E) return; $('#ed-cards').innerHTML = E.cards.map(editCard).join(''); tellTwins(); draftSoon(); }
   $('#edit').addEventListener('input', function (e) {
     if (!E) return; var f = e.target.getAttribute('data-f'), box = e.target.closest('[data-c]');
     if (f && box) { var c = E.cards.find(function (x) { return x.id === box.getAttribute('data-c'); }); if (c) c[f] = e.target.value; }
     draftSoon();
   });
+  $('#ed-cards').addEventListener('change', function (e) { if (e.target.getAttribute('data-f')) tellTwins(); }); // once they leave the box, never while they type
   onRow($('#ed-cards'), 'data-img', function (id) { if (E) openPic(E.cards.find(function (x) { return x.id === id; })); });
   onRow($('#ed-cards'), 'data-del', function (id) {
     if (!E) return; var mine = E, i = E.cards.findIndex(function (x) { return x.id === id; }), gone = E.cards.splice(i, 1)[0]; renderEditCards();
@@ -1864,11 +1877,16 @@ html.kb .fc-fab { visibility: hidden; }
   }
   function addCards(cards, name) {
     if (!cards.length) return;
-    if (impTarget === 'edit' && E) { E.cards = E.cards.filter(function (c) { return c.t.trim() || c.d.trim(); }).concat(cards); renderEditCards(); UI.toast(plural(cards.length, 'card') + ' added'); return; }
-    if (impTarget && impTarget.id) { impTarget.cards = impTarget.cards.concat(cards); save(); renderSet(); UI.toast(plural(cards.length, 'card') + ' added'); return; }
+    // the same list brought in again: what the set holds word for word is left out
+    var into = impTarget === 'edit' && E ? E : impTarget && impTarget.id ? impTarget : null, n = cards.length, key = function (c) { return plain(c.t) + '\n' + plain(c.d); }, has = new Set(into ? into.cards.map(key) : []);
+    cards = cards.filter(function (c) { var k = key(c); if (has.has(k)) return false; has.add(k); return true; }); n -= cards.length;
+    if (!cards.length) { UI.toast(n === 1 ? 'You have this card already' : 'You have these ' + n + ' cards already'); return; }
+    var said = plural(cards.length, 'card') + ' added' + (n ? ', ' + n + ' you had already' : '');
+    if (impTarget === 'edit' && E) { E.cards = E.cards.filter(function (c) { return c.t.trim() || c.d.trim(); }).concat(cards); renderEditCards(); UI.toast(said); return; }
+    if (impTarget && impTarget.id) { impTarget.cards = impTarget.cards.concat(cards); save(); renderSet(); UI.toast(said); return; }
     var set = { id: uid(), title: String(name || 'Imported set').replace(/\.(csv|txt|tsv)$/i, '').slice(0, 80), cards: cards, made: Date.now() };
     S.sets.push(set); S.last = set.id; save(); cur = set; renderHome();
-    UI.toast(plural(cards.length, 'card') + ' added'); setTimeout(function () { renderSet(); UI.push('set'); }, 60);
+    UI.toast(said); setTimeout(function () { renderSet(); UI.push('set'); }, 60);
   }
   $('#im-text').oninput = function () { var n = parse(this.value).length; $('#im-count').textContent = this.value.trim() ? (n ? plural(n, 'card') + ' found' : 'No cards found yet. Put a tab, or " - ", between each term and its definition.') : ''; $('#im-add').disabled = !n; $('#im-add').textContent = n ? 'Add ' + n : 'Add'; };
   $('#im-cancel').onclick = function () { UI.close('import'); };

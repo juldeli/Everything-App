@@ -314,3 +314,17 @@ def a_long_word_is_not_broken_in_two(a):
     a.open(_data(_set([('electroencephalography', 'a record of the brain'), ('two', 'dos')])), w=375, h=667)
     for m, css in (('flash', '#fl-front'), ('review', '#rv-front')):
         _go(a, mode=m); n = a.js(f"(() => {{ const r = document.createRange(); r.selectNodeContents(document.querySelector('{css}')); return new Set([...r.getClientRects()].map(x => Math.round(x.top))).size }})()"); a.yes(n == 1, f'{m}: on {n} lines'); a.reopen()
+
+
+def a_word_that_has_a_card_says_so(a):
+    "The same word could be made twice without a word about it, and a list brought in twice doubled every card (the most wanted thing on Mochi's board)."
+    a.open(_data(_set([('el perro', 'the dog'), ('la casa', 'the house')]), _set([('comer', 'to eat')], title='Verbs', i='s2')))
+    _go(a); a.tap(css='#set-edit'); a.yes(not a.js("[...document.querySelectorAll('.fc-twin')].map(e => e.textContent).join('')"), 'it says so of cards that stand once')
+    a.tap(css='#ed-add'); a.wait(500); new = '#ed-cards .fc-ecard:last-child '
+    for said, want in (('El  Perro', 'Same as card 1: the dog'), ('comer', 'Also in Verbs: to eat'), ('beber', '')):
+        a.tap(css=new + '[data-f=t]'); a.page.keyboard.press('Control+A'); a.page.keyboard.type(said); a.page.locator(new + '[data-f=d]').focus(); a.wait(150); t = a.js(f"document.querySelector('{new}.fc-twin').textContent"); a.yes(t == want, f'{said}: {t!r}')
+    a.type('to drink', new + '[data-f=d]'); a.tap(css='#ed-done'); a.wait(600)
+    for text, n, want in (('el perro - the dog\nla casa - the house', 3, 'You have these 2 cards already'), ('el perro - the dog\nel gato - the cat', 4, '1 card added, 1 you had already')):
+        a.tap(css='#set-edit'); a.js("host => { try { Object.defineProperty(window.host || {}, 'importRows', { value: null, configurable: true }); } catch (e) {} }"); a.tap(css='#ed-imp'); a.wait(500)
+        a.type(text, '#im-text'); a.tap(css='#im-add'); a.wait(600); a.yes(want in a.text(), f'{want!r} is not said'); a.tap(css='#ed-done'); a.wait(600)
+        a.yes(len(_s(a)['sets'][0]['cards']) == n, f"{len(_s(a)['sets'][0]['cards'])} cards, not {n}")
