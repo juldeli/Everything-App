@@ -183,7 +183,7 @@ html[data-dark='1'] .lb-card.is-full .lb-tall::after { background-color: rgba(0,
 .lb-cut > .lb-over { pointer-events: auto; }
 .lb-cut > .lb-over[data-wait] { pointer-events: none; }
 /* The phone it lives in on its card, round it all the way there and back: 5 points of it on the card, and off the screen's edges when the app is open. */
-.lb-over[data-phone]:not([data-rest]), .lb-over[data-phone][data-pull] { box-shadow: 0 0 0 17px #0b0b0c, 0 0 0 20px rgba(255, 255, 255, 0.1); }
+.lb-over[data-bezel]:not([data-rest]), .lb-over[data-bezel][data-pull] { box-shadow: 0 0 0 17px #0b0b0c, 0 0 0 20px rgba(255, 255, 255, 0.1); }
 .lb-plain { position: absolute; inset: 0; display: grid; place-items: center; font-weight: 800; line-height: 1; }
 .lb-plain i { display: none; }
 .lb-page2 { position: absolute; inset: 0; transform-origin: 0 0; }

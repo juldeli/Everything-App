@@ -1,21 +1,22 @@
 // An app's menu in the app's own colours (?menus=1, lib/menus.ts). Matched to Revolut's Security screen: the thing it is about stands in the
 // middle at the top, what is used most is three round buttons under it, and the rest are rows in a soft card. Report is one of the round ones and
 // Remove the last row, in red: both in sight as it opens, on the smallest iPhone too (App Review Guidelines 1.2 and 4.7).
-import { type CSSProperties, type ReactElement, type ReactNode, useEffect } from 'react';
+import { type CSSProperties, type ReactElement, type ReactNode, type RefObject, useEffect, useState } from 'react';
 import { inkOn, readable } from '../lib/make';
 import { sfx } from '../lib/sound';
 import { cx } from '../lib/util';
 import type { Tool } from '../recipe/types';
 import { markStyle, useLook } from '../screens/Home';
 import { LineIcon } from '../ui/icons';
-import { I, Sheet } from '../ui/kit';
+import { I } from '../ui/kit';
+import { PushPage } from './PushPage';
 import { useKind } from './Cover';
 import { posterOf } from '../lib/units';
 
 export type MenuRow = { icon: string; label: ReactNode; own?: boolean; press: () => void; /** One of the round buttons, under this name. */ short?: string };
 
 export function menuColours(bg: string, acc: string): CSSProperties {
-  const b = /^#[0-9a-f]{6}$/i.test(bg) ? bg : '#f2f2f7';
+  const b = /^#[0-9a-f]{6}$/i.test(bg) && !/^#f[c-f]f[c-f]f[c-f]$/i.test(bg) ? bg : '#f2f2f7'; // (on plain white its white cards were not to be seen)
   const ink = inkOn(b);
   const light = ink === '#111111';
   // The card its rows stand on, as a colour of its own: the red of Remove must read on that, not on the page behind it (24 December 2026: on the
@@ -25,8 +26,11 @@ export function menuColours(bg: string, acc: string): CSSProperties {
   return { ['--mcard' as string]: light ? `color-mix(in srgb, #fff 72%, ${b})` : `color-mix(in srgb, #fff 9%, ${b})`, ['--mcard2' as string]: light ? `color-mix(in srgb, #fff 86%, ${b})` : `color-mix(in srgb, #fff 17%, ${b})`, ['--mbg' as string]: b, ['--mink' as string]: ink, ['--macc' as string]: readable(acc || '#5b5b63', b, 3), ['--mbad' as string]: readable('#d92d20', card, 4.7) } as CSSProperties;
 }
 
-export function AppMenu({ tool, open, onClose, bg, rows, safe, undo, onReport, onRemove, note, foot }: { tool: Tool; open: boolean; onClose: () => void; bg: string; rows: MenuRow[]; safe?: MenuRow; undo?: () => void; onReport: () => void; onRemove: () => void; note?: ReactNode; foot?: ReactNode }): ReactElement {
+export function AppMenu({ tool, open, onClose, bg: now, rows, safe, undo, onReport, onRemove, note, foot, behind }: { behind: RefObject<HTMLElement | null>; tool: Tool; open: boolean; onClose: () => void; bg: string; rows: MenuRow[]; safe?: MenuRow; undo?: () => void; onReport: () => void; onRemove: () => void; note?: ReactNode; foot?: ReactNode }): ReactElement {
   const look = useLook(tool);
+  // The colour it came in is the colour it keeps: what lies behind may change as the app goes on, and the menu changed with it (Julian's recording, 1 January 2027).
+  const [bg, setBg] = useState(now);
+  if (!open && bg !== now) setBg(now);
   const kind = useKind(tool);
   const art = posterOf(String(kind));
   // Its drawing is ready before the menu is asked for: fetched and unpacked only then, the sheet set out with an empty place in it (30 December 2026).
@@ -48,7 +52,7 @@ export function AppMenu({ tool, open, onClose, bg, rows, safe, undo, onReport, o
     </button>
   );
   return (
-    <Sheet open={open} onClose={onClose} title={tool.name} look={{ className: 'mn-sheet', style: menuColours(bg, look.acc) }}>
+    <PushPage open={open} onClose={onClose} title="Settings" className="mn-sheet" style={menuColours(bg, look.acc)} behind={behind}>
       <div className="mn">
         <div className="mn-top">
           {kind ? (
@@ -104,6 +108,6 @@ export function AppMenu({ tool, open, onClose, bg, rows, safe, undo, onReport, o
         </div>
         {foot}
       </div>
-    </Sheet>
+    </PushPage>
   );
 }

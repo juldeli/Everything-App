@@ -43,7 +43,7 @@ const ON = 0.08;
 // only once it lay on its card (his recording, 1 January 2027: "it exits as a rectangle and then it clips on"). So nothing here changes shape. The window is
 // the whole screen made smaller, its corners are as round from the start as the card's are at the end, and what has to be cut off is cut by a second sheet
 // (`cut`) that only slides: its lower edge is the lower edge of what is seen. On a card with a drawn phone that sheet is the whole screen, so that the phone's
-// black edge round the app (`.lb-over[data-phone]`, lib2.css) is seen too: an app does not land on a phone, it goes home in one.
+// black edge round the app (`.lb-over[data-bezel]`, lib2.css) is seen too: an app does not land on a phone, it goes home in one.
 export class Glide {
   /** Where it stands while nothing moves it, and how fast a finger had it going. Null: the whole screen, with nothing set on it. */
   at: At | null = null;

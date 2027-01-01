@@ -1702,16 +1702,8 @@ html[data-dark='1'] .app[data-jn] .you .y-group { background: #1c1c1e; }
 .app .hb-cap > button { height: 36px; min-width: 40px; border-radius: 18px; }
 .app .hb-cap .hb-change { padding: 0 12px 0 13px; font-size: 15.5px; }
 .app .hb-cap .hb-gear svg { width: 23px; height: 23px; fill: none; }
-/* what would make it better (pieces/Idea.tsx): wide enough for a finger. The word beside it gives up the room it had at its end, so the strip is no wider */
-.app .hb-cap .hb-idea1 { min-width: 45px; padding: 0; }
-.app .hb-cap:has(.hb-idea1) .hb-change { padding-right: 6px; font-size: 15px; }
-.app .hb-cap:has(.hb-idea1) .hb-sep { margin: 0; }
-.app .ap-hb:has(.hb-idea1) { gap: 8px; }
 .h-footrow { display: flex; align-items: center; gap: 10px; }
 .h-footrow > :first-child { flex: 1; min-width: 0; width: auto; }
-.h-idea1 { appearance: none; flex: none; width: 56px; height: 56px; padding: 0; border: 0; border-radius: 50%; display: grid; place-items: center; background: var(--lbc, var(--card)); color: var(--h-ink, var(--ink)); box-shadow: 0 2px 16px rgba(0, 0, 0, .09); -webkit-tap-highlight-color: transparent; }
-.h-idea1:active { transform: scale(.94); }
-html[data-dark='1'] .h-idea1 { background: #2c2c2e; box-shadow: none; }
 .app .hb-cap .hb-home { padding: 0 9px 0 8px; }
 .app .hb-cap .hb-home svg { width: 26px; height: 23px; }
 .app .ap-idealist .hb-undo, .app .ap-parts .hb-undo { justify-content: flex-start; gap: 10px; margin-top: 6px; }

@@ -17,13 +17,13 @@ import sheets as S  # noqa: E402
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 page_of = lambda m: (ROOT / 'kit' / 'out' / f'kit-{m}.html').read_text() if (ROOT / 'kit' / 'out' / f'kit-{m}.html').exists() else S.page_of(m)
 APPS = OPT.get('apps', 'water,calories,focus,habits').split(',')
-FIT = """() => { const out = []; const at = [...document.querySelectorAll('.k-sheet')].pop() || document.querySelector('#app .scr'); const W = innerWidth;
+FIT = """() => { const out = []; const at = [...document.querySelectorAll('.k-sheet')].pop() || document.querySelector('.mn-sheet .pp-box') || document.querySelector('#app .scr'); const W = innerWidth;
   for (const e of at.querySelectorAll('button, a, p, span, h1, h2, b')) { const r = e.getBoundingClientRect(); if (r.width < 2 || getComputedStyle(e).visibility === 'hidden') continue;
     if (r.left < -0.5 || r.right > W + 0.5) out.push(e.textContent.slice(0, 30) + ' runs off the side');
     if (e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).overflow !== 'visible' && e.clientWidth) out.push(e.textContent.slice(0, 30) + ' is cut');
-    if (e.tagName === 'BUTTON' && (r.height < 43.5 && !e.closest('.k-sheet-head') || r.width < 34)) out.push(e.textContent.slice(0, 30) + ` is ${Math.round(r.width)}x${Math.round(r.height)}`); }
+    if (e.tagName === 'BUTTON' && (r.height < 43.5 && !e.closest('.k-sheet-head, .pp-head') || r.width < 34)) out.push(e.textContent.slice(0, 30) + ` is ${Math.round(r.width)}x${Math.round(r.height)}`); }
   const s = at.getBoundingClientRect(); // a soft light in a sheet reaches the sheet's own edge: cut 6 points short it was a straight line (Julian, 29 December 2026)
-  if (at.matches('.k-sheet')) for (const e of at.querySelectorAll('*')) if (/blur/.test(getComputedStyle(e).filter)) for (let b = e.parentElement; b && b !== at; b = b.parentElement) { const r = b.getBoundingClientRect();
+  if (at.matches('.k-sheet, .pp-box')) for (const e of at.querySelectorAll('*')) if (/blur/.test(getComputedStyle(e).filter)) for (let b = e.parentElement; b && b !== at; b = b.parentElement) { const r = b.getBoundingClientRect();
     if (getComputedStyle(b).overflowY !== 'visible' && e.getBoundingClientRect().top < r.top && r.top > s.top + 0.5) out.push(`the light at the top is cut in a line, ${Math.round(r.top - s.top)} points down`); }
   return out; }"""
 bad = []
@@ -54,7 +54,7 @@ def main():
                     for m in APPS:
                         p.enter(m)
                         p.page.locator('.hb-gear').click()
-                        p.page.wait_for_selector('.k-sheet'); shot('menu-' + m)
+                        p.page.wait_for_selector('.k-sheet, .mn-sheet'); shot('menu-' + m)
                         if new:
                             for x in ('Report this app', 'Remove this app'):
                                 if not p.page.get_by_role('button', name=x).count(): bad.append(f'{end} {m}: no "{x}"')
@@ -62,7 +62,7 @@ def main():
                                 p.page.get_by_role('button', name='Remove this app').click(); shot('sure')
                                 p.page.wait_for_timeout(300)  # timing: why: the sheet slides up and is photographed standing still
                                 if 'waits for 30 days with everything in it' not in words(p, '.sh-rm'): bad.append(end + ': removing does not say what goes')
-                                p.page.keyboard.press('Escape'); p.page.wait_for_timeout(300); p.page.locator('.hb-gear').click(); p.page.wait_for_timeout(400)  # timing: why: the sheet slides away, then the next one up, before the picture
+                                p.page.keyboard.press('Escape'); p.page.wait_for_timeout(500)  # timing: why: the sheet slides away from over the settings
                         if m == APPS[0]:
                             p.page.get_by_role('button', name='How your apps are kept safe').click(); p.page.wait_for_timeout(400); shot('safe')
                             w = words(p, '.k-sheet .sf')

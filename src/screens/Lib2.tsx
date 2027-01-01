@@ -996,7 +996,7 @@ export default function Stage({ tool, route, kept }: { tool?: Tool; route: Route
             data-rest={rest && page ? '' : undefined}
             data-pull={pull ? '' : undefined}
             data-wait={(wait && !open) || !held ? '' : undefined}
-            data-phone={look === '' ? '' : undefined}
+            data-bezel={look === '' ? '' : undefined}
             onPointerDown={(e) => {
               const at = e.target as Element;
               if (!rest || !at.closest('.ap-hb') || !moves() || calm()) return;

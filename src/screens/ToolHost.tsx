@@ -42,7 +42,7 @@ import { MENUS } from '../lib/menus';
 import { AppMenu, menuColours } from '../pieces/AppMenu';
 import { AiMade, useAiMade } from '../pieces/AiMade';
 import { takeAway } from '../pieces/Tray';
-import { IdeaButton } from '../pieces/Idea';
+import { TellUs, mayWrite } from '../pieces/Idea';
 import { LeftNote } from '../pieces/Left';
 import { RemoveSheet } from '../pieces/RemoveSheet';
 import { Versions } from '../pieces/Versions';
@@ -839,6 +839,7 @@ function pictureOf(id: string, html: string): string {
 /** The frame around an app the AI wrote: the way home, its name, its ideas, Change, and a short menu. The app fills the rest. */
 function WrittenApp({ tool, wish, fresh = false, onReport }: { tool: Tool; wish: string; fresh?: boolean; onReport?: () => void }) {
   const made = useAiMade(tool);
+  const [tell, setTell] = useState(false);
   const [menu, setMenu] = useState(false);
   const [sure, setSure] = useState(false);
   const [both, setBoth] = useState(false); // the two versions, one over the other, before a change is taken back
@@ -1070,7 +1071,6 @@ function WrittenApp({ tool, wish, fresh = false, onReport }: { tool: Tool; wish:
               )}
             </button>
           )}
-          <IdeaButton tool={tool} className="hb-idea1" />
           <button
             type="button"
             className="hb-more hb-gear"
@@ -1138,21 +1138,24 @@ function WrittenApp({ tool, wish, fresh = false, onReport }: { tool: Tool; wish:
           tool={tool}
           open={menu}
           onClose={() => setMenu(false)}
+          behind={scrRef}
           bg={apBg}
           note={STORE && <LeftNote id={tool.id} />}
           foot={<AiMade on={made} />}
           rows={[
-            ...items.map((it) => ({ icon: /setting/i.test(it.label) ? 'sliders' : 'list', own: true, short: it.label === 'Settings' ? 'Settings' : undefined, label: it.label === 'Settings' ? 'App settings' : it.label, press: () => (setMenu(false), cmd.current?.('tap', it.id)) })),
+            ...items.map((it) => ({ icon: /setting/i.test(it.label) ? 'sliders' : 'list', own: true, short: it.label === 'Settings' ? 'Options' : undefined, label: it.label === 'Settings' ? 'App settings' : it.label, press: () => (setMenu(false), cmd.current?.('tap', it.id)) })),
             ...(alertRow ? [alertRow] : []),
-            ...(NATIVE && !ended && (rem || daily) ? [{ icon: 'bell', label: remSays, press: () => (setMenu(false), setRemind(true)) }] : []),
+            ...(NATIVE && !ended && (rem || daily) ? [{ icon: 'bell', label: remSays, press: () => setRemind(true) }] : []),
+            ...(mayWrite() ? [{ icon: 'chat', label: 'Send feedback', press: () => setTell(true) }] : []),
             ...(tour ? [{ icon: 'bulb', label: 'Show the tips again', short: 'Tips', press: () => (setMenu(false), tipsAgain()) }] : []),
           ]}
-          safe={STORE ? { icon: 'shield', label: 'How your apps are kept safe', press: () => (setMenu(false), setSafe(true)) } : undefined}
-          undo={!shut && !!prevHtml(tool.id) ? () => (setMenu(false), setBoth(true)) : undefined}
-          onReport={() => (setMenu(false), onReport ? onReport() : setReport(true))}
-          onRemove={() => (setMenu(false), setSure(true))}
+          safe={STORE ? { icon: 'shield', label: 'How your apps are kept safe', press: () => setSafe(true) } : undefined}
+          undo={!shut && !!prevHtml(tool.id) ? () => setBoth(true) : undefined}
+          onReport={() => (onReport ? onReport() : setReport(true))}
+          onRemove={() => setSure(true)}
         />
       )}
+      <TellUs tool={tool} open={tell} onClose={() => setTell(false)} />
       <RemoveSheet
         name={tool.name}
         open={sure}
@@ -1168,6 +1171,7 @@ function WrittenApp({ tool, wish, fresh = false, onReport }: { tool: Tool; wish:
         onClose={() => setBoth(false)}
         onGo={() => {
           setBoth(false);
+          setMenu(false);
           undoApp(tool.id);
           track('app_undo', {});
           toast('Put back. Undo again to return');

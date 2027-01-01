@@ -120,7 +120,7 @@ export function edgeSwipe(back: () => void): void {
     'touchstart',
     (e) => {
       const p = e.touches[0];
-      on = e.touches.length === 1 && p.clientX <= 24 && !e.defaultPrevented && !document.querySelector('.is-under');
+      on = e.touches.length === 1 && p.clientX <= 24 && !e.defaultPrevented && !/^#\/?start(\?|$)/.test(location.hash) && !document.querySelector('.is-under'); // (nothing stands to the left of the first screen)
       for (let n = e.target as Element | null; on && n && n.nodeType === 1; n = n.parentElement) if ((n as HTMLInputElement).type === 'range' || getComputedStyle(n).touchAction === 'none') on = false;
       sure = false;
       x = to = p.clientX;

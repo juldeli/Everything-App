@@ -318,17 +318,9 @@ Julian on the paper plane: "stuff like that ... is just the beginning, i want sh
 - **The choices while an app is made** are drawings with a name under them, in the colour of their look, for everybody and in the iPhone app: the tiles of `?qs=1` without its large preview, which waits for its showcase.
 - **Tests:** `tests/sheets.py --only=moments`, `tests/uncover.py --only=end`.
 
-## Suggest an improvement (after 0.97.1, 25 December 2026)
+## Send feedback (1 January 2027)
 
-A speech bubble in the strip over every open app and beside the library's bar, always (`src/pieces/Idea.tsx`; App Store version). One box, typed or spoken, then the paper plane. It goes as a report does (`src/lib/post.ts`, `of: 'idea'`): in the table `reports` its `name` starts with "Idea, <version>" and the app's own name follows, never one they typed. Nothing on the server had to change. Under 13 there is no button. **No pop-up ever asks for suggestions** (Julian, 25 December, 17:48 UTC: "dont put any pop up for suggesting improvements, we dont wanna be irritating"). `tests/sheets.py --only=idea`. `public/privacy.html` says what goes; that page is on the web link, which is frozen, so its new line must go up before Apple gets this version.
-
-**The build's questions: one iPhone over a tray, or a plain page (26 December 2026, `src/pieces/AskPics.tsx`, `src/pieces/ShowPhone.tsx`, `src/lib/show-run.js`; everybody's, `?qs=0` on the web link shows the older ones).** The third go. The app that went through itself: "it looks like the preview is literally clicking stuff in the app as if theyre a user". The row of finished screens: "it looks confusing because it looks like youre choosing between the screens, its not clear that thats just a preview". This one was his "Yes, build it", on a film beside its models.
-- **Our own apps, after Bitmoji** (one figure on a coloured stage, the choices in a white tray): one iPhone of the real shape, three fifths of it in sight, on a flat colour made from the look (`stageOf`), and the answers in the tray. The phone never moves; only what is on its screen changes, by a dissolve. Nothing in sight on it is a bar or a button to press. A part they add is shown where it is in the app, and each question has another screen of it.
-- **Apps the AI writes, after Cal AI:** plain pages with a big question and rows with one line each, no preview, because there is nothing true to show yet. When the design is whole, the phone rises with it on, and the question there says "Here it is. Pick its font" the first time.
-- With the phone there, a tap on a look or a font tries it on, and "Use this look" takes it; every other single answer goes on by itself after 700 ms (`MOVES_ON`), and a second tap on it changes nothing (`going()`). On a plain page the tap is the answer. A test does either with `tests/asking.py`.
-- A page further down stands so that no line of words is cut in two under the island or the app's own bar (`place` in `show-run.js`).
-- With no signal the line under the top says so (`.aq-cut`), and a long wait gets a way out. The classes that begin with `q-` are hooks for the tests, on both sets of questions; they style nothing.
-Measured by `tests/stage.py` (every part of the 32 apps, the phone's place and shape, apps the AI writes) and `tests/askpics.py`.
+A row in every app's settings and on You (`src/pieces/Idea.tsx`), never a button in a bar: Julian, on his recording of 1 January, wanted the strip to hold Customise, the cog and our E alone. One box, typed or spoken, then the paper plane. An app's settings are a whole page that comes from the right (`src/pieces/PushPage.tsx`); what is opened from it comes over it, and closing that leads back to it. Help opens inside the app (`src/pages/help.ts`).
 
 ## Easy for somebody who has never seen it (26 December 2026)
 

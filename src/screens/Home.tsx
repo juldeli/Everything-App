@@ -22,7 +22,6 @@ import { sawIdeas, tookIdea, whoIs } from '../lib/ranked';
 import { type Chip, STARTERS, suggest } from '../lib/suggest';
 import { firstScreen } from '../lib/first';
 import { oneFirst, useMaking } from '../lib/making';
-import { IdeaButton } from '../pieces/Idea';
 import { MakingLine } from '../pieces/Making';
 import type { Tool } from '../recipe/types';
 import { beingSaid, justEnded } from '../lib/dictate';
@@ -295,7 +294,6 @@ export function LibFoot({ ai }: { ai: boolean }) {
             {shelfOn() ? 'Add an app' : 'Make a tool'}
           </Slab>
         )}
-        <IdeaButton className="h-idea1" />
       </div>
     </div>
   );
@@ -473,10 +471,12 @@ let holdOpen: ((h: Held) => void) | null = null;
 export const askHold = (h: Held): void => holdOpen?.(h);
 export function useHold(tool: Tool, kind: Held['kind']) {
   const t = useRef(0);
+  const down = useRef(0);
   const at = useRef<{ x: number; y: number } | null>(null);
   const fired = useRef(false);
   const stop = () => {
     window.clearTimeout(t.current);
+    window.clearTimeout(down.current);
     at.current = null;
   };
   const fire = (el: HTMLElement) => {
@@ -493,7 +493,8 @@ export function useHold(tool: Tool, kind: Held['kind']) {
       fired.current = false;
       at.current = { x: e.clientX, y: e.clientY };
       const el = e.currentTarget;
-      el.classList.add('is-pressing');
+      // Not at once: a thumb that starts to scroll on a card pushed it in first (Julian's recording, 1 January 2027, 1:08). An iPhone's own lists wait as long.
+      down.current = window.setTimeout(() => el.classList.add('is-pressing'), 120);
       t.current = window.setTimeout(() => (el.classList.remove('is-pressing'), fire(el)), 420);
     },
     onPointerMove: (e: React.PointerEvent<HTMLElement>) => {

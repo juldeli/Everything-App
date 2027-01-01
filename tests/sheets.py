@@ -180,10 +180,12 @@ class Phone:
         self.page.wait_for_timeout(350)
 
     def sheet(self):
-        return re.sub(r'\s+', ' ', self.page.locator('.k-sheet').first.inner_text()).strip().replace('\u2011', '-') if self.page.locator('.k-sheet').count() else ''
+        q = next((q for q in ('.k-sheet', '.mn-sheet') if self.page.locator(q).count()), None)  # (an app's settings are a page of their own, and a sheet can stand over them)
+        return re.sub(r'\s+', ' ', self.page.locator(q).first.inner_text()).strip().replace('\u2011', '-') if q else ''
 
     def press(self, name, exact=True):
-        self.page.locator('.k-sheet').get_by_role('button', name=name, exact=exact).first.click()
+        b = next((b for b in (self.page.locator(q).get_by_role('button', name=name, exact=exact) for q in ('.k-sheet', '.mn-sheet')) if b.count()), None)
+        (b or self.page.locator('.k-sheet, .mn-sheet').get_by_role('button', name=name, exact=exact)).first.click()
         self.page.wait_for_timeout(350)
 
     def words(self, what='.scr:visible'):  # (under an open app the library stays put up, unseen)
@@ -402,23 +404,23 @@ def part_beside(browser):
                 p.page.wait_for_timeout(700)  # timing: the move this test watches is over by then
                 if 'PostHog' not in p.sheet(): fault(where, 'half a second later a tap is still taken away, or sharing starts with no question')
             if p.page.evaluate(SWITCHES) != was: fault(where, f'the switches were {was} and are {p.page.evaluate(SWITCHES)}')
-            # Over an open app: our menu, then two sheets of the kit's own, one on the other.
+            # Over an open app: our photo sheet, then two sheets of the kit's own, one on the other.
             p.page.goto(p.url.split('#')[0] + '#/t/aiapp001')
             p.page.reload()
             p.page.wait_for_selector('.ap-frame.is-loaded')
             p.page.wait_for_timeout(900)  # timing: the move this test watches is over by then
             f = p.inner()
             top = p.page.locator('.ap-frame').bounding_box()['y'] + 100
-            p.page.locator('[aria-label="Settings"]').first.click()
+            f.evaluate('() => { host.photo(); }')
             p.page.wait_for_timeout(700)  # timing: the move this test watches is over by then
-            if not p.page.evaluate(UP): fault(where, 'the menu did not open, so this proves nothing')
+            if not p.page.evaluate(UP): fault(where, 'the photo sheet did not open, so this proves nothing')
             press(200, top)
             p.page.wait_for_timeout(800)  # timing: the move this test watches is over by then
-            if p.page.evaluate(UP) or f.evaluate('window.hits'): fault(where, f'beside our menu: open {p.page.evaluate(UP)}, and {f.evaluate("window.hits")} taps reached the app')
+            if p.page.evaluate(UP) or f.evaluate('window.hits'): fault(where, f'beside our photo sheet: open {p.page.evaluate(UP)}, and {f.evaluate("window.hits")} taps reached the app')
             f.evaluate('() => { window.hits = 0; }')
             press(200, top, 1, 0)
             p.page.wait_for_timeout(200)  # timing: the move this test watches is over by then
-            if f.evaluate('window.hits') != 1: fault(where, 'after the menu a real tap in the app is lost')
+            if f.evaluate('window.hits') != 1: fault(where, 'after the photo sheet a real tap in the app is lost')
             f.evaluate("() => { window.hits = 0; UI.sheet('sh'); UI.sheet('sh2'); }")
             p.page.wait_for_timeout(700)  # timing: the move this test watches is over by then
             for left in ('sh', ''):
@@ -477,19 +479,19 @@ def part_menu(browser):
         ai = t['id'] in marked
         if p.page.locator('.sh-ai').count() or 'AI' in p.words('.hb-id'): fault('menu', f"{t['name']}: its bar says who made it")
         p.page.locator('.hb-gear').click()
-        p.page.wait_for_selector('.k-sheet', timeout=3000)
+        p.page.wait_for_selector('.mn-sheet', timeout=3000)
         have = looks.menu_rows(p.page)
         if 'Report this app' not in have or 'Remove this app' not in have: fault('menu', f"{t['name']}: our menu holds {have}")
         else: n += 1
-        line = p.page.evaluate("[...document.querySelectorAll('.k-sheet .sh-ai')].map((e) => e.innerText)")
+        line = p.page.evaluate("[...document.querySelectorAll('.mn-sheet .sh-ai')].map((e) => e.innerText)")
         if line != (['Made for you with AI.'] if ai else []): fault('menu', f"{t['name']}: the line in its menu is {line}")
-        p.press('Close')
+        p.press('Back')
     if not p.page.evaluate("document.querySelector('.ap-frame') !== null"): fault('menu', 'the app went away')
     # The app's own settings are still one row away.
     p.enter('running1')
     p.page.locator('.hb-gear').click()
     p.page.wait_for_timeout(200)
-    if not p.page.locator('.k-sheet').get_by_role('button', name='App settings').count(): fault('menu', 'the way to the running app’s own settings is gone')
+    if not p.page.locator('.mn-sheet').get_by_role('button', name='App settings').count(): fault('menu', 'the way to the running app’s own settings is gone')
     else:
         p.press('App settings')
         p.page.wait_for_timeout(500)
@@ -515,18 +517,20 @@ REASONS = ['Something harmful or upsetting', 'Gives medical advice', 'Copies som
 
 def report_from(p, id):
     p.enter(id)
-    p.page.locator('.hb-gear').click()
+    if not p.page.locator('.mn-sheet').count(): p.page.locator('.hb-gear').click()  # (after "Keep it" its settings still stand)
     p.page.wait_for_timeout(200)
     p.press('Report this app')
 
 
 def part_idea(browser):
-    """What would make it better: a button on every open app and in the library, one box, and it goes with the app's own name and nothing saved."""
+    """Send feedback: in every app's settings and on You, never a button of its own in a bar (1 January 2027), one box, and it goes with the app's own name and nothing saved."""
     page = app('<h1>Plants</h1>', "host.set('note','Gerald the fern')")
     p = Phone(browser, tools=[tool('aiapp001', 'Nan’s Ferns', given='Plant Diary')], pages={'aiapp001': page})
-    for where, name in (('t/aiapp001', 'Plant Diary'), ('', '')):
+    for where, name in (('t/aiapp001', 'Plant Diary'), ('you', '')):
         p.go(where)
-        b = p.page.get_by_role('button', name='Suggest an improvement')
+        if p.page.locator('[aria-label="Suggest an improvement"]').count(): fault('idea', f'a button for it is back in the bar at "{where}"')
+        if name: p.page.locator('.hb-gear').click()
+        b = p.page.get_by_role('button', name='Send feedback')
         b.wait_for(timeout=6000)
         box = b.bounding_box()
         if box['width'] < 36 or box['height'] < 36: fault('idea', f'the button is {box["width"]:.0f} by {box["height"]:.0f}')
@@ -1145,6 +1149,8 @@ def screens(browser, size, dark, show=False):
     p.press('How your apps are kept safe')
     yield p, 'kept safe, over an app'
     p.press('Close')
+    p.press('Back')
+    p.page.wait_for_timeout(500)  # timing: the page slides away
     f.evaluate('() => { host.photo(); }')
     p.page.wait_for_timeout(350)
     yield p, 'the photo sheet'
@@ -1168,7 +1174,8 @@ def screens(browser, size, dark, show=False):
     p.page.locator('.hb-gear').click()
     p.page.wait_for_timeout(200)
     yield p, 'the menu of one of ours'
-    p.press('Close')
+    p.press('Back')
+    p.page.wait_for_timeout(500)  # timing: the page slides away
     looks.customise(p.page)
     yield p, 'customise one of ours'
     looks.close(p.page)
@@ -1274,7 +1281,7 @@ def part_iphone(browser):
     if p.page.locator('.sh-ai').count(): fault('iphone', 'the bar says who made it')
     p.page.locator('.hb-gear').click()
     p.page.wait_for_timeout(200)
-    if p.page.locator('.k-sheet .sh-ai').count() != 1: fault('iphone', 'the line in the menu is not on in the iPhone app')
+    if p.page.locator('.mn-sheet .sh-ai').count() != 1: fault('iphone', 'the line in the menu is not on in the iPhone app')
     have = looks.menu_rows(p.page)
     for w in ('Daily reminder', 'How your apps are kept safe', 'Report this app', 'Remove this app'):
         if w not in have: fault('iphone', f'our own menu has no "{w}"')
@@ -1484,11 +1491,12 @@ def part_web(browser):
         p.page.locator('.hb-gear').click()
         rest(400)
         yield p, 'the menu'
-        p.page.locator('.k-sheet').get_by_role('button', name='Report this app').click()
+        p.press('Report this app')
         rest(400)
         yield p, 'the report sheet'
         close()
         rest(400)
+        if p.page.locator('.mn-sheet').count(): p.press('Back'); rest(500)
         p.page.locator('.hb-change').click()
         p.page.wait_for_selector('.k-sheet textarea' if OLD else '.cu-box textarea')
         if not OLD: p.page.locator('.cu-box textarea').focus()

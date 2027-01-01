@@ -34,7 +34,7 @@ export function You() {
   return (
     <div className={STORE ? 'scr you y-long' : 'scr you'}>
       <div className="scr-top">
-        <IconBtn label="Back" sound="back" onClick={() => go('')}>
+        <IconBtn label="Back" sound="back" onClick={() => go('', undefined, true)}>
           <I.back />
         </IconBtn>
         <h1 className="h2 y-title">You</h1>

@@ -43,9 +43,9 @@ class Real:
 class Phone(consent.Phone):
     def counted(self): return [u for u in self.asked if 'posthog.com' in u]
     def net(self): return [b for n, b in self.sent if n == 'net']
-    def sheet(self): return flat(self.page.locator('.k-sheet').first.inner_text()) if self.page.locator('.k-sheet').count() else ''
+    def sheet(self): return next((flat(self.page.locator(q).first.inner_text()) for q in ('.k-sheet', '.mn-sheet') if self.page.locator(q).count()), '')
     def press(self, name):
-        self.page.locator('.k-sheet').get_by_role('button', name=name, exact=True).first.click()
+        next((b for b in (self.page.locator(q).get_by_role('button', name=name, exact=True) for q in ('.k-sheet', '.mn-sheet')) if b.count()), self.page.locator('.k-sheet').get_by_role('button', name=name, exact=True)).first.click()
         self.page.wait_for_timeout(350)
     def wait(self, ms): self.page.wait_for_timeout(ms)
     def frame(self, sel='body'):

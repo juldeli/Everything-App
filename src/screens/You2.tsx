@@ -14,6 +14,7 @@ import { factOf } from '../lib/fact';
 import { conceptOf } from '../lib/make';
 import { drawn, useAppPage, useKept } from '../lib/plans';
 import { useHidden } from '../lib/report';
+import { TellUs, mayWrite } from '../pieces/Idea';
 import { back, go, useRoute, useSettled } from '../lib/router';
 import { sfx } from '../lib/sound';
 import { read, useStore, write } from '../lib/store';
@@ -31,8 +32,8 @@ import { Safe } from './Safe';
 import { type Group, Rows, useGroups } from './You2Rows';
 
 /** The pages inside You. They are the screens there were already, and come in over You here, so that a finger can take them away again. */
-type In = 'safe' | 'terms' | 'rules';
-const inside = (id: string | undefined): In | null => (STORE && (id === 'safe' || id === 'terms' || id === 'rules') ? id : null);
+type In = 'safe' | 'terms' | 'rules' | 'help';
+const inside = (id: string | undefined): In | null => (STORE && (id === 'safe' || id === 'terms' || id === 'rules' || id === 'help') ? id : null);
 
 export function You2() {
   const route = useRoute();
@@ -231,7 +232,7 @@ function Foot() {
 
 function BackBtn() {
   return (
-    <button type="button" className="y2-back" aria-label="Back" data-tap onClick={() => (sfx('back'), go(''))}>
+    <button type="button" className="y2-back" aria-label="Back" data-tap onClick={() => (sfx('back'), go('', undefined, true))}>
       <span aria-hidden="true">
         <I.back />
       </span>
@@ -256,6 +257,7 @@ function Cash({ tools, last, groups }: Screen) {
     const s = sheet.current;
     if (l && s && bar.current) setUp(l.scrollTop > s.offsetTop + 28 - bar.current.offsetHeight);
   };
+  const [tell, setTell] = useState(false);
   const n = tools.length;
   const opened = useStore<string>('last-open', '') === last?.id;
   const settled = useSettled(); // the app under the sheet is seen when it is pulled down: it is drawn once the screen has landed
@@ -283,7 +285,7 @@ function Cash({ tools, last, groups }: Screen) {
           </span>
         )}
         <div className="y2-sheet" ref={sheet}>
-          <button type="button" className="y2-top" data-tap onClick={() => (sfx('tap'), go(''))} aria-label={`Your apps, ${n}. Back to your apps`}>
+          <button type="button" className="y2-top" data-tap onClick={() => (sfx('tap'), go('', undefined, true))} aria-label={`Your apps, ${n}. Back to your apps`}>
             <span className="y2-label">
               Your apps
               <I.next />
@@ -292,9 +294,21 @@ function Cash({ tools, last, groups }: Screen) {
             <Covers tools={tools} last={last} />
           </button>
           <div className="y2-two">
-            <a data-tap href={SUPPORT_URL} target="_blank" rel="noreferrer">
-              Help
-            </a>
+            {mayWrite() && (
+              <button type="button" data-tap onClick={() => (sfx('tap'), setTell(true))}>
+                Send feedback
+              </button>
+            )}
+            {STORE ? (
+              <button type="button" data-tap onClick={() => (sfx('tap'), go('you', { in: 'help' }))}>
+                Help
+              </button>
+            ) : (
+              <a data-tap href={SUPPORT_URL} target="_blank" rel="noreferrer">
+                Help
+              </a>
+            )}
+            <TellUs open={tell} onClose={() => setTell(false)} />
           </div>
           {last && <AppCard tool={last} line={opened ? 'Last opened' : 'Newest'} />}
           {next && <AppCard tool={next} line={next.made > Date.now() - DAYS7 ? 'Added this week' : 'One of yours'} />}
@@ -332,7 +346,7 @@ function Journal({ tools, last, groups }: Screen) {
     <div className={`y2-page${up ? ' is-up' : ''}`} style={colours}>
       <div className="y2-list" ref={list} onScroll={() => list.current && setUp(list.current.scrollTop > 8)} tabIndex={-1}>
         <div className="y2-all" ref={all}>
-          <button type="button" className="y2-tile is-count" data-tap onClick={() => (sfx('tap'), go(''))} aria-label={`Your apps, ${n}, on this phone. Back to your apps`}>
+          <button type="button" className="y2-tile is-count" data-tap onClick={() => (sfx('tap'), go('', undefined, true))} aria-label={`Your apps, ${n}, on this phone. Back to your apps`}>
             <span className="y2-tile-l">
               <span className="y2-name">Your apps</span>
               <span className="y2-glow">

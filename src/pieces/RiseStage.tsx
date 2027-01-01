@@ -170,7 +170,7 @@ export function RiseStage({ at, onSwipe, onTap }: { at: number; onSwipe: (dir: n
       role="img"
       aria-label={`${STORE ? 'A tool' : 'An app'} made here: ${RISE_APPS[at].words}`}
       onPointerDown={(e) => {
-        if (NATIVE && e.clientX <= 24) return; // the swipe back (lib/edge.ts)
+        if (NATIVE && e.clientX >= innerWidth - 24) return; // the swipe back (lib/edge.ts)
         box.current?.style.removeProperty('--ri-t');
         from.current = { x: e.clientX, y: e.clientY, id: e.pointerId, dx: 0, on: false }; // a new finger takes over from an old one
       }}

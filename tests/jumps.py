@@ -331,7 +331,10 @@ def note(b, o):
     s = phone(b, o, q='apple=1', kinds=('todo', 'budget', 'water', 'weight'))
     s.seen()
     p = s.p
-    for name, act in (('the note for an idea comes', "document.querySelector('.h-idea1').click()"), ('it goes', "document.querySelector('.k-sheet-wrap.is-top').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })), document.querySelector('.k-sheet-wrap.is-top').click()")):
+    p.evaluate("location.hash = '#you'")
+    p.wait_for_selector('.y2')
+    p.wait_for_timeout(900)  # timing: it stands
+    for name, act in (('the note for an idea comes', "[...document.querySelectorAll('button')].find((b) => b.innerText.trim() === 'Send feedback').click()"), ('it goes', "document.querySelector('.k-sheet-wrap.is-top').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })), document.querySelector('.k-sheet-wrap.is-top').click()")):
         log = judge(name, watch(s, ['.k-sheet-wrap.is-top .k-sheet'], act, 900))
         tops = [r[1] for _, at in log for r in at.values()]
         yes(tops and max(tops) - min(tops) < 40, f'{name}: it travels {max(tops) - min(tops) if tops else 0:.0f} points over the clock')

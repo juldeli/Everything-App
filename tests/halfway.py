@@ -119,6 +119,7 @@ def case(p, name, open, shut, sels, calm=False):
 
 
 SHEET = ['.k-sheet', '.k-sheet-wrap']
+SETTINGS, LEAVE = ['.mn-sheet'], "() => document.querySelector('.pp-head [aria-label=Back]')?.click()"
 X = "() => document.querySelector('.k-sheet-head [aria-label=Close]')?.click()"
 GEAR = "() => document.querySelector('.hb-gear').click()"
 HELD = "() => document.querySelector('.h-ban').dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }))"
@@ -173,9 +174,8 @@ def part_ours(pw, b):
         n = ', less motion' if calm else ''
         s = inside(b, calm)
         p = s.p
-        case(p, 'an app\'s menu' + n, GEAR, X, SHEET, calm=calm)
-        behind(p, GEAR, X, '.hb-gear', 'an app\'s menu' + n)
-        if not calm: caught(p, GEAR, '.k-sheet-head', '.k-sheet', 'an app\'s menu')
+        case(p, 'an app\'s settings' + n, GEAR, LEAVE, SETTINGS, calm=calm)
+        behind(p, GEAR, LEAVE, '.hb-gear', 'an app\'s settings' + n)
         case(p, 'Customise' + n, CUST, CUX, ['.cu-sheet'], calm=calm)
         for e in s.errors: no('ours' + n + ': ' + e)
         s.ctx.close()
@@ -189,9 +189,9 @@ def part_ours(pw, b):
 FIRST = r"""async ([act, sel, ms = 700]) => { // where it is in its first picture and how far it has got a little later: of its own height, how dark behind it, and how see-through
   const all = () => { const l = document.querySelectorAll(sel), e = l[l.length - 1]; if (!e) return null; const r = e.getBoundingClientRect(), m = new DOMMatrix(getComputedStyle(e).transform === 'none' ? '' : getComputedStyle(e).transform);
     const w = [...document.querySelectorAll('.k-sheet-wrap')].map((x) => +getComputedStyle(x, '::before').opacity), b = e.querySelector('.k-slab.is-acc'), i = e.querySelector('.mn-art');
-    return { off: Math.abs(m.m42) / (r.height || 1), dark: w.reduce((n, x) => n + x, 0), wraps: w.length, seen: +getComputedStyle(e).opacity, ready: b ? getComputedStyle(b).backgroundColor : null, art: i ? i.complete && i.naturalWidth > 0 : null }; };
+    return { off: Math.max(Math.abs(m.m42) / (r.height || 1), Math.abs(m.m41) / (r.width || 1)), dark: w.reduce((n, x) => n + x, 0), wraps: w.length, seen: +getComputedStyle(e).opacity, ready: b ? getComputedStyle(b).backgroundColor : null, art: i ? i.complete && i.naturalWidth > 0 : null }; };
   const seen = []; (0, eval)('(' + act + ')')(); await H.raf(); const t = performance.now(); while (performance.now() - t < ms) { const x = all(); if (x) seen.push(x); await H.raf(); } return seen; }"""
-PRESS = "() => [...document.querySelectorAll('.h-hold-act, .k-sheet-wrap:not(.is-out) button')].filter((e) => e.textContent.includes(%r) || e.getAttribute('aria-label') === %r).pop().click()"
+PRESS = "() => [...document.querySelectorAll('.h-hold-act, .mn-sheet button, .k-sheet-wrap:not(.is-out) button')].filter((e) => e.textContent.includes(%r) || e.getAttribute('aria-label') === %r).pop().click()"
 
 
 def comes(p, name, act, sel='.k-sheet', after=False):
@@ -218,27 +218,26 @@ def part_come(pw, b):
     comes(p, 'a held card', HELD, '.h-hold')
     comes(p, 'Rename', PRESS % ('Rename', 'Rename'))
     p.evaluate(X); p.wait_for_timeout(500)  # timing: it has gone
-    comes(p, 'Suggest an improvement', "() => document.querySelector('[aria-label=\"Suggest an improvement\"]').click()")
     for e in s.errors: no('come: ' + e)
     s.ctx.close()
     s = inside(b)
     p = s.p
     p.evaluate(READ)
     p.wait_for_timeout(1500)  # timing: the drawing of its menu is fetched a moment after the app has landed
-    a = comes(p, 'the menu', GEAR)
-    if a and a['art'] is not True: no('come: the menu: its drawing is not in it in its first picture')
-    comes(p, 'Report after the menu', PRESS % ('Report this app', 'Report this app'), after=True)
+    a = comes(p, 'its settings', GEAR, '.mn-sheet')
+    if a and a['art'] is not True: no('come: its settings: the drawing is not in it in its first picture')
+    comes(p, 'Report over them', PRESS % ('Report this app', 'Report this app'))
     comes(p, 'their own words after Report', PRESS % ('Something else', 'Something else'), after=True)
     p.evaluate(X); p.wait_for_timeout(500)  # timing: it has gone
-    p.evaluate(GEAR); p.wait_for_timeout(700)  # timing: it stands
-    comes(p, 'Remove after the menu', PRESS % ('Remove this app', 'Remove this app'), after=True)
+    comes(p, 'Remove over them', PRESS % ('Remove this app', 'Remove this app'))
     p.evaluate(X); p.wait_for_timeout(500)  # timing: it has gone
     # pulled down by its head: the dark lightens with it, and is all there again when it is let go of
-    p.evaluate(GEAR); p.wait_for_timeout(700)  # timing: it stands
+    p.evaluate(PRESS % ('Report this app', 'Report this app')); p.wait_for_timeout(700)  # timing: it stands
     r = p.evaluate("""async () => { const h = document.querySelector('.k-sheet-head'), s = document.querySelector('.k-sheet'), q = h.getBoundingClientRect(), ev = (t, y) => h.dispatchEvent(new PointerEvent(t, { bubbles: true, cancelable: true, pointerId: 7, isPrimary: true, pointerType: 'touch', clientX: q.left + 60, clientY: q.top + 12 + y })), d = () => +getComputedStyle(document.querySelector('.k-sheet-wrap'), '::before').opacity;
       const o = [d()]; ev('pointerdown', 0); await H.raf(); o.push(d()); ev('pointermove', s.offsetHeight * 0.4); await H.raf(); o.push(d()); await H.wait(150); ev('pointerup', s.offsetHeight * 0.4); await H.raf(); o.push(d()); await H.wait(900); o.push(d()); return o; }""")
     if abs(r[1] - 1) > 0.02 or abs(r[2] - 0.6) > 0.03 or r[3] < r[2] - 0.02 or r[3] > r[2] + 0.35 or r[4] != 1: no(f'come: pulled down four tenths and let go, the dark behind is {r}, not 1, 1, 0.6, on from there, 1')
     p.evaluate(X); p.wait_for_timeout(500)  # timing: it has gone
+    p.evaluate(LEAVE); p.wait_for_timeout(600)  # timing: it has gone
     # Customise: up from under the screen, taller by a line without a leap, and gone in the time of every sheet with the whole app under it
     comes(p, 'Customise', CUST, '.cu-sheet')
     p.wait_for_timeout(300)  # timing: the app has taken the room over it
