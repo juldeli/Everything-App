@@ -10,6 +10,12 @@ on:
       what:
         description: 'mac (random taps on a simulated iPhone) or buttons (does each button do the right thing, in Safari and Chrome)'
         default: mac
+      engine:
+        description: 'for buttons: webkit or chromium'
+        default: webkit
+      plant:
+        description: 'for buttons: yes plants one fault in each app first, at a place drawn by lot (the number of the run is the lot)'
+        default: 'no'
   push:
     branches: [stress]
 
@@ -17,7 +23,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: stress-${{ github.ref }}-${{ inputs.what || 'mac' }}
+  group: stress-${{ github.ref }}-${{ inputs.what || 'mac' }}-${{ inputs.engine }}-${{ inputs.plant }}
   cancel-in-progress: true
 
 jobs:
@@ -52,12 +58,15 @@ jobs:
           key: browsers-${{ env.PLAYWRIGHT }}-${{ env.CHROME }}-1
       - run: npm ci
       - run: bash scripts/browsers.sh
+      - name: One fault in each app, where the lot falls
+        if: ${{ inputs.plant == 'yes' }}
+        run: mkdir -p tests/stress/right/out && python3 tests/stress/right/mutate.py $GITHUB_RUN_ID kit/models tests/stress/right/out/planted.json
       - run: bash scripts/kit-build.sh
-      - name: Every button, in Safari's engine
+      - name: Every button
         run: |
           cd tests/stress/right; mkdir -p out
           awk "NR%8==${{ matrix.part }}" apps.txt > mine.txt; cat mine.txt
-          KIT=$GITHUB_WORKSPACE/kit/out LIST=out ENGINE=webkit SECS=3000 MOST=700 xargs -a mine.txt -P4 -n1 python3 right.py learn 2>&1 | tee out/said-${{ matrix.part }}.txt
+          KIT=$GITHUB_WORKSPACE/kit/out LIST=out ENGINE=${{ inputs.engine }} CHROME=/usr/bin/google-chrome SECS=3000 MOST=700 xargs -a mine.txt -P4 -n1 python3 right.py learn 2>&1 | tee out/said-${{ matrix.part }}.txt
       - uses: actions/upload-artifact@v5
         if: always()
         with:
