@@ -11,7 +11,7 @@ import { boot, whenLost } from './lib/store';
 import { toast } from './ui/kit';
 import { madeElsewhere } from './lib/hold';
 import { bootGuard } from './lib/guard';
-import { applyTheme, cleanTools, getTools } from './lib/tools';
+import { applyTheme, cleanTools, emptyGone, getTools } from './lib/tools';
 import { bootAi } from './lib/ai';
 import { LOOK, NATIVE, PLAN_WAY, PREVIEW, PUBLIC_CODE, SHOW_DESIGNS } from './config';
 import { bootLook } from './lib/look';
@@ -82,6 +82,7 @@ async function start(): Promise<void> {
   if (NATIVE && getSettings().invite !== PUBLIC_CODE) patchSettings({ invite: PUBLIC_CODE });
   void nativeBoot(toast);
   const kept = cleanTools();
+  emptyGone();
   if (PLAN_WAY) await bootPlans(); // what draws an app made from a description, on a phone that has one or makes one
   bootTracking();
   bootAi();

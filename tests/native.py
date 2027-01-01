@@ -631,6 +631,136 @@ def t_net(b, e, s):
     return w
 
 
+def t_grown(b, e, s):
+    """"star chart for my boyfriend" (1 January 2027): ours opens with no AI, and from the first preview to its first screen nothing speaks of children."""
+    w = Phone(b, e, s).plant()
+    p = w.page
+    w.go('')
+    box = p.locator('textarea:visible').first
+    box.click()
+    box.fill('star chart for my boyfriend')
+    p.locator('.h-send').click()
+    seen = []
+    for _ in range(12):
+        w.wait(1500)
+        said = ' '.join(p.inner_text('body').split()) + ' ' + ' '.join(' '.join((f.evaluate("() => document.body ? document.body.innerText : ''") or '').split()) for f in p.frames if f != p.main_frame)
+        seen.append(said)
+        if p.locator('.ap-frame').count():
+            break
+        go = p.locator('button:visible').filter(has_text=re.compile(r'^(Use this|Keep it|No thanks|Next)'))
+        if go.count():
+            go.last.click()
+    bad = re.search(r'\b(Maya|Leo|Homework|Allowance|Pocket money|Kids|Add a child|school)\b', ' '.join(seen))
+    ok(not bad, f'it says "{bad and bad[0]}" to somebody making it for a partner')
+    ok('Add a person' in seen[-1], f'it does not open in the words for grown-ups: {seen[-1][:200]}')
+    ok('Alex' in seen[0], 'the preview does not show two grown-ups')
+    w.ctx.close()
+
+
+def t_versions(b, e, s):
+    """"Undo the last change" in an app's menu went back unseen, often days after the change. Now the two lie over each other first, and only the button changes anything."""
+    now = model('water')
+    was = re.sub(r'</head>', '<style>html, body { filter: grayscale(1) }</style></head>', now, count=1)
+    w = Phone(b, e, s).plant([('water1', 'Water', now)], more=[('app-prev:water1', was), ('app-past:water1', {'asks': ['make it blue'], 'was': {'asks': [], 'data': {}}})])
+    p = w.page
+    half = lambda: p.evaluate("() => { const l = document.querySelector('.vs-line').getBoundingClientRect(), t = document.querySelector('.vs-two').getBoundingClientRect(); return (l.left + 1 - t.left) / t.width; }")
+    def ask():
+        p.click('.hb-gear')
+        w.wait(600)
+        p.locator('button:visible[aria-label="Undo the last change"], button:visible:has-text("Undo the last change")').first.click()
+        p.wait_for_selector('.vs-line')
+        p.wait_for_function("() => { const l = document.querySelector('.vs-line').getBoundingClientRect(), t = document.querySelector('.vs-two').getBoundingClientRect(); return Math.abs((l.left + 1 - t.left) / t.width - .5) < .01; }", timeout=20000)
+    w.go('t/water1')
+    p.locator('.ap-frame').wait_for()
+    w.wait(1200)
+    ask()
+    w.wait(900)
+    w.shot('versions')
+    ok(w.read('app:water1') == now, 'looking at the one before has changed the app')
+    ok('make it blue' in p.inner_text('.k-sheet'), 'it does not say what they had asked for')
+    box = p.locator('.vs-two').bounding_box()
+    p.mouse.move(box['x'] + box['width'] / 2, box['y'] + 200)
+    p.mouse.down()
+    p.mouse.move(box['x'] + box['width'] * .8, box['y'] + 230, steps=6)
+    for _ in range(20):  # the line is drawn with the next picture, and the cloud's WebKit takes its time over one
+        if abs(half() - .8) < .03: break
+        w.wait(100)
+    ok(abs(half() - .8) < .03, f'the line is not under the finger: {half():.2f}')
+    p.mouse.up()
+    ok(p.locator('.vs').count() == 1, 'pulling the line put the sheet away')
+    p.click('.vs-tabs button:has-text("Now")')
+    w.wait(900)
+    ok(half() < .02 and p.locator('.vs-tabs .is-on').inner_text() == 'Now', 'Now does not show the whole of it as it is')
+    p.click('.vs button:has-text("Keep it as it is")')
+    w.wait(700)
+    ok(w.read('app:water1') == now and not p.locator('.vs').count(), 'Keep it changed something')
+    ask()
+    p.click('.vs button:has-text("Go back to before")')
+    w.wait(1500)
+    ok(w.read('app:water1') == was and w.read('app-prev:water1') == now, 'Go back did not put the one before back')
+    ask()
+    w.shot('versions-again')
+    p.click('.vs button:has-text("Bring the change back")')
+    w.wait(1500)
+    ok(w.read('app:water1') == now, 'the change can not be brought back')
+
+
+def t_tray(b, e, s):
+    """A removed app was gone for good, with a year of somebody's numbers in it (1 January 2027). It waits 30 days, and Undo or Put back bring it back whole."""
+    w = Phone(b, e, s).plant([('water1', 'Water', model('water')), ('todo1', 'To Do', model('todo')), ('wt1', 'Weight', model('weight'))], more=[('d:wt1', {'note': 'a year'}), ('reminders', {'wt1': {'h': 8, 'm': 0}})])
+    p = w.page
+    ids = lambda: [t['id'] for t in w.read('tools') or []]
+    gone = lambda: [g['tool']['id'] for g in w.read('tools-gone') or []]
+    def take(id):
+        w.go('t/' + id)
+        p.locator('.ap-frame').wait_for()
+        w.wait(1200)
+        p.click('.hb-gear')
+        w.wait(600)
+        p.locator('button:visible', has_text='Remove this app').last.click()
+        w.wait(600)
+        p.click('.k-sheet button:has-text("Remove it")')
+        w.wait(1200)
+    w.go('')
+    w.wait(900)
+    ok(not p.locator('.tr').count(), 'a tray with nothing in it')
+    was = ids()
+    take('wt1')
+    ok(ids() == ['water1', 'todo1'] and gone() == ['wt1'], f'after Remove: {ids()}, in the tray {gone()}')
+    ok(w.read('reminders') == {}, 'removed, it still reminds')
+    w.shot('tray-note')
+    p.click('.k-toast-do')
+    w.wait(900)
+    ok(ids() == was and not gone() and (w.read('d:wt1') or {}).get('note') == 'a year' and w.read('app:wt1'), f'Undo did not bring it back whole: {ids()}')
+    ok('wt1' in (w.read('reminders') or {}), 'its reminder did not come back')
+    take('water1')
+    take('wt1')
+    w.shot('tray')
+    ok(p.locator('.tr').count() == 1 and '2 apps' in p.inner_text('.tr'), 'the tray does not say what is in it')
+    p.click('.tr')
+    w.wait(700)
+    w.shot('tray-open')
+    ok(not p.locator('.k-toast').count(), 'the note about the app lies over its row')
+    ok('30 days left' in p.inner_text('.k-sheet'), 'it does not say how long they wait')
+    p.click('[aria-label="Put back Water"]')
+    w.wait(600)
+    ok(ids() == ['water1', 'todo1'] and gone() == ['wt1'], f'Put back: {ids()}, {gone()}')
+    box = p.locator('.tr-body .k-holds').bounding_box()
+    p.mouse.move(box['x'] + 100, box['y'] + 20)
+    p.mouse.down()
+    w.wait(1100)
+    p.mouse.up()
+    w.wait(900)
+    left = [k for k in p.evaluate("Object.keys(JSON.parse(localStorage.getItem('__files') || '{}'))") if 'wt1' in k]
+    ok(not gone() and not left, f'deleted for good, and still on the phone: {left}')
+    # 31 days later the next start takes what is left
+    w.ctx.close()
+    old = {'tool': tool('old1', 'Old'), 'at': int(time.time() * 1000) - 31 * 86400000, 'place': 0}
+    w = Phone(b, e, s).plant([('todo1', 'To Do', model('todo'))], more=[('tools-gone', [old, {**old, 'tool': tool('new1', 'New'), 'at': old['at'] + 3 * 86400000}]), ('app:old1', '<h1>Old</h1>'), ('app:new1', '<h1>New</h1>')])
+    ok([g['tool']['id'] for g in w.read('tools-gone')] == ['new1'] and not w.read('app:old1') and w.read('app:new1'), 'what has waited 31 days is still there, or what has not is gone')
+    w.ctx.close()
+
+
 def t_old(b, e, s):
     """A version our server calls too old (1 January 2027): one line says to update, with the way there."""
     serv = Writer(ping=False)
@@ -1306,7 +1436,7 @@ def t_reported(b, e, s):
     ok('<h1>' not in json.dumps(w.read('to-send')), 'the page is kept twice while the app is there')
     w.page.click('.scr-foot button:has-text("Remove")')
     w.wait(500)
-    w.page.click('.k-sheet button:has-text("Remove it")')
+    w.page.click('.k-sheet button:has-text("Delete it")')
     w.wait(900)
     here['on'] = True
     w.page.evaluate("window.dispatchEvent(new Event('online'))")

@@ -128,6 +128,8 @@ src/moments/**                 quick @host
 src/plane.css                  quick @host
 src/pieces/Moment.tsx          quick @host
 src/{pieces/Win.tsx,lib/stars.ts}  quick native
+src/{pieces/Tray.tsx,tray.css}  quick native sheets library
+src/{pieces/Versions.tsx,versions.css}  quick native change main
 src/pieces/SkipDays.tsx        quick native
 src/making.css                 quick @build
 src/lib/american.ts            quick rise ready first
@@ -137,6 +139,7 @@ scripts/themes-pages.mjs       quick
 src/lib/{percent,extras,askpics,choice-pics,ideas,suggest,wants,first-words,answer,ask,kinds,brings,examples,top-ten,hold,making,widest}.ts  quick @build @made opts streaks plan tips ready
 src/pieces/{choice.tsx,part-names.ts,AppPic.tsx,Brief.tsx}  quick @build @host
 src/pieces/Customise.tsx       quick @host
+src/pieces/picture.ts          quick @host
 src/customise.css              quick @host
 src/askpics.css                quick stage @build @host
 src/change.css                 quick @made

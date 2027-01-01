@@ -180,7 +180,7 @@ class Phone:
         if 'apple=1' in self.page.url and self.page.locator('.hb-gear').count():
             L.menu(self.page, tap=True)
             self.page.evaluate("() => { document.querySelector('.ap-frame').dataset.was = '1'; }")
-            L.row(self.page, 'Undo the last change').tap()
+            L.go_back(self.page, tap=True)
             self.page.wait_for_function("() => { const f = document.querySelector('.ap-frame.is-loaded'); return f && !f.dataset.was && !document.querySelector('.k-sheet'); }")
         else:
             L.customise(self.page, tap=True)

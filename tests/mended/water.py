@@ -143,3 +143,14 @@ def a_drink_is_felt(a):
     a.open(at='2026-12-15T09:41')
     a.js("UI.toast('250 ml added', { undo: function () {} }); 0"); a.yes(a.felt() == [8], 'a thing put in is not felt once')
     a.js("UI.feel('tap'); UI.feel('goal'); UI.feel('tap'); 0"); a.wait(200); a.yes(a.felt() == [24], 'the thump of a goal ran into a tap')
+
+def the_level_in_the_glass_can_be_pulled(a):
+    "A drink left half full had to be found in the list, opened and counted down in steps of 25 (1 January 2027)."
+    a.open(_data()); a.yes(not a.count('.wn-pull'), 'an empty glass has a handle'); a.open(_data([_d('2026-12-15T08:00', 500), _d('2026-12-15T09:00', 500, 'coffee')]), at='2026-12-15T10:00')
+    d = lambda: {x['k']: x['ml'] for x in a.saved['water:v1']['drinks']}; m = a.page.mouse
+    def pull(by):
+        x, y = a._mid('.wn-pull'); m.move(x, y); m.down(); [m.move(x, y + by * i / 8) for i in range(1, 9)]; said = _words(a, '.wn-pull em'), _words(a, '#num b'); m.up(); a.wait(900); return said
+    was = a.js("document.querySelector('.wn-pull').getBoundingClientRect().top"); said = pull(24); now = d(); by = 500 - now['coffee']
+    a.yes(now['water'] == 500 and 150 <= by <= 450, f'24 points down made it {now}'); a.yes(said[0] == f"Coffee {now['coffee']} ml" and said[1].startswith(f"{now['coffee'] + 500:,}"), f'on the way it said {said}')
+    moved = a.js("document.querySelector('.wn-pull').getBoundingClientRect().top") - was; a.yes(abs(moved - 24) < 2.5, f'the level went {moved} for 24 of the finger'); a.yes(a.js("document.querySelector('#glass .wn-pull').getBoundingClientRect().height") >= 44, 'the handle is small')
+    a.tap('Undo'); a.yes(d()['coffee'] == 500, 'Undo does nothing'); pull(-20); a.yes(d()['coffee'] > 600, f'up: {d()}'); pull(400); a.yes(d()['coffee'] == 10, f'it can be pulled to nothing: {d()}'); pull(2); a.yes(d()['coffee'] == 10, 'a touch changed it')

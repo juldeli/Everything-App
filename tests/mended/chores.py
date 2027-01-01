@@ -34,6 +34,23 @@ def _money(a, kid='maya'): return round(sum(l['amt'] for l in a.saved[KEY]['led'
 PAID = {'maya': {'amt': 3, 'day': 6, 'prop': False, 'from': '2026-11-20'}}
 
 
+def a_job_can_be_carried_to_somebody_else_for_today(a):
+    "When one of them was away or had swapped, the plan itself had to be changed and changed back the next day (1 January 2027)."
+    dish = {'id': 'dish', 't': 'Do the dishes', 'ic': 'home', 'when': 'pm', 'who': 'maya', 'stars': 2, 'm': 0, 'days': ALL, 'made': '2026-11-01'}
+    turn = {**dish, 'id': 'bins', 't': 'Put the bins out', 'who': 'turns', 'turn': {'kids': ['maya', 'leo'], 'every': 'day', 'from': '2026-12-01'}}
+    f = _family(); f[KEY]['jobs'] += [dish, turn]; a.open(f)
+    who = lambda j: a.js("[...document.querySelectorAll('#t-body .ch-two [data-to]')].filter(d => d.querySelector('[data-j=%s]')).map(d => d.dataset.to).join()" % j)
+    first = who('bins'); other = 'leo' if first == 'maya' else 'maya'
+    a.carry('[data-to=maya] [data-j=dish]', '[data-to=leo]'); a.yes(who('dish') == 'leo', f"carried to Leo it is {who('dish')}'s"); a.yes(not a.saved[KEY]['done'], 'carrying it ticked it')
+    a.tap('Undo'); a.yes(who('dish') == 'maya', f"taken back it is {who('dish')}'s")
+    a.carry('[data-to=maya] [data-j=dish]', '#t-kids [data-k=leo]'); a.yes(who('dish') == 'leo', 'it cannot be put on his name at the top')
+    a.tap(css='[data-to=leo] [data-j=dish]'); a.yes('dish_leo' in str(a.saved[KEY]['done']), 'ticked, it did not count for Leo')
+    a.carry(f'[data-to={first}] [data-j=bins]', f'[data-to={other}]'); a.yes(who('bins') == other, 'a turn cannot be swapped'); a.yes(who('bed') == 'maya,leo', 'a job for everyone moved')
+    a.days(1); a.yes(who('dish') == 'maya', "the next day it is still Leo's"); a.yes(who('bins') == other, 'swapping a day moved the turns on')
+    a.js("document.querySelector('#home [data-settings]').click()"); a.wait(700); a.js("document.querySelector('#st-chores [data-j=dish]').click()"); a.wait(600)
+    a.js("document.querySelector('#j-swap').click()"); a.wait(700); a.yes('Who does it today?' in a.js("document.querySelector('#sh-who').innerText"), 'the sheet does not say what it asks'); a.tap(css='#gv-list [data-gv=leo]'); a.wait(500); a.yes(who('dish') == 'leo', 'the same by taps does nothing')
+
+
 def another_pocket_money_day_only_counts_from_today(a):
     "Changing the day pocket money is paid paid every week gone by a second time."
     a.open(_family(allow=PAID)); was = _money(a); a.yes(was == 12, f'four Saturdays should have paid 12, not {was}')
@@ -367,3 +384,27 @@ def the_last_job_on_the_board_shows_all_done(a):
     top = a.js("document.querySelector('#km-list .ch-kmdone').getBoundingClientRect().top - document.querySelector('#km-list').getBoundingClientRect().top"); a.yes(top >= 0, f'{top} points above the top')
     a.yes('4 jobs are waiting' in a.js("document.querySelector('#km-list').innerText"), 'not all four are counted')
     a.js("document.querySelector('#km-x').click()"); a.wait(900); a.yes('for Monday' in a.js("document.querySelector('#t-checkw').innerText"), 'it says it was ticked on Monday')
+
+
+def grown_ups_get_their_own_words(a):
+    "A star chart for a partner or a flatmate opened on \"Add a child\", and spoke of school and pocket money (1 January 2027)."
+    a.open({}); a.js("document.querySelector('#t-body [data-gr=\"1\"]').click()"); a.wait(300)
+    home = a.js("document.querySelector('#home').innerText"); a.yes('Add a person' in home and 'child' not in home.lower().replace('children', ''), home[:300])
+    a.tap(css='#t-first'); a.js("document.querySelector('#k-name').value = 'Sam'"); a.tap(css='#k-save'); a.wait(400)
+    import re
+    seen = []
+    def look(where, sel):
+        t = a.js("document.querySelector('%s').innerText" % sel) or ''
+        bad = re.search(r'(?i)\b(child|school|pocket|grown-up|by age|toys?|bedtime)\b', t); seen.append(len(t))
+        a.yes(not bad, f'{where} still says "{bad and bad[0]}"')
+    look('Today', '#home'); a.tap(css='#t-ideas'); a.wait(500); look('the ideas', '#sh-ideas'); a.js("document.querySelector('#i-list [data-ii]').click()"); a.js("document.querySelector('[data-close=sh-ideas]').click()"); a.wait(500)
+    look('Today with a job', '#home')
+    for t in ('week', 'rew', 'prog'): _tab(a, t); look(t, '#' + t)
+    a.yes(a.saved[KEY].get('grown') is True and min(seen) > 20, 'it is not kept, or a screen was empty')
+    a.reopen(); a.js("document.querySelector('#home [data-settings]').click()"); a.wait(600)
+    t = a.js("document.querySelector('#set').innerText"); a.yes('People' in t and 'Add a person' in t and 'Pocket' not in t, t[:300]); a.yes(a.saved[KEY].get('money') is False, 'grown-ups start with money on')
+
+
+def a_chart_from_before_is_still_for_children(a):
+    "A chart saved before there was a choice keeps its words."
+    a.open(_family()); _settings(a); t = a.js("document.querySelector('#set').innerText"); a.yes('Add a child' in t and 'Pocket money' in t, t[:300])

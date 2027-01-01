@@ -15,12 +15,14 @@ import { sfx } from '../lib/sound';
 import { read, useStore } from '../lib/store';
 import { SETTINGS0, type Settings, buzzOn, canBuzz, getSettings, patchSettings, setHelp, setTracking, sharing, track, tooYoung } from '../lib/track';
 import { isIOS, isStandalone } from '../lib/util';
+import { useGone } from '../lib/tools';
+import { GoneSheet } from '../pieces/Tray';
 import { I, Sheet, Slab, Switch, toast } from '../ui/kit';
 import { Hold } from '../ui/Hold';
 import { Swap } from '../ui/Swap';
 import { sayRestore } from './PayV';
 
-type SheetId = 'install' | 'real' | 'reset' | 'forget' | 'delete';
+type SheetId = 'install' | 'real' | 'reset' | 'forget' | 'delete' | 'gone';
 export type RowOf = {
   id: string;
   title: string;
@@ -48,6 +50,8 @@ export function useGroups(open: (id: 'safe' | 'terms' | 'rules') => void): Group
   const young = s.age === 'u13'; // no AI and nothing shared, so there is nothing to switch
   const noAi = tooYoung(s.age); // 13 to 17: no AI, but look-ups and sharing are theirs to switch
   const planName = plan.tier === 'year' ? 'Yearly' : plan.tier === 'month' ? 'Monthly' : STORE ? 'No plan' : 'Free';
+  const gone = useGone().length; // apps that wait in the tray (pieces/Tray.tsx): here too, for when none is left in the library
+  const tray: RowOf[] = gone ? [{ id: 'gone', title: 'Recently removed', icon: 'repeat', tint: '#8e8e93', value: gone === 1 ? '1 app' : `${gone} apps`, sheet: 'gone' }] : [];
   const groups: Group[] = [];
   if (PAYS && plansHere())
     groups.push([
@@ -83,7 +87,7 @@ export function useGroups(open: (id: 'safe' | 'terms' | 'rules') => void): Group
       { id: 'rules', title: 'Content rules', icon: 'flag', tint: '#5856d6', press: () => open('rules') },
       { id: 'help', title: 'Help and contact', icon: 'question', tint: '#30b0c7', say: EMAIL, href: SUPPORT_URL },
     ]);
-    groups.push([{ id: 'delete', title: 'Delete my data', icon: 'trash', tint: '#ff3b30', sheet: 'delete', danger: true }]);
+    groups.push([...tray, { id: 'delete', title: 'Delete my data', icon: 'trash', tint: '#ff3b30', sheet: 'delete', danger: true }]);
     return groups;
   }
   if (!young) {
@@ -114,7 +118,7 @@ export function useGroups(open: (id: 'safe' | 'terms' | 'rules') => void): Group
     { id: 'privacy', title: 'Privacy', icon: 'lock', tint: '#0a84ff', href: PRIVACY_URL },
     { id: 'help', title: 'Help and contact', icon: 'chat', tint: '#30b0c7', href: SUPPORT_URL },
   ]);
-  groups.push([{ id: 'reset', title: 'Reset the app', icon: 'undo', tint: '#ff3b30', sheet: 'reset', danger: true }]);
+  groups.push([...tray, { id: 'reset', title: 'Reset the app', icon: 'undo', tint: '#ff3b30', sheet: 'reset', danger: true }]);
   return groups;
 }
 
@@ -142,6 +146,7 @@ export function Rows({ groups }: { groups: Group[] }) {
           Got it
         </Slab>
       </Sheet>
+      <GoneSheet open={sheet === 'gone'} onClose={() => setSheet(null)} />
       {STORE ? <DeleteSheet open={sheet === 'delete'} onClose={() => setSheet(null)} /> : <WebSheets sheet={sheet} onClose={() => setSheet(null)} />}
     </>
   );

@@ -156,6 +156,19 @@ def from_settings(p, name):
     p.page.wait_for_timeout(350)
 
 
+def empty_tray(p):
+    """From You, where it stands also when no app is left: what was removed goes for good."""
+    p.page.evaluate("location.hash = '#/you'")
+    p.page.get_by_role('button', name='Recently removed').click()
+    p.page.wait_for_timeout(700)
+    r = p.page.locator('.tr-body .k-holds').bounding_box()
+    p.page.mouse.move(r['x'] + 90, r['y'] + 20)
+    p.page.mouse.down()
+    p.page.wait_for_timeout(1200)  # timing: why: the button fills in 0.9 seconds under the finger
+    p.page.mouse.up()
+    p.page.wait_for_timeout(500)
+
+
 def seen(f):
     return re.sub(r'\s+', ' ', f.locator('body').inner_text()).strip()
 
@@ -713,6 +726,8 @@ def part_remove(b):
     from_settings(p, 'Remove this app')
     p.page.locator('.k-sheet').get_by_role('button', name='Remove it').click()
     p.page.wait_for_timeout(900)
+    if [g['tool']['id'] for g in p.read('tools-gone') or []] != [id]: fault('remove', 'it does not wait in the tray')
+    empty_tray(p)
     left = [x for x in keys_of(p) if id in x]
     if left: fault('remove', f'left behind: {left}')
     if p.read('tools'): fault('remove', 'it is still in the library')

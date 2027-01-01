@@ -17,6 +17,11 @@ import { type ModelId, MODEL_CARD, cardOf } from './models';
 import { bare } from './match';
 import { featureFor, partsAfter } from './wants';
 
+/** The same chart between grown-ups: ours has words for them too (forGrown in lib/features.ts). */
+const SHARED = ['chore chart', 'chores chart', 'star chart', 'reward chart', 'chores', 'chore list', 'cleaning rota', 'chore rota', 'household chores', 'housework'].flatMap((w) =>
+  ['', ...['boyfriend', 'girlfriend', 'husband', 'wife', 'partner', 'fiance', 'fiancee', 'flatmate', 'flatmates', 'housemate', 'housemates', 'roommate', 'roommates'].flatMap((p) => [`for my ${p}`, `for me and my ${p}`]), 'for couples', 'for adults', 'for a flat share', 'for a house share', 'for our flat', 'for our house'].map((t) => `${w} ${t}`.trim()),
+);
+
 /** What is left of a wish that is only the kind, once the small words ("make me a", "app", "tracker") are gone. MODEL_CARD's own words count too. */
 const SAID: Partial<Record<ModelId, string>> = {
   flashcards: 'flashcards, flash cards, revision cards, study cards, make flashcards, revise with flashcards',
@@ -206,7 +211,7 @@ const LOOKS: Partial<Record<ModelId, [string[], Row[]]>> = {
     ['Stopwatch', 'White face, black numerals', '#f3f3f4', '#ffffff', '#151517', '#26272c', '#d8352a', 'mono', 'sharp'],
     ['Cold Plunge', 'Icy blue, quick and clear', '#ecf6f9', '#ffffff', '#0d2733', '#0c6f91', '#ff8a4c', 'grotesk', 'soft'],
   ]],
-  chores: [['Chore Chart', 'Star Chart', 'Kids’ Jobs'], [
+  chores: [['Chore Chart', 'Star Chart', 'Our Jobs'], [
     ['Sunny Kitchen', 'Yellow, bright and cheerful', '#fff8dc', '#ffffff', '#33270a', '#8a5f00', '#2fb36e', 'grotesk', 'pill'],
     ['Paint Pots', 'Bright blue and splashes', '#eef5fd', '#ffffff', '#13233d', '#1d64c8', '#ffb01f', 'round', 'pill'],
     ['Treehouse', 'Leaf green and rope', '#f1f6ec', '#ffffff', '#1d2715', '#4a7d1e', '#e5733a', 'round', 'pill'],
@@ -280,7 +285,7 @@ export function plainly(wish: string): ModelId | null {
     said = new Map();
     for (const [id, list] of Object.entries(SAID) as [ModelId, string][]) {
       if (!MODEL_CARD[id]) continue; // not in this build (NO_HEALTH in config.ts)
-      for (const w of [MODEL_CARD[id].ask, MODEL_CARD[id].name, ...list.split(', ')]) said.set(core(w), id);
+      for (const w of [MODEL_CARD[id].ask, MODEL_CARD[id].name, ...list.split(', '), ...(id === 'chores' ? SHARED : [])]) said.set(core(w), id);
     }
     said.delete('');
   }

@@ -44,7 +44,7 @@ case "$name" in
   # some minutes). Making and changing an app for less. The iPhone app's own check: nothing hidden in it, its permissions, its locks. Every
   # word in it read against the list of words it may not hold.
   quick)
-    python3 tests/speed.py guard && npx tsc --noEmit && npm run check && node scripts/rank-check.mjs && node scripts/server-check.mjs &&
+    python3 tests/speed.py guard && python3 tests/secondgo.py && npx tsc --noEmit && npm run check && node scripts/rank-check.mjs && node scripts/server-check.mjs &&
       node scripts/hold-check.mjs && node scripts/abuse-check.mjs --rules && node scripts/cost-check.mjs && node scripts/ios-check.mjs && node scripts/words-check.mjs
     ;;
   # The browser walk, in four parts.

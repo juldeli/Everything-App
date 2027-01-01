@@ -504,7 +504,7 @@ def part_menu(browser):
     p.page.wait_for_timeout(200)
     p.press('Remove this app')
     p.press('Remove it')
-    if p.read('app:aiapp001') is not None: fault('menu', 'Remove left the app on the phone')
+    if any(t['id'] == 'aiapp001' for t in p.read('tools')): fault('menu', 'Remove left the app in the library')
     p.done('menu')
     say(f'menu: Report and Remove in our own menu of {n} of {len(tools)} apps, all {len(MODELS)} of ours among them; the mark on {len(marked)} and on none of ours')
 
@@ -886,7 +886,7 @@ def part_hold(browser):
     if p.read('app:chgapp01') is None: fault('hold', 'Remove does not ask twice')
     p.page.locator('.k-sheet').get_by_role('button', name='Remove it').click()
     p.page.wait_for_timeout(1300)
-    if p.read('app:chgapp01') is not None or p.page.locator('.h-ban').count() != 4 or p.page.locator('.h-opt').count() != 4: fault('hold', 'Remove did not take the app away, card and button')
+    if any(t['id'] == 'chgapp01' for t in p.read('tools')) or p.page.locator('.h-ban').count() != 4 or p.page.locator('.h-opt').count() != 4: fault('hold', 'Remove did not take the app away, card and button')
     hold(p, 'longapp1')
     p.page.locator('.h-hold-act', has_text='Open').click()
     p.page.wait_for_selector('.ap-frame', timeout=5000)
@@ -1365,12 +1365,19 @@ def part_moments(browser):
         pic(p, 'refused')
         ink = p.page.evaluate("getComputedStyle(document.querySelector('.mo-pencil [stroke=\"rgb(0,0,0)\"]') || document.body).stroke")
         if ink != ('rgb(255, 255, 255)' if dark else 'rgb(0, 0, 0)') and not (dark and ink.startswith('rgb(2')): fault(at, f'the pencil is drawn in {ink}')
-        # Removed: the shredder, then the word, and nothing of it left.
+        # Deleted for good, out of the tray at the foot of the library: the shredder, then the word, and nothing of it left.
         p.enter('aiapp001')
         p.page.locator('.hb-gear').click()
         p.page.wait_for_timeout(300)
         p.press('Remove this app')
         p.page.locator('.k-sheet').get_by_role('button', name='Remove it').click()
+        p.page.locator('.tr').click()
+        p.page.wait_for_timeout(700)
+        r = p.page.locator('.tr-body .k-holds').bounding_box()
+        p.page.mouse.move(r['x'] + 90, r['y'] + 20)
+        p.page.mouse.down()
+        p.page.wait_for_timeout(1000)  # timing: why: the button fills in 0.9 seconds under the finger
+        p.page.mouse.up()
         p.page.wait_for_selector('.pn .mo-stage svg', timeout=4000)
         p.page.wait_for_timeout(1300)  # timing: why: half way through the shredder
         pic(p, 'shredder')
@@ -1380,12 +1387,21 @@ def part_moments(browser):
         if 'Removed' not in p.words('.pn'): fault(at, f'after it: "{p.words(".pn")}"')
         p.page.wait_for_selector('.pn', state='detached', timeout=4000)
         if [x['id'] for x in p.read('tools')] != ['aiapp002']: fault(at, 'the app is still there, or both have gone')
-        # The second one: a tap ends it.
+        # The second one, the last app there was, from You: a tap ends it.
         p.enter('aiapp002')
         p.page.locator('.hb-gear').click()
         p.page.wait_for_timeout(300)
         p.press('Remove this app')
         p.page.locator('.k-sheet').get_by_role('button', name='Remove it').click()
+        p.page.wait_for_timeout(700)
+        p.go('you')
+        p.page.get_by_role('button', name='Recently removed').click()
+        p.page.wait_for_timeout(700)
+        r = p.page.locator('.tr-body .k-holds').bounding_box()
+        p.page.mouse.move(r['x'] + 90, r['y'] + 20)
+        p.page.mouse.down()
+        p.page.wait_for_timeout(1000)  # timing: why: the button fills in 0.9 seconds under the finger
+        p.page.mouse.up()
         p.page.wait_for_selector('.pn', timeout=4000)
         p.page.wait_for_timeout(400)
         p.page.locator('.pn').click()

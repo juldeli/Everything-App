@@ -224,6 +224,9 @@ MODEL: Water Reminder - Daily Tracker, Waterllama, WaterMinder, Plant Nanny -->
 .wn-num.met b, .wn-num.met b small { color: var(--accent); }
 .wn-glass { position: relative; width: 218px; margin: 12px auto 0; }
 .wn-glass svg { display: block; width: 100%; height: auto; overflow: visible; }
+.wn-pull { position: absolute; left: 12%; right: 12%; height: 44px; margin-top: -22px; display: grid; place-items: center; touch-action: none; cursor: ns-resize; } .wn-pull[hidden] { display: none; }
+.wn-pull::before { content: ''; width: 34px; height: 5px; border-radius: 3px; background: #fff; box-shadow: 0 0 0 .5px rgba(0, 0, 0, .16), 0 1px 4px rgba(0, 0, 0, .28); transition: scale var(--m-bouncy); } .wn-pull.on::before { scale: 1.35; }
+.wn-pull em { position: absolute; bottom: 38px; padding: 7px 12px; border-radius: 14px; background: var(--ink); color: var(--bg); font: 600 15px/18px var(--ui-font); font-style: normal; white-space: nowrap; font-variant-numeric: tabular-nums; pointer-events: none; opacity: 0; } .wn-pull.on em { opacity: 1; }
 .wn-tick { position: absolute; left: 100%; margin-left: 4px; transform: translateY(-50%); display: flex; align-items: center; gap: 6px; font: 500 13px/16px var(--ui-font); color: var(--ink2); white-space: nowrap; font-variant-numeric: tabular-nums; }
 .wn-tick::before { content: ''; width: 10px; height: 1.5px; border-radius: 1px; background: var(--ink3); opacity: .6; }
 .wn-tick.goal { color: var(--ink); font-weight: 600; } .wn-tick.goal::before { width: 16px; background: var(--accent); opacity: 1; }
@@ -591,6 +594,7 @@ MODEL: Water Reminder - Daily Tracker, Waterllama, WaterMinder, Plant Nanny -->
     for (var i = rows.length - 1; i >= 0; i--) { var last = i === rows.length - 1, e = edge(rows[i][1], sl * (last ? 1 : .35), last ? -1 : i); html += '<path fill="' + rows[i][0] + '" d="M' + e + 'L27 30L5 30Z"/>'; if (last) top = 'M' + e; }
     if (top) html += '<path fill="none" stroke="#fff" stroke-opacity=".38" stroke-width="1.1" d="' + top + '"/>';
     if (ST.length) { var q = svg.getBoundingClientRect(), up = run.length ? y : IN_BOT; ST.forEach(function (s) { s.style.height = Math.max(4, q.top + (up - 1) * q.height / 30 - s._y + 3) + 'px'; }); } // it always ends at the top of the drink
+    var pl = $('#glass .wn-pull'); if (pl) { pl.hidden = !run.length; pl.style.top = (y - 1) / 30 * 100 + '%'; }
     svg.querySelector('.liq').innerHTML = html; svg.querySelector('.sh').setAttribute('d', top ? top + 'L27 30L5 30Z' : '');
   }
   var surface = function () { var t = 0; B.forEach(function (b) { t += Math.max(0, b.s.x); }); return IN_BOT - Math.min(1.1, t / GO.x) * (IN_BOT - IN_TOP); };
@@ -605,9 +609,27 @@ MODEL: Water Reminder - Daily Tracker, Waterllama, WaterMinder, Plant Nanny -->
     el.animate([{ transform: 'none', easing: 'cubic-bezier(.3,0,.1,1)' }, { transform: at + ' rotate(0deg)', offset: .3, easing: 'cubic-bezier(.4,0,.2,1)' }, { transform: at + ' rotate(-74deg)', offset: .46 }, { transform: at + ' rotate(-86deg)', offset: .74, opacity: 1, easing: 'cubic-bezier(.4,0,.6,1)' }, { transform: at + ' rotate(-40deg) scale(.7)', opacity: 0 }], { duration: 1050, fill: 'both' }).onfinish = function () { el.remove(); };
     st.animate([{ transform: 'scaleY(0)', offset: 0 }, { transform: 'scaleY(0)', offset: .4, easing: 'cubic-bezier(.5,0,1,1)' }, { transform: 'scaleY(1)', offset: .5 }, { transform: 'scaleY(1) scaleX(1)', offset: .7 }, { transform: 'scaleY(1) scaleX(.1)', opacity: 1, offset: .79 }, { transform: 'scaleY(1) scaleX(0)', opacity: 0 }], { duration: 1050, fill: 'both' }).onfinish = function () { st.remove(); ST.splice(ST.indexOf(st), 1); };
   }
+  // Didn't finish it: pull the top of the drink down to what was drunk, or up (1 January 2027). It is always the last drink of the day, and the finger and the
+  // level move together. The same is a tap on the drink in the list.
+  function pullLevel(h) {
+    h.onpointerdown = function (e) {
+      if (e.button) return; var k = today(), d = drinksOn(k).slice().sort(function (a, b) { return b.t - a.t; })[0], b = d && B.filter(function (x) { return x.id === d.id && !x.gone; })[0]; if (!b) return;
+      e.preventDefault(); var rest = dayTotal(k) - d.ml, goal = goalFor(k), was = d.ml, v = was, y0 = e.clientY, id = e.pointerId, st = S.unit === 'oz' ? OZ / 2 : 10;
+      var per = Math.max(goal, dayTotal(k)) / (IN_BOT - IN_TOP) / ($('#glass svg').getBoundingClientRect().height / 30); // ml for each point of the finger
+      var show = function () { b.wait = 0; b.s.x = b.s.to = v; b.s.v = 0; drawBands(); h.firstChild.textContent = kind(d.k).name + ' ' + amt(v); $('#num b').innerHTML = amtN(rest + v) + '<small>' + unitL() + '</small>'; $('#num span').textContent = enough(rest + v, goal) ? 'Goal reached' : amtN(goal - rest - v) + ' ' + unitL() + ' to go'; };
+      try { h.setPointerCapture(id); } catch (x) { /* fine */ } h.classList.add('on'); show();
+      var move = function (ev) { if (ev.pointerId !== id) return; var n = Math.max(st, Math.min(2000, Math.round((was + (y0 - ev.clientY) * per) / st) * st)); if (Math.abs(ev.clientY - y0) < 4) n = was; if (n !== v) { v = n; UI.feel('tick'); show(); } };
+      var end = function (ev) {
+        if (ev.pointerId !== id) return; document.removeEventListener('pointermove', move); document.removeEventListener('pointerup', end); document.removeEventListener('pointercancel', end); h.classList.remove('on');
+        if (ev.type !== 'pointerup' || v === was) { v = was; show(); renderHome(); return; }
+        var r0 = run(); d.ml = v; save(); reached(r0); redraw(); UI.toast(kind(d.k).name + ' is now ' + amt(v), { undo: function () { d.ml = was; save(); redraw(); } });
+      };
+      document.addEventListener('pointermove', move); document.addEventListener('pointerup', end); document.addEventListener('pointercancel', end);
+    };
+  }
   function paintGlass(k, goal) {
     var el = $('#glass'), first = !el.firstChild, day = el.getAttribute('data-day') !== k;
-    if (first) el.innerHTML = glassSvg('', '3 1 26 30') + '<span class="wn-tick goal"></span><span class="wn-tick"></span>';
+    if (first) el.innerHTML = glassSvg('', '3 1 26 30') + '<span class="wn-tick goal"></span><span class="wn-tick"></span><span class="wn-pull" aria-hidden="true" hidden><em></em></span>'; if (first) pullLevel(el.querySelector('.wn-pull'));
     var pct = function (y) { return (y - 1) / 30 * 100 + '%'; }, tk = el.querySelectorAll('.wn-tick'); tk[0].textContent = amtN(goal); tk[0].style.top = pct(IN_TOP); tk[1].textContent = amtN(goal / 2); tk[1].style.top = pct((IN_TOP + IN_BOT) / 2);
     el.setAttribute('data-day', k); el.setAttribute('aria-label', 'A glass, ' + Math.round(dayTotal(k) / goal * 100) + ' per cent full');
     setBands(drinksOn(k).slice().sort(function (a, b) { return a.t - b.t; }), goal, first || day || still());

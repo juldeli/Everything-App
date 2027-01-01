@@ -543,19 +543,27 @@ export function TextSheet({
 }
 
 /* ---------- toast ---------- */
-let toastMsg: { text: string; n: number } | null = null;
+let toastMsg: { text: string; n: number; undo?: () => void } | null = null;
 const toastSubs = new Set<() => void>();
 let toastTimer = 0;
-export function toast(text: string): void {
-  toastMsg = { text, n: (toastMsg?.n || 0) + 1 };
+/** `undo`: a button at its end that takes back what was done. Such a note stays longer. */
+/** Puts the note away: where it would lie on what it speaks of. */
+export function untoast(): void {
+  if (!toastMsg) return;
+  toastMsg = null;
+  window.clearTimeout(toastTimer);
+  toastSubs.forEach((f) => f());
+}
+export function toast(text: string, undo?: () => void): void {
+  toastMsg = { text, n: (toastMsg?.n || 0) + 1, undo };
   toastSubs.forEach((f) => f());
   window.clearTimeout(toastTimer);
   toastTimer = window.setTimeout(() => {
     toastMsg = null;
     toastSubs.forEach((f) => f());
-  }, stays(text));
+  }, stays(text, undo));
 }
-const stays = (text: string): number => Math.max(2600, text.length * 45); // a longer one stays long enough to be read
+const stays = (text: string, undo?: () => void): number => Math.max(undo ? 6000 : 2600, text.length * 45); // a longer one stays long enough to be read
 /** Where the note sits: at the bottom, by the thumb, above whatever stands still there (a button at the foot, a bar), and over a list, which
  *  can be moved. An app of theirs may have its own bar down there, and we cannot see into it: above that. */
 function placeNote(el: HTMLElement): void {
@@ -598,11 +606,11 @@ export function ToastHost() {
     () => toastMsg,
   );
   if (!m) return null;
-  return <ToastNote key={m.n} text={m.text} />;
+  return <ToastNote key={m.n} text={m.text} undo={m.undo} />;
 }
 /** One note at the bottom, by the thumb, as Redfin and the kit's own have it (25 December 2026; it was a pill at the top). It goes by itself, or can
  *  be swiped away, down or to either side (Julian, 16 December). */
-function ToastNote({ text }: { text: string }) {
+function ToastNote({ text, undo }: { text: string; undo?: () => void }) {
   const ref = useRef<HTMLDivElement>(null);
   const d = useRef<{ x: number; y: number; ax: '' | 'x' | 'y'; dx: number; dy: number; id: number } | null>(null);
   const gone = () => {
@@ -617,7 +625,7 @@ function ToastNote({ text }: { text: string }) {
     <div
       ref={ref}
       className="k-toast"
-      style={{ '--stays': `${stays(text)}ms` } as CSSProperties}
+      style={{ '--stays': `${stays(text, undo)}ms` } as CSSProperties}
       role="status"
       onPointerDown={(e) => {
         d.current = { x: e.clientX, y: e.clientY, ax: '', dx: 0, dy: 0, id: e.pointerId };
@@ -672,6 +680,11 @@ function ToastNote({ text }: { text: string }) {
       }}
     >
       {text}
+      {undo && (
+        <button type="button" className="k-toast-do" onClick={() => (gone(), undo())}>
+          Undo
+        </button>
+      )}
     </div>
   );
 }

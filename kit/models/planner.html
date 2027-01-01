@@ -291,9 +291,14 @@ html.in-host #d-mon svg { width: 22px; height: 22px; }
 .pl-seam.on { opacity: .2; }
 .pl-grip.back { transition: transform var(--m-snappy); }
 .pl-seam.back { transition: transform var(--m-snappy), opacity 240ms linear; opacity: 0; }
+.pl-more { position: absolute; z-index: 2; left: 50%; bottom: -14px; width: 96px; height: 44px; margin-left: -48px; touch-action: none; -webkit-user-select: none; user-select: none; cursor: ns-resize; }
+.pl-more i { position: absolute; left: 32px; top: 18px; width: 32px; height: 5px; border-radius: 3px; background: color-mix(in srgb, var(--accent-ink, #fff) 55%, transparent); transition: transform var(--t-tick) var(--ease); }
+.pl-more.on i { transform: scale(1.35); }
+.pl-now.back { transition: padding-bottom var(--m-snappy); }
+.pl-row.goes .tm { color: var(--accent); font-weight: 650; }
 .pl-roll { display: inline-block; } .pl-roll.up { animation: pl-roll 160ms var(--ease); --y: 45%; } .pl-roll.dn { animation: pl-roll 160ms var(--ease); --y: -45%; }
 @keyframes pl-roll { from { transform: translateY(var(--y)); opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { .pl-roll { animation: none !important; } .pl-grip i, .pl-grip.back, .pl-seam.back { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .pl-roll { animation: none !important; } .pl-grip i, .pl-grip.back, .pl-seam.back, .pl-more i, .pl-now.back { transition: none; } }
 .pl-row .ck::before { inset: 10px; box-shadow: inset 0 0 0 1.8px color-mix(in srgb, currentColor 55%, var(--line)); }
 .pl-row.done .bd b { color: var(--ink2); font-weight: 500; text-decoration: none; }
 .pl-row.done .tm { color: var(--ink2); } .pl-row.done .bar { opacity: .4; }
@@ -645,10 +650,46 @@ html.in-host #d-mon svg { width: 22px; height: 22px; }
     var n = Object.assign(clone(t), { id: uid(), of: t.of || t.id, done: {}, skip: {}, date: V.day, rep: { kind: 'once', every: 1 } }, to);
     t.skip = t.skip || {}; t.skip[V.day] = 1; S.tasks.push(n); return n;
   }
+  function rollTo(row, sel, txt, dir) { var e = row.querySelector(sel), m = e.getAttribute('data-was') || e.innerHTML; e.setAttribute('data-was', m); if (e.getAttribute('data-now') === txt) return; e.setAttribute('data-now', txt); e.innerHTML = '<span class="pl-roll ' + dir + '">' + esc(txt) + '</span>'; }
+  // What is on now takes longer: the foot of its card is pulled down, five minutes at a time, and only what would be in its way moves on, each no
+  // further than it has to; the free time between takes up the rest (1 January 2027). Bed stays where it is, and so does all that is done.
+  function laterBy(t, n) {
+    var end = endOf(t) + n, was = endOf(t), list = timed(dayTasks(V.day)).filter(function (x) { return x !== t && st(x) >= was && !isDone(x, V.day); }), bed = list.filter(isBed)[0], go = [], last = end;
+    list.forEach(function (x) { if (isBed(x) || isWake(x)) return; var s = st(x); if (s < last) { s = Math.ceil(last / 5) * 5; go.push({ t: x, s: s }); } last = Math.max(last, s + Math.max(1, x.mins || 15)); });
+    var top = Math.max(bed ? st(bed) : 1435, endOf(list.filter(function (x) { return !isBed(x); }).slice(-1)[0] || t));
+    return last > top ? null : go;
+  }
+  function wireMore(g) {
+    var card = g.parentNode, t = taskOf(card.getAttribute('data-id')), nm = nowMins(), y0 = 0, len = 0, most = 0, least = 0, pad = 0, go = [];
+    var show = function (n) {
+      if (n === len) return; UI.feel('tick'); var dir = n > len ? 'up' : 'dn'; len = n; go = laterBy(t, n) || [];
+      rollTo(card, 'small span:last-child', clock(st(t)) + ' to ' + clock(endOf(t) + n), dir); rollTo(card, 'footer b', dur(endOf(t) + n - nm) + ' left', dir);
+      card.querySelector('.br i').style.width = Math.round((nm - st(t)) / (endOf(t) + n - st(t)) * 100) + '%';
+      var to = {}; go.forEach(function (x) { to[x.t.id] = x.s; });
+      $$('#tl-body .pl-row[data-k]').forEach(function (r) { var id = r.getAttribute('data-k').slice(2), x = taskOf(id); if (!x || (to[id] == null && !r.classList.contains('goes'))) return; r.classList.toggle('goes', to[id] != null); rollTo(r, '.tm', clock(to[id] != null ? to[id] : st(x)), dir); });
+    };
+    g.onpointerdown = function (e) {
+      if (SEAM || e.button) return; e.preventDefault(); SEAM = g; g.setPointerCapture(e.pointerId); y0 = e.clientY; len = 0; card.classList.remove('back'); g.classList.add('on'); pad = parseFloat(getComputedStyle(card).paddingBottom); nm = nowMins();
+      most = 0; while (most < 180 && laterBy(t, most + 5)) most += 5; least = -Math.max(0, Math.min((t.mins || 15) - 5, Math.floor((endOf(t) - nm - 1) / 5) * 5));
+    };
+    g.onpointermove = function (e) {
+      if (SEAM !== g) return; var d = e.clientY - y0, hi = most / 5 * 6, lo = least / 5 * 6, y = d > hi ? hi + (d - hi) * .15 : d < lo ? lo + (d - lo) * .15 : d;
+      card.style.paddingBottom = pad + (y > 0 ? y : Math.max(-12, y * .15)) + 'px'; show(Math.max(least, Math.min(most, Math.round(d / 6) * 5)));
+    };
+    var end = function (keep) {
+      if (SEAM !== g) return; if (!keep) show(0); var n = len, moved = go; g.classList.remove('on'); g.onpointerup = g.onpointercancel = g.onlostpointercapture = g.onpointermove = null; card.classList.add('back'); card.style.paddingBottom = '';
+      if (n) {
+        var back = clone(S), rep = repeats(t); moved.forEach(function (x) { if (repeats(x.t)) rep = true; onlyHere(x.t, { start: hm(x.s) }); }); onlyHere(t, { mins: (t.mins || 15) + n }); save();
+        UI.toast(t.title + ' until ' + clock(endOf(t) + (repeats(t) ? n : 0)) + (moved.length ? moved.length === 1 ? '. ' + moved[0].t.title + ' moved to ' + clock(moved[0].s) : '. ' + moved.length + ' things moved on' : '') + (rep ? ', just today' : ''), { undo: takeBack(back) });
+      }
+      setTimeout(function () { SEAM = null; settle(renderTimeline); }, 260);
+    };
+    g.onpointerup = function () { end(true); }; g.onpointercancel = g.onlostpointercapture = function () { end(false); };
+  }
   var SEAM = null, STEP = 9; // points of pull for five minutes
   function wireSeam(g) {
     var ids = g.getAttribute('data-seam').split(' '), low = g.parentNode, up = low.previousElementSibling, y0 = 0, d = 0, band, len = 0, most = 0, least = 0, top = 0;
-    var words = function (row, sel, txt, dir) { var e = row.querySelector(sel), m = e.getAttribute('data-was') || e.innerHTML; e.setAttribute('data-was', m); if (e.getAttribute('data-now') === txt) return; e.setAttribute('data-now', txt); e.innerHTML = '<span class="pl-roll ' + dir + '">' + esc(txt) + '</span>'; };
+    var words = rollTo;
     var show = function (n) { if (n === len) return; UI.feel('tick'); var dir = n > len ? 'up' : 'dn', a = taskOf(ids[0]), b = taskOf(ids[1]); len = n;
       words(up, '.bd small', dur((a.mins || 15) + n), dir); words(low, '.bd small', dur((b.mins || 15) - n), dir === 'up' ? 'dn' : 'up'); words(low, '.tm', clock(st(b) + n), dir); };
     var put = function (y) { g.style.transform = 'translateY(' + y + 'px)'; band.style.transform = 'translateY(' + (top + Math.min(0, y)) + 'px) scaleY(' + Math.abs(y) + ')'; band.style.background = (y > 0 ? up : low).style.color; };
@@ -709,7 +750,7 @@ html.in-host #d-mon svg { width: 22px; height: 22px; }
     if (card) {
       var a = card.a, b = card.b;
       html += '<div class="pl-now' + (on ? '' : ' next') + '" data-k="now" data-id="' + card.t.id + '"><button type="button" class="op" data-open="' + card.t.id + '" data-day="' + card.day + '" aria-label="Open ' + esc(card.t.title) + '"></button><small><span>' + (on ? 'Now' : 'Next') + '</span><span>' + clock(a) + (b - a > 1 ? ' to ' + clock(b) : '') + '</span></small><h2>' + esc(card.t.title) + '</h2>' +
-        (on ? '<span class="br"><i style="width:' + Math.round((nm - a) / (b - a) * 100) + '%"></i></span>' : '') + '<footer><b>' + (on ? esc(dur(b - nm)) + ' left' : 'In ' + esc(dur(a - nm))) + '</b><button type="button" data-done="' + card.t.id + '" data-day="' + card.day + '" aria-label="Mark done">Done</button></footer></div>';
+        (on ? '<span class="br"><i style="width:' + Math.round((nm - a) / (b - a) * 100) + '%"></i></span>' : '') + '<footer><b>' + (on ? esc(dur(b - nm)) + ' left' : 'In ' + esc(dur(a - nm))) + '</b><button type="button" data-done="' + card.t.id + '" data-day="' + card.day + '" aria-label="Mark done">Done</button></footer>' + (on && top && !isBed(top) && !isWake(top) ? '<span class="pl-more" aria-hidden="true"><i></i></span>' : '') + '</div>';
     }
     html += '<div class="pl-line">';
     // The free time after each: from when everything begun so far has ended, so a short call inside a long job is not followed by hours that are taken.
@@ -734,7 +775,7 @@ html.in-host #d-mon svg { width: 22px; height: 22px; }
     $$('#tl-body [data-fit-in]').forEach(function (b) { b.onclick = function () { fitOne(b.getAttribute('data-fit-in')); }; });
     $$('#tl-body [data-open]').forEach(function (b) { b.onclick = function () { var t = taskOf(b.getAttribute('data-open')); if (t) openTask(t, { day: b.getAttribute('data-day') }); }; });
     $$('#tl-body [data-done]').forEach(function (b) { b.onclick = function () { toggleDone(b.getAttribute('data-done'), b.getAttribute('data-day') || V.day); }; });
-    $$('#tl-body [data-seam]').forEach(wireSeam);
+    $$('#tl-body [data-seam]').forEach(wireSeam); $$('#tl-body .pl-more').forEach(wireMore);
     if ($('#lf-open')) $('#lf-open').onclick = function () { renderLeft(); UI.sheet('sh-left'); };
     // all-day circles: a long press opens, a tap ticks
     $$('#tl-body .pl-ad').forEach(function (b) { var tmr = null, long = false; b.onpointerdown = function () { long = false; tmr = setTimeout(function () { long = true; var t = taskOf(b.getAttribute('data-open')); if (t) openTask(t); }, 450); }; b.onpointerup = b.onpointerleave = b.onpointercancel = function () { clearTimeout(tmr); }; b.onclick = function (e) { e.stopImmediatePropagation(); if (!long) toggleDone(b.getAttribute('data-open'), V.day); }; });

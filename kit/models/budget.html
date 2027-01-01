@@ -331,6 +331,7 @@ MODEL: YNAB, Emma, Snoop, Spending Tracker, Money Manager, Spendee -->
 .bg-rta:not(.zero) .ui-btn { background: #fff; color: #0f6f3a; }
 .bg-rta.neg .ui-btn { color: var(--over); }
 .bg-cat .ic, .bg-tx .ic, .bg-cg .ic, .bg-topr .ic { --k: #68707f; background: linear-gradient(155deg, color-mix(in srgb, var(--k) 80%, #fff), var(--k)); color: #fff; box-shadow: 0 5px 10px -5px rgba(18, 24, 38, .5); }
+#groups .bg-cat.ui-ghost { background: var(--c); } #groups .bg-cat:is(.ui-ghost, .ui-from) { color: #fff; }
 .bg-cat .ic, .bg-tx .ic { width: 40px; height: 40px; border-radius: 13px; }
 .bg-cat { grid-template-columns: 40px minmax(0, 1fr) auto; min-height: 66px; }
 .bg-cat b, .bg-tx b { font-weight: 600; }
@@ -707,6 +708,26 @@ MODEL: YNAB, Emma, Snoop, Spending Tracker, Money Manager, Spendee -->
     $$('#groups [data-cat]').forEach(function (b) { b.onclick = function () { openCat(b.getAttribute('data-cat')); }; });
     $$('#groups [data-newcat]').forEach(function (b) { b.onclick = function () { nameSheet({ t: 'New category', group: b.getAttribute('data-newcat') }); }; });
     $('#new-group').onclick = function () { nameSheet({ t: 'New group', newGroup: true }); };
+    // hold a category and carry it up, down, or onto another group
+    UI.carry('#groups', { item: '[data-cat]', zone: '[data-cat], .bg-ghead', key: 'data-cat', held: placeMenu, drop: function (id, z) {
+      var g = z.getAttribute('data-g'), on = z.getAttribute('data-cat'); if (on === id) return;
+      if (g) { if (groupOf(id).id !== g) putCat(id, g); return; }
+      var to = groupOf(on), ids = cats().map(function (c) { return c.id; }), at = to.cats.filter(function (c) { return c.id !== id; }).map(function (c) { return c.id; }).indexOf(on); // in that one's place, as the line shows
+      putCat(id, to.id, at + (ids.indexOf(id) < ids.indexOf(on) ? 1 : 0));
+    } });
+  }
+
+  function putCat(id, gid, at) {
+    var g = groupOf(id), c = catOf(id), to = S.groups.filter(function (x) { return x.id === gid; })[0]; if (!c || !to) return; var i = g.cats.indexOf(c);
+    var set = function (from, into, n) { from.cats.splice(from.cats.indexOf(c), 1); into.cats.splice(n == null ? into.cats.length : n, 0, c); save(); V.open = into.id; renderAll(); };
+    set(g, to, at); UI.toast(c.name + (to === g ? ' moved' : ' is in ' + to.name + ' now'), { undo: function () { set(to, g, i); } });
+  }
+  // the same with taps: a category held still, or Move it in the category itself
+  function placeMenu(id) {
+    var g = groupOf(id), c = catOf(id), i = g.cats.indexOf(c), items = [], go = function (gid, at) { return function () { putCat(id, gid, at); }; };
+    if (i) items.push({ i: 'goup', t: 'Move up', on: go(g.id, i - 1) }); if (i < g.cats.length - 1) items.push({ i: 'godown', t: 'Move down', on: go(g.id, i + 1) });
+    S.groups.forEach(function (x) { if (x !== g) items.push({ i: 'swap', t: 'Put in ' + x.name, on: go(x.id) }); });
+    if (items.length) menu(c.name, items);
   }
 
   // what somebody has now is after everything they have already logged, so that spending is covered and what they typed is what is left to plan
@@ -875,7 +896,7 @@ MODEL: YNAB, Emma, Snoop, Spending Tracker, Money Manager, Spendee -->
       targetHtml(c, m) + moveHtml(c, m) +
       '<div class="bg-h"><h2>' + esc(monthLong(m)) + '</h2><span>' + plural(lines.length, 'payment') + '</span></div>' +
       (lines.length ? '<div class="bg-card bg-txl" id="ct-tx">' + lines.slice(0, 60).map(function (t) { return txRow(t, true); }).join('') + '</div>' : '<p class="bg-pnote" style="margin-top:0">Nothing spent here in ' + esc(monthLong(m)) + ' yet.</p>') +
-      '<div class="ui-section"><div class="ui-list">' + rowB('edit', 'Rename or change icon', 'ct-ren') + rowB('delete', 'Delete category', 'ct-del', true) + '</div></div><div style="height:28px"></div>';
+      '<div class="ui-section"><div class="ui-list">' + rowB('edit', 'Rename or change icon', 'ct-ren') + (cats().length > 1 ? rowB('swap', 'Move it', 'ct-place', false, 'Up, down or into another group') : '') + rowB('delete', 'Delete category', 'ct-del', true) + '</div></div><div style="height:28px"></div>';
     var inp = $('#ct-as');
     var put = function (v, note) { putAssign(m, c.id, v); save(); renderPlan(); renderCat(); if (note) UI.toast(note); };
     // on the smallest iPhone the keyboard covers Next, so it is brought up with the box
@@ -891,6 +912,7 @@ MODEL: YNAB, Emma, Snoop, Spending Tracker, Money Manager, Spendee -->
       UI.toast(money(v) + ' moved from ' + o.name, { undo: function () { S.assign = was; save(); renderAll(); } });
     }; });
     wireTarget(c, m); wireMove(c, m);
+    if ($('#ct-place')) $('#ct-place').onclick = function () { UI.close('sh-cat'); placeMenu(c.id); };
     $('#ct-ren').onclick = function () { nameSheet({ t: 'Edit category', cat: c }); };
     $('#ct-del').onclick = function () {
       var used = S.tx.filter(function (t) { return t.cat === c.id; }).length;

@@ -24,7 +24,7 @@ import { kitOf, withKit } from '../lib/kit';
 import { go, goAs, type Route, useSettled } from '../lib/router';
 import { markOf, stillNow, useStill } from '../lib/still';
 import { StillFrame } from '../pieces/Still';
-import { removeTool, saveTool, useTools } from '../lib/tools';
+import { saveTool, useTools } from '../lib/tools';
 import { fixStep, useFreeFix, useTry } from '../lib/try';
 import { PAYS } from '../lib/plan';
 import { getSettings, ownName, track } from '../lib/track';
@@ -41,10 +41,11 @@ import { CUST, custom } from '../lib/askpics';
 import { MENUS } from '../lib/menus';
 import { AppMenu, menuColours } from '../pieces/AppMenu';
 import { AiMade, useAiMade } from '../pieces/AiMade';
-import { shred } from '../pieces/Moment';
+import { takeAway } from '../pieces/Tray';
 import { IdeaButton } from '../pieces/Idea';
 import { LeftNote } from '../pieces/Left';
 import { RemoveSheet } from '../pieces/RemoveSheet';
+import { Versions } from '../pieces/Versions';
 import { HiddenApp, ReportSheet } from '../pieces/Report';
 import { Lockable } from './Locked';
 import { SafeWords } from './Safe';
@@ -306,10 +307,7 @@ function OpenTool({ tool, route }: { tool: Tool; route: Route }) {
         onClose={() => setSure(false)}
         onGo={() => {
           track('tool_removed', { def: tool.def, age_days: Math.floor((Date.now() - tool.made) / 86400000) });
-          if (rem) void setReminder(tool, null);
-          goAs('', () => removeTool(tool.id));
-          shred();
-          toast('Removed');
+          goAs('', () => takeAway(tool));
         }}
       />
       {NATIVE && <ReminderSheet open={remind} onClose={() => setRemind(false)} tool={tool} />}
@@ -843,6 +841,7 @@ function WrittenApp({ tool, wish, fresh = false, onReport }: { tool: Tool; wish:
   const made = useAiMade(tool);
   const [menu, setMenu] = useState(false);
   const [sure, setSure] = useState(false);
+  const [both, setBoth] = useState(false); // the two versions, one over the other, before a change is taken back
   // Back from "Not now" to a change, or from the numbers to call: the box is open again with their words in it (22 December 2026).
   const [kept] = useState(() => takeAsk(tool.id));
   const [change, setChange] = useState(!!kept);
@@ -962,10 +961,8 @@ function WrittenApp({ tool, wish, fresh = false, onReport }: { tool: Tool; wish:
         size="lg"
         className="hb-undo"
         onClick={() => {
-          undoApp(tool.id);
           close();
-          track('app_undo', {});
-          toast('Put back. Undo again to return');
+          setBoth(true);
         }}
       >
         <I.undo /> Undo the last change
@@ -1151,7 +1148,7 @@ function WrittenApp({ tool, wish, fresh = false, onReport }: { tool: Tool; wish:
             ...(tour ? [{ icon: 'bulb', label: 'Show the tips again', short: 'Tips', press: () => (setMenu(false), tipsAgain()) }] : []),
           ]}
           safe={STORE ? { icon: 'shield', label: 'How your apps are kept safe', press: () => (setMenu(false), setSafe(true)) } : undefined}
-          undo={!shut && !!prevHtml(tool.id) ? () => (undoApp(tool.id), setMenu(false), track('app_undo', {}), toast('Put back. Undo again to return')) : undefined}
+          undo={!shut && !!prevHtml(tool.id) ? () => (setMenu(false), setBoth(true)) : undefined}
           onReport={() => (setMenu(false), onReport ? onReport() : setReport(true))}
           onRemove={() => (setMenu(false), setSure(true))}
         />
@@ -1162,9 +1159,18 @@ function WrittenApp({ tool, wish, fresh = false, onReport }: { tool: Tool; wish:
         onClose={() => setSure(false)}
         onGo={() => {
           track('tool_removed', { def: tool.def, age_days: Math.floor((Date.now() - tool.made) / 86400000) });
-          if (rem) void setReminder(tool, null);
-          goAs('', () => removeTool(tool.id));
-          shred();
+          goAs('', () => takeAway(tool));
+        }}
+      />
+      <Versions
+        id={tool.id}
+        open={both}
+        onClose={() => setBoth(false)}
+        onGo={() => {
+          setBoth(false);
+          undoApp(tool.id);
+          track('app_undo', {});
+          toast('Put back. Undo again to return');
         }}
       />
       <Sheet open={menu && !MENUS} onClose={() => setMenu(false)} title={tool.name}>
@@ -1186,10 +1192,8 @@ function WrittenApp({ tool, wish, fresh = false, onReport }: { tool: Tool; wish:
             <Slab
               size="lg"
               onClick={() => {
-                undoApp(tool.id);
                 setMenu(false);
-                track('app_undo', {});
-                toast('Put back. Undo again to return');
+                setBoth(true);
               }}
             >
               <I.undo /> Undo the last change

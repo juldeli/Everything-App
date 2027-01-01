@@ -1,0 +1,11 @@
+/* An app before and after a change, one over the other, with a line to pull (src/pieces/Versions.tsx). */
+.vs { display: flex; flex-direction: column; align-items: stretch; gap: 12px; }
+.app .vs .vs-ask { margin: -4px 0 0; text-align: center; font: 400 15px/20px -apple-system, system-ui, sans-serif; color: var(--ink2); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
+.vs-tabs { display: flex; justify-content: space-between; align-self: center; width: min(264px, 31dvh); margin: -6px 0 -10px; }
+.vs-tabs button { appearance: none; border: 0; background: none; min-height: 44px; min-width: 44px; padding: 0 4px; color: var(--ink2); font: 600 15px/20px -apple-system, system-ui, sans-serif; transition: color .2s linear; }
+.vs-tabs .is-on { color: var(--ink); }
+.vs-two { position: relative; align-self: center; width: min(264px, 31dvh); height: 52dvh; max-height: 480px; border-radius: 20px; overflow: hidden; isolation: isolate; display: flex; touch-action: none; cursor: ew-resize; background: var(--abg, var(--card)); box-shadow: 0 0 0 .5px rgba(0, 0, 0, .14), 0 8px 24px rgba(0, 0, 0, .14); }
+.vs-two .aq-app-in { border-radius: 0; }
+.vs-was { position: absolute; inset: 0; display: flex; }
+.vs-line { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: #fff; box-shadow: 0 0 6px rgba(0, 0, 0, .35); pointer-events: none; }
+.vs-line b { position: absolute; left: 50%; top: 50%; width: 32px; height: 32px; margin: -16px; border-radius: 50%; background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke='%23333' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12.500 11.500L8 16l4.500 4.500M19.500 11.500L24 16l-4.500 4.500'/%3E%3C/svg%3E") center / contain; box-shadow: 0 2px 8px rgba(0, 0, 0, .35); }

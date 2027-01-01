@@ -375,7 +375,7 @@ def part_made(browser):
         p.press('Remove this app')
         p.press('Remove it')
         p.wait(600)
-        if p.read('app:aiapp001') is not None or p.read('app-link:aiapp001') is not None: fault('made', f'{kind}: Remove left the app, or the name in its link, on the phone')
+        if any(t['id'] == 'aiapp001' for t in p.read('tools')): fault('made', f'{kind}: Remove left the app in the library')  # it waits in the tray with its link (tests/native.py, tray)
         if not iphone: p.open('')
         p.follow(names['Plant Diary'])
         p.private('made, once it is removed')

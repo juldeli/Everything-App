@@ -74,7 +74,7 @@ import { type ModelId, MODEL_HAS, aiKitPage, loadModel, retitle, themeModel, wit
 import { kitOf } from '../lib/kit';
 import { forWhom } from '../lib/host';
 import { modelIsOff } from '../lib/off';
-import { featuresOf, leaderNamed, withOff } from '../lib/features';
+import { featuresOf, forGrown, leaderNamed, offOf, withOff } from '../lib/features';
 import { keepQs, stepsFor } from '../lib/kinds';
 import { matchSent, shelfOn } from '../lib/match';
 import { filledFor, oursAsBrief } from '../lib/ours';
@@ -948,11 +948,11 @@ export function Journey({ wish, quiet = false, k = '', from = null, onBack, onFa
       m.state = 'loading';
       void (modelIsOff(brief.model) ? Promise.resolve('') : loadModel(brief.model)).then((html) => {
         if (ended.current) return;
-        m.html = html;
+        m.html = html = forGrown(html, m.id || '', wish);
         m.state = html ? 'ready' : 'none';
         // Ours, and it could not be had: it is written for them after all, so the AI asks its questions first.
         if (!html && OURS && ask.current.text === oursAsBrief(m.id as ModelId)) return run('ask', ask.current, ASK);
-        const parts = html ? askable(m.id, featuresOf(html)) : []; // only real extras (lib/extras.ts)
+        const parts = html && !offOf(html).includes('kids') ? askable(m.id, featuresOf(html)) : []; // only real extras (lib/extras.ts), and between grown-ups none: pocket money and checking are for children
         // The parts they asked for in their own words are in, and never asked about or shown as picked for them (26 December 2026). One left
         // over is not worth a screen: it is in as well (lib/extras.ts).
         const given = askedParts(wish, parts, m.id || '');
@@ -1045,7 +1045,7 @@ export function Journey({ wish, quiet = false, k = '', from = null, onBack, onFa
       const fq = featQ.current;
       const parts = d.model && fq ? featuresOf(made.html) : [];
       const picked = wantedParts(fq, ans);
-      const plain = parts.length ? withOff(made.html, leftOut(d.model || '', parts, picked).map((f) => f.id)) : made.html;
+      const plain = forGrown(parts.length ? withOff(made.html, leftOut(d.model || '', parts, picked).map((f) => f.id)) : made.html, d.model || '', wish);
       // An app the AI wrote on the kit wears exactly the look they picked, whatever colours it wrote itself.
       // A copy of an app they named keeps the colours read from that app's own screens (its brief), not a look guessed for it.
       const dressed = d.model ? made.html : aiKitPage(made.html, brief.named ? null : lookObj);
@@ -1127,7 +1127,7 @@ export function Journey({ wish, quiet = false, k = '', from = null, onBack, onFa
               track('app_make', { stage: 'fail', kind: 'journey', at: 'check', why: turned ? 'declined' : clear.why });
               return tick();
             }
-            if (clear.html !== last) pol.html = d.model ? retitle(parts.length ? withOff(clear.html, leftOut(d.model || '', parts, picked).map((f) => f.id)) : clear.html, named || brief.name) : callIt(clear.html);
+            if (clear.html !== last) pol.html = d.model ? retitle(forGrown(parts.length ? withOff(clear.html, leftOut(d.model || '', parts, picked).map((f) => f.id)) : clear.html, d.model || '', wish), named || brief.name) : callIt(clear.html);
             pol.state = 'done';
             return tick();
           }
@@ -1319,7 +1319,7 @@ export function Journey({ wish, quiet = false, k = '', from = null, onBack, onFa
     }
     const fq = featQ.current;
     const parts = d.model && fq ? featuresOf(d.text) : [];
-    const page = d.model ? retitle(parts.length ? withOff(d.text, leftOut(d.model || '', parts, wantedParts(fq, ans)).map((f) => f.id)) : d.text, named || brief.name) : '';
+    const page = d.model ? retitle(forGrown(parts.length ? withOff(d.text, leftOut(d.model || '', parts, wantedParts(fq, ans)).map((f) => f.id)) : d.text, d.model || '', wish), named || brief.name) : '';
     const text = d.model ? '' : withPicks(pol.html);
     const html = d.model ? page : drawn(text);
     const given = (d.model ? '' : planName(pol.html)) || brief.name || 'My app';

@@ -14,7 +14,7 @@ import { isIOS, isStandalone } from '../lib/util';
 import { I, IconBtn, Sheet, Slab, Switch, toast } from '../ui/kit';
 import { useCalmFrame } from './Journey';
 import { markStyle, useLook } from './Home';
-import { RestoreRow, StoreRows } from './YouStore';
+import { GoneRow, RestoreRow, StoreRows } from './YouStore';
 import type { Tool } from '../recipe/types';
 import { LineIcon } from '../ui/icons';
 import { PAYS, payOn, plansHere, usePlan } from '../lib/plan';
@@ -185,6 +185,7 @@ function WebRows() {
           </a>
         </div>
         <div className="y-group">
+          <GoneRow />
           <button type="button" className="y-row y-link y-danger" onClick={() => setSheet('reset')}>
             <span className="y-ico" style={{ ['--t' as string]: '#ff3b30' }}><I.undo /></span>
             <span className="r-main"><span className="r-title">Reset the app</span></span>

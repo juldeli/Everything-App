@@ -2,7 +2,7 @@
 
 Written by `node scripts/moves-list.mjs` from the code itself (Next round 71, 29 December 2026); never by hand. `npm run check` fails when a move that is seen many times
 a day takes longer than 0.3 seconds, or a sheet or a screen longer than half a second, with no reason in that file. "There by" is when it has gone 95 hundredths of its
-way: a spring's last hundredths are not seen. 557 in the styles, 63 started by a script.
+way: a spring's last hundredths are not seen. 562 in the styles, 63 started by a script.
 
 ## Many times a day
 
@@ -382,6 +382,8 @@ way: a spring's last hundredths are not seen. 557 in the styles, 63 started by a
 | `.pl-seam` | opacity | 160 | 152 |  |
 | `.pl-grip.back` | transform | 424 | 303 |  |
 | `.pl-seam.back` | transform, opacity | 424 | 303 |  |
+| `.pl-more i` | transform | 160 | 82 |  |
+| `.pl-now.back` | padding-bottom | 424 | 303 |  |
 | `.pl-roll.up` | pl-roll | 160 | 82 |  |
 | `.pl-roll.dn` | pl-roll | 160 | 82 |  |
 
@@ -504,6 +506,7 @@ way: a spring's last hundredths are not seen. 557 in the styles, 63 started by a
 | `.wa-boost` | background, color | 160 | 152 |  |
 | `.wa-num b` | color | 300 | 217 |  |
 | `.wa-num span` | color | 300 | 217 |  |
+| `.wn-pull::before` | scale | 614 | 284 |  |
 | `.wn-pic` | transform | 614 | 284 |  |
 
 **kit/models/weight.html** (weight)
@@ -667,6 +670,18 @@ way: a spring's last hundredths are not seen. 557 in the styles, 63 started by a
 | `html[data-native] .app` | background-color, color, bottom | 250 | 145 |  |
 | `html[data-native] .app:has(.ap-frame)` | background-color, color | 200 | 145 |  |
 | `.h-fade::before` | opacity | 120 | 114 |  |
+
+**src/tray.css** (our screens)
+
+| What | Its | Takes, ms | There by | Longer because |
+|---|---|---|---|---|
+| `.tr-slot .tr-tile.is-new` | tr-in | 420 | 183 |  |
+
+**src/versions.css** (our screens)
+
+| What | Its | Takes, ms | There by | Longer because |
+|---|---|---|---|---|
+| `.vs-tabs button` | color | 200 | 190 |  |
 
 **src/you.css** (menus and You)
 
@@ -914,10 +929,10 @@ way: a spring's last hundredths are not seen. 557 in the styles, 63 started by a
 | `field, line 75` | src/pieces/RiseStage.tsx, first time, making and paying | rare | worked out on the way |
 | `stand, line 90` | src/pieces/RiseStage.tsx, first time, making and paying | rare | worked out on the way |
 | `x, line 20` | src/pieces/SmoothTest.tsx, first time, making and paying | rare | 1200 |
-| `el, line 814` | src/screens/Home.tsx, an app removed | rare | 240 |
-| `x, line 823` | src/screens/Home.tsx, an app removed | rare | 160 |
-| `x, line 833` | src/screens/Home.tsx, an app removed | rare | 340 |
-| `x, line 843` | src/screens/Home.tsx, an app removed | rare | 260 |
+| `el, line 815` | src/screens/Home.tsx, an app removed | rare | 240 |
+| `x, line 824` | src/screens/Home.tsx, an app removed | rare | 160 |
+| `x, line 834` | src/screens/Home.tsx, an app removed | rare | 340 |
+| `x, line 844` | src/screens/Home.tsx, an app removed | rare | 260 |
 | `e, line 505` | src/screens/Journey.tsx, first time, making and paying | rare | 300 |
 | `paper, line 842` | src/screens/PayV.tsx, first time, making and paying | rare | 320 |
 | `hero, line 844` | src/screens/PayV.tsx, first time, making and paying | rare | 320 |
@@ -931,13 +946,13 @@ way: a spring's last hundredths are not seen. 557 in the styles, 63 started by a
 | `no?, line 1012` | src/screens/PayV.tsx, first time, making and paying | rare | 120 |
 | `sheet, line 1013` | src/screens/PayV.tsx, first time, making and paying | rare | worked out on the way |
 | `hero, line 1014` | src/screens/PayV.tsx, first time, making and paying | rare | worked out on the way |
-| `e, line 514` | src/screens/ToolHost.tsx, opening and closing an app | many | worked out on the way |
-| `e, line 545` | src/screens/ToolHost.tsx, opening and closing an app | many | worked out on the way |
-| `e, line 567` | src/screens/ToolHost.tsx, opening and closing an app | many | 180 |
-| `e, line 645` | src/screens/ToolHost.tsx, opening and closing an app | many | worked out on the way |
-| `r, line 709` | src/screens/ToolHost.tsx, opening and closing an app | many | worked out on the way |
-| `e, line 732` | src/screens/ToolHost.tsx, opening and closing an app | many | worked out on the way |
-| `x, line 774` | src/screens/ToolHost.tsx, opening and closing an app | many | 400 |
+| `e, line 512` | src/screens/ToolHost.tsx, opening and closing an app | many | worked out on the way |
+| `e, line 543` | src/screens/ToolHost.tsx, opening and closing an app | many | worked out on the way |
+| `e, line 565` | src/screens/ToolHost.tsx, opening and closing an app | many | 180 |
+| `e, line 643` | src/screens/ToolHost.tsx, opening and closing an app | many | worked out on the way |
+| `r, line 707` | src/screens/ToolHost.tsx, opening and closing an app | many | worked out on the way |
+| `e, line 730` | src/screens/ToolHost.tsx, opening and closing an app | many | worked out on the way |
+| `x, line 772` | src/screens/ToolHost.tsx, opening and closing an app | many | 400 |
 | `c, line 189` | src/screens/You2.tsx, menus and You | daily | 900 |
 | `s, line 83` | src/ui/Swap.tsx, menus and You | daily | worked out on the way |
 | `g, line 909` | kit/v1/kit.js, every mini app | many | 240 |

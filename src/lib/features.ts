@@ -67,6 +67,13 @@ export function offOf(html: string): string[] {
     .filter((x) => ID.test(x));
 }
 
+/** Grown-ups who share a home, in a wish that says nothing of children. */
+const GROWN = /\b(?:boyfriends?|girlfriends?|husbands?|wife|wives|hubby|fianc[eé]e?|partners?|spouse|other half|flat ?mates?|house ?mates?|room ?mates?|flat ?share|house ?share|couples?|grown[- ]?ups?|adults?)\b/i;
+const YOUNG = /\b(?:kids?|child(?:ren)?s?|sons?|daughters?|boys?|girls?|toddlers?|teens?|teenagers?|famil(?:y|ies)|nephews?|nieces?|grand ?(?:son|daughter|child|children|kids?))\b/i;
+/** Our chore chart speaks of children unless the wish was for a partner or a flatmate (1 January 2027: "star chart for my boyfriend" opened on "Add a
+ *  child"). Written as a part that is off, "kids", so that it stays with the page as the others do; the app asks once, on its first screen, and keeps it. */
+export const forGrown = (html: string, kind: string, wish: string): string => (kind === 'chores' && html && GROWN.test(wish) && !YOUNG.test(wish) ? withOff(html, [...offOf(html), 'kids']) : html);
+
 /** The page with exactly these parts switched off. */
 export function withOff(html: string, off: string[]): string {
   const tag = /<html\b[^>]*>/i.exec(html)?.[0];

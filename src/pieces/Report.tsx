@@ -10,7 +10,7 @@ import { Drawing } from './Moment';
 import { RemoveSheet } from './RemoveSheet';
 import { type Reason, hideApp, reportState, useHidden } from '../lib/report';
 import { go, goAs } from '../lib/router';
-import { removeTool } from '../lib/tools';
+import { deleteTool } from '../lib/tools';
 import { getSettings, track } from '../lib/track';
 import type { Tool } from '../recipe/types';
 import { useCalmFrame } from '../screens/Journey';
@@ -156,9 +156,10 @@ export function HiddenApp({ tool }: { tool: Tool }) {
         name={tool.name}
         open={sure}
         onClose={() => setSure(false)}
+        forGood
         onGo={() => {
           track('tool_removed', { def: tool.def, age_days: Math.floor((Date.now() - tool.made) / 86400000), how: 'hidden' });
-          goAs('', () => removeTool(tool.id)); // the page goes with its app, never "not on this device" for a moment
+          goAs('', () => deleteTool(tool.id)); // the page goes with its app, never "not on this device" for a moment
           toast('Removed');
         }}
       />

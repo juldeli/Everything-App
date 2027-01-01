@@ -700,7 +700,7 @@ def walk2(w):
     w.tap('Remove it', 1600)
     w.stop('removed')
     left = [k for k in w.page.evaluate("Object.keys(JSON.parse(localStorage.getItem('__files') || '{}'))") if re.match(r'(app|d)[%:]|app-', k)]
-    w.must(not left, f'removed, and still on the phone: {left}', 'lost')
+    w.must(w.page.locator('.tr, .k-toast-do').count() > 0, f'removed, and no way back is offered, with this left on the phone: {left}', 'lost')
 
 
 def walk3(w):

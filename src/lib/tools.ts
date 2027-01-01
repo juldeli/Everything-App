@@ -2,7 +2,7 @@
 import { useCallback } from 'react';
 import { read, remove, useStore, write } from './store';
 import { type Hue, type Tool, checkTool } from '../recipe/types';
-import { alertsSet, reminderOf, setReminder, unring } from './native';
+import { alertsSet, type Reminder, reminderOf, setReminder, unring } from './native';
 import { APP_LINKS } from '../config';
 
 const NONE: Tool[] = [];
@@ -57,20 +57,64 @@ export function saveTool(t: Tool): void {
 }
 
 // Everything kept beside an app the AI wrote: its page, the one before it, and every answer, colour, row brought in and
-// yes the person gave it. All of it goes when the app is removed (until 22 December the rows brought in, and more, stayed).
+// yes the person gave it. All of it goes when the app is deleted for good (until 22 December the rows brought in, and more, stayed).
 const BESIDE = ['app', 'app-prev', 'app-past', 'app-plan', 'app-plan-prev', 'app-setup', 'app-reveal', 'app-moment', 'app-import', 'app-font', 'app-accent', 'app-tour', 'app-ideas-used', 'app-ideas-off', 'app-place', 'app-ai', 'app-stuck', 'app-left', 'app-left-ok', 'app-room', 'app-reported', 'reminder-was', 'try-hint', 'app-top', 'app-kind', ...(APP_LINKS ? ['app-link'] : [])];
 
 /** Told of an app just before it goes, while its page is still there: a report of it that waits for a signal takes the page with it (lib/post.ts). */
 export const beforeGone: ((id: string) => void)[] = [];
 
-export function removeTool(id: string): void {
+/** A removed app waits with everything in it for 30 days, as a deleted photo does on an iPhone (1 January 2027). Until then a slip of the finger lost a
+ *  year of somebody's weight for good. `place`: where it stood in the list. `rem`: its daily reminder. */
+export type Gone = { tool: Tool; at: number; place: number; rem?: Reminder };
+const GONE = 'tools-gone';
+const NO_GONE: Gone[] = [];
+export const GONE_DAYS = 30;
+const DAY = 86400000;
+export const getGone = (): Gone[] => read<Gone[]>(GONE, NO_GONE);
+export const useGone = (): Gone[] => useStore<Gone[]>(GONE, NO_GONE);
+/** How many days are left for it, one at least. */
+export const daysLeft = (g: Gone): number => Math.max(1, Math.min(GONE_DAYS, Math.ceil(GONE_DAYS - (Date.now() - g.at) / DAY)));
+
+function off(id: string): void {
   for (const f of beforeGone) f(id);
   if (reminderOf(id)) void setReminder({ id, name: '' }, null); // however it is removed, its daily reminder stops
   void alertsSet({ id, name: '' }, []);
   void unring(id);
-  write('tools', getTools().filter((t) => t.id !== id));
+}
+
+export function removeTool(id: string): void {
+  const all = getTools();
+  const place = all.findIndex((t) => t.id === id);
+  if (place < 0) return;
+  const rem = reminderOf(id);
+  off(id);
+  write(GONE, [{ tool: all[place], at: Date.now(), place, ...(rem && { rem }) }, ...getGone().filter((g) => g.tool.id !== id)]);
+  write('tools', all.filter((t) => t.id !== id));
+}
+
+/** Back where it stood, with everything in it. */
+export function restoreTool(id: string): void {
+  const g = getGone().find((x) => x.tool.id === id);
+  if (!g) return;
+  const all = getTools().filter((t) => t.id !== id);
+  all.splice(Math.min(g.place, all.length), 0, g.tool);
+  write('tools', all);
+  write(GONE, getGone().filter((x) => x.tool.id !== id));
+  if (g.rem) void setReminder(g.tool, g.rem);
+}
+
+/** For good: the app, what it saved and everything beside it. */
+export function deleteTool(id: string): void {
+  off(id);
+  if (getTools().some((t) => t.id === id)) write('tools', getTools().filter((t) => t.id !== id));
+  if (getGone().some((g) => g.tool.id === id)) write(GONE, getGone().filter((g) => g.tool.id !== id));
   remove('d:' + id);
   for (const k of BESIDE) remove(k + ':' + id);
+}
+
+/** At every start: what has waited its 30 days goes. */
+export function emptyGone(): void {
+  for (const g of getGone()) if (Date.now() - g.at > GONE_DAYS * DAY) deleteTool(g.tool.id);
 }
 
 /** A tool's own data, with a setter that takes the next value or an updater. */

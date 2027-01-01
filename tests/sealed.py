@@ -399,8 +399,7 @@ def t_hang(b, e):
         if not w.page.locator('.h-ban', has_text='Stuck').count(): break
         w.page.wait_for_timeout(200)
     assert w.page.locator('.h-ban', has_text='Stuck').count() == 0, 'the app that froze could not be removed'
-    left = w.read('app:stuck1')
-    assert left is None, 'the page of a removed app is still on the phone'
+    assert not any(t['id'] == 'stuck1' for t in w.read('tools') or []), 'the app that froze is still in the library'
     return w
 
 

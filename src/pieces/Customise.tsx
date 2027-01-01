@@ -35,7 +35,8 @@ import { Make } from '../screens/Make';
 import { LineIcon } from '../ui/icons';
 import { comeUp, I, useSheetFocus } from '../ui/kit';
 import { partWord } from './part-names';
-import { AppPic, type Lit, TELL } from './AppPic';
+import { AppPic, type Lit } from './AppPic';
+import { pictureOf } from './picture';
 import { Tile, partName, shortName, thingsFor } from './choice';
 
 export type Props = {
@@ -59,14 +60,6 @@ export type Props = {
 };
 
 const calm = (): boolean => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
-/** Whatever they have saved in it, in the page as it is now: the picture that stands in for the app while its own page starts again. */
-function pictureOf(id: string, html: string): string {
-  const kv = read<Record<string, unknown>>('d:' + id, {});
-  const font = appFontId(id);
-  return peekDoc(forWhom(html), kv, appSetup(id), Object.keys(kv).length ? [] : appBrought(id), font ? fontById(font) : null, appAccent(id) || null, {
-    head: "<script>document.documentElement.classList.add('in-strip')</" + 'script>' + STRIP + TELL,
-  });
-}
 // What an idea of the AI's is about, for its picture: it writes only the words. The first word that is here decides.
 const ABOUT: [RegExp, string][] = [
   [/photo|picture|camera|snap/i, 'camera'], [/chart|graph|stat|compare|each .* costs?|spend/i, 'chart'], [/trend|progress|over time/i, 'trend'], [/budget|money|price|cost|pay/i, 'wallet'],

@@ -55,6 +55,12 @@ def undo(page, tap=False, timeout=15000):
     return was
 
 
+def go_back(page, tap=False):
+    """Undo in an app's menu (open already): the two versions, one over the other, and the button that changes it (pieces/Versions.tsx)."""
+    press(row(page, 'Undo the last change'), tap)
+    press(page.locator('.vs').get_by_role('button', name=re.compile('^(Go back to before|Bring the change back)$')), tap)
+
+
 def menu(page, tap=False):
     """An app's menu, from the gear."""
     press(page.locator('.hb-gear'), tap)

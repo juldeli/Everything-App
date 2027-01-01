@@ -2109,7 +2109,7 @@ def ai_builder(browser, tag, width, height, dark):
     assert made('change')[-1]['wish'].startswith('a tally counter') and 'v1' in made('change')[-1]['html'], 'a change must send the app as it is and what was first asked for'
     looks.menu(page)
     r.check('written app menu', shot=True)
-    looks.row(page, 'Undo the last change').click()
+    looks.go_back(page)
     inner.locator('#v', has_text='v1').wait_for(timeout=8000)
     page.wait_for_selector('.k-sheet', state='detached')
     # A small change is made as edits: only the edits come back, nothing is rewritten, and what was saved is kept.

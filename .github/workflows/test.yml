@@ -102,11 +102,9 @@ jobs:
         env:
           PART: ${{ matrix.part }}
         run: |
-          mkdir -p said
-          t=$SECONDS
           # No part is longer than 15 minutes (tests/speed.py), so one that says nothing after 25 hangs: it fails then, and does not hold the run (listen-webkit, 24 December: 46 minutes)
-          timeout --kill-after=20 1500 bash tests/part.sh "$PART" > "said/$PART.txt" 2>&1 && echo passed > "said/$PART.how" || echo "did NOT pass" > "said/$PART.how"
-          echo "$((SECONDS - t)) seconds" >> "said/$PART.how"
+          # One that fails gets one second go by itself, and is named for it (scripts/part-twice.sh).
+          MOST=1500 bash scripts/part-twice.sh "$PART" said || true
           cp tests/apps-pass.json "said/$PART.pass.json"
           grep -hE "FAULT|did not|stopped:" "said/$PART.txt" | head -20 || true
           tail -c 6000 "said/$PART.txt"

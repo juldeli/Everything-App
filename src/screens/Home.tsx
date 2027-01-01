@@ -38,6 +38,7 @@ import { RiseStage, useRise, warmRise } from '../pieces/RiseStage';
 import { RISE_APPS } from '../lib/rise';
 import { LockMark, PlanLine } from './Locked';
 import { RemoveSheet } from '../pieces/RemoveSheet';
+import { takeAway, Tray, TRAY } from '../pieces/Tray';
 import { ReportSheet } from '../pieces/Report';
 import { shelfOn } from '../lib/match';
 import { opensAnyway } from './HaveIt';
@@ -49,7 +50,7 @@ import { StillFrame } from '../pieces/Still';
 import { sfx } from '../lib/sound';
 import { haptic, keyboardAway } from '../lib/native';
 import { useStore, write } from '../lib/store';
-import { getTools, removeTool, saveTool, useTools } from '../lib/tools';
+import { getTools, saveTool, useGone, useTools } from '../lib/tools';
 import { SETTINGS0, type Settings, buzzOn, patchSettings, setTracking, track, setHelp, tooYoung } from '../lib/track';
 import { copyText, linkOf } from '../lib/links';
 import { cx, isIOS, isStandalone, uid } from '../lib/util';
@@ -792,7 +793,7 @@ export function HoldMenu() {
           onGo={() => {
             track('tool_removed', { def: going.def, age_days: Math.floor((Date.now() - going.made) / 86400000), how: 'hold' });
             // Its card shrinks away where it is, then its place closes and the cards under it glide up. No message: the card going away is the answer.
-            leaveCard(going.id, () => removeTool(going.id));
+            leaveCard(going.id, () => takeAway(going));
           }}
         />
       )}
@@ -1493,7 +1494,8 @@ function Library({ tools, ai }: { tools: Tool[]; ai: boolean }) {
   const bans = useRef<HTMLDivElement>(null);
   const cards = useCards(tools, ai);
   useFades(bans);
-  const fit = useBanFit(bans, all.length, cards.length, STORE && cards.length ? ALL : 0);
+  const gone = useGone().length > 0;
+  const fit = useBanFit(bans, all.length, cards.length, (STORE && cards.length ? ALL : 0) + (gone ? TRAY : 0));
   // Arriving by a screen change, the page itself slides or rises into place: the cards do not rise in one by one as
   // well (two animations at once looked messy coming back from an app; Julian, 16 December).
   const [byMove] = useState(isMoving);
@@ -1532,6 +1534,7 @@ function Library({ tools, ai }: { tools: Tool[]; ai: boolean }) {
           ))}
           {STORE && cards.length > 0 && <PlainIdeas picks={cards} rows={fit.rows} n={all.length} />}
           {!STORE && fit.rows > 0 && <NextIdeas picks={cards} rows={fit.rows} w={fit.iw} h={fit.ih} tools={all} />}
+          <Tray />
         </div>
         <i className="h-fade is-foot" aria-hidden="true" />
       </div>

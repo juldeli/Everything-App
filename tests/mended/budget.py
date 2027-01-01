@@ -301,3 +301,13 @@ def rows_brought_in_while_it_was_made_are_asked_about_too(a):
     "The same rows, brought in before the app was there, went in without a word."
     lists = [{'rows': [_row('2026-12-03', 'Hotel', 210), _row('2026-12-04', 'Gas', 38.2)], 'name': 'a'}, {'rows': [_row('2026-12-06', 'Cafe', 4), _row('2026-12-07', 'Cafe', 5)], 'name': 'b'}]
     _ready(a, 'empty', lists); a.wait(900); a.tap('I spent it'); a.wait(1500); a.tap('I spent it'); a.wait(1500); a.yes(_amts(a) == [-210, -38.2, -5, -4], f'after both: {_amts(a)}'); a.yes('4 payments added' in a.text(), 'it is not said')
+
+
+def a_category_can_be_carried_where_you_want_it(a):
+    "Categories stood in the order they were made in, for good: a new one was always last, and never in another group (1 January 2027)."
+    st = _state(); st['budget:v1']['groups'][1]['cats'].append(_cat('fun', 'Fun')); a.open(st); a.tap(css='[data-g=g2]'); a.wait(600)
+    o = lambda: {g['id']: [c['id'] for c in g['cats']] for g in _s(a)['groups']}
+    a.carry('[data-cat=fun]', '[data-cat=food]'); a.yes(o()['g2'] == ['fun', 'food', 'bus'], f'carried to the top: {o()}'); _undo(a); a.yes(o()['g2'] == ['food', 'bus', 'fun'], f'Undo: {o()}')
+    a.carry('[data-cat=food]', '[data-cat=bus]'); a.yes(o()['g2'] == ['bus', 'food', 'fun'], f'carried down one: {o()}')
+    a.carry('[data-cat=food]', '[data-g=g1]'); a.yes(o()['g2'] == ['bus', 'fun'] and o()['g1'] == ['rent', 'food'], f'carried onto another group: {o()}'); a.yes(a.count('[data-cat=food]'), 'its new group stayed shut')
+    a.js("document.querySelector('[data-cat=food]').click()"); a.wait(700); a.js("document.querySelector('#ct-place').click()"); a.wait(700); a.tap('Put in Everyday'); a.wait(500); a.yes(o()['g2'] == ['bus', 'fun', 'food'], f'by taps: {o()}')

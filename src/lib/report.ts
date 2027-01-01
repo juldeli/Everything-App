@@ -12,7 +12,7 @@ import { withoutName } from './keep';
 import { withKit } from './kit';
 import { keptAs } from './plans';
 import { read, useStore, write } from './store';
-import { getTools } from './tools';
+import { getGone, getTools } from './tools';
 import { getSettings, ownName, silent, track } from './track';
 
 /** Our email, as text on the report and on every screen that says no (row 3.4 of tests/launch.md), and where "Tell us" writes to.
@@ -102,7 +102,7 @@ const NONE: Hidden = {};
 export const useHidden = (id: string): boolean => !!useStore<Hidden>(HIDDEN, NONE)[id] && STORE;
 
 export function hideApp(id: string, on: boolean): void {
-  const here = new Set(getTools().map((t) => t.id));
+  const here = new Set([...getTools(), ...getGone().map((g) => g.tool)].map((t) => t.id)); // one that waits in the tray comes back hidden
   const all: Hidden = Object.fromEntries(Object.entries(read<Hidden>(HIDDEN, NONE)).filter(([k]) => k !== id && here.has(k)));
   if (on) all[id] = Date.now();
   write(HIDDEN, all);

@@ -873,7 +873,7 @@
     var place = function () { ghost.style.translate = (x - x0) + 'px ' + (y - y0) + 'px'; };
     var look = function () {
       var e = doc.elementFromPoint(x, y), z = e && e.closest ? e.closest(box._carry.zone) : null; if (z && !box.contains(z)) z = null;
-      if (z === over) return; if (over) over.classList.remove('ui-onto', 'is-after', 'is-before'); over = z; if (z) { z.classList.add('ui-onto'); if (box._carry.item === box._carry.zone) z.classList.add(it.compareDocumentPosition(z) & 4 ? 'is-after' : 'is-before'); if (!z.contains(it)) feel('tick'); }
+      if (z === over) return; if (over) over.classList.remove('ui-onto', 'is-after', 'is-before'); over = z; if (z) { z.classList.add('ui-onto'); if (z.matches(box._carry.item)) z.classList.add(it.compareDocumentPosition(z) & 4 ? 'is-after' : 'is-before'); if (!z.contains(it)) feel('tick'); }
       ghost.classList.toggle('is-small', !!z && z.offsetWidth < r0.width * .7); // small over a small place, so the place is seen
     };
     var run = function () { // near the top or the foot the page goes along

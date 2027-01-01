@@ -259,3 +259,22 @@ def a_plan_is_carried_to_another_day(a):
     a.yes(row('Emails'), 'no Emails'); a.carry('[data-here]', '#week [data-d="2026-12-12"]'); got = [(t['date'], t['start']) for t in a.saved['planner:v1']['tasks'] if t['title'] == 'Emails']; a.yes(got == [('2026-12-12', '09:00')], f'carried to Saturday: {got}')
     a.tap('Undo', wait=900); got = [t['date'] for t in a.saved['planner:v1']['tasks'] if t['title'] == 'Emails']; a.yes(got == ['2026-12-11'], f'taken back: {got}')
     a.yes(row('Plan'), 'no Plan'); a.carry('[data-here]', '#week [data-d="2026-12-13"]'); a.yes(not row('Plan'), 'it is still on the day it left'); a.tap(css='#week [data-d="2026-12-12"]'); a.yes(row('Plan'), 'the other days lost it')
+
+def what_is_on_now_can_take_longer(a):
+    "Running late took a page for every plan after it (1 January 2027). The foot of the card of now is pulled, and only what is in the way moves on."
+    def pull(dy, up=True):
+        r = a.js("(() => { const r = document.querySelector('.pl-more').getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2] })()"); m = a.page.mouse; m.move(*r); m.down()
+        for i in range(1, 9): m.move(r[0], r[1] + dy * i / 8)
+        if up: m.up(); a.wait(1000)
+    got = lambda: [(t['title'], t['start'], t['mins']) for t in a.saved['planner:v1']['tasks'] if t['date'] == '2026-12-11' and t['rep']['kind'] == 'once']
+    start = [('Emails', '09:00', 30), ('Plan', '09:30', 60), ('Walk', '11:00', 30)]
+    a.open(_MEET(), at='2026-12-11T06:00'); a.yes(a.count('.pl-more') == 0, 'what has not begun can be pulled')
+    a.open(_MEET(), at='2026-12-11T09:20')
+    pull(24, up=False); a.yes('09:00 to 09:50' in a.text() and '30 min left' in a.text() and '09:50' in a.js("document.querySelector('.pl-line').innerText") and '11:00' in a.js("document.querySelector('.pl-line').innerText"), 'the times do not change under the finger'); a.page.mouse.up(); a.wait(1000)
+    a.yes(got() == [('Emails', '09:00', 50), ('Plan', '09:50', 60), ('Walk', '11:00', 30)], f'twenty minutes more: {got()}')
+    a.yes('Emails until 09:50. Plan moved to 09:50' in a.text(), 'it does not say what it moved')
+    a.tap('Undo', wait=900); a.yes(got() == start, f'taken back: {got()}')
+    pull(72); a.yes(got() == [('Emails', '09:00', 90), ('Plan', '10:30', 60), ('Walk', '11:30', 30)], f'an hour more: {got()}'); a.tap('Undo', wait=900)
+    pull(-300); a.yes(got() == [('Emails', '09:00', 25), *start[1:]], f'done sooner never ends before now, and moves nothing: {got()}')
+    a.open(_with(_daily('Emails', '2026-12-09', '09:00', 30), _daily('Plan', '2026-12-09', '09:30', 60)), at='2026-12-11T09:20')
+    pull(12); a.yes('just today' in a.text(), 'it does not say that it is for today'); a.tap(css='[data-d="2026-12-12"]'); a.yes('09:30' in a.js("document.querySelector('.pl-line').innerText"), 'the other days changed too')

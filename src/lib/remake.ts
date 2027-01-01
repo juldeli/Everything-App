@@ -537,7 +537,17 @@ function joined(was: unknown, now: unknown, back: boolean): unknown {
 export function undone(id: string, html: string): boolean {
   const p = pastOf(id);
   if (!p.was) return false;
+  const { now, next, safe } = backTo(id, html, p);
+  write(KEY(id), { asks: p.was.asks, was: { asks: p.asks, data: now, whole: p.was.whole }, ...(safe ? { safe } : {}) });
+  if (next === now) return false;
+  write('d:' + id, next);
+  return true;
+}
+/** What would stand in it after Undo, without doing it: for the picture of it (pieces/Versions.tsx). */
+export const asBack = (id: string, html: string): Json => backTo(id, html, pastOf(id)).next;
+function backTo(id: string, html: string, p: Past): { now: Json; next: Json; safe?: Json } {
   const now = read<Json>('d:' + id, {});
+  if (!p.was) return { now, next: now };
   let next = now;
   let safe = p.safe;
   const why = amiss(p.was.data, next, !!p.was.whole, html);
@@ -545,8 +555,5 @@ export function undone(id: string, html: string): boolean {
   // The older copy may be in the shape of another version, so it only helps where hardly anything is left.
   if (safe && amiss(safe, next, true, html) === 'gone') next = joined(safe, next, true) as Json;
   if (safe && !amiss(safe, next, true, html)) safe = undefined; // all of it is back
-  write(KEY(id), { asks: p.was.asks, was: { asks: p.asks, data: now, whole: p.was.whole }, ...(safe ? { safe } : {}) });
-  if (next === now) return false;
-  write('d:' + id, next);
-  return true;
+  return { now, next, safe };
 }

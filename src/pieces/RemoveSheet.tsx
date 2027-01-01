@@ -3,13 +3,13 @@
 import '../sheets.css';
 import { Sheet, Slab } from '../ui/kit';
 
-export function RemoveSheet({ name, open, onClose, onGo }: { name: string; open: boolean; onClose: () => void; onGo: () => void }) {
+export function RemoveSheet({ name, open, onClose, onGo, forGood }: { name: string; open: boolean; /** Nothing of it is kept. */ forGood?: boolean; onClose: () => void; onGo: () => void }) {
   return (
-    <Sheet open={open} onClose={onClose} title={`Remove ${name}?`}>
+    <Sheet open={open} onClose={onClose} title={`${forGood ? 'Delete' : 'Remove'} ${name}?`}>
       <div className="sh-body sh-rm">
-        <p>Everything you saved in it goes too. This can’t be undone.</p>
+        <p>{forGood ? 'Everything you saved in it goes too. This can’t be undone.' : 'It waits for 30 days with everything in it, in case you want it back.'}</p>
         <Slab size="lg" sound="back" className="t-danger" onClick={() => (onClose(), onGo())}>
-          Remove it
+          {forGood ? 'Delete it' : 'Remove it'}
         </Slab>
         <Slab size="lg" onClick={onClose}>
           Keep it
