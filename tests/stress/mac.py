@@ -207,6 +207,41 @@ def xcmonkey():
     return end(part, got, 'its own two taps opened the sheet' if got else 'the sheet never came', film)
 
 
+def long():
+    """Hours of it, not forty taps (1 January 2027): round after round of random taps, and after each one the app has to open again with its words on.
+    Every round's own session is kept, so that "xcmonkey repeat" plays it once more. MINUTES says how long."""
+    part = 'long'; stop = time.time() + 60 * float(os.environ.get('MINUTES', '150')); faults, rounds, taps, reports = [], 0, 0, set()
+    shim = pathlib.Path(cloud.WORK, 'shim'); shim.mkdir(parents=True, exist_ok=True); shutil.copy(HERE / 'idb-shim.sh', shim / 'idb'); (shim / 'idb').chmod(0o755)
+    env = {'REAL_IDB': shutil.which('idb') or 'idb', 'SHIM_LOG': str(pathlib.Path(cloud.WORK, 'shim.log')), 'PATH': f'{shim}{os.pathsep}{os.environ["PATH"]}'}
+    logs = pathlib.Path.home() / 'Library/Logs/DiagnosticReports'
+    def crashes(): return {f for f in logs.glob('*.ips') if re.match(r'(App|Everything|com\.apple\.WebKit)', f.name)}
+    phone, reports = None, crashes()
+    while time.time() < stop:
+        rounds += 1
+        if rounds % 6 == 1:  # now and then as somebody new
+            phone = fresh(part)
+            if not phone: break
+            phone.launch()
+            if not way_in(part): note(part, f'Round {rounds}: the way in was not found'); cloud.Phone(U).shot(f'long-{rounds}-way-in')
+        keep = SHOTS / 'sessions' / str(rounds); keep.mkdir(parents=True, exist_ok=True)
+        code, out = sh(part, 'xcmonkey', 'test', '--udid', U, '--bundle-id', ID, '--event-count', os.environ.get('EVENTS', '60'), '--throttle', 200, '--session-path', keep, limit=900, env=env)
+        n = len(re.findall(r'\b(?:Tap|Press|Swipe)', out)); taps += n
+        new = crashes() - reports; reports |= new
+        for f in new: shutil.copy(f, SHOTS / f.name); faults.append(f'round {rounds}: crash report {f.name}'); note(part, 'FAULT ' + faults[-1])
+        if code != 0: note(part, f'Round {rounds} ended with {code}: ' + ' / '.join(out.strip().splitlines()[-4:])[:400]); phone.shot(f'long-{rounds}-ended')
+        # opened again: it must have words on, and no broken ones
+        phone.stop(); nap(2); phone.launch()
+        els = until(lambda: (lambda t: t if len([e for e in t if words(e)]) > 2 else None)(tree(part)), 90, 2)
+        if not els: faults.append(f'round {rounds}: nothing to read 90 seconds after opening again'); note(part, 'FAULT ' + faults[-1]); phone.shot(f'long-{rounds}-blank')
+        else:
+            bad = [words(e) for e in els if re.search(r'\bNaN\b|\bundefined\b|Invalid Date|\[object ', words(e))]
+            if bad: faults.append(f'round {rounds}: {bad[:2]}'); note(part, 'FAULT ' + faults[-1]); phone.shot(f'long-{rounds}-words')
+        if rounds % 5 == 0: phone.shot(f'long-{rounds}')
+        note(part, f'Round {rounds}: {n} moves, {taps} in all, {len(faults)} faults')
+    note(part, f'DONE: {rounds} rounds, {taps} moves, {len(faults)} faults')
+    return 1 if faults or not taps else 0
+
+
 def skill():
     part = 'skill'
     if not fresh(part): return end(part, False, 'no phone to try it on')
@@ -260,4 +295,4 @@ def verdict():
 
 if __name__ == '__main__':
     SHOTS.mkdir(parents=True, exist_ok=True)
-    sys.exit({'quiet': quiet, 'xcmonkey': xcmonkey, 'skill': skill, 'maestro': maestro, 'verdict': verdict}[sys.argv[1]]())
+    sys.exit({'quiet': quiet, 'xcmonkey': xcmonkey, 'long': long, 'skill': skill, 'maestro': maestro, 'verdict': verdict}[sys.argv[1]]())

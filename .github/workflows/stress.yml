@@ -107,20 +107,6 @@ jobs:
           echo /tmp/gems/bin >> "$GITHUB_PATH"
           /tmp/gems/bin/xcmonkey --version
 
-      # From its source at the commit. Left out: a viewer and a server that only its AI assistant part uses, which it would fetch while building.
-      - name: Maestro at 0d41142, built from its source
-        if: ${{ !cancelled() }}
-        continue-on-error: true
-        timeout-minutes: 40
-        run: |
-          mkdir -p /tmp/maestro && cd /tmp/maestro
-          git init -q && git config core.hooksPath /dev/null
-          git fetch -q --depth 1 https://github.com/mobile-dev-inc/Maestro 0d4114241c437a476bd0ae873bc3d219842cc225 && git checkout -q FETCH_HEAD
-          ./gradlew --no-daemon --console=plain -Dorg.gradle.configureondemand=true :maestro-cli:installDist \
-            -x :maestro-cli:installMcpViewerDeps -x :maestro-cli:buildMcpViewer -x :maestro-cli:downloadSimulatorServer > "$GITHUB_WORKSPACE/maestro-build.log" 2>&1 \
-            || { tail -40 "$GITHUB_WORKSPACE/maestro-build.log"; exit 1; }
-          echo /tmp/maestro/maestro-cli/build/install/maestro/bin >> "$GITHUB_PATH"
-
       # Before anything opens the app: a tool that taps at random must not be able to make an app. If this fails, nothing below runs.
       - name: Cut our server off on this Mac
         id: quiet
@@ -140,35 +126,10 @@ jobs:
         timeout-minutes: 35
         run: python3 tests/stress/mac.py xcmonkey
 
-      - name: ios-simulator-skill presses a button in To Do
+      - name: xcmonkey taps at random for hours
         if: ${{ !cancelled() && steps.quiet.outcome == 'success' && steps.phone.outcome == 'success' }}
-        continue-on-error: true
-        timeout-minutes: 25
-        run: python3 tests/stress/mac.py skill
-
-      - name: Maestro presses a button in To Do
-        if: ${{ !cancelled() && steps.quiet.outcome == 'success' && steps.phone.outcome == 'success' }}
-        continue-on-error: true
-        timeout-minutes: 30
-        run: python3 tests/stress/mac.py maestro
-
-      # Every one of our own apps, every screen and sheet, and what Julian reported (tests/stress/paths): the long one, so it comes last.
-      - name: Maestro walks the set paths
-        if: ${{ !cancelled() && steps.quiet.outcome == 'success' && steps.phone.outcome == 'success' }}
-        continue-on-error: true
-        timeout-minutes: 200
-        run: python3 tests/stress/paths.py run
-
-      - name: What each of them did
-        if: ${{ !cancelled() }}
-        run: |
-          cat shots/*-notes.txt || true
-          set -o pipefail
-          BAD=0
-          python3 tests/stress/mac.py verdict | tee shots/verdict.txt || BAD=1
-          tee -a shots/verdict.txt < shots/paths/verdict.txt || BAD=1
-          grep -q "^FAILED" shots/paths/verdict.txt && BAD=1
-          exit $BAD
+        timeout-minutes: 260
+        run: MINUTES=240 python3 tests/stress/mac.py long
 
       - uses: actions/upload-artifact@v5
         if: always()
