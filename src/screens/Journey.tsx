@@ -667,7 +667,7 @@ export function Journey({ wish, quiet = false, k = '', from = null, onBack, onFa
   const keptWish = useRef(!!from?.told);
   const where = useRef('reading');
   // A ready-made app this one starts from (lib/models.ts): loading, ready, or not to be had (then it is written as usual).
-  // With "Make my own version" (HaveIt.tsx) there is none on purpose: they were shown it, and want one made for them.
+  // With "Make a different one" (HaveIt.tsx) there is none on purpose: they were shown it, and want one made for them.
   const model = useRef<{ id: ModelId | ''; state: 'idle' | 'loading' | 'ready' | 'none'; html: string }>({ id: '', state: PAYS && ownVersion(wish) ? 'none' : 'idle', html: '' });
   // Its parts, when they asked for the kind in general (0.49, Julian, 16 December): "a flashcards app" starts plain and the
   // first question asks what else goes in, from what the ready-made one already has. A wish that names the app it is

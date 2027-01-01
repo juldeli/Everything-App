@@ -195,3 +195,16 @@ def the_buttons_stay_while_the_dial_moves_on(a):
 def past_midnight_the_water_starts_again(a):
     "Left open over midnight with no fast running, a glass went to the day before."
     a.open(at='2026-12-15T23:58'); a.tap(css='#w-p'); a.hours(.1); a.wait(1500); a.tap(css='#w-p'); a.yes(_s(a)['water'] == {'2026-12-15': 1, '2026-12-16': 1}, f"{_s(a)['water']}")
+
+
+def a_late_start_is_pulled_round_the_ring(a):
+    "Started two hours before they pressed the button: it took a sheet and two wheels to say so (1 January 2027)."
+    a.open(_data()); a.tap(css='#go'); a.felt(); a.drag('#dial .knob circle', dx=10, dy=-70, up=False); got = a.felt(); a.yes(got and set(got) == {4}, f'pulling is felt as {got}')
+    a.page.mouse.up(); a.wait(900); ago = (a.js('Date.now()') - a.saved['fasting:v1']['run']['s']) / 36e5; a.yes(1 < ago < 7, f'pulled, the fast began {ago:.2f} hours ago')
+    a.tap('Undo', wait=900); ago = (a.js('Date.now()') - a.saved['fasting:v1']['run']['s']) / 36e5; a.yes(ago < .02, f'taken back, it began {ago:.2f} hours ago')
+
+
+def the_ring_is_not_pulled_into_the_fast_before(a):
+    "Two fasts at once cannot be."
+    a.open(_data([_f('2026-12-14T20:00', '2026-12-15T08:00')]), at='2026-12-15T09:41'); a.tap(css='#go'); a.drag('#dial .knob circle', dx=200, dy=-60)
+    a.yes(a.saved['fasting:v1']['run']['s'] >= a.saved['fasting:v1']['fasts'][0]['e'], 'it starts inside the fast before it')

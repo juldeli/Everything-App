@@ -70,7 +70,7 @@ PHONE = r"""(() => {
   const P = (name, methods) => ({ name, methods: [...methods.split(' ').map((m) => ({ name: m, rtype: 'promise' })), { name: 'addListener', rtype: 'callback' }, { name: 'removeListener', rtype: 'promise' }, { name: 'removeAllListeners', rtype: 'promise' }] });
   const run = async (plugin, method, o) => { calls.push([plugin + '.' + method, o || {}, Math.round(performance.now())]); const f = does[plugin + '.' + method]; return f ? f(o || {}) : {}; };
   window.Capacitor = {
-    PluginHeaders: [P('App', 'getInfo toggleEdgeGestureHandler'), P('Filesystem', 'readdir readFile writeFile deleteFile'), P('Haptics', 'impact notification vibrate'), P('Keyboard', 'setAccessoryBarVisible hide setResizeMode setScroll'),
+    PluginHeaders: [P('App', 'getInfo toggleEdgeGestureHandler'), P('Filesystem', 'readdir readFile writeFile deleteFile'), P('Haptics', 'impact notification vibrate selectionStart selectionChanged selectionEnd'), P('Keyboard', 'setAccessoryBarVisible hide setResizeMode setScroll'),
       P('LocalNotifications', 'checkPermissions requestPermissions schedule cancel getPending getDeliveredNotifications removeDeliveredNotificationsById removeAllDeliveredNotifications'), P('SystemBars', 'setStyle show hide'), P('EverythingShell', 'awake stars placeStart placeStop'), P('EverythingAllows', 'camera cover screen opened'), P('EverythingBell', 'ring hush')],
     nativePromise: run,
     nativeCallback: async (plugin, method, o, cb) => {
@@ -338,6 +338,13 @@ def t_ourbuzz(b, e, s):
         got = [c[1].get('style') for c in w.calls('Haptics')[n:]]
         ok(got == ([want] if want else []), f'vibrate({p}) reached the phone as {got}, not {want}')
         n += len(got)
+    # The kit's three (UI.feel, 1 January 2027): a tick is what the phone plays as a wheel turns, a tap is light, a goal is the heaviest there is.
+    for how, want in (('tick', ['selectionStart', 'selectionChanged', 'selectionEnd']), ('tap', ['LIGHT']), ('goal', ['HEAVY'])):
+        f.evaluate(f"UI.feel('{how}')")
+        w.wait(260)
+        got = [c[1].get('style') or c[0].split('.')[-1] for c in w.calls('Haptics')[n:]]
+        ok(got == want, f'UI.feel({how!r}) reached the phone as {got}')
+        n += len(got)
     f.evaluate('for (let i = 0; i < 30; i++) navigator.vibrate(10)')
     w.wait(200)
     ok(len(w.calls('Haptics')) - n == 1, f"thirty buzzes at once should be one, not {len(w.calls('Haptics')) - n}")
@@ -513,12 +520,14 @@ class Writer:
     def __init__(self, cut=None, down=False, ping=True):
         self.cut, self.down, self.ping, self.asked, self.hang = dict(cut or {}), down, ping, [], ()
         self.why = ''  # its reason, beside a no
+        self.more, self.v = {}, None  # what else a ping hears, and the version it said
         self.qs = ['a', 'b']
 
     def __call__(self, which, b):
         if which == 'ai':
             self.asked.append('ping')
-            return None if self.down or self.ping is None else {'ok': True, 'key': True, 'ai': self.ping, **({'why': self.why} if self.why else {})}
+            self.v = b.get('v') or self.v
+            return None if self.down or self.ping is None else {'ok': True, 'key': True, 'ai': self.ping, **({'why': self.why} if self.why else {}), **self.more}
         if not which.startswith('make'):
             return {'ok': True}
         kind = b.get('kind')
@@ -620,6 +629,26 @@ def t_net(b, e, s):
     w.wait(700)
     ok(serv.count('ping') == n + 2 and w.page.locator('.hb-change').count() == 0, 'it did not take the no it was given')
     return w
+
+
+def t_old(b, e, s):
+    """A version our server calls too old (1 January 2027): one line says to update, with the way there."""
+    serv = Writer(ping=False)
+    serv.why, serv.more = 'old', {'app': '6700000000'}
+    w = Phone(b, e, s, serv).plant()
+    upto(w, '.mg-line')
+    said = ' '.join(w.page.inner_text('.mg-line').split())
+    ok(said.startswith('Please update Everything to make new apps. The ones you have still work. Update'), f'it says: {said}')
+    ok(w.page.get_attribute('.mg-line a', 'href') == 'https://apps.apple.com/app/id6700000000', 'Update does not open our page in the App Store')
+    ok(re.fullmatch(r'\d+\.\d+\.\d+', serv.v or ''), f'the phone does not say its version: {serv.v}')
+    w.ctx.close()
+    # Anything but a plain number makes no link.
+    serv = Writer(ping=False)
+    serv.why, serv.more = 'old', {'app': 'https://example.com'}
+    w = Phone(b, e, s, serv).plant()
+    upto(w, '.mg-line')
+    ok(w.page.locator('.mg-line a').count() == 0, 'an address from outside became a link')
+    w.ctx.close()
 
 
 def t_build(b, e, s):
@@ -1340,6 +1369,97 @@ def t_times(b, e, s):
     w.wait(900)
     says = [n['body'] for n in left() if 'at' in n['schedule']]
     ok(says.count('Dentist') == 1 and says.count('Run') == 13 and len(says) == 14, f'the planner should say the dentist once and each run of two weeks: {says}')
+
+
+def t_skip(b, e, s):
+    """31 December 2026, from @peterdev934's two alarms: one day of a daily reminder can be left out, every other day comes, and Undo puts it back. The phone's
+    notes are read, not the sheet alone: no note may fall on the skipped day, and each of the next 20 days has exactly one."""
+    w = Phone(b, e, s).plant([('water1', 'Water', app('<h1>Water</h1>', '', 'Water')), ('ferns1', 'Ferns', app('<h1>Ferns</h1>', '', 'Ferns'))],
+        more=[['reminders', {'water1': {'h': 23, 'm': 58}, 'ferns1': {'h': 23, 'm': 58}}]])
+    # What rings on each of the next 20 days, worked out from the notes the phone holds, as an iPhone reads them.
+    RINGS = """() => { const left = Object.values(JSON.parse(localStorage.getItem('__left') || '{}')), t = new Date();
+      return Array.from({ length: 20 }, (_, i) => new Date(t.getFullYear(), t.getMonth(), t.getDate() + i, 12)).map((d) => left.filter((n) => { const o = n.schedule.on, a = n.schedule.at && new Date(n.schedule.at);
+        return a ? a.toDateString() === d.toDateString() && a.getHours() === 23 && a.getMinutes() === 58 : o && o.hour === 23 && o.minute === 58 && (!o.weekday || o.weekday === d.getDay() + 1); }).map((n) => n.title).join('|')) }"""
+    rings = lambda: w.page.evaluate(RINGS)
+    both = 'Water and Ferns'
+    w.go('t/water1')
+    w.page.locator('.ap-frame').wait_for()
+    w.wait(700)
+    w.page.click('.hb-gear')
+    w.wait(400)
+    w.page.click('.k-sheet button:has-text("Daily reminder")')
+    w.wait(500)
+    day = w.page.locator('.sk-day')
+    ok(day.count() == 7, f'the next seven days do not stand on the sheet: {day.count()}')
+    small = [x for x in w.page.evaluate("[...document.querySelectorAll('.sk-day,.sk-do')].map((e) => e.getBoundingClientRect()).map((r) => [r.width, r.height])") if x[1] < 44 or x[0] < 30]
+    ok(not small, f'a day too small to tap: {small}')
+    ok('Skip today' in w.page.inner_text('.sk-do'), 'the button does not name the day it skips')
+    day.nth(2).click()
+    w.wait(600)
+    r = rings()
+    ok(r == [both, both, 'Ferns'] + [both] * 17, f'one day left out for one app: {r}')
+    ok(w.page.inner_text('.sk-do') == 'Undo' and day.nth(2).get_attribute('aria-pressed') == 'true', 'the day is skipped, and the sheet does not show it')
+    w.page.click('.sk-do')
+    w.wait(600)
+    ok(rings() == [both] * 20 and w.page.evaluate("Object.keys(JSON.parse(localStorage.getItem('__left'))).length") == 1, f'Undo does not put it back as one note: {rings()}')
+    # Quick taps, one on top of the other: the last one counts, and nothing of those before is left.
+    for i in (0, 1, 2, 1):
+        day.nth(i).click()
+    w.wait(900)
+    ok(rings() == ['Ferns', both, 'Ferns'] + [both] * 17, f'four quick taps: {rings()}')
+    ok('Tomorrow' in w.page.inner_text('.sk-foot'), 'the next one is not said')
+    # Another time keeps the days; a day that has gone by leaves one plain note the next time Everything opens.
+    gone = {'water1': {'h': 23, 'm': 58, 'skip': ['2020-01-01']}, 'ferns1': {'h': 23, 'm': 58}}
+    w.page.evaluate(STORE, [['reminders', gone]])
+    w.page.evaluate("(g) => { const f = JSON.parse(localStorage.getItem('__files') || '{}'); f['reminders.json'] = JSON.stringify(g); localStorage.setItem('__files', JSON.stringify(f)); }", gone)
+    w.page.reload()
+    w.page.wait_for_selector('.scr', timeout=15000)
+    w.wait(3500)  # timing: why: the reminder is left with the phone again as Everything starts
+    n = w.page.evaluate("Object.values(JSON.parse(localStorage.getItem('__left')))")
+    ok(len(n) == 1 and n[0]['schedule']['on'] == {'hour': 23, 'minute': 58}, f'the skipped day has gone by, and it is not one note again: {n}')
+
+
+def t_point(b, e, s):
+    """31 December 2026, from @peterdev934 ("Stop describing the button. Just point at it."): in Customise a tap on the app names that part in the sentence and
+    presses nothing. Words that somebody saved never go into it: the box says that they stay. Left, the app works as before."""
+    page = app('<h1>Friends</h1><button id="go" onclick="window.n=(window.n||0)+1">Ring them</button><div id="l" style="background:#eee;padding:20px;height:60px"></div>'
+               '<script>document.getElementById("l").textContent = "Aunt " + "Odile"</script>', '', 'Friends')
+    w = Phone(b, e, s).plant([('fr1', 'Friends', page)])
+    w.go('t/fr1')
+    w.page.locator('.ap-frame.is-loaded').wait_for()
+    w.wait(900)
+    f = w.inner()
+    looks.customise(w.page)
+    box = lambda: w.page.input_value('.cu-box textarea')
+    def tap(css):
+        w.page.click('.cu-aim')
+        w.wait(200)
+        f.locator(css).click()
+        w.wait(300)
+    tap('#go')
+    ok(box() == 'The “Ring them” button: ', f'a tap on the button names it otherwise: {box()!r}')
+    ok(not f.evaluate('window.n'), 'pointing at a button pressed it')
+    ok(f.evaluate("[...document.body.children].some((x) => getComputedStyle(x).zIndex === '2147483647' && x.style.opacity === '1')"), 'nothing shows which part it is')
+    chips = w.page.locator('.cu-next')
+    wide = w.page.evaluate("[...document.querySelectorAll('.cu-next')].filter((x) => x.offsetWidth).map((x) => x.getBoundingClientRect()).some((r) => r.right > innerWidth - 8 || r.left < 8)")
+    ok(chips.count() == 4 and not wide, 'what is most often wanted does not stand in one row')
+    w.page.click('.cu-go')
+    w.wait(300)
+    ok(not w.page.locator('.cu.is-making').count(), 'a part with nothing said about it was sent')
+    chips.first.click()
+    ok(box() == 'Make the “Ring them” button bigger' and not chips.count(), f'one tap does not make a whole sentence: {box()!r}')
+    w.page.fill('.cu-box textarea', 'Make')
+    tap('#l')
+    ok('Odile' not in box() and 'Aunt' not in box() and box() == 'Make the words under “Friends” ', f'what somebody saved went into the sentence: {box()!r}')
+    w.page.click('.cu-aim')
+    w.page.click('.cu-aim')
+    f.locator('#go').click()
+    ok(f.evaluate('window.n') == 1, 'pointing was stopped, and the app still does nothing')
+    w.page.click('.cu-aim')
+    looks.close(w.page)
+    f.locator('#go').click()
+    w.wait(200)
+    ok(f.evaluate('window.n') == 2, 'Customise is closed, and the app still does nothing')
 
 
 def t_refused(b, e, s):

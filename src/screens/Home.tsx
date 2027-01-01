@@ -19,13 +19,13 @@ import { cardsFor } from '../lib/examples';
 import { TOP_TEN } from '../lib/top-ten';
 import type { Card } from '../lib/rank';
 import { sawIdeas, tookIdea, whoIs } from '../lib/ranked';
-import { STARTERS, suggest } from '../lib/suggest';
+import { type Chip, STARTERS, suggest } from '../lib/suggest';
 import { firstScreen } from '../lib/first';
 import { oneFirst, useMaking } from '../lib/making';
 import { IdeaButton } from '../pieces/Idea';
 import { MakingLine } from '../pieces/Making';
 import type { Tool } from '../recipe/types';
-import { justEnded } from '../lib/dictate';
+import { beingSaid, justEnded } from '../lib/dictate';
 import { DictField, TextSheet } from '../ui/kit';
 import { createPortal, flushSync } from 'react-dom';
 import { appHtml, renameApp } from '../lib/make';
@@ -1574,6 +1574,38 @@ export function MakeBar() {
   );
 }
 
+/** What stands under the box for these words. Nothing there says that one of our own does it (Julian, 31 December 2026: "Why would we want them to know?"). */
+function ideasFor(wish: string): Chip[] {
+  return suggest(wish);
+}
+const HOLD = 600; // ms of quiet before they change while somebody speaks
+/** The buttons hold still: while somebody speaks they wait for a pause, and one that still fits stays in the place it had
+ *  (31 December 2026: they were dealt out afresh with every word heard, under a finger on its way to one). */
+function useParts(wish: string): Chip[] {
+  const [shown, setShown] = useState<{ wish: string; talking: boolean; ideas: Chip[] }>(() => ({ wish, talking: false, ideas: ideasFor(wish) }));
+  const talking = beingSaid();
+  const settle = (): typeof shown => {
+    let next = ideasFor(wish);
+    // A word or two spoken do not say yet what it is ("My nan"): until something is known, nothing is offered.
+    if (talking && wish.trim() && !next.some((x) => x.part)) next = [];
+    const at = shown.ideas.map((o) => next.find((n) => n.label === o.label));
+    const kept = at.some(Boolean);
+    if (!kept) return { wish, talking, ideas: next };
+    const fresh = next.filter((n) => !at.includes(n));
+    return { wish, talking, ideas: [...at.map((x) => x || fresh.shift()), ...fresh].filter((x): x is Chip => !!x).slice(0, 4) };
+  };
+  const waits = shown.wish !== wish && talking && shown.ideas.some((x) => x.part);
+  useEffect(() => {
+    if (!waits) return;
+    const id = window.setTimeout(() => setShown(settle()), HOLD);
+    return () => window.clearTimeout(id);
+  }); // each word heard starts the wait again
+  if ((shown.wish === wish && shown.talking === talking) || waits) return shown.ideas;
+  const now = settle();
+  setShown(now);
+  return now.ideas;
+}
+
 /**
  * The first screen of a link with AI (also at #/start, to look at it on a phone that has apps). One phone, and a wish that types
  * itself, is sent and becomes the app on it, one real app after another (lib/rise.ts; 29 December 2026); under it the box. Once
@@ -1622,7 +1654,7 @@ export function Start({ preview = false }: { preview?: boolean }) {
     if (NATIVE) letGo = keyboardAway();
     to();
   };
-  const chips = suggest(wish);
+  const chips = useParts(wish);
   const many = useHowMany();
   const promise = promiseOn();
   return (
@@ -1666,26 +1698,30 @@ export function Start({ preview = false }: { preview?: boolean }) {
             "it's unclear what the bottom four things are"). */}
         {ideas && (
         <>
-        <p className="h-chips-say">{chips.length ? (wish.trim() ? 'Tap to add' : 'Or start with one of these') : '\u00a0'}</p>
+        <p className="h-chips-say">{chips.length ? (wish.trim() ? 'Tap to add' : 'Or start with one of these') : STORE && wish.trim() ? 'Say what it is for, and ideas come here' : '\u00a0'}</p>
         {/* In the iPhone app a tap on one leaves the keyboard up, so a sentence can be built word by word (22 December 2026). */}
         <div className="h-chips h-chips-v2" role="group" aria-label="Ideas to finish the sentence" onMouseDown={(e) => e.preventDefault()}>
           {chips.map((c, i) => (
             <button
               key={c.label + i}
               type="button"
-              className={cx('h-chip', c.wild && 'is-wild')}
+              className={cx('h-chip', c.wild && 'is-wild', c.part && 'is-part')}
               onClick={() => {
                 sfx('tap');
-                track('start_chip', { label: c.label.slice(0, 40), wild: !!c.wild, step: wish.trim() ? 'next' : 'start' });
+                // A part says what their app is about, so only that one was tapped is counted.
+                track('start_chip', { label: c.part ? 'part' : c.label.slice(0, 40), wild: !!c.wild, step: wish.trim() ? 'next' : 'start' });
                 setWish(c.next);
+                const box = root.current?.querySelector('textarea');
+                requestAnimationFrame(() => box && (box.scrollTop = box.scrollHeight)); // what was added is in sight
               }}
             >
+              {c.part && <LineIcon name="plus" size={16} />}
               {!wish.trim() && !c.wild && (
                 <span className="h-chip-ic" style={{ background: START_TINT[i] || '#8e8e93' }} aria-hidden="true">
                   <LineIcon name={START_ICON[i] || 'plus'} size={18} />
                 </span>
               )}
-              <span>{c.label}</span>
+              <span>{c.part ? c.label[0].toUpperCase() + c.label.slice(1) : c.label}</span>
             </button>
           ))}
         </div>

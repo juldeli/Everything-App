@@ -272,3 +272,10 @@ def where_nothing_is_looked_up_no_search_is_offered(a):
     "Under 13 the plus opened a search that could only say it was not available."
     a.open(_with(_book(status='read', page=300, done='2026-12-14'))); a.js('delete window.host.web'); a.tap(css='#now-add', wait=1200)
     a.yes(a.count('#ed.is-open') == 1 and a.count('#add.is-open') == 0, 'the search still opens'); a.yes(a.count('#e-status [data-st=reading].on') == 1, 'the next book is not put on Reading')
+
+
+def the_bar_is_pulled_to_the_page(a):
+    "Ten pages a tap, or a sheet to type in: now the bar itself is pulled to where they are (1 January 2027)."
+    a.open(_with(_book())); was = _kept(a)['page']; a.drag('#now .ui-pulls', dx=90); b = _kept(a); a.yes(b['page'] > was + 20 and b['sessions'][-1]['to'] == b['page'], f"{was} to {b['page']}")
+    a.tap('Undo'); a.yes(_kept(a)['page'] == was, 'the page did not come back'); a.tap(css='#now .ui-pulls'); a.yes(_kept(a)['page'] == was, 'a touch moved the page')
+    a.drag('#now .ui-pulls', dx=600); a.yes(_kept(a)['status'] == 'read', 'pulled to the end, it is not finished')

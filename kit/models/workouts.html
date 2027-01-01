@@ -1229,7 +1229,7 @@ html.kb .wo-rest { visibility: hidden; transition-delay: 0s; } /* it lay over th
     var h = ''; keepRT();
     RT.ex.forEach(function (it, i) {
       var x = exOf(it.e), k = x.k;
-      h += '<div class="wo-xb"><div class="wo-xh"><span class="wo-xic">' + eqIcon(x) + '</span><span class="wo-xname" style="color:var(--ink)">' + esc(x.name) + '</span><button type="button" class="wo-xmore" data-rtx="' + i + '" aria-label="More for ' + esc(x.name) + '">' + icon('more') + '</button></div>' +
+      h += '<div class="wo-xb" data-x="' + i + '"><div class="wo-xh"><span class="wo-xic">' + eqIcon(x) + '</span><span class="wo-xname" style="color:var(--ink)">' + esc(x.name) + '</span><button type="button" class="wo-xmore" data-rtx="' + i + '" aria-label="More for ' + esc(x.name) + '">' + icon('more') + '</button></div>' +
         '<button type="button" class="wo-xrest" data-rtrest="' + i + '">' + icon('timer') + 'Rest: ' + restLabel(it.rest) + '</button><div class="wo-sets">' +
         '<div class="wo-sh k-' + (k === 'w' ? 'd' : k === 'd' ? 'd' : 'r') + '"><span>Set</span><span></span>' + (k === 'w' ? '<span>' + wu() + '</span><span>Reps</span>' : k === 'r' ? '<span>Reps</span>' : k === 't' ? '<span>Time</span>' : '<span>' + du() + '</span><span>Time</span>') + '<span></span></div>';
       var wi = 0;
@@ -1250,6 +1250,7 @@ html.kb .wo-rest { visibility: hidden; transition-delay: 0s; } /* it lay over th
     $$('#rt-ex [data-rtadd]').forEach(function (b) { b.onclick = function () { var it = RT.ex[+b.getAttribute('data-rtadd')], last = it.sets[it.sets.length - 1]; it.sets.push(last ? clone(Object.assign({}, last, { t: last.t === 'w' ? 'n' : last.t })) : { t: 'n' }); renderRT(); }; });
     $$('#rt-ex [data-rtype]').forEach(function (b) { b.onclick = function () { var p = b.getAttribute('data-rtype').split(':'); typeMenu(RT.ex[+p[0]].sets[+p[1]], function () { renderRT(); }, function () { RT.ex[+p[0]].sets.splice(+p[1], 1); renderRT(); }); }; });
     $$('#rt-ex [data-rtrest]').forEach(function (b) { b.onclick = function () { var it = RT.ex[+b.getAttribute('data-rtrest')]; restMenu(it.rest, function (v) { it.rest = v; renderRT(); }); }; });
+    inOrder('#rt-ex', RT.ex, renderRT);
     $$('#rt-ex [data-rtx]').forEach(function (b) { b.onclick = function () { var i = +b.getAttribute('data-rtx'); exMenu(RT.ex, i, renderRT, true); }; });
   }
   function numIn(f, i, j, v, scope, ph) {
@@ -1264,6 +1265,10 @@ html.kb .wo-rest { visibility: hidden; transition-delay: 0s; } /* it lay over th
   function restMenu(cur, done) {
     var opts = [0, 30, 45, 60, 90, 120, 150, 180, 240, 300];
     menu('Rest timer', opts.map(function (v) { return { i: v ? 'timer' : 'close', t: v ? tfmt(v) : 'Off', check: (cur || 0) === v, on: function () { done(v); } }; }));
+  }
+  // an exercise held by its name and carried to another's place: Move up, in its menu, was one place at a time (1 January 2027)
+  function inOrder(box, list, after) {
+    UI.carry(box, { item: '.wo-xb', zone: '.wo-xb', grip: '.wo-xh', key: 'data-x', drop: function (i, z) { var to = z.getAttribute('data-x'), was = list.slice(); list.splice(+to, 0, list.splice(+i, 1)[0]); after(); if (to !== i) UI.toast('Order changed', { undo: function () { if (was.length !== list.length || was.some(function (x) { return list.indexOf(x) < 0; })) return; list.splice.apply(list, [0, list.length].concat(was)); after(); } }); return to; } });
   }
   function exMenu(list, i, after, inRoutine) {
     var it = list[i], x = exOf(it.e), items = [];
@@ -1392,7 +1397,7 @@ html.kb .wo-rest { visibility: hidden; transition-delay: 0s; } /* it lay over th
     var h = '';
     A.ex.forEach(function (it, i) { h += exBlock(it, i); });
     if (!A.ex.length) h = '<div class="wo-lempty">' + ART.start + '<h3>Add your first exercise</h3><p>Pick from over 90, or make your own. Every set you tick is saved straight away.</p></div>';
-    $('#lv-ex').innerHTML = h;
+    $('#lv-ex').innerHTML = h; inOrder('#lv-ex', A.ex, function () { save(); renderLive(); });
     var over = !A.edit && A.ex.length > 0 && !current(); // every set is ticked: finishing is the next thing, not adding
     $('#lv-end').hidden = !over; $('#lv-add').classList.toggle('gray', over);
     wireLive(); renderNow(); liveStats(); restUI();
@@ -1415,6 +1420,11 @@ html.kb .wo-rest { visibility: hidden; transition-delay: 0s; } /* it lay over th
       var f = inp.getAttribute('data-f'), v = inp.value || inp.getAttribute('data-ph') || '';
       return '<div><b role="button" data-type="' + f + '" aria-label="Type the ' + say[f] + '">' + (v ? esc(v) : '–') + '<em>' + name[f] + '</em></b><span><button type="button" data-step="' + f + ':-1" aria-label="Less ' + say[f] + '">' + icon('minus') + '</button><button type="button" data-step="' + f + ':1" aria-label="More ' + say[f] + '">' + icon('add') + '</button></span></div>';
     }).join('') + '</div><button type="button" class="ui-btn block" data-done="' + c.i + ':' + c.j + '">' + (/^\d+$/.test(lb) ? 'Set ' + lb + ' done' : 'Set done') + '</button>';
+    // the number itself is pulled sideways: from 20 to 60 kilos was sixteen taps (1 January 2027)
+    $$('#lv-now [data-type]').forEach(function (b) {
+      var f = b.getAttribute('data-type'), inp = row.querySelector('[data-f="' + f + '"]'), t = inp.value || inp.getAttribute('data-ph') || '', v0 = (f === 'sec' ? tparse(t) : num(t)) || 0, at = function (n) { return Math.max(0, Math.round((v0 + n * STEP(f)) * 100) / 100); };
+      UI.slide(b, { per: 12, min: -Math.ceil(v0 / STEP(f)), max: 400, value: function () { return 0; }, show: function (n) { b.firstChild.nodeValue = f === 'sec' ? tfmt(at(n)) : at(n); }, done: function (n) { stepNow(f, n); } });
+    });
   }
   function stepNow(f, d) {
     var c = current(); if (!c) return;
@@ -1505,7 +1515,7 @@ html.kb .wo-rest { visibility: hidden; transition-delay: 0s; } /* it lay over th
     });
     var miss = needs[x.k].filter(function (f) { return f === 'kg' ? s.kg == null : !(s[f] > 0); });
     if (miss.length) { var inp = row && row.querySelector('[data-f="' + miss[0] + '"]'); if (inp) { inp.focus(); inp.classList.remove('shake'); void inp.offsetWidth; inp.classList.add('shake'); setTimeout(function () { inp.classList.remove('shake'); }, 520); } return; }
-    away(A); s.done = true; s.at = Date.now();
+    away(A); s.done = true; s.at = Date.now(); UI.feel('tap');
     // a record? only once there's history to beat
     delete s.pr;
     if (s.t !== 'w' && !A.edit) {
@@ -1734,7 +1744,7 @@ html.kb .wo-rest { visibility: hidden; transition-delay: 0s; } /* it lay over th
       '<div class="wo-sactions"><button class="ui-btn block" type="button" id="done-ok">Done</button>' + (!w.rid && !S.routines.some(function (r) { return r.name === w.name; }) ? '<button class="ui-btn gray block" type="button" id="done-rt">Save as a routine</button>' : '') + '</div>';
     $('#done-ok').onclick = function () { UI.close('sh-done'); };
     var dr = $('#done-rt'); if (dr) dr.onclick = function () { saveAsRoutine(w); UI.close('sh-done'); };
-    UI.sheet('sh-done');
+    UI.sheet('sh-done'); UI.feel('goal');
   }
   function saveAsRoutine(w) {
     var r = { id: uid(), name: w.name, ex: w.ex.map(function (it) { return { e: it.e, rest: it.rest, sets: it.sets.map(function (s) { return { t: s.t, kg: s.kg, reps: s.reps, sec: s.sec, km: s.km }; }) }; }) };

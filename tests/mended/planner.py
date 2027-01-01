@@ -214,3 +214,48 @@ def free_time_gone_by_is_not_offered(a):
 def one_step_reads_as_one_step(a):
     "A task with one step read 0 of 1 steps."
     a.open(_with(_once('Pack', '2026-12-16', '15:00', subs=[{'t': 'Socks', 'done': {}}]), _once('Early', '2026-12-16', '12:00')), at='2026-12-16T11:03'); a.yes('1 step' in a.text() and 'of 1 steps' not in a.text(), 'it does not say 1 step')
+
+def _pull(a, ids, dy, up=True):
+    "Pull the line between two plans, as a finger does."
+    r = a.js(f"(() => {{ const e = document.querySelector('[data-seam=\"{ids}\"]'); if (!e) return null; e.scrollIntoView({{ block: 'center' }}); const r = e.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2] }})()")
+    if not r: return False
+    m = a.page.mouse; m.move(*r); m.down()
+    for i in range(1, 9): m.move(r[0], r[1] + dy * i / 8)
+    if up: m.up()
+    return True
+_MEET = lambda **k: _with(_once('Emails', '2026-12-11', '09:00', 30), _once('Plan', '2026-12-11', '09:30', 60, **k), _once('Walk', '2026-12-11', '11:00', 30))
+
+def the_line_between_two_plans_can_be_pulled(a):
+    "To give one thing ten more minutes, two plans had to be opened and four times worked out (31 December 2026, from a film of @peterdev934's)."
+    a.open(_MEET(), at='2026-12-11T06:00'); a.yes(a.count('[data-seam]') == 0, 'the first of the day is the card on top: nothing touches the second in the list')
+    a.open(_with(_once('Breakfast', '2026-12-11', '07:00', 30), *_MEET()['planner:v1']['tasks']), at='2026-12-11T06:00')
+    a.yes(a.count('[data-seam]') == 1, 'only two that touch have a line to pull')
+    _pull(a, 'Emails Plan', 27, up=False); a.yes('45 min' in a.text() and '09:45' in a.text(), 'the minutes do not change under the finger'); a.page.mouse.up(); a.wait(900)
+    got = lambda: [(t['title'], t['start'], t['mins']) for t in a.saved['planner:v1']['tasks']][1:]
+    a.yes(got() == [('Emails', '09:00', 45), ('Plan', '09:45', 45), ('Walk', '11:00', 30)], f'pulled a quarter of an hour: {got()}')
+    a.tap('Undo', wait=900); a.yes(got() == [('Emails', '09:00', 30), ('Plan', '09:30', 60), ('Walk', '11:00', 30)], f'taken back: {got()}')
+    _pull(a, 'Emails Plan', -300); a.wait(900); a.yes(got()[0][2] >= 5 and got()[0][2] + got()[1][2] == 90, f'pulled past the end: {got()}')
+
+def a_pull_changes_only_that_day_of_a_daily_plan(a):
+    "The same, where one of the two repeats: the other days stay as they were."
+    a.open(_with(_once('Breakfast', '2026-12-11', '07:00', 30), _once('Emails', '2026-12-11', '09:00', 30), _daily('Plan', '2026-12-09', '09:30', 60)), at='2026-12-11T06:00')
+    _pull(a, 'Emails Plan', 18); a.wait(900); a.yes('09:40' in a.text(), 'the day itself did not change')
+    a.tap(css='[data-d="2026-12-12"]'); a.yes('09:30' in a.text() and '09:40' not in a.text(), 'the next day changed too')
+
+def the_finger_feels_a_pull_a_tick_and_a_whole_day(a):
+    "Most of our apps were never felt (1 January 2027, Julian): a tick for each five minutes pulled, a tap for a thing done, the thump for the whole day."
+    a.open(_with(_once('Breakfast', '2026-12-11', '07:00', 30), *_MEET()['planner:v1']['tasks']), at='2026-12-11T06:00'); a.felt()
+    _pull(a, 'Emails Plan', 27, up=False); got = a.felt(); a.yes(got and set(got) == {4}, f'pulling is not felt as small ticks: {got}'); a.page.mouse.up(); a.wait(900); a.felt()
+    n = 0
+    while a.count('#tl-body [data-done][aria-label="Mark done"]') and n < 9: a.tap(css='#tl-body [data-done][aria-label="Mark done"]'); n += 1
+    a.yes(n >= 4, f'{n} things to tick')
+    got = a.felt(); a.yes(got.count(24) == 1 and got[-1] == 24 and got.count(8) == n, f'{n} things done were felt as {got}')
+
+
+def a_plan_is_carried_to_another_day(a):
+    "Putting a plan off a day took its page and a calendar (1 January 2027)."
+    a.open(_with(_once('Breakfast', '2026-12-11', '07:00', 30), _once('Emails', '2026-12-11', '09:00', 30), _daily('Plan', '2026-12-09', '11:00', 60)), at='2026-12-11T06:00')
+    row = lambda t: a.js("(t => { const b = [...document.querySelectorAll('#tl-body .pl-row .bd')].find(e => e.innerText.startsWith(t)); document.querySelectorAll('[data-here]').forEach(e => e.removeAttribute('data-here')); if (b) b.setAttribute('data-here', 1); return !!b })('%s')" % t)
+    a.yes(row('Emails'), 'no Emails'); a.carry('[data-here]', '#week [data-d="2026-12-12"]'); got = [(t['date'], t['start']) for t in a.saved['planner:v1']['tasks'] if t['title'] == 'Emails']; a.yes(got == [('2026-12-12', '09:00')], f'carried to Saturday: {got}')
+    a.tap('Undo', wait=900); got = [t['date'] for t in a.saved['planner:v1']['tasks'] if t['title'] == 'Emails']; a.yes(got == ['2026-12-11'], f'taken back: {got}')
+    a.yes(row('Plan'), 'no Plan'); a.carry('[data-here]', '#week [data-d="2026-12-13"]'); a.yes(not row('Plan'), 'it is still on the day it left'); a.tap(css='#week [data-d="2026-12-12"]'); a.yes(row('Plan'), 'the other days lost it')

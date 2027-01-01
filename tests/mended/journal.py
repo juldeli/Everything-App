@@ -239,3 +239,13 @@ def copied_entries_say_the_mood(a):
     "Copy all your entries left out the mood of long writing and evening pages."
     a.open({KEY: {'entries': [{'id': 'w', 'at': _ms('2026-12-14T20:00'), 'kind': 'write', 'title': 'A day', 'text': 'Rain', 'photos': [], 'mood': 2, 'prompt': ''}, {'id': 'g', 'at': _ms('2026-12-14T21:00'), 'kind': 'guided', 'part': 'pm', 'a': {'good': ['Tea']}, 'mood': 5}]}})
     _tab(a, 'set'); a.tap(css='#s-copy'); t = a.js("document.querySelector('#tx-text').value"); a.yes('Mood: low' in t and 'Mood: great' in t, 'no mood in it')
+
+
+def a_wrong_number_is_shown_where_it_stands(a):
+    "One slip while typing the new PIN again threw all eight numbers away and began at the beginning."
+    a.open(); _tab(a, 'set'); a.tap(css='#s-lockon')
+    key = lambda ks: [a.tap(css=f'#pn-body [data-k="{k}"]', wait=60) for k in ks]
+    key('1234'); a.yes(a.count('#pn-body .zip i') == 4 and 'Type it again' in a.text(), 'no second time')
+    key('129'); a.yes(a.count('#pn-body .zip i.in') == 2 and 'Number 3 is different' in a.text(), 'the wrong number is not shown')
+    a.yes(a.count('#pn-new') == 1, 'no way to choose another PIN'); a.yes(not a.js(f"(JSON.parse(localStorage.getItem('{KEY}') || '{{}}').lock || '')"), 'locked too soon')
+    key('34'); a.wait(1200); a.yes(a.count('#sh-pin') == 0 and 'PIN on' in a.text(), 'the right numbers did not finish it')

@@ -886,7 +886,7 @@ button.mb-off:active { background: var(--fill2); }
     Object.keys(GONE).forEach(function (id) { rows.splice(Math.min(GONE[id].i, rows.length), 0, '<div class="mb-r ui-grow" data-gone="' + id + '"><div><div class="mb-task gone"><span>Removed</span><button type="button" data-undo>Undo</button></div></div></div>'); });
     $('#day-rows').innerHTML = rows.join(''); daySum();
     $$('#day [data-tick]').forEach(function (b) { b.onclick = function () {
-      var x = itemOf(b), row = b.closest('.mb-task'); x.done = !x.done; save();
+      var x = itemOf(b), row = b.closest('.mb-task'); x.done = !x.done; if (x.done) UI.feel('tap'); save();
       row.classList.toggle('done', x.done); b.setAttribute('aria-label', x.done ? 'Not done yet' : 'Done'); daySum(); // this row alone, so that its tick can move
       if (x.done && S.day.items.every(function (y) { return y.done; })) UI.toast('All done for today');
     }; });

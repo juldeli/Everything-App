@@ -273,7 +273,7 @@ html.in-host #d-mon svg { width: 22px; height: 22px; }
 .pl-line { padding: 4px var(--side) 0; }
 .pl-line h3 { display: flex; justify-content: space-between; align-items: baseline; margin: 20px 0 9px; font: 700 20px/26px var(--ui-display); letter-spacing: -.02em; }
 .pl-line h3 span { font: 400 15px/20px var(--ui-font); letter-spacing: 0; color: var(--ink2); }
-.pl-ls { border-radius: 20px; background: var(--surface); overflow: hidden; }
+.pl-ls { position: relative; border-radius: 20px; background: var(--surface); overflow: hidden; }
 .pl-row { grid-template-columns: 64px 32px minmax(0, 1fr) 48px; align-items: stretch; min-height: 64px; }
 .pl-row + .pl-row::before { content: ""; position: absolute; left: 78px; right: 0; top: 0; height: .5px; background: var(--line); }
 .pl-row .tm { align-self: center; padding: 0; font: 550 15px/20px var(--ui-font); color: var(--ink); }
@@ -282,6 +282,18 @@ html.in-host #d-mon svg { width: 22px; height: 22px; }
 .pl-row .bd b { margin: 0; font: 600 17px/22px var(--ui-font); letter-spacing: -.012em; }
 .pl-row .bd small { font: 400 15px/20px var(--ui-font); }
 .pl-row .ck { align-self: center; margin: 0; }
+/* The line between two things that touch can be pulled: one gets longer, the other shorter (@peterdev934, 31 December 2026; design/motion-sources.md) */
+.pl-grip { position: absolute; z-index: 3; left: 52px; top: -20px; width: 56px; height: 40px; touch-action: none; -webkit-user-select: none; user-select: none; cursor: ns-resize; }
+.pl-grip i { position: absolute; left: 14px; top: 14px; width: 28px; height: 12px; border-radius: 6px; background: var(--surface); box-shadow: 0 0 0 .5px var(--line), 0 1px 3px rgba(0, 0, 0, .18); transition: transform var(--t-tick) var(--ease); }
+.pl-grip i::after { content: ""; position: absolute; left: 9px; right: 9px; top: 4px; height: 4px; border-top: 1px solid var(--ink3); border-bottom: 1px solid var(--ink3); }
+.pl-grip.on i { transform: scale(1.25); }
+.pl-seam { position: absolute; left: 0; right: 0; top: 0; height: 1px; opacity: 0; transform-origin: 0 0; pointer-events: none; transition: opacity var(--t-tick) linear; }
+.pl-seam.on { opacity: .2; }
+.pl-grip.back { transition: transform var(--m-snappy); }
+.pl-seam.back { transition: transform var(--m-snappy), opacity 240ms linear; opacity: 0; }
+.pl-roll { display: inline-block; } .pl-roll.up { animation: pl-roll 160ms var(--ease); --y: 45%; } .pl-roll.dn { animation: pl-roll 160ms var(--ease); --y: -45%; }
+@keyframes pl-roll { from { transform: translateY(var(--y)); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .pl-roll { animation: none !important; } .pl-grip i, .pl-grip.back, .pl-seam.back { transition: none; } }
 .pl-row .ck::before { inset: 10px; box-shadow: inset 0 0 0 1.8px color-mix(in srgb, currentColor 55%, var(--line)); }
 .pl-row.done .bd b { color: var(--ink2); font-weight: 500; text-decoration: none; }
 .pl-row.done .tm { color: var(--ink2); } .pl-row.done .bar { opacity: .4; }
@@ -292,7 +304,7 @@ html.in-host #d-mon svg { width: 22px; height: 22px; }
 .pl-date button#d-mon { max-width: 100%; text-align: left; } .pl-date button#d-mon span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .pl-date button#d-mon svg.ui-i { flex: none; } .pl-date .t p { display: flex; }
 .pl-date { align-items: flex-start; } .pl-date .t { display: flex; flex-direction: column-reverse; } .pl-date .ui-roundbtn { align-self: flex-start; margin: -2px 0; } .pl-date button#d-mon::after { inset: -4px -8px -16px; }
 /* an hour with am or pm is wider */
-.ampm .pl-row { grid-template-columns: 84px 24px minmax(0, 1fr) 48px; } .ampm .pl-row .bar { margin-left: 9px; } .ampm .pl-row .tm { white-space: nowrap; } .ampm .pl-row + .pl-row::before { left: 93px; }
+.ampm .pl-row { grid-template-columns: 84px 24px minmax(0, 1fr) 48px; } .ampm .pl-row .bar { margin-left: 9px; } .ampm .pl-row .tm { white-space: nowrap; } .ampm .pl-row + .pl-row::before { left: 93px; } .ampm .pl-grip { left: 67px; }
 /* what was not done on the days before: one quiet row, and its sheet */
 .pl-left { display: flex; align-items: center; gap: 10px; width: calc(100% - 2 * var(--side)); min-height: 48px; margin: 14px var(--side) 0; padding: 0 16px; border-radius: 18px; background: var(--surface); color: var(--ink); font: 550 16px/21px var(--ui-font); text-align: left; }
 .pl-left span { flex: 1; min-width: 0; } .pl-left svg.ui-i { width: 18px; height: 18px; color: var(--ink2); flex: none; } .pl-left svg.ui-i:last-child { width: 14px; height: 14px; }
@@ -563,6 +575,11 @@ html.in-host #d-mon svg { width: 22px; height: 22px; }
       html += '<button type="button" class="pl-wd' + (k === V.day ? ' on' : '') + (k === today() ? ' today' : '') + '" data-d="' + k + '"><small>' + esc(parse(k).toLocaleDateString('en-GB', { weekday: 'short' })) + '</small><b>' + parse(k).getDate() + '</b><span class="dots">' + list.map(function (t) { return '<i class="' + (isDone(t, k) ? 'done' : '') + '" style="background:' + col(t.col) + '"></i>'; }).join('') + '</span></button>';
     }
     $('#week').innerHTML = html;
+    // held, a plan goes to another day in the week at the top, at the same time of day (1 January 2027). One that repeats moves on this day alone
+    UI.carry($('#week').closest('.ui-scroll'), { item: '.pl-row[data-k]', grip: '.bd', key: 'data-k', zone: '#week [data-d]', drop: function (key, z) {
+      var t = taskOf(key.slice(2)), to = z.getAttribute('data-d'); if (!t || to === V.day || isBed(t) || isWake(t)) return; var back = clone(S);
+      onlyHere(t, { date: to }); save(); renderAll(); UI.toast(t.title + ' moved to ' + parse(to).toLocaleDateString('en-GB', { weekday: 'long' }), { undo: takeBack(back) });
+    } });
     $$('#week [data-d]').forEach(function (b) { b.onclick = function () { V.day = b.getAttribute('data-d'); renderTimeline(); }; });
   }
   // Drawn again after a tick: the circle fills, and what has a new place slides to it, instead of the page changing in one jump.
@@ -620,7 +637,43 @@ html.in-host #d-mon svg { width: 22px; height: 22px; }
     t.date = day; t.start = at; t.allDay = false; S.set.routine = true; save(); settle(renderTimeline);
     UI.toast(t.title + ' is at ' + clock(mins(at)), { undo: takeBack(back) });
   }
+  // Two things where one ends as the other begins, on a day not over, neither done nor the ends of the day: the line between them can be pulled.
+  function touch(a, b) { return V.day >= today() && endOf(a) === st(b) && (a.mins || 15) >= 10 && (b.mins || 15) >= 10 && ![a, b].some(function (t) { return isBed(t) || isWake(t) || isDone(t, V.day); }); }
+  // A thing that repeats is changed on this one day: a copy stands in for it there.
+  function onlyHere(t, to) {
+    if (!repeats(t)) { Object.assign(t, to); return t; }
+    var n = Object.assign(clone(t), { id: uid(), of: t.of || t.id, done: {}, skip: {}, date: V.day, rep: { kind: 'once', every: 1 } }, to);
+    t.skip = t.skip || {}; t.skip[V.day] = 1; S.tasks.push(n); return n;
+  }
+  var SEAM = null, STEP = 9; // points of pull for five minutes
+  function wireSeam(g) {
+    var ids = g.getAttribute('data-seam').split(' '), low = g.parentNode, up = low.previousElementSibling, y0 = 0, d = 0, band, len = 0, most = 0, least = 0, top = 0;
+    var words = function (row, sel, txt, dir) { var e = row.querySelector(sel), m = e.getAttribute('data-was') || e.innerHTML; e.setAttribute('data-was', m); if (e.getAttribute('data-now') === txt) return; e.setAttribute('data-now', txt); e.innerHTML = '<span class="pl-roll ' + dir + '">' + esc(txt) + '</span>'; };
+    var show = function (n) { if (n === len) return; UI.feel('tick'); var dir = n > len ? 'up' : 'dn', a = taskOf(ids[0]), b = taskOf(ids[1]); len = n;
+      words(up, '.bd small', dur((a.mins || 15) + n), dir); words(low, '.bd small', dur((b.mins || 15) - n), dir === 'up' ? 'dn' : 'up'); words(low, '.tm', clock(st(b) + n), dir); };
+    var put = function (y) { g.style.transform = 'translateY(' + y + 'px)'; band.style.transform = 'translateY(' + (top + Math.min(0, y)) + 'px) scaleY(' + Math.abs(y) + ')'; band.style.background = (y > 0 ? up : low).style.color; };
+    g.onpointerdown = function (e) {
+      if (SEAM) return; e.preventDefault(); SEAM = g; g.setPointerCapture(e.pointerId); y0 = e.clientY; d = len = 0; g.classList.remove('back'); g.classList.add('on');
+      var a = taskOf(ids[0]), b = taskOf(ids[1]); most = Math.min((b.mins || 15) - 5, Math.floor((low.offsetHeight - 8) / STEP) * 5); least = -Math.min((a.mins || 15) - 5, Math.floor((up.offsetHeight - 8) / STEP) * 5);
+      band = document.createElement('span'); band.className = 'pl-seam'; low.parentNode.insertBefore(band, low.parentNode.firstChild); top = low.offsetTop; void band.offsetWidth; band.classList.add('on');
+    };
+    g.onpointermove = function (e) {
+      if (SEAM !== g) return; d = e.clientY - y0; var hi = most / 5 * STEP, lo = least / 5 * STEP, y = d > hi ? hi + (d - hi) * .15 : d < lo ? lo + (d - lo) * .15 : d;
+      put(y); show(Math.max(least, Math.min(most, Math.round(d / STEP) * 5)));
+    };
+    var end = function (keep) {
+      if (SEAM !== g) return; var n = keep ? len : 0; g.onpointerup = g.onpointercancel = g.onlostpointercapture = g.onpointermove = null; if (!n) setTimeout(function () { if (document.contains(g)) wireSeam(g); }, 0); g.classList.add('back'); g.classList.remove('on'); band.classList.add('back'); put(0);
+      var gone = band; setTimeout(function () { gone.remove(); }, 300);
+      if (!n) { [up, low].forEach(function (r) { [].forEach.call(r.querySelectorAll('[data-was]'), function (x) { x.innerHTML = x.getAttribute('data-was'); x.removeAttribute('data-was'); x.removeAttribute('data-now'); }); }); SEAM = null; return; }
+      var back = clone(S), a = taskOf(ids[0]), b = taskOf(ids[1]), rep = repeats(a) || repeats(b);
+      a = onlyHere(a, { mins: (a.mins || 15) + n }); b = onlyHere(b, { start: hm(mins(b.start) + n), mins: (b.mins || 15) - n }); save();
+      setTimeout(function () { SEAM = null; settle(renderTimeline); }, 260);
+      UI.toast(Math.abs(n) + ' min more for ' + (n > 0 ? a : b).title + (rep ? V.day === today() ? ', just today' : ', just this day' : ''), { undo: takeBack(back) });
+    };
+    g.onpointerup = function () { end(true); }; g.onpointercancel = g.onlostpointercapture = function () { end(false); };
+  }
   function renderTimeline() {
+    if (SEAM && document.contains(SEAM)) return; SEAM = null;
     renderHead();
     var drawn = V.day + (WV ? 'w' : ''), body = $('#tl-body');
     // another day comes a little from the side it lies on, and is never blank on the way
@@ -668,12 +721,12 @@ html.in-host #d-mon svg { width: 22px; height: 22px; }
     PARTS.sort(function (x, y) { return over(x) - over(y) || x[1] - y[1]; }).forEach(function (p) {
       var g = list.filter(function (t) { var s = st(t); return t !== top && s >= p[1] && s < p[2]; }); if (!g.length) return;
       var dn = g.filter(function (t) { return isDone(t, V.day); }).length;
-      html += '<h3 data-k="h:' + p[0] + '">' + (isToday ? 'This ' + p[0] : p[0][0].toUpperCase() + p[0].slice(1)) + '<span>' + (dn ? dn + ' of ' + g.length + ' done' : g.length + (g.length === 1 ? ' thing' : ' things')) + '</span></h3><div class="pl-ls" data-k="l:' + p[0] + '">' + g.map(function (t) {
+      html += '<h3 data-k="h:' + p[0] + '">' + (isToday ? 'This ' + p[0] : p[0][0].toUpperCase() + p[0].slice(1)) + '<span>' + (dn ? dn + ' of ' + g.length + ' done' : g.length + (g.length === 1 ? ' thing' : ' things')) + '</span></h3><div class="pl-ls" data-k="l:' + p[0] + '">' + g.map(function (t, i) {
         var done = isDone(t, V.day), free = S.set.free ? gap[t.id] || 0 : 0;
         var subs = (t.subs || []).length ? stepTxt(t.subs, V.day) : '';
         return '<div class="pl-row' + (done ? ' done' : '') + '" data-k="t:' + t.id + '" style="color:' + col(t.col) + ';min-height:' + (64 + Math.round(Math.min(90, Math.max(0, (t.mins || 15) - 30)) * .36)) + 'px"><span class="tm">' + clock(mins(t.start)) + '</span><span class="bar"></span>' +
           '<button type="button" class="bd" data-open="' + t.id + '"><b>' + esc(t.title) + '</b><small>' + esc([(t.mins || 15) > 1 ? dur(t.mins || 15) : '', subs, t.rep && t.rep.kind !== 'once' && !subs && (done || free < 10) ? repTxt(t.rep).replace(/^Weekly, /, '').replace(/^Every/, 'every') : '', free >= 10 && !done ? 'then ' + dur(free) + ' free' : ''].filter(Boolean).join(', ')) + '</small></button>' +
-          '<button type="button" class="ck" data-done="' + t.id + '" aria-label="' + (done ? 'Mark not done' : 'Mark done') + '"><svg viewBox="0 0 256 256" aria-hidden="true"><path fill="currentColor" d="M232.49,80.49l-128,128a12,12,0,0,1-17,0l-56-56a12,12,0,1,1,17-17L96,183,215.51,63.51a12,12,0,0,1,17,17Z"/></svg></button></div>';
+          '<button type="button" class="ck" data-done="' + t.id + '" aria-label="' + (done ? 'Mark not done' : 'Mark done') + '"><svg viewBox="0 0 256 256" aria-hidden="true"><path fill="currentColor" d="M232.49,80.49l-128,128a12,12,0,0,1-17,0l-56-56a12,12,0,1,1,17-17L96,183,215.51,63.51a12,12,0,0,1,17,17Z"/></svg></button>' + (i && touch(g[i - 1], t) ? '<span class="pl-grip" data-seam="' + g[i - 1].id + ' ' + t.id + '" aria-hidden="true"><i></i></span>' : '') + '</div>';
       }).join('') + '</div>';
     });
     html += fitIn(all) + '</div>';
@@ -681,6 +734,7 @@ html.in-host #d-mon svg { width: 22px; height: 22px; }
     $$('#tl-body [data-fit-in]').forEach(function (b) { b.onclick = function () { fitOne(b.getAttribute('data-fit-in')); }; });
     $$('#tl-body [data-open]').forEach(function (b) { b.onclick = function () { var t = taskOf(b.getAttribute('data-open')); if (t) openTask(t, { day: b.getAttribute('data-day') }); }; });
     $$('#tl-body [data-done]').forEach(function (b) { b.onclick = function () { toggleDone(b.getAttribute('data-done'), b.getAttribute('data-day') || V.day); }; });
+    $$('#tl-body [data-seam]').forEach(wireSeam);
     if ($('#lf-open')) $('#lf-open').onclick = function () { renderLeft(); UI.sheet('sh-left'); };
     // all-day circles: a long press opens, a tap ticks
     $$('#tl-body .pl-ad').forEach(function (b) { var tmr = null, long = false; b.onpointerdown = function () { long = false; tmr = setTimeout(function () { long = true; var t = taskOf(b.getAttribute('data-open')); if (t) openTask(t); }, 450); }; b.onpointerup = b.onpointerleave = b.onpointercancel = function () { clearTimeout(tmr); }; b.onclick = function (e) { e.stopImmediatePropagation(); if (!long) toggleDone(b.getAttribute('data-open'), V.day); }; });
@@ -771,10 +825,10 @@ html.in-host #d-mon svg { width: 22px; height: 22px; }
   }
   function toggleDone(id, day) {
     var t = taskOf(id); if (!t) return;
-    t.done = t.done || {}; if (t.done[day]) delete t.done[day]; else t.done[day] = 1;
+    t.done = t.done || {}; if (t.done[day]) delete t.done[day]; else { t.done[day] = 1; UI.feel('tap'); }
     save(); settle(renderTimeline);
     var all = dayTasks(day);
-    if (t.done[day] && all.length > 1 && all.every(function (x) { return isDone(x, day); })) UI.toast(day === today() ? 'Everything completed for today' : 'Everything completed for that day');
+    if (t.done[day] && all.length > 1 && all.every(function (x) { return isDone(x, day); })) UI.feel('goal'), UI.toast(day === today() ? 'Everything completed for today' : 'Everything completed for that day');
   }
 
   /* ---------- a task: what, when, how long, how often, its steps ---------- */

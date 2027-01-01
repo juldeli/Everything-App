@@ -15,6 +15,7 @@ import type { ThemeId } from './themes';
 import { local } from './american';
 import { type ModelId, MODEL_CARD, cardOf } from './models';
 import { bare } from './match';
+import { featureFor, partsAfter } from './wants';
 
 /** What is left of a wish that is only the kind, once the small words ("make me a", "app", "tracker") are gone. MODEL_CARD's own words count too. */
 const SAID: Partial<Record<ModelId, string>> = {
@@ -283,9 +284,10 @@ export function plainly(wish: string): ModelId | null {
     }
     said.delete('');
   }
-  const t = wish.trim();
-  if (!t || /\n/.test(t)) return null; // they told us more about themselves
-  return said.get(core(t)) || said.get(core(words(t).replace(START, ''))) || null;
+  const [t, parts] = partsAfter(wish.trim());
+  if (!t || /\n/.test(wish.trim())) return null; // they told us more about themselves
+  const id = said.get(core(t)) || said.get(core(words(t).replace(START, ''))) || null;
+  return id && parts.every((p) => featureFor(id, p) !== null) ? id : null; // one part that ours does not have makes it an app of their own
 }
 
 /**

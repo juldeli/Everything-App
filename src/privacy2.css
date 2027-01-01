@@ -9,4 +9,5 @@
 .p2-going img { display: block; max-width: 100%; max-height: 22vh; margin: 0 auto 8px; border-radius: 10px; }
 .p2-to { font-weight: 600; overflow-wrap: anywhere; user-select: text; -webkit-user-select: text; }
 .p2-body a.k-slab { text-decoration: none; }
+.p2-found button.ck-link { border: 0; background: none; color: var(--ink); font-family: inherit; text-decoration: underline; text-underline-offset: 2px; }
 .k-sheet:has(.p2-share) .k-sheet-head { padding: 10px 0 6px; } /* its question takes two lines */

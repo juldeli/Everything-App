@@ -1652,6 +1652,9 @@ async function lookAt(given: string, wish: string, left: string, age: string, ke
   return { ...(code || {}), safe: false, passed: false, why: v.care ? 'care' : young ? 'adult' : 'harm', row: said.row, say: said.say, ...(said.safe ? { instead: said.safe, tap: said.tap } : {}), fix: [code?.fix, wordsFix(v)].filter(Boolean).join('\n\n'), ...(lead ? { words: v.words } : {}) } as Looked;
 }
 
+/** What the kit can do by hand since 1 January 2027. Only for a phone that says its kit has them (`hands`): the kit is in the app and not here,
+ *  so on a phone with an older one a page that calls UI.carry stops at that line. */
+const HANDS = `Easy by hand, also in the kit: UI.carry(box, { item, zone, key, drop, held }) lets a thing be held and carried somewhere else, so build it wherever things stand under days, meals, people, lists or stages: item and zone are CSS for what is picked up and where it may land, key the attribute with the thing's id, drop(id, zoneElement) moves it, saves, draws and ends with a toast that has undo, held(id) is a long press let go where it was; call it after each draw on a box that is never replaced, and keep a button that does the same. UI.slide(bar, { value: () => v, min, max, step, show(v), done(v, was) }) lets a progress bar <div class="bar"><i style="width:40%"></i></div> be pulled to where somebody is now, such as the page of a book or a share between two: show changes the number and the bar as it goes, done saves, with undo.`;
 /** The family's two moments (src/pieces/Moment.tsx): the phone draws them, in its own words, once a day for each app at the most. */
 const MOMENTS = `Two moments are drawn for you by the phone, so never draw, animate or write a celebration of your own for them:
 - UI.saved('Saved') in place of UI.toast, only when the person has just finished writing something longer than a line (a page, a note, a recipe). Never for a tick, a number or a setting.
@@ -1962,6 +1965,7 @@ Deno.serve(sized(2_000_000, cors, holding(db, cors, async (req: Request) => { //
   if (play) plan[kind].user += kind === 'ask' ? askGame : kind === 'design' ? drawGame : '\n\n' + codeGame(picks) + (b.gamekit === true ? '\n\n' + (b.carry === true ? gameKitCarry : gameKit) + (b.gameart === true ? '\n' + GAME_ART + '\n\n' + gameCode(wayOf(wish, app)) : '') : '');
   // MOMENTS: two short drawings our own page does for an app, for a phone that has them (0.96, `moments`; an older phone's kit has neither).
   if (!pl && !play && b.moments === true && (kind === 'code' || kind === 'whole')) plan[kind].user += '\n\n' + MOMENTS;
+  if (!pl && !play && b.hands === true && (kind === 'code' || kind === 'whole' || (/^(change|edit)$/.test(kind) && html.includes('<!--KIT-->')))) plan[kind].user += '\n\n' + HANDS;
   if (!pl && !play && /^(us|uk|metric)$/.test(String(b.units)) && /^(code|whole|change|edit)$/.test(kind)) plan[kind].user += '\n\n' + EASY(String(b.units));
   // A phone that says where it is (`home`) says it at every step; an older one said only how it measures, and only when the code is written.
   const home = Object.hasOwn(LIVE, String(b.home)) ? String(b.home) : b.units === 'us' ? 'us' : '';

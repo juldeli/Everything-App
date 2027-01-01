@@ -7,12 +7,16 @@ import { local } from './american';
 import { ends } from './rank';
 import { kept, unasked } from './kept';
 import { getSettings } from './track';
+import { plainly } from './ours';
+import { ANY_PART, partsOf, partsOurs, partsToDo } from './wants';
 
 export type Chip = {
   /** What the button says. */
   label: string;
   /** The whole sentence in the box once it is tapped. */
   next: string;
+  /** A part the app could have, added to what they wrote. */
+  part?: boolean;
   /** A surprise: the outlandish kind of twist. */
   wild?: boolean;
 };
@@ -233,6 +237,16 @@ function context(t: string): Chip[] {
   return out;
 }
 
+/** A part goes after what they wrote: "My nan takes four tablets a day, plus a tick for each one, what was missed". */
+const PLUS = /, plus /i;
+function withParts(t: string, parts: readonly string[]): Chip[] {
+  const text = t.trim().replace(/[\s.,;:!]+$/, '');
+  return (parts.length ? [...parts, ...ANY_PART] : [])
+    .filter((p) => !has(text, p) && !unasked(p, text) && !unsaid(p))
+    .slice(0, 4)
+    .map((p) => ({ label: p, next: text + (PLUS.test(text) ? ', ' : ', plus ') + p, part: true }));
+}
+
 const starts = (): Chip[] => STARTERS.map((s) => ({ label: s.label, next: s.word + ' ' }));
 
 /** Those, in the words of where this phone is from. Only the button's own words are changed, never one they typed; a word that would finish what they are
@@ -259,18 +273,36 @@ function british(text: string): Chip[] {
   const t = text.replace(/\s+/g, ' ').replace(/^\s+/, '');
   if (!t) return starts();
   if (STORE && GAMEY.test(t)) return [];
+  let lost = false; // what it is about is not known: no button is better than one that makes no sense ("My nan takes" and "study timer")
+  if (STORE) {
+    // What the thing itself could do comes first (31 December 2026, lib/wants.ts), and stays while they go on about the same thing.
+    // A part already added never changes what it is about ("what it was for" is not somebody who has yet to say what for).
+    const [said] = t.split(PLUS);
+    const waits = said === t && WAITING.test(t.trimEnd());
+    if (!waits) {
+      const ours = plainly(said);
+      const own = withParts(t, ours ? partsOurs(ours) : partsOf(said));
+      if (own.length > 1) return own;
+      const words = wordsOf(t).length;
+      if (words > (kindOf(t) ? 2 : 1)) {
+        const doing = withParts(t, partsToDo(said));
+        if (doing.length > 1) return doing;
+        lost = words > 2 || !kindOf(t);
+      }
+    }
+  }
   const m = /([a-z0-9'-]+)$/i.exec(t);
   const part = m && !/\s$/.test(t) ? m[1] : '';
   if (part) {
     const p = part.toLowerCase();
     const head = t.slice(0, t.length - part.length);
     const base = head.trim() ? context(head) : starts();
-    const fit = base.filter((c) => c.label.toLowerCase().startsWith(p) && c.label.toLowerCase() !== p);
+    const fit = (lost ? [] : base).filter((c) => c.label.toLowerCase().startsWith(p) && c.label.toLowerCase() !== p);
     if (fit.length) return fit;
     if (p.length >= 2 && !VOCAB.includes(p) && !COMMON.has(p)) {
       const words = VOCAB.filter((w) => w.startsWith(p) && !has(head, w) && !kept(w, head) && !unsaid(w)).slice(0, 4);
       if (words.length) return words.map((w) => ({ label: w, next: head + w + ' ' }));
     }
   }
-  return context(t);
+  return lost ? [] : context(t);
 }

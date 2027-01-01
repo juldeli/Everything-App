@@ -1024,7 +1024,7 @@ html { --ui-display: ui-rounded, ea-nunito, Nunito, system-ui, sans-serif; } #ho
     day[key] = e; save();
     var o = dayOf(kid, k), whole = o.due && o.done === o.due && k === today() && !openOver(kid);
     if (el && (own || whole)) burst(el); // stars for a child's own tick, and for a day that is all done
-    try { if (navigator.vibrate) navigator.vibrate(12); } catch (x) { /* fine */ }
+    UI.feel('tap');
     renderAll(); if (own) renderBoard(); else pop(jid, kid);
     if (e.st === 'wait') { UI.toast('Job done. A grown-up will check it'); return; }
     var nb = badges(kid);
@@ -1259,7 +1259,7 @@ html { --ui-display: ui-rounded, ea-nunito, Nunito, system-ui, sans-serif; } #ho
     if ($('#r-first')) $('#r-first').onclick = function () { openRew(null); };
     wireMoney(kd);
   }
-  function celebrate(el) { burst(el); try { if (navigator.vibrate) navigator.vibrate([20, 40, 20]); } catch (e) { /* fine */ } }
+  function celebrate(el) { burst(el); UI.feel('goal'); }
 
   /* ---------- pocket money ---------- */
   function moneyBlock(kd) {

@@ -580,7 +580,7 @@ export function Make({ route }: { route: Route }) {
             </b>
             {STORE ? (
               // Untrue as it was for one of ours, which opens with nothing sent: "habits", stopped halfway (30 December 2026).
-              agreed ? 'What you type goes to Claude, an AI made by Anthropic, unless one of our own apps does it.' : 'If this needs Claude, an AI made by Anthropic, we ask you first.'
+              agreed ? 'What you type may go to Claude, an AI made by Anthropic.' : 'If this needs Claude, an AI made by Anthropic, we ask you first.'
             ) : (
               <>
                 This goes to our AI to build it. {MAKER} does not see it.

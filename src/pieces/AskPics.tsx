@@ -20,7 +20,7 @@ import { themeFont } from '../lib/themes';
 import { forWhom } from '../lib/host';
 import { kitAccent, kitOf } from '../lib/kit';
 import { type Answer, type Brief, type Look, type Q, contrast, frameDoc, nameOf, noneOf, renameApp } from '../lib/make';
-import { cardOf, type ModelId, retitle, themeModel } from '../lib/models';
+import { type ModelId, retitle, themeModel } from '../lib/models';
 import { haptic } from '../lib/native';
 import { planFonts } from '../lib/plans';
 import { sfx } from '../lib/sound';
@@ -534,8 +534,6 @@ export default function AskPics(given: Handed): ReactElement {
                 )}
               </h2>
             )}
-            {/* One of our own looked just like one that is made for them: two of three who tried it for Apple stopped there (30 December 2026). */}
-            {step === 'look' && kind && !brief.named && <p className="aq-ready">{cardOf(kind).name} is built in.</p>}
             {waits && (
               <div className="aq-reading q-reading">
                 <EMark size={44} />

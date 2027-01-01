@@ -10,6 +10,8 @@
 import { createElement, lazy, Suspense, type ReactElement } from 'react';
 import { LANDING, LINK, NATIVE } from '../config';
 import { feels } from './feel';
+import type { ModelId } from './models';
+import { featureFor, partsAfter } from './wants';
 
 /** Whether the first screen with the twelve apps is on. */
 export const landOn = (): boolean => (LANDING ? LINK?.kept('land', 'land', ['0'], '1') !== '0' : ['1', '3'].includes(LINK?.kept('land', 'land', ['1', '3'], '0') || ''));
@@ -54,12 +56,14 @@ const roots = (t: string): string[] =>
     .filter((w) => !DULL.has(w))
     .map((w) => w.replace(w.length > 4 ? /(ies|ing|ed|es|s|e)$/ : /s$/, '').replace(/([b-df-hj-np-tv-z])\1$/, '$1'));
 const PHOTO = /\b(photos?|pictures?|snap)\b/i;
-export function askedParts(said: string, parts: { label: string; say: string }[], model: string): string[] {
+export function askedParts(said: string, parts: { id?: string; label: string; say: string }[], model: string): string[] {
+  // A part tapped under the box of a plain wish for ours is known by its own name (HAS in lib/wants.ts).
+  const tapped = partsAfter(said)[1].map((p) => featureFor(model as ModelId, p));
   const mine = new Set(roots(said));
   const own = roots(model);
   const named = (label: string) => {
     const w = roots(label).filter((x) => !own.includes(x));
     return w.length > 0 && w.every((x) => mine.has(x));
   };
-  return parts.filter((p) => p.label.split(/,|\band\b/).some(named) || (PHOTO.test(said) && PHOTO.test(p.label + ' ' + p.say))).map((p) => p.label);
+  return parts.filter((p) => (!!p.id && tapped.includes(p.id)) || p.label.split(/,|\band\b/).some(named) || (PHOTO.test(said) && PHOTO.test(p.label + ' ' + p.say))).map((p) => p.label);
 }

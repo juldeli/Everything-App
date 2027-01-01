@@ -707,6 +707,7 @@ def iphone(browser):
             if wire.to('posthog.com'): problems.append(f'{who}: counted before they switched it on')
             sw.click(); p.wait(600)
             if page.locator('.k-sheet button:has-text("Yes, share")').count(): page.locator('.k-sheet button:has-text("Yes, share")').click(); p.wait(600)
+            if page.locator('.k-sheet button:has-text("Rather not say")').count(): page.locator('.k-sheet button:has-text("Rather not say")').click(); p.wait(600)
         p.go('')
     p.step('share how they use it, if that starts off', share)
     if not page.locator('.h-start').count(): problems.append(f'{who}: they should see the page where an app is asked for: {p.text()[:120]!r}')

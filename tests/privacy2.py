@@ -132,6 +132,13 @@ def use_one(p):
     p.wait(900)
 
 
+def yes_twice(p, answer):
+    if answer != 'Yes, share' or not p.sheet(): return False
+    b = p.page.locator('.k-sheet').get_by_role('button', name=answer, exact=True).bounding_box()
+    for _ in range(2): p.page.mouse.click(b['x'] + b['width'] / 2, b['y'] + b['height'] / 2); p.wait(120)
+    return True
+
+
 def part_share(browser):
     """Nothing is counted before an adult says yes, and they are asked once, after the first mini app they open."""
     real = Real(browser, ready.IOS)
@@ -152,9 +159,17 @@ def part_share(browser):
         p.wait(3300)  # it sends what it has every three seconds
         if p.counted(): fault(where, f'counted before any answer: {p.counted()[:2]}')
         if answer == 'closed': p.page.keyboard.press('Escape')
+        elif yes_twice(p, answer): pass  # two quick taps: the second is no answer to what comes next
         elif p.sheet(): p.press(answer)
         p.wait(3600)
         yes = answer == 'Yes, share'
+        # Where they found us (1 January 2027): the same sheet, only after the yes, once, and the answer goes as one of our own words.
+        if yes:
+            if not p.sheet().startswith('Where did you find us? TikTok Instagram A friend The App Store Somewhere else Rather not say'): fault(where, f'after the yes it does not ask where they found us: "{p.sheet()[:120]}"')
+            else:
+                p.press('A friend'); p.wait(700)  # the stand-in refuses PostHog, which then waits, so the answer itself is not seen to go here
+                if p.store('found-said') is not True or p.sheet(): fault(where, f'the answer is not kept as given, or the sheet stays: "{p.sheet()[:80]}"')
+        elif 'find us' in p.sheet(): fault(where, 'after a no it asks where they found us')
         if bool(p.counted()) != yes: fault(where, f'afterwards {len(p.counted())} things went to PostHog')
         p.go('#/you'); p.page.wait_for_selector('.y2')
         if p.page.get_attribute('[role=switch][aria-label="Share how I use it"]', 'aria-checked') != str(yes).lower(): fault(where, 'the switch under You does not say so')
@@ -168,6 +183,8 @@ def part_share(browser):
             else:
                 p.press('Yes, share')
                 p.wait(3600)
+                p.page.keyboard.press('Escape'); p.wait(600)
+                if p.sheet(): fault(where, 'closing "Where did you find us?" does not close it')
             if not p.counted(): fault(where, 'switched on under You, nothing is counted, so this proves nothing')
         p.done(where)
     for age in ('teen', 'u13'):

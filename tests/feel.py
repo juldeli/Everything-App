@@ -143,7 +143,7 @@ def to_wait(p, words='a planner for Christmas', look=0, picks=((0, 1), (0, 1)), 
     pg.locator('.mk-box textarea').fill(words)
     pg.get_by_role('button', name=re.compile('^(Start building|Make it)$')).click()
     # With the plans on, a wish for something that is ready is told so first (HaveIt.tsx, 22 December 2026): here they want their own.
-    own = pg.get_by_role('button', name='Make my own version')
+    own = pg.get_by_role('button', name='Make a different one')
     own.or_(pg.locator('.q-look').nth(3)).first.wait_for()
     if own.count(): own.click()
     pg.locator('.q-look').nth(3).wait_for()
@@ -341,7 +341,7 @@ def part_board(b):
     for _ in range(8):  # a slow machine reads what came a moment later
         tick(p, 700)
         s = board(p)
-        if s['n'] == 2: break
+        if s['n'] == 2 and 'Waiting' not in p.words('.fl-wait'): break
     if s['n'] != 2 or 'Waiting' in p.words('.fl-wait'): fault('board', f'written afresh, with 6,000 letters it says {s}')
     p.done('board, the line')
     say(f'board: {landed} landings, each with its words in what had come and one row at a time; still in a silence; a lump is there at once; the line goes down, and it is written afresh')

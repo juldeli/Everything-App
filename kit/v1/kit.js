@@ -707,6 +707,17 @@
   // A focus session, a guided run, a meditation: UI.awake(true) while it runs, UI.awake(false) after. In Everything the
   // phone does it (src/lib/seal.ts hands it over); in a plain browser, the browser.
   var WL = null, wlOn = false;
+  // UI.feel(how): what the finger feels, by how much it matters (1 January 2027, Julian: "what are we doing in our app about sound and haptics"). Three and no more:
+  // 'tick' for each step while something is dragged, 'tap' for a thing ticked off or put in, 'goal' for a goal met. A plain press is felt by nobody, or those
+  // three would say nothing. The kit does it by itself for sliders, switches, rows, lists put in order and every toast with Undo. The phone's own setting and
+  // the switch Buzzes in You hold for all of it (haptic in lib/native.ts); an app the AI wrote has none on an iPhone.
+  var felt = 0, stepped = 0;
+  function feel(how) {
+    if (!navigator.vibrate) return;
+    if (how === 'goal') { felt = Date.now() + 90; setTimeout(function () { try { navigator.vibrate(24); } catch (e) { /* fine */ } }, 90); return; } // after the tap that met it, never run into it
+    var t = Date.now(); if (t < felt || t - (how === 'tick' ? stepped : felt) < (how === 'tick' ? 45 : 140)) return; if (how === 'tick') stepped = t; else felt = t;
+    try { navigator.vibrate(how === 'tick' ? 4 : 8); } catch (e) { /* fine */ }
+  }
   function awake(on) {
     on = !!on; if (on === wlOn) return; wlOn = on;
     try {
@@ -800,6 +811,7 @@
   var fullAt = 0;
   addEventListener('host-full', function () { fullAt = Date.now(); if (toastEl) hideToast(); /* however long the save took: a slow phone answered after 1.5 seconds and "added" stayed (30 December 2026) */ });
   function toast(text, opts) {
+    if (opts && opts.undo) feel('tap');
     opts = opts || {};
     if (Date.now() - fullAt < 1200) return;
     if (!toastEl) { toastEl = doc.createElement('div'); toastEl.className = 'ui-toast'; toastEl.setAttribute('role', 'status'); doc.body.appendChild(toastEl); swipeToast(toastEl); }
@@ -828,12 +840,12 @@
       var g = e.target.closest && e.target.closest('.ui-grip'); if (!g) return;
       var row = g; while (row && row.parentElement !== box) row = row.parentElement; if (!row) return;
       e.preventDefault();
-      var kids = [].filter.call(box.children, function (k) { return k.querySelector('.ui-grip'); }), from = kids.indexOf(row), to = from, y0 = e.clientY, id = e.pointerId;
+      var kids = [].filter.call(box.children, function (k) { return k.querySelector('.ui-grip'); }), from = kids.indexOf(row), to = from, to0 = from, y0 = e.clientY, id = e.pointerId;
       var at = kids.map(function (k) { return k.offsetTop + k.offsetHeight / 2; }), h = row.offsetHeight;
       row.classList.add('ui-lifted'); try { g.setPointerCapture(id); } catch (x) { /* fine */ }
       var move = function (ev) {
         if (ev.pointerId !== id) return; var dy = ev.clientY - y0, c = at[from] + dy; to = 0;
-        at.forEach(function (m, i) { if (i !== from && c > m) to++; });
+        var was = to0; at.forEach(function (m, i) { if (i !== from && c > m) to++; }); to0 = to; if (to !== was) feel('tick');
         row.style.transform = 'translateY(' + dy + 'px)';
         kids.forEach(function (k, i) { if (i !== from) { k.style.transition = 'transform var(--t-row) var(--ease)'; k.style.transform = i > from && i <= to ? 'translateY(' + -h + 'px)' : i < from && i >= to ? 'translateY(' + h + 'px)' : ''; } });
       };
@@ -845,6 +857,84 @@
       };
       g.addEventListener('pointermove', move); g.addEventListener('pointerup', end); g.addEventListener('pointercancel', end);
     };
+  }
+
+  /* ---------------- held, picked up and put somewhere else ---------------- */
+  // carry(box, { item, zone, key, drop, held, grip }): hold a thing for a third of a second, and it lifts and goes with the finger onto another day, meal or person
+  // (1 January 2027, Julian on the Planner's line: "if you make things easy for them, you go above and beyond"). Until then it took a menu and a list of 14 days.
+  // item and zone: what can be picked up, and where it can be put, as CSS. key: the attribute that holds the thing's id, so it can be seen landing once the page
+  // is drawn again. drop(id, zone): move it, save, draw, and a toast with Undo. held(id): let go where it was picked up, as a long press. grip: the part it is held by, when the
+  // rest of it has buttons and boxes of its own. For an order: zone is item too, and drop puts it in that one's place. The delay and the
+  // threshold are SortableJS's for touch; the landing is FLIP (Paul Lewis). The same move always has a button too: nobody has to know that it can be carried.
+  function carryTo(box, o) {
+    box = $(box); if (!box) return; var first = !box._carry; box._carry = o; if (!first) return;
+    var it = null, id = null, x0 = 0, y0 = 0, x = 0, y = 0, tmr = 0, ghost = null, r0 = null, over = null, moved = false, sc = null, raf = 0, ate = 0;
+    var still = function () { return root.classList.contains('ui-still') || matchMedia('(prefers-reduced-motion: reduce)').matches; };
+    var place = function () { ghost.style.translate = (x - x0) + 'px ' + (y - y0) + 'px'; };
+    var look = function () {
+      var e = doc.elementFromPoint(x, y), z = e && e.closest ? e.closest(box._carry.zone) : null; if (z && !box.contains(z)) z = null;
+      if (z === over) return; if (over) over.classList.remove('ui-onto', 'is-after', 'is-before'); over = z; if (z) { z.classList.add('ui-onto'); if (box._carry.item === box._carry.zone) z.classList.add(it.compareDocumentPosition(z) & 4 ? 'is-after' : 'is-before'); if (!z.contains(it)) feel('tick'); }
+      ghost.classList.toggle('is-small', !!z && z.offsetWidth < r0.width * .7); // small over a small place, so the place is seen
+    };
+    var run = function () { // near the top or the foot the page goes along
+      raf = requestAnimationFrame(run); if (!sc || !moved) return;
+      var b = sc.getBoundingClientRect(), up = b.top + 90 - y, dn = y - (b.bottom - 110), by = up > 0 ? -up / 9 : dn > 0 ? dn / 9 : 0; if (!by) return;
+      sc.scrollTop += Math.max(-14, Math.min(14, by)); look();
+    };
+    var lift = function () {
+      tmr = 0; if (!it || !it.isConnected) { it = null; return; }
+      var src = (box._carry.grip && it.querySelector(box._carry.grip)) || it; r0 = src.getBoundingClientRect(); ghost = src.cloneNode(true); ghost.removeAttribute('id'); ghost.removeAttribute(box._carry.key); [].forEach.call(ghost.querySelectorAll('[id]'), function (n) { n.removeAttribute('id'); });
+      ghost.setAttribute('aria-hidden', 'true'); ghost.classList.add('ui-ghost'); ghost.style.width = r0.width + 'px'; ghost.style.height = r0.height + 'px'; it.parentNode.insertBefore(ghost, it);
+      ghost.style.left = ghost.style.top = '0px'; ghost.style.transition = 'none'; ghost.style.scale = '1'; var g = ghost.getBoundingClientRect(); ghost.style.left = r0.left - g.left + 'px'; ghost.style.top = r0.top - g.top + 'px'; void ghost.offsetWidth; ghost.style.transition = ghost.style.scale = ''; // whatever stands round it may itself be moved
+      ghost.style.transformOrigin = x0 - r0.left + 'px ' + (y0 - r0.top) + 'px'; moved = false; over = null; sc = it.closest('.ui-scroll, .ui-sheet-body'); it.classList.add('ui-from'); void ghost.offsetWidth; place(); feel('tap'); run();
+    };
+    var down = function () { // put away, whatever happened
+      clearTimeout(tmr); tmr = 0; cancelAnimationFrame(raf); if (over) over.classList.remove('ui-onto', 'is-after', 'is-before'); if (it) it.classList.remove('ui-from'); it = over = null; id = null;
+    };
+    box.addEventListener('pointerdown', function (e) {
+      if (it || e.button) return; var t = e.target.closest(box._carry.item); if (!t || !box.contains(t) || e.target.closest('input, textarea, .ui-grip') || (box._carry.grip && !e.target.closest(box._carry.grip))) return;
+      it = t; id = e.pointerId; x = x0 = e.clientX; y = y0 = e.clientY; clearTimeout(tmr); tmr = setTimeout(lift, 320);
+    });
+    box.addEventListener('touchmove', function (e) { if (ghost) e.preventDefault(); }, { passive: false }); // the page stays where it is under a thing that is carried
+    box.addEventListener('contextmenu', function (e) { if (it) e.preventDefault(); });
+    var go = function (e) {
+      if (!it || e.pointerId !== id) return; x = e.clientX; y = e.clientY; var far = Math.abs(x - x0) > 8 || Math.abs(y - y0) > 8;
+      if (!ghost) { if (far) down(); return; }
+      e.stopPropagation(); if (far) moved = true; place(); if (moved) look();
+    };
+    var end = function (e) {
+      if (!it || e.pointerId !== id) return; if (!ghost) { down(); return; }
+      var t = it, g = ghost, z = over, O = box._carry, k = t.getAttribute(O.key), same = !z || z.contains(t), was = g.getBoundingClientRect(), rest = !moved; ghost = null; ate = Date.now(); down();
+      if (e.type !== 'pointerup' || same) {
+        var gone = function () { g.remove(); }; if (still() || !g.animate || rest) gone(); else g.animate([{ translate: g.style.translate, scale: '1.03' }, { translate: '0px 0px', scale: '1' }], { duration: 240, easing: 'cubic-bezier(.2, .8, .2, 1)' }).onfinish = gone;
+        if (rest && e.type === 'pointerup' && O.held) O.held(k); return;
+      }
+      g.remove(); k = O.drop(k, z) || k; // a place in a list is another number once it has moved
+      var n = [].filter.call(box.querySelectorAll('[' + O.key + ']'), function (q) { return q.getAttribute(O.key) === k; })[0]; if (!n || still() || !n.animate) return;
+      var at = n.getBoundingClientRect(); if (at.bottom < 0 || at.top > innerHeight) return;
+      n.animate([{ transform: 'translate(' + (was.left - at.left) + 'px,' + (was.top - at.top) + 'px) scale(' + was.width / at.width + ')', transformOrigin: '0 0', zIndex: 9, position: 'relative' }, { transform: 'none', transformOrigin: '0 0', zIndex: 9, position: 'relative' }], { duration: 280, easing: 'cubic-bezier(.2, .8, .2, 1)' });
+    };
+    doc.addEventListener('pointermove', go, true); doc.addEventListener('pointerup', end, true); doc.addEventListener('pointercancel', end, true);
+    doc.addEventListener('click', function (e) { if (Date.now() - ate < 350) { e.stopPropagation(); e.preventDefault(); } }, true); // the press that carried it is not also a tap
+  }
+
+  // slide(bar, { value, min, max, step, per, show, done }): a bar that says how far along something is can be pulled to where it is now. It goes by how far the
+  // finger moves, so a touch changes nothing. show(v) as it goes, done(v, was) once it is let go. per: a number with no bar, and the points of pull for one step.
+  function slide(bar, o) {
+    bar = $(bar); if (!bar) return; bar.classList.add('ui-pulls'); var ate = 0;
+    bar.onpointerdown = function (e) {
+      if (e.button) return; var was = o.value(), v = was, x0 = e.clientX, y0 = e.clientY, w = bar.offsetWidth || 1, id = e.pointerId, on = false, step = o.step || 1;
+      var move = function (ev) {
+        if (ev.pointerId !== id) return; var dx = ev.clientX - x0; if (!on) { if (Math.abs(dx) < 6) return; if (Math.abs(ev.clientY - y0) > Math.abs(dx)) return end(ev); on = true; x0 = ev.clientX; dx = 0; bar.classList.add('on'); try { bar.setPointerCapture(id); } catch (x) { /* fine */ } }
+        var n = Math.max(o.min, Math.min(o.max, o.per ? was + Math.round(dx / o.per) * step : Math.round((was + dx / w * (o.max - o.min)) / step) * step)); if (n !== v) { v = n; feel('tick'); o.show(v); }
+      };
+      var end = function (ev) {
+        if (ev.pointerId !== id) return; doc.removeEventListener('pointermove', move); doc.removeEventListener('pointerup', end); doc.removeEventListener('pointercancel', end); bar.classList.remove('on');
+        if (!on) return; ate = Date.now(); if (ev.type === 'pointerup' && v !== was) o.done(v, was); else o.show(was);
+      };
+      doc.addEventListener('pointermove', move); doc.addEventListener('pointerup', end); doc.addEventListener('pointercancel', end);
+    };
+    bar.onclick = function (e) { if (Date.now() - ate < 350) { e.stopPropagation(); e.preventDefault(); } };
   }
 
   /* ---------------- rows that swipe left to delete ---------------- */
@@ -894,7 +984,7 @@
     row.addEventListener('pointermove', function (e) {
       if (!on) return; var mx = e.clientX - x0, my = e.clientY - y0;
       if (!axis) { if (Math.abs(mx) < 8 && Math.abs(my) < 8) return; axis = Math.abs(mx) > Math.abs(my) ? 'x' : 'y'; if (axis === 'x') { row.style.transition = 'none'; wrap.classList.add('is-sw'); try { row.setPointerCapture(e.pointerId); } catch (x) { /* fine */ } } }
-      if (axis !== 'x') return; dx = Math.min(0, base + mx); row.style.transform = 'translateX(' + dx + 'px)';
+      if (axis !== 'x') return; var far = dx < -wrap.offsetWidth * 0.55; dx = Math.min(0, base + mx); if (dx < -wrap.offsetWidth * 0.55 !== far) feel('tick'); row.style.transform = 'translateX(' + dx + 'px)';
     });
     var end = function () {
       if (!on) return; on = false; row.style.transition = '';
@@ -928,7 +1018,7 @@
       if (id !== e.pointerId || busy) return;
       var mx = e.clientX - x0, my = e.clientY - y0;
       if (!axis) { if (Math.abs(mx) < 8 && Math.abs(my) < 8) return; axis = Math.abs(mx) >= Math.abs(my) ? 'x' : 'y'; }
-      if (axis !== 'x') return; dx = mx; set(dx, dx / 22, false);
+      if (axis !== 'x') return; var gone = Math.abs(dx) > wrap.offsetWidth * 0.28; dx = mx; if (Math.abs(dx) > wrap.offsetWidth * 0.28 !== gone) feel('tick'); set(dx, dx / 22, false);
     });
     var up = function (e) {
       if (id === null || (e && e.pointerId !== id)) return; id = null;
@@ -1137,7 +1227,7 @@
         mileEl.querySelector('.ui-mile-ic').innerHTML = icon((o && o.icon) || 'check');
         mileEl.querySelector('.ui-mile-n').textContent = hit[0] + ' days'; mileEl.querySelector('.ui-mile-t').textContent = hit[1];
         mileEl.querySelector('.ui-mile-p').textContent = run.spare ? run.note + '.' : 'This week\u2019s freeze is used. You get a new one on ' + ((run.week == null ? FIRST : run.week) ? 'Monday' : 'Sunday') + '.';
-        openSheet(mileEl);
+        openSheet(mileEl); feel('goal');
       };
       setTimeout(open, 700);
     });
@@ -1953,8 +2043,8 @@
     var t = e.target && e.target.closest ? e.target.closest('.ui-switch, .ui-row') : null, sw0 = t && (t.matches('.ui-switch') ? t : t.querySelector('.ui-switch')); if (!sw0) return;
     var was = sw0.getAttribute('aria-checked'), b = sw0.getBoundingClientRect();
     setTimeout(function () {
-      if (sw0.isConnected) return;
-      var at = doc.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2), n = at && at.closest ? at.closest('.ui-switch') : null, now = n && n.getAttribute('aria-checked'); if (!n || now === was) return;
+      if (sw0.isConnected) { if (sw0.getAttribute('aria-checked') !== was) feel('tap'); return; }
+      var at = doc.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2), n = at && at.closest ? at.closest('.ui-switch') : null, now = n && n.getAttribute('aria-checked'); if (!n || now === was) return; feel('tap');
       n.style.transition = 'none'; n.setAttribute('aria-checked', was); n.classList.add('is-as'); void getComputedStyle(n, '::after').left; n.classList.remove('is-as'); n.style.transition = ''; n.setAttribute('aria-checked', now);
     }, 0);
   }, true);
@@ -1967,7 +2057,7 @@
     if (!i.isConnected || !r.width) return bubEnd();
     var to = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : Math.max(-22, Math.min(22, -v * .035)), w = 17, z = .5; B.a += (to - B.a) * Math.min(1, dt * 14) * (B.off ? 0 : 1);
     var u = B.s - B.a, wd = w * Math.sqrt(1 - z * z), e = Math.exp(-z * w * dt), c = Math.cos(wd * dt), n = Math.sin(wd * dt), q = (B.v + z * w * u) / wd; B.s = B.a + e * (u * c + q * n); B.v = e * ((q * wd - u * z * w) * c - (u * wd + q * z * w) * n);
-    var say = bubSay(i); if (B.say !== say) { B.b.textContent = B.say = say; B.w = 0; } if (!B.w) B.w = B.b.offsetWidth;
+    var say = bubSay(i); if (B.say !== say) { if (B.say) feel('tick'); B.b.textContent = B.say = say; B.w = 0; } if (!B.w) B.w = B.b.offsetWidth;
     var lx = Math.max(8, Math.min(innerWidth - 8 - B.w, x - B.w / 2));
     B.el.style.transform = 'translate(' + lx.toFixed(1) + 'px,' + (r.top + r.height / 2 - 26).toFixed(1) + 'px)'; B.b.style.transform = 'rotate(' + B.s.toFixed(2) + 'deg)';
     B.raf = requestAnimationFrame(bubStep);
@@ -2170,7 +2260,7 @@
 
   // The address of one of our pictures: a photo (ph-sea, ph-snow: Poly Haven, CC0) or an object (as in obj3), for an <img> or a background.
   function asset(name) { return (doc.documentElement.getAttribute('data-kit3d') || 'kit3d/').replace(/\/?$/, '/') + name + '.webp'; }
-  window.UI = { clock: clock, date: date, sort: sortBy, first: FIRST, look: function () { try { window.dispatchEvent(new Event('ui-look')); } catch (e) { /* fine */ } }, fill: fill, num: num, onDay: onDay, bell: bell, wall: wall, units: units, sos: sos, money: money, obj3: obj3, asset: asset, face: face, rows: rows, chips: chips, form: form, drop: drop, on: featOn, features: function () { return FEATS.map(function (f) { return { id: f.id, label: f.label, on: !OFF[f.id] }; }); }, confirm: confirmSheet, need: need, ymd: ymd, calendar: calendar, week: week, streak: streak, dots: dots, milestone: milestone, bars: bars, line: line, theme: theme, palette: palette, contrast: contrast, icon: icon, store: store, show: show, panes: panes, push: push, pop: function () { pop(); }, top: top, sheet: openSheet, close: closeSheet, awake: awake, copy: copy, toast: toast, saved: saved, reached: reached, swipeRow: swipeRow, deck: deck, ring: ring, count: count, esc: esc, say: say, canSay: canSay, sw: sw, stack: function () { return stack.slice(); } };
+  window.UI = { feel: feel, carry: carryTo, slide: slide, clock: clock, date: date, sort: sortBy, first: FIRST, look: function () { try { window.dispatchEvent(new Event('ui-look')); } catch (e) { /* fine */ } }, fill: fill, num: num, onDay: onDay, bell: bell, wall: wall, units: units, sos: sos, money: money, obj3: obj3, asset: asset, face: face, rows: rows, chips: chips, form: form, drop: drop, on: featOn, features: function () { return FEATS.map(function (f) { return { id: f.id, label: f.label, on: !OFF[f.id] }; }); }, confirm: confirmSheet, need: need, ymd: ymd, calendar: calendar, week: week, streak: streak, dots: dots, milestone: milestone, bars: bars, line: line, theme: theme, palette: palette, contrast: contrast, icon: icon, store: store, show: show, panes: panes, push: push, pop: function () { pop(); }, top: top, sheet: openSheet, close: closeSheet, awake: awake, copy: copy, toast: toast, saved: saved, reached: reached, swipeRow: swipeRow, deck: deck, ring: ring, count: count, esc: esc, say: say, canSay: canSay, sw: sw, stack: function () { return stack.slice(); } };
   theme();
   if (doc.body) sprite(); else doc.addEventListener('DOMContentLoaded', sprite);
   doc.addEventListener('DOMContentLoaded', function () { setTimeout(seed, 0); });

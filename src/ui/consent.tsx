@@ -3,6 +3,7 @@ import '../sheets.css';
 import '../you.css';
 import '../privacy2.css';
 import { NATIVE, PRIVACY_URL, STORE, TRIES } from '../config';
+import { FOUND_Q, foundDone, foundDue } from '../lib/found';
 import { MENUS } from '../lib/menus';
 import { LineIcon } from './icons';
 import { aiAgreed, answerAi, answerLook, shareAnswered, useAskingAi, useAskingLook, useAskingShare } from '../lib/consent';
@@ -12,10 +13,10 @@ import { NeedsOk } from '../pieces/NeedsOk';
 import { TesterSheets } from '../pieces/TesterSheets';
 import { PageText } from '../screens/Page';
 import { Sheet, Slab } from './kit';
-import { type ReactNode, useEffect, useState } from 'react';
+import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { useRoute } from '../lib/router';
 import { useStore } from '../lib/store';
-import { SETTINGS0, type Settings, mayAskShare, patchSettings, setTracking } from '../lib/track';
+import { SETTINGS0, type Settings, mayAskShare, patchSettings, setTracking, track } from '../lib/track';
 
 /** One thing that is said, with a picture beside it (?menus=1); else just the words. */
 const Line = ({ icon, tint, head, children }: { icon: string; tint: string; /** What the lines under it are about: only here, the words themselves are decided. */ head: string; children: ReactNode }) =>
@@ -141,8 +142,21 @@ function ShareAsk() {
   const opened = useStore<boolean>(OPENED, false);
   const { parts } = useRoute();
   const asked = useAskingShare();
-  const answer = (ok: boolean) => (ok ? setTracking(true) : patchSettings({ share: 'no' }), shareAnswered());
-  const no = () => answer(false);
+  const since = useRef(0); // a second tap on "Yes, share" lands where an answer now stands: it is not one
+  const [where, setWhere] = useState(false); // they said yes: the same sheet asks where they found us, once (lib/found.ts)
+  const answer = (ok: boolean) => {
+    if (ok) setTracking(true);
+    else patchSettings({ share: 'no' });
+    if (ok && foundDue()) (since.current = Date.now()), setWhere(true);
+    shareAnswered();
+  };
+  const from = (id: string) => {
+    if (Date.now() - since.current < 500) return;
+    track('found_us', { from: id });
+    foundDone();
+    setWhere(false);
+  };
+  const no = () => (where ? from('none') : answer(false));
   const now = opened && !parts[0] && mayAskShare(s);
   // The library is seen first, and is there for the sheet to be drawn over: opened with the very first screen, it would stand outside the app.
   const [open, setOpen] = useState(false);
@@ -152,7 +166,19 @@ function ShareAsk() {
     return () => window.clearTimeout(t);
   }, [now]);
   return (
-    <Sheet open={asked || (now && open)} onClose={no} title="Can we see which screens you use?">
+    <Sheet open={asked || (now && open) || where} onClose={no} title={where ? FOUND_Q.ask : 'Can we see which screens you use?'}>
+      {where ? (
+        <div className="p2-body p2-found">
+          {FOUND_Q.opts.map((o) => (
+            <Slab key={o.i} size="lg" sound="pick" onClick={() => from(o.i)}>
+              {o.l}
+            </Slab>
+          ))}
+          <button type="button" className="ck-link" onClick={() => from('none')}>
+            {FOUND_Q.none}
+          </button>
+        </div>
+      ) : (
       <div className="p2-body p2-share">
         <p>
           It helps us fix what is confusing. Never what you type. The counts go to PostHog, with a random name for this phone. Change it any time in You.
@@ -167,6 +193,7 @@ function ShareAsk() {
           Privacy Policy
         </a>
       </div>
+      )}
     </Sheet>
   );
 }

@@ -958,6 +958,12 @@ svg.hb-r .b { stroke: var(--accent); stroke-linecap: round; transition: stroke-d
     var y = add(today(), -1), late = partOn === 'all' && sel === today() ? shownOn(y).filter(function (h) { return at(h, y).freq !== 'weekly' && !skipped(h, y) && !done(h, y); }).length : 0;
     if (late || sel !== today()) html += '<button class="hb-donefold" type="button" id="late">' + (late ? late + ' left from yesterday' : 'Back to today') + icon('forward') + '</button>';
     draw(el, html);
+    // held, a habit goes to another's place, and to its time of day (1 January 2027): the order was an arrow in Settings, one place a tap
+    UI.carry(el, { item: '.hb-it[data-h]', zone: '.hb-it[data-h]', key: 'data-h', drop: function (id, z) {
+      var h = hById(id), o = hById(z.getAttribute('data-h')); if (!h || !o || h === o) return; var l = live(), was = l.map(function (x) { return [x, x.order, x.part]; }), i = l.indexOf(h), j = l.indexOf(o);
+      l.splice(j, 0, l.splice(i, 1)[0]); l.forEach(function (x, n) { x.order = n; }); if (UI.on('parts') && partOn === 'all') h.part = o.part || 'any'; save(); renderHome();
+      UI.toast('Order changed', { undo: function () { was.forEach(function (w) { w[0].order = w[1]; w[0].part = w[2]; }); save(); renderHome(); } });
+    } });
     if ($('#late')) $('#late').onclick = function () { sel = late ? add(today(), -1) : today(); renderHome(); $('#home-scroll').scrollTop = 0; };
     if ($('#whole')) $('#whole').onclick = function () { partOn = 'all'; renderFilter(); renderList(); renderQuits(); };
     if ($('#fold')) $('#fold').onclick = function () { doneOpen = !doneOpen; renderList(); };
@@ -974,7 +980,7 @@ svg.hb-r .b { stroke: var(--accent); stroke-linecap: round; transition: stroke-d
     if (r.type === 'check') setAmt(h, k, done(h, k) ? 0 : 1); else setAmt(h, k, amt(h, k) + stepOf(r));
     save(); renderHome(); if (UI.top() === 'habit') renderHabit();
     if (k === today() && done(h, k)) { var due = shownOn(k).filter(function (x) { return !skipped(x, k) && !waits(x, k); }); if (due.length > 1 && due.every(function (x) { return isDoneOn(x, k); })) UI.reached('#day-t'); }
-    var it = document.querySelector('.hb-it[data-h="' + h.id + '"]'); if (it) it.classList.remove('pop'); if (it && done(h, k)) { void it.offsetWidth; it.classList.add('pop'); try { if (host && host.haptic) host.haptic('light'); } catch (e) { /* fine */ } }
+    var it = document.querySelector('.hb-it[data-h="' + h.id + '"]'); if (it) it.classList.remove('pop'); if (it && done(h, k)) { void it.offsetWidth; it.classList.add('pop'); UI.feel('tap'); }
     var undo = function () { var d = S.done[h.id] = S.done[h.id] || {}; if (was === undefined) delete d[k]; else d[k] = was; save(); renderHome(); if (UI.top() === 'habit') renderHabit(); };
     if (r.type === 'count') UI.toast(done(h, k) ? 'You reached your goal: ' + num(amt(h, k)) + ' ' + unitOf(r) : num(amt(h, k)) + ' of ' + num(goalOf(r)) + ' ' + unitOf(r), { undo: undo });
     else { var st = streak(h); UI.toast(!done(h, k) ? h.name + ': not done' : st > before && st > 1 ? st + ' ' + (h.freq === 'weekly' ? 'weeks' : 'days') + ' in a row' : h.name + ': done', { undo: undo }); } // always one: the last one's Undo stayed up and took back another habit

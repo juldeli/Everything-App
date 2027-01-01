@@ -46,6 +46,15 @@ html[data-dark='1'] .app[data-jn] .cu { --paper: #1c1c1e; --card: #2c2c2e; --car
 .cu-go .ear { position: absolute; inset: 4px; width: auto; height: auto; }
 .cu-note { margin: 0 18px; font-size: 13px; line-height: 17px; color: var(--ink2); animation: jn-fade .2s ease-out; }
 
+/* 44 points to a finger, 36 to the eye: the rest of each button is a border nobody sees. */
+/* point at it: one quiet button under the box; once a part is named, what is most often wanted of it stands there instead */
+.cu-point { display: flex; gap: 6px; height: 36px; }
+.app[data-jn] .cu-point button { position: relative; display: flex; align-items: center; justify-content: center; gap: 7px; height: 44px; margin: -4px 0; padding: 0 13px; border: solid transparent; border-width: 4px 0; border-radius: 18px / 22px; background: var(--card) padding-box; color: var(--ink); font-size: 15px; font-weight: 500; white-space: nowrap; animation: jn-fade .2s ease-out; transition: background .2s, color .2s; }
+.app[data-jn] .cu-point .cu-aim.is-on { background: var(--aa) padding-box; color: var(--aaink); }
+.cu-point button:active { opacity: .6; }
+.app[data-jn] .cu-point .cu-next { flex: 1 1 auto; padding: 0 6px; }
+@media (max-width: 389px) { .cu-point .cu-next:nth-child(3):not(:last-child) { display: none; } }
+
 /* its parts: a line and a tick on what is in, and nothing but grey on what is not */
 .cu .aq-tiles { --th: 92px; transition: opacity var(--turn) var(--ease), transform 250ms cubic-bezier(.38, .7, .125, 1); }
 .cu .aq-pic { transition: opacity var(--turn) var(--ease), background var(--turn) var(--ease); }

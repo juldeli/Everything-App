@@ -92,7 +92,7 @@ const HOSTS = [
 
 // Words and names of buying. While plans are off (PAY_LIVE in src/lib/plan.ts) the iPhone app holds none of it: a pay page that
 // is there and never shows is the hidden kind of thing Apple turns away (22 December 2026). PAYS is what leaves each piece out.
-const BUYING = ['Where did you find us?', 'Your plan', 'Restore purchases', 'try_end', 'pay_restore', 'pay_view', 'pay_buy', 'Your first app stays open', 'Keep it if you like it', 'It does not end your plan', 'free-tell', 'Not quite right?', 'What is not right?', 'This fix is free', 'try_fix', 'have_it', 'We have this one ready', 'Make my own version', 'own-version', 'plan-keep', 'No plan needed'];
+const BUYING = ['Your plan', 'Restore purchases', 'try_end', 'pay_restore', 'pay_view', 'pay_buy', 'Your first app stays open', 'Keep it if you like it', 'It does not end your plan', 'free-tell', 'Not quite right?', 'What is not right?', 'This fix is free', 'try_fix', 'have_it', 'We have this one ready', 'Make a different one', 'own-version', 'plan-keep', 'No plan needed'];
 const PLANS_ON = /export const PAY_LIVE = true;/.test(readFileSync(join(root, 'src/lib/plan.ts'), 'utf8'));
 // A web address for each mini app (row 3.6). While that is off (APP_LINKS in src/config.ts) the app holds none of it: not its words, nor
 // the name it is kept under.

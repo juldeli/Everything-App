@@ -1548,7 +1548,7 @@ html.kb .fc-fab { visibility: hidden; }
   function answered(c, right, kind, typed, close) {
     var p = prog(c);
     // with typing switched off a second right pick is what learns it, or Learn went round for ever
-    if (right) { p.m = kind === 'wr' || (!S.opt.written && p.m >= 1) ? 2 : Math.max(p.m || 0, 1); if (p.m === 2) p.k = 1; L.queue.shift(); L.done++; }
+    if (right) { UI.feel('tap'); p.m = kind === 'wr' || (!S.opt.written && p.m >= 1) ? 2 : Math.max(p.m || 0, 1); if (p.m === 2) p.k = 1; L.queue.shift(); L.done++; }
     else { p.m = Math.min(p.m || 0, kind === 'wr' ? 1 : 0); p.k = 0; L.missed[c.id] = 1; var it = L.queue.shift(); L.queue.splice(Math.min(2, L.queue.length), 0, it); }
     if (!right) missOne(c);
     logStudy(1, right ? 1 : 0, right ? 0 : 1);

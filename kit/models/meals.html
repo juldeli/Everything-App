@@ -75,7 +75,7 @@ MODEL: ReciMe, Paprika, Mob, Samsung Food, MealPrepPro, Mealime -->
 .ml-sd .dots span { width: 5px; height: 5px; border-radius: 50%; }
 .ml-bar { display: flex; gap: 10px; padding: 16px var(--side) 0; }
 .ml-bar .ui-btn { flex: 1; min-width: 0; height: 46px; padding: 0 10px; font-size: 15px; white-space: nowrap; }
-.ml-day { padding: 0 var(--side); }
+.ml-day { padding: 0 var(--side); } .ml-day.ui-onto { outline-offset: -7px; border-radius: 26px; }
 .ml-dayh { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; padding: 28px 0 8px; }
 .ml-dayh h3 { margin: 0; font: 700 20px/25px var(--ui-display); letter-spacing: -0.015em; }
 .ml-dayh h3 em { font-style: normal; color: var(--accent); }
@@ -869,12 +869,11 @@ html[data-depth] .ml-card { box-shadow: none; }
     var sh = $('#pl-shop'); if (sh) sh.onclick = shopWeek;
     $$('[data-addto]').forEach(function (b) { b.onclick = function () { openPick(b.getAttribute('data-addto'), b.getAttribute('data-slot')); }; });
     $$('[data-meal]').forEach(function (b) {
-      var tm = null;
-      b.onclick = function (e) { if (b._held) { b._held = false; return; } var m = mealOf(b.getAttribute('data-meal')); if (!m) return; var tk = e.target.closest('.tick'); if (tk) { m.it.done = !m.it.done; save(); b.classList.toggle('done', m.it.done); tk.setAttribute('aria-checked', m.it.done ? 'true' : 'false'); return; } if (m.r) openRecipe(m.r.id, m.it.serves, m.it.id); else mealMenu(b.getAttribute('data-meal')); };
+      b.onclick = function (e) { var m = mealOf(b.getAttribute('data-meal')); if (!m) return; var tk = e.target.closest('.tick'); if (tk) { m.it.done = !m.it.done; if (m.it.done) UI.feel('tap'); save(); b.classList.toggle('done', m.it.done); tk.setAttribute('aria-checked', m.it.done ? 'true' : 'false'); return; } if (m.r) openRecipe(m.r.id, m.it.serves, m.it.id); else mealMenu(b.getAttribute('data-meal')); };
       b.oncontextmenu = function (e) { e.preventDefault(); mealMenu(b.getAttribute('data-meal')); };
-      b.addEventListener('touchstart', function () { tm = setTimeout(function () { b._held = true; mealMenu(b.getAttribute('data-meal')); }, 480); }, { passive: true });
-      ['touchend', 'touchmove', 'touchcancel'].forEach(function (ev) { b.addEventListener(ev, function () { clearTimeout(tm); }, { passive: true }); });
     });
+    // held, a meal goes to another day: onto that day below, or onto its letter in the week at the top. Let go where it was, its menu opens as it did
+    UI.carry('#pl-body', { item: '[data-meal]', key: 'data-meal', zone: '.ml-day, #pl-strip [data-day]', held: mealMenu, drop: function (id, z) { toDay(mealOf(id), z.getAttribute('data-day') || z.id.slice(4)); } });
     askImgs();
   }
   var DIETS = [['any', 'Anything'], ['veg', 'Veggie'], ['vegan', 'Vegan'], ['pesc', 'Pescatarian']];
@@ -908,9 +907,13 @@ html[data-depth] .ml-card { box-shadow: none; }
     menu(m.r ? m.r.t : m.it.t || 'A recipe you deleted', items);
   }
   function servesMenu(m) { menu('Servings', [1, 2, 3, 4, 5, 6, 8].map(function (n) { return { i: 'people', t: plural(n, 'serving'), on2: (m.it.serves || m.r.serves) === n, on: function () { var on = m.it.listed; m.it.serves = n; relist(m.it); save(); renderPlan(); if (on && m.it.listed) UI.toast('Groceries changed too'); } }; })); }
+  function toDay(m, d) {
+    if (!m || m.d === d) return; var was = clone(S.plan); removeMeal(m.it.id); (S.plan[d] = S.plan[d] || []).push(m.it); save(); renderPlan();
+    UI.toast('Moved to ' + dayName(d), { undo: function () { S.plan = was; save(); renderPlan(); } });
+  }
   function moveMenu(m) {
     var from = weekStart(m.d), items = [];
-    for (var i = 0; i < 14; i++) { (function (d) { items.push({ i: 'calendar', t: dayName(d) + ', ' + dateTxt(d), on2: d === m.d, on: function () { removeMeal(m.it.id); (S.plan[d] = S.plan[d] || []).push(m.it); save(); renderPlan(); UI.toast('Moved to ' + dayName(d)); } }); })(addDays(from, i)); }
+    for (var i = 0; i < 14; i++) { (function (d) { items.push({ i: 'calendar', t: dayName(d) + ', ' + dateTxt(d), on2: d === m.d, on: function () { toDay(m, d); } }); })(addDays(from, i)); }
     menu('Move to', items.filter(function (x, i) { return i >= 0; }).slice(0, 14));
   }
   function pickFor(slot, avoid) {
@@ -1432,7 +1435,7 @@ html[data-depth] .ml-card { box-shadow: none; }
     $$('#gr-body .ui-swipe').forEach(function (w) {
       var id = w.getAttribute('data-it');
       UI.swipeRow(w, function () { var i = S.shop.findIndex(function (x) { return x.id === id; }), o = S.shop[i]; S.shop.splice(i, 1); save(); renderGroceries(); UI.toast('Removed from your list', { undo: function () { S.shop.splice(i, 0, o); save(); renderGroceries(); } }); });
-      w.querySelector('.ml-gi').onclick = function () { var it = S.shop.filter(function (x) { return x.id === id; })[0]; if (!it) return; it.done = !it.done; save(); var row = w.querySelector('.ml-gi'); row.classList.toggle('on', it.done); row.setAttribute('aria-checked', it.done ? 'true' : 'false');
+      w.querySelector('.ml-gi').onclick = function () { var it = S.shop.filter(function (x) { return x.id === id; })[0]; if (!it) return; it.done = !it.done; if (it.done) UI.feel('tap'); save(); var row = w.querySelector('.ml-gi'); row.classList.toggle('on', it.done); row.setAttribute('aria-checked', it.done ? 'true' : 'false');
         if (w._wait) return; w._wait = true; GR.n++; var was = !it.done, end = function () { w._wait = false; if (!--GR.n) renderGroceries(); }; // several ticked one after another: the page is drawn again when the last has closed
         setTimeout(function () { if (it.done === was || !w.isConnected) end(); else shut(w, end); }, 380); };
     });

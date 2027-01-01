@@ -4,6 +4,7 @@
 import { LINK } from '../config';
 import type { Q } from './make';
 import { PAYS, payOn } from './plan';
+import { read, write } from './store';
 
 export const FOUND_Q: Q = {
   id: 'found-us',
@@ -20,6 +21,13 @@ export const FOUND_Q: Q = {
     { i: 'other', l: 'Somewhere else', eg: '', sub: [] },
   ],
 };
+
+// In the App Store version (1 January 2027) it is the second half of "Can we see which screens you use?" (ShareAsk in ui/consent.tsx), and only
+// after a yes: no sheet of its own, and never asked of somebody whose answer could not be counted. Apple shows "search" for a person who saw
+// a video and typed our name, so this is the only way to know which video works. Once on a phone, whatever they say.
+const SAID = 'found-said';
+export const foundDue = (): boolean => !read<boolean>(SAID, false);
+export const foundDone = (): void => write(SAID, true);
 
 export function foundAsk(): boolean {
   if (!PAYS) return false; // the iPhone app until plans are on: the question is not in it at all

@@ -575,7 +575,7 @@ html[data-kit] #home .fo-top h1.ui-largetitle { font: 700 28px/44px var(--ui-dis
     var s = $('#dial .ring'), o = '';
     for (var i = 0; i < 60; i++) { var a = i * Math.PI / 30, r = i % 5 ? 134 : 128; o += '<line x1="' + (150 + Math.sin(a) * r).toFixed(1) + '" y1="' + (150 - Math.cos(a) * r).toFixed(1) + '" x2="' + (150 + Math.sin(a) * 147).toFixed(1) + '" y2="' + (150 - Math.cos(a) * 147).toFixed(1) + '"/>'; }
     s.innerHTML = o; var on = false;
-    var turn = function (e) { var b = s.getBoundingClientRect(), x = e.clientX - b.left - b.width / 2, y = e.clientY - b.top - b.height / 2, a = (Math.atan2(x, -y) * 180 / Math.PI + 360) % 360, v = Math.round(a / 30) * 5 || 60; if (v !== S.len) { S.len = v; renderHome(); try { navigator.vibrate(4); } catch (x2) { /* fine */ } } };
+    var turn = function (e) { var b = s.getBoundingClientRect(), x = e.clientX - b.left - b.width / 2, y = e.clientY - b.top - b.height / 2, a = (Math.atan2(x, -y) * 180 / Math.PI + 360) % 360, v = Math.round(a / 30) * 5 || 60; if (v !== S.len) { S.len = v; renderHome(); UI.feel('tick'); } };
     s.addEventListener('pointerdown', function (e) { if (R() || S.mode !== 'timer') return; var b = s.getBoundingClientRect(); if (Math.hypot(e.clientX - b.left - b.width / 2, e.clientY - b.top - b.height / 2) < b.width * .34) return; on = true; try { s.setPointerCapture(e.pointerId); } catch (x) { /* fine */ } turn(e); });
     s.addEventListener('pointermove', function (e) { if (on) turn(e); });
     ['pointerup', 'pointercancel'].forEach(function (n) { s.addEventListener(n, function () { if (on) { on = false; save(); } }); });
@@ -713,7 +713,7 @@ html[data-kit] #home .fo-top h1.ui-largetitle { font: 700 28px/44px var(--ui-dis
     showDone(s, false, why, quit ? { run: r, at: quit, say: say || 'Carry on' } : null);
   }
   var doneArgs = null;
-  function showDone(s, pomo, why, back) { doneArgs = [s, pomo, why, back]; fillDone(); UI.sheet('done'); }
+  function showDone(s, pomo, why, back) { if (s.ok) UI.feel('goal'); doneArgs = [s, pomo, why, back]; fillDone(); UI.sheet('done'); }
   // drawn again when its tag is changed or its break runs out while it is up
   function fillDone() {
     var s = doneArgs[0], pomo = doneArgs[1], why = doneArgs[2], back = doneArgs[3];
@@ -727,7 +727,7 @@ html[data-kit] #home .fo-top h1.ui-largetitle { font: 700 28px/44px var(--ui-dis
     var dk = s.task ? taskOf(s.task) : null, dt = $('#d-task'); dt.hidden = !dk || !UI.on('tasks');
     if (dk) {
       var paintDT = function () { var st = taskStats(dk.id); dt.className = 'fo-dtask' + (dk.done ? ' on' : ''); dt.innerHTML = '<span class="c">' + (dk.done ? icon('check') : '') + '</span><span style="min-width:0"><b>' + esc(dk.title) + '</b><small>' + (dk.done ? 'Done' : esc(taskLine(dk, st))) + '</small></span><span class="lb">' + (dk.done ? 'Undo' : 'Mark done') + '</span>'; };
-      paintDT(); dt.onclick = function () { dk.done = !dk.done; dk.doneAt = dk.done ? Date.now() : 0; if (dk.done && S.task === dk.id) S.task = ''; save(); paintDT(); renderHome(); };
+      paintDT(); dt.onclick = function () { dk.done = !dk.done; if (dk.done) UI.feel('tap'); dk.doneAt = dk.done ? Date.now() : 0; if (dk.done && S.task === dk.id) S.task = ''; save(); paintDT(); renderHome(); };
     }
     var acts = '';
     if (pomo && R() && R().phase !== 'focus') acts = '<button class="ui-btn block" type="button" id="d-break">' + (R().over ? 'Start round ' + (nextRound(R()) + 1) : R().paused ? 'Start ' + (R().phase === 'long' ? 'long ' : '') + 'break' : 'Break running') + '</button>' + (R().over ? '' : '<button class="ui-btn gray block" type="button" id="d-skip">Skip the break</button>');

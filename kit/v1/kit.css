@@ -179,6 +179,19 @@ html[data-ai] .ui-list.ui-plain[data-in] > .ui-swipe + .ui-swipe .ui-row::before
 /* a row's handle for dragging it (UI.sort) */
 .ui-grip { flex: none; width: 44px; height: 44px; margin: -8px -10px -8px 0; touch-action: none; cursor: grab; background: linear-gradient(var(--ink3), var(--ink3)) center 17px / 18px 1.5px no-repeat, linear-gradient(var(--ink3), var(--ink3)) center / 18px 1.5px no-repeat, linear-gradient(var(--ink3), var(--ink3)) center 26px / 18px 1.5px no-repeat; }
 .ui-lifted { position: relative; z-index: 3; background: var(--surface); box-shadow: var(--shadow-lift); border-radius: 12px; }
+/* picked up and carried to another day, meal or person (UI.carry): what lifts, where it came from, where it would land */
+.ui-ghost { position: fixed !important; z-index: 60 !important; margin: 0 !important; pointer-events: none; border-radius: 14px; background: var(--surface); box-shadow: 0 2px 6px rgba(0, 0, 0, .1), 0 18px 36px -10px rgba(0, 0, 0, .32); scale: 1.03; will-change: translate; transition: scale var(--t-tick) var(--ease), transform var(--t-tick) var(--ease); animation: none !important; transform: none !important; opacity: 1 !important; }
+.ui-ghost.is-small { scale: .42; transform: translateY(-64%) !important; }
+.ui-from { opacity: .32; }
+.ui-onto { outline: 2px solid var(--accent); outline-offset: 3px; }
+.ui-onto:is(.is-after, .is-before) { outline: 0; position: relative; } /* an order: a line where it would stand */
+.ui-onto:is(.is-after, .is-before)::after { content: ""; position: absolute; left: 8px; right: 8px; height: 4px; border-radius: 2px; background: var(--accent); z-index: 4; } .ui-onto.is-after::after { bottom: -7px; } .ui-onto.is-before::after { top: -7px; } .ui-from.ui-onto::after { display: none; }
+/* a bar that can be pulled to where it is now (UI.slide): the knob says so, and a finger has 44 points of it */
+.ui-pulls { position: relative; overflow: visible !important; touch-action: pan-y; cursor: grab; }
+.ui-pulls::before { content: ""; position: absolute; inset: -18px -10px; }
+.ui-pulls > i { position: relative; }
+.ui-pulls > i::after { content: ""; position: absolute; right: -11px; top: 50%; width: 22px; height: 22px; margin-top: -11px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 .5px rgba(0, 0, 0, .08), 0 2px 7px rgba(0, 0, 0, .24); transition: transform var(--t-tick) var(--ease); }
+.ui-pulls.on > i { transition: none !important; } .ui-pulls.on > i::after { transform: scale(1.18); }
 /* The Delete layer is hidden until the row moves: at rest its colour showed through the soft edge of a rounded corner (fresh-eyes review, 21 Dec). */
 .ui-swipe:not(.is-sw) .ui-swipe-act { visibility: hidden; }
 .ui-swipe-act { position: absolute; top: 0; bottom: 0; right: 0; width: 96px; display: grid; place-items: center; background: var(--bad); color: #fff; font: 600 15px/20px var(--ui-font); }

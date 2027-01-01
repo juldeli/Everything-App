@@ -272,7 +272,7 @@ def part_wish(browser):
             if mine.strip() in x or 'vegetarian' in x: fault(where, f'what they said about themselves is on it: {x[:200]}')
         if not v:
             p.press('Make your calorie tracker')
-            if p.has('.pl-have', 6000): p.press('Make my own version')  # we have one ready, and with a plan it opens: that is said first (row 7.6)
+            if p.has('.pl-have', 6000): p.press('Make a different one')  # we have one ready, and with a plan it opens: that is said first (row 7.6)
             else: fault(where, f'the calorie app we have ready is not offered: {p.text()[:120]}')
             for _ in range(30):
                 if sent: break
@@ -881,7 +881,7 @@ def part_off(browser):
     left = []
     for f in sorted((IOS / 'assets').glob('*.js')):
         code = f.read_text()
-        left += [f'{f.name}: "{w}"' for w in ('Renews every', 'Your free days have ended', 'No payment due now', 'remind you before', 'com.juldeli.everything.yearly', 'account/subscriptions', 'Not quite right?', 'What is not right?', 'Make my own version', 'No plan needed', 'plan-keep', 'own-version', 'Cancel your plan', 'See plans', 'plan-demo', 'You just made') if w in code]
+        left += [f'{f.name}: "{w}"' for w in ('Renews every', 'Your free days have ended', 'No payment due now', 'remind you before', 'com.juldeli.everything.yearly', 'account/subscriptions', 'Not quite right?', 'What is not right?', 'Make a different one', 'No plan needed', 'plan-keep', 'own-version', 'Cancel your plan', 'See plans', 'plan-demo', 'You just made') if w in code]
     if left: fault('off', 'the iPhone app that goes to Apple with plans off still holds ' + ', '.join(left))
     say('off: the iPhone app while plans are off has no pay screen, no plan page, no lock and none of their words in it')
 
@@ -913,7 +913,7 @@ def screens(browser, size, dark):
         p.wait(150)
     ideas.first.click()
     p.page.wait_for_selector('.pl-have, .pv')
-    if p.page.locator('.pl-have').count(): p.press('Make my own version')
+    if p.page.locator('.pl-have').count(): p.press('Make a different one')
     p.page.wait_for_selector('.pv')
     p.wait(700)
     yield p, 'c second app, one of our ideas'

@@ -1071,6 +1071,7 @@ def w8_switches(k):
         if on(name) == 'false':  # sharing starts off since 0.92: on first, so that turning it off is what is tested
             w.tap(name)
             if w.has('Yes, share'): w.tap('Yes, share')
+            if w.has('Rather not say'): w.tap('Rather not say')
         w.tap(name)
     w.reopen()
     w.wait(600)

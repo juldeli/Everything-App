@@ -861,7 +861,7 @@ def part_anyway(b):
             p.ok(p.page.locator('.h-start .mg-line').count() == 1, f'this measures nothing: a wish for the AI goes on, or nothing says why it waits: "{p.text()[:160]}"')
             p.wish('water tracker', 1500)
             if p.ok(p.page.locator('.q-look').count() > 1, f'"water tracker" does not go on: "{p.text()[:200]}"'):
-                p.ok('Water is built in.' in p.text(), f'nothing says it is one of ours: "{p.text()[:200]}"'); p.see('ours-looks', 500)
+                p.ok(not re.search(r'built in|ready-made|one ready|our own', p.text()), f'it says that it is one of ours: "{p.text()[:200]}"'); p.see('ours-looks', 500)
                 p.page.locator('.q-look').nth(1).click()
                 for _ in range(10):
                     p.wait(1300)  # timing: why: each step slides in, and which it is cannot be known before

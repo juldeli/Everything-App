@@ -715,6 +715,7 @@ MODEL: Goodreads, Bookly, Reading List, Fable, StoryGraph, Bookmory -->
       (next ? '<button class="ui-btn" type="button" id="now-next"><span>Read ' + esc(next.title) + '</span></button>' : '<button class="ui-btn" type="button" id="now-add">' + (fin ? 'Add your next book' : 'Add a book') + '</button>') + '</div>' : '<div class="bk-one">' + cv(b) + '<button type="button" class="who" data-open="' + b.id + '"><h3>' + esc(b.title) + '</h3><p>' + esc(b.author || '') + '</p></button>' +
       (b.pages ? '<div class="bar"><i id="now-bar"></i></div><div class="pr"><span id="now-pct" data-n="' + pctOf(b) + '">' + pctOf(b) + '% read</span><span id="now-left">' + leftTxt(b) + '</span></div>' : '') +
       '<div class="bk-st"><button type="button" class="s" data-d="-10" aria-label="Ten pages back">' + icon('minus') + '</button><button type="button" class="n" id="now-n" aria-label="Change the page">Page <span id="now-p" data-n="' + b.page + '">' + Math.max(1, b.page) + '</span></button><button type="button" class="s" data-d="10" aria-label="Ten pages on">' + icon('add') + '</button><button type="button" class="rd" data-timer>Start</button></div></div>');
+    if ($('#now-bar')) UI.slide($('#now-bar').parentNode, pages(b, function (v) { var p = Math.round(v / b.pages * 100); $('#now-bar').style.width = p + '%'; $('#now-pct').textContent = p + '% read'; $('#now-p').textContent = Math.max(1, v); }));
     if ($('#now-add')) $('#now-add').onclick = function () { openAdd(true); };
     if ($('#now-next')) $('#now-next').onclick = function () { var was = snap(next); setStatus(next, 'reading'); save(); renderLib(); UI.toast('Moved to Reading', { undo: function () { putBack(next, was); } }); };
     if (!b && fin) { el.querySelector('.bk-cv').onclick = el.querySelector('[data-open]').onclick = function () { openBook(fin.id); }; hearRate(el, fin); }
@@ -764,6 +765,15 @@ MODEL: Goodreads, Bookly, Reading List, Fable, StoryGraph, Bookmory -->
     // in place, so the bar moves and the number rolls: drawn again it could only jump
     save(); UI.count($('#now-p'), Math.max(1, v), 400); if (b.pages) { UI.count($('#now-pct'), pctOf(b), 400, function (x) { return Math.round(x) + '% read'; }); $('#now-left').textContent = leftTxt(b); fillNow(b); }
     renderStreak(); dailyCheer(before);
+  }
+
+  // the bar pulled to the page they are on (1 January 2027): ten pages at a time, or opening a sheet to type it, was the only way
+  function pages(b, show) {
+    return { min: 0, max: b.pages, value: function () { return b.page; }, show: show, done: function (v, old) {
+      var was = snap(b), before = todayAmt(); if (v < old) cutTo(b, v); else b.sessions.push({ t: Date.now(), mins: 0, from: old, to: v }); b.page = v;
+      var fin = v >= b.pages; if (fin) { setStatus(b, 'read'); b.was = old; } save(); renderLib(); if (UI.top() === 'book') renderBook(); dailyCheer(before, 1);
+      if (fin) celebrate(b, was); else UI.toast('Page ' + v + ': ' + (v > old ? plural(v - old, 'page') + ' added' : plural(old - v, 'page') + ' taken off'), { undo: function () { putBack(b, was); } });
+    } };
   }
 
   /* ---------- a book's reading, put back or put right ---------- */
@@ -1044,6 +1054,7 @@ MODEL: Goodreads, Bookly, Reading List, Fable, StoryGraph, Bookmory -->
     var pct = pctOf(b);
     $('#b-prog-wrap').hidden = b.status === 'want';
     $('#b-bar').style.width = (b.status === 'read' ? 100 : pct) + '%'; $('#b-pg').textContent = b.status === 'read' ? 'Finished' + (b.done ? ' ' + nice(parse(b.done)) : '') : b.pages ? 'Page ' + b.page + ' of ' + b.pages : 'Page ' + b.page;
+    var bar = $('#b-bar').parentNode, can = b.status === 'reading' && b.pages; bar.classList.toggle('ui-pulls', !!can); bar.onpointerdown = null; if (can) UI.slide(bar, pages(b, function (v) { $('#b-bar').style.width = v / b.pages * 100 + '%'; $('#b-pg').textContent = 'Page ' + v + ' of ' + b.pages; $('#b-pct').textContent = Math.round(v / b.pages * 100) + '%'; }));
     $('#b-pct').textContent = b.status === 'read' ? '100%' : b.pages ? pct + '%' : '';
     $('#b-read').textContent = b.status === 'read' ? 'Read again' : 'Start reading'; $('#b-upd').hidden = b.status === 'read';
     var mins = b.sessions.reduce(function (a, s) { return a + s.mins; }, 0), sp = pace(b), speed = sp.mins >= 10 && sp.pg ? sp.pg / sp.mins : 0;
@@ -1114,6 +1125,7 @@ MODEL: Goodreads, Bookly, Reading List, Fable, StoryGraph, Bookmory -->
   $('#b-upd').onclick = function () { openUpd(cur); };
   $('#b-qadd').onclick = function () { openQuote(cur, null); };
   function celebrate(b, was) {
+    UI.feel('goal');
     var n = readThisYear().length, now = yearOf(b) === new Date().getFullYear(); UI.toast(!now ? 'Moved to Read' : n === S.goal ? 'You reached your goal: ' + plural(n, 'book') + ' this year' : plural(n, 'book') + ' finished this year', { ms: 5000, undo: function () { putBack(b, was); } }); if (!now) return; if (n === S.goal) UI.reached('#goal .txt b');
     if (!b.rating && UI.top() === 'book') setTimeout(function () { var r = $('#b-rate'); if (r) r.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 400);
   }

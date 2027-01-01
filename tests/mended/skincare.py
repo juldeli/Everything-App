@@ -204,3 +204,10 @@ def their_own_cream_takes_the_place_of_ours(a):
     n = lambda: [p['name'] for p in _s(a)['prods'] if p['type'] == 'moisturiser']; a.yes(n() == ['E45 cream'], str(n())); _tab(a, 'today'); a.yes('1 of 3 done' in _words(a, '#t-date') and 'E45 cream' in a.text(), 'the tick was lost: ' + _words(a, '#t-date'))
     _tab(a, 'shelf'); a.tap(css='#sh-add'); a.tap(css='[data-ty=moisturiser]'); a.type('Night cream', css='#pf-name'); a.tap(css='#pf-save'); a.yes(n() == ['E45 cream', 'Night cream'], 'a second one of their own must be added: ' + str(n()))
     _tab(a, 'shelf'); a.tap(css='#sh-add'); a.tap(css='[data-ty=spf]'); a.type('Factor 50', css='#pf-name'); a.tap(css='#pf-save'); a.tap('Keep both'); a.yes([p['name'] for p in _s(a)['prods'] if p['type'] == 'spf'] == ['Sunscreen', 'Factor 50'] and len({p['id'] for p in _s(a)['prods']}) == 5, 'Keep both does not keep both')
+
+
+def a_step_done_is_felt_and_the_last_one_more(a):
+    "Ticking a step off was not felt (1 January 2027): a tap for each, the thump for the whole routine."
+    a.open(); a.tap(css='[data-tpl=basic]'); n = a.count('.sk-tick'); a.felt()
+    for i in range(n): a.tap(css='.sk-tick', nth=i)
+    got = a.felt(); a.yes(n >= 3 and got == [8] * (n - 1) + [24], f'{n} steps were felt as {got}')

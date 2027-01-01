@@ -208,3 +208,10 @@ def a_copy_has_what_was_written(a):
     "Copy your nights left out what was typed under Anything else."
     d = _nights([EIGHT]); d['sleep:v1']['nights']['2026-12-15']['text'] = 'Dreamt of "Bo",\nthe dog'; a.open(d); a.tap(css='#open-set'); a.tap(css='#s-copy'); t = a.js("document.querySelector('#tx-text').value")
     a.yes(t.split('\n')[0].endswith(',Anything else') and len(t.split('\n')) == 2 and t.endswith('"Dreamt of ""Bo"", the dog"'), t)
+
+
+def an_end_of_the_night_is_pulled(a):
+    "In bed twenty minutes later than it says took a sheet and two wheels (1 January 2027)."
+    a.open(_nights([EIGHT])); n = lambda: a.js("(x => [x.bed, x.wake])(__kept['sleep:v1'].nights['2026-12-15'])"); was = n()
+    a.drag('#night [data-end=bed]', dx=20); got = n(); a.yes(5 <= (got[0] - was[0]) / 60000 <= 60 and got[1] == was[1], f"pulled by {(got[0] - was[0]) / 60000} minutes"); a.tap('Undo'); a.yes(n() == was, 'not taken back')
+    a.drag('#night [data-end=wake]', dx=-500); got = n(); a.yes(30 * 60000 <= got[1] - got[0] < was[1] - was[0], 'pulled past the other end')

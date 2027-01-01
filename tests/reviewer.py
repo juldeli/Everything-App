@@ -197,6 +197,10 @@ class Phone(ready.Phone):
         self.stop('may-we-count')
         self.page.locator('.k-sheet').get_by_role('button', name='Yes, share' if self.hand else 'No thanks', exact=True).click()
         self.wait(600)
+        if self.hand and self.page.locator('.p2-found').count():  # where they found us, on the same sheet (1 January 2027)
+            self.stop('found-us')
+            self.page.locator('.k-sheet').get_by_role('button', name='Rather not say', exact=True).click()
+            self.wait(600)
 
     def tap(self, name, wait=650, last=False, at=None):
         """A button of ours, by the words a person sees (or VoiceOver reads): the one on top that can be seen."""

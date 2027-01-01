@@ -103,6 +103,8 @@ MODEL: Sleep Cycle, Rise, ShutEye, Pillow, SleepWatch -->
 .sl-tl .row small { display: block; font: 500 13px/17px var(--ui-font); color: var(--ink2); }
 .sl-tl .row div:last-child { text-align: right; }
 .sl-tl svg { display: block; width: 100%; height: 34px; margin-top: 10px; }
+.sl-pull { position: relative; } .sl-pull [data-end] { position: absolute; top: 50%; width: 44px; height: 44px; margin: -22px 0 0 -22px; touch-action: none; cursor: grab; display: grid; place-items: center; }
+.sl-pull [data-end]::after { content: ""; width: 24px; height: 24px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 .5px rgba(0, 0, 0, .1), 0 2px 7px rgba(0, 0, 0, .28); transition: transform var(--t-tick) var(--ease); } .sl-pull [data-end].on::after { transform: scale(1.18); }
 .sl-tl .lg { display: flex; flex-wrap: wrap; white-space: nowrap; gap: 4px 14px; margin-top: 8px; font: 500 13px/17px var(--ui-font); color: var(--ink2); }
 .sl-tl .lg i { display: inline-block; width: 9px; height: 9px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; }
 .sl-tl .ui-btn svg.ui-i { width: 16px; height: 16px; }
@@ -704,10 +706,11 @@ button.sl-md:active { transform: scale(.92); }
         '<div class="sl-going" id="going" hidden></div>' + (usualSay(k) ? '<p class="sl-usual">' + usualSay(k) + '</p>' : '') +
         '<div style="text-align:center"><button type="button" class="why" id="why">How this is worked out' + icon('forward', 'sm') + '</button></div>' +
         '</div>' + weekCard(k) +
-        '<div class="sl-card sl-tl">' + timeline(n, [['In bed', hmParts(inBed(n))], ['Usual bedtime', ub == null ? '–' : hhmm(ub)], [off < 0 ? 'Under goal' : 'Over goal', hmParts(Math.abs(off))]]) + (tags ? '<div class="sl-tags">' + tags + '</div>' : '') + (n.text ? '<p style="margin:10px 0 0;font:400 15px/21px var(--ui-font)">' + esc(n.text) + '</p>' : '') +
+        '<div class="sl-card sl-tl">' + timeline(n, [['In bed', hmParts(inBed(n))], ['Usual bedtime', ub == null ? '–' : hhmm(ub)], [off < 0 ? 'Under goal' : 'Over goal', hmParts(Math.abs(off))]], true) + (tags ? '<div class="sl-tags">' + tags + '</div>' : '') + (n.text ? '<p style="margin:10px 0 0;font:400 15px/21px var(--ui-font)">' + esc(n.text) + '</p>' : '') +
         (naps.length ? '<div class="sl-naps">' + naps.map(function (x, i) { return '<button type="button" class="sl-nap" data-nap="' + i + '"><span class="ic">' + icon('sun') + '</span><span><b>Nap at ' + clock(x.t) + '</b><small>' + mins(x.mins) + '' + '</small></span>' + icon('forward') + '</button>'; }).join('') + '</div>' : '') +
         '<div class="acts2"><button class="ui-btn gray sm" type="button" id="edit-n">' + icon('edit', 'sm') + ' Edit</button><button class="ui-btn gray sm" type="button" id="add-nap">' + icon('add', 'sm') + ' Add a nap</button></div></div>';
       var arc = $('#night .arc'); UI.fill('night', arc, +arc.getAttribute('data-to'), function (x) { arc.setAttribute('stroke-dashoffset', x); });
+      $$('#night [data-end]').forEach(function (b) { b.onpointerdown = function (e) { pullEnd(b, k, n, e); }; });
       $('#why').onclick = function () { info(k); };
       $$('#night [data-n]').forEach(function (b) { b.onclick = function () { var d = b.getAttribute('data-n'), dir = d > k ? 1 : d < k ? -1 : 0; if (!dir) return; V.k = d; renderNight(); slideNight(dir); }; });
       $('#edit-n').onclick = function () { openLog(k); };
@@ -715,6 +718,19 @@ button.sl-md:active { transform: scale(.92); }
       $$('#night [data-nap]').forEach(function (b) { b.onclick = function () { openNap(k, +b.getAttribute('data-nap')); }; });
     }
     renderForYou(); renderTonight(); renderUnder(k);
+  }
+  // in bed twenty minutes later than it says: that end of the night is pulled (1 January 2027). It took a sheet and two wheels
+  function pullEnd(b, k, n, e) {
+    if (e.button) return; e.preventDefault(); var end = b.getAttribute('data-end'), was = n[end], t = was, w = b.parentNode.offsetWidth * .95, span = +b.parentNode.getAttribute('data-span'), x0 = e.clientX, id = e.pointerId, out = $$('#night .sl-three b')[end === 'bed' ? 0 : 2], left = b.style.left, least = ((n.lat || 0) + (n.awake || 0) + 30) * M;
+    var lo = end === 'bed' ? was - H : n.bed + least, hi = end === 'bed' ? n.wake - least : Math.min(was + H, Date.now()); b.setPointerCapture(id); b.classList.add('on');
+    b.onpointermove = function (ev) {
+      if (ev.pointerId !== id) return; var v = Math.max(lo, Math.min(hi, Math.round((was + (ev.clientX - x0) / w * span) / (5 * M)) * 5 * M)); if (Math.abs(ev.clientX - x0) < 4 || v === t) return;
+      t = v; UI.feel('tick'); out.textContent = clock(t); b.style.left = 'calc(' + left + ' + ' + (t - was) / span * w + 'px)';
+    };
+    b.onpointerup = b.onpointercancel = function (ev) {
+      if (ev.pointerId !== id) return; b.onpointermove = b.onpointerup = b.onpointercancel = null; if (t === was || ev.type !== 'pointerup') { renderNight(); return; }
+      n[end] = t; save(); renderAll(); UI.toast((end === 'bed' ? 'In bed at ' : 'Awake at ') + clock(t), { undo: function () { n[end] = was; save(); renderAll(); } });
+    };
   }
   // next to their own usual: the nights in the four weeks before it, once there are three
   function usualSay(k) {
@@ -733,14 +749,14 @@ button.sl-md:active { transform: scale(.92); }
     var go = wkSeen ? '' : ' go'; wkSeen = true;
     return '<div class="sl-card sl-wkc"><h2>' + (WK.end === today() ? 'This week' : 'That week') + '<span>' + hm(sum / got) + (withNaps ? ' a day with naps' : ' a night') + '</span></h2><div data-cap="100" class="sl-wkb' + go + '">' + lines + ds.map(function (x, j) { var dt = parse(x[0]), r = x[1]; return '<button type="button" data-n="' + x[0] + '" class="' + (x[0] === k ? 'on' : '') + '" style="left:' + (j * 13.5) + '%;--n:' + j + '" aria-label="' + dt.toLocaleDateString('en-GB', { weekday: 'long' }) + (r ? '' : ', not logged') + '">' + (r ? '<i style="top:' + y(r[0]).toFixed(1) + 'px;height:' + Math.max(14, y(r[1]) - y(r[0])).toFixed(1) + 'px"></i>' : '') + '<span>' + 'SMTWTFS'[dt.getDay()] + '</span></button>'; }).join('') + '</div></div>';
   }
-  function timeline(n, figs) {
-    var b = new Date(n.bed), w = new Date(n.wake), lat = (n.lat || 0) * M, aw = (n.awake || 0) * M, span = Math.max(1, n.wake - n.bed);
-    var x = function (t) { return (8 + (t - n.bed) / span * 304).toFixed(1); };
-    var s = '<svg viewBox="0 0 320 34" preserveAspectRatio="none" aria-hidden="true"><rect x="8" y="9" width="304" height="16" rx="8" style="fill:var(--fill2)"/>';
+  function timeline(n, figs, pull) {
+    var b = new Date(n.bed), w = new Date(n.wake), lat = (n.lat || 0) * M, aw = (n.awake || 0) * M, from = n.bed - (pull ? H : 0), span = Math.max(1, n.wake + (pull ? H : 0) - from);
+    var x = function (t) { return (8 + (t - from) / span * 304).toFixed(1); };
+    var s = '<svg viewBox="0 0 320 34" preserveAspectRatio="none" aria-hidden="true"><rect x="8" y="9" width="304" height="16" rx="8" style="fill:var(--fill2)' + (pull ? ';opacity:.5' : '') + '"/>' + (pull ? '<rect x="' + x(n.bed) + '" y="9" width="' + (x(n.wake) - x(n.bed)).toFixed(1) + '" height="16" rx="8" style="fill:var(--fill2)"/>' : '');
     var sleepStart = n.bed + lat, sleepEnd = n.wake;
     s += '<rect x="' + x(sleepStart) + '" y="9" width="' + (x(sleepEnd) - x(sleepStart)).toFixed(1) + '" height="16" rx="8" style="fill:var(--deep)"/>';
     if (aw) { var mid = sleepStart + (sleepEnd - sleepStart) * 0.55; s += '<rect x="' + x(mid) + '" y="9" width="' + Math.max(3, (x(mid + aw) - x(mid))).toFixed(1) + '" height="16" style="fill:var(--warmth)"/>'; }
-    s += '</svg>';
+    s += '</svg>'; if (pull) s = '<div class="sl-pull" data-span="' + span + '">' + s + '<i data-end="bed" style="left:' + x(n.bed) / 3.2 + '%"></i><i data-end="wake" style="left:' + x(n.wake) / 3.2 + '%"></i></div>';
     return '<div class="row">' + (figs || [['Went to bed', clock(n.bed)], ['Woke up', clock(n.wake)]]).map(function (x) { return '<div><small>' + x[0] + '</small>' + x[1] + '</div>'; }).join('') + '</div>' + s +
       '<div class="lg"><span><i style="background:var(--deep)"></i>Asleep</span>' + (lat ? '<span><i style="background:var(--fill2)"></i>Falling asleep ' + n.lat + ' min</span>' : '') + (aw ? '<span><i style="background:var(--warmth)"></i>Awake ' + n.awake + ' min</span>' : '') + '</div>';
   }

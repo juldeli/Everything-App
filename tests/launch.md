@@ -81,7 +81,7 @@ the project doc `claude/Apple code checklist.md` (22 December 2026). **Row numbe
 - [x] 7.3 both MUST. One first screen whatever the server says: never swapped for the older builder. T: server on, off or silent, same screen. **Passed on 22 December 2026:** `tests/first.py` `one`.
 - [ ] 7.4 (b) MUST. A build with the AI-code path left out, which passes the full tests at every release. T: that bundle holds no code step.
 - [ ] 7.5 (b) MUST. Descriptions are closed data, checked; a screen shows every part; other wishes get a plain "not yet". T: 1,000 hostile descriptions draw no script, frame or link.
-- [ ] 7.6 both MUST. A wish for one of our ready-made apps says so and opens it free, and never locks; "Make my own version" goes on to a made one. T: tests/plans2.py `all32`, `own`. "Free, never locks": Held.
+- [ ] 7.6 both MUST. A wish for one of our ready-made apps says so and opens it free, and never locks; "Make a different one" goes on to a made one. T: tests/plans2.py `all32`, `own`. "Free, never locks": Held.
 - [ ] 7.7 (b) MUST. A description may only name, order, label, set numbers within limits and choose from a printed list of sums. It may not repeat, feed one result into another, hold "if this, do that", write to saved entries, or carry words run as an order. T: each forbidden shape is refused.
 
 ## 8. Nothing hidden
@@ -110,4 +110,4 @@ the project doc `claude/Apple code checklist.md` (22 December 2026). **Row numbe
 - The Apple developer account, agreements, tax and bank forms.
 - The store listing: name "Everything App: Made For You", subtitle, keywords, pictures, the privacy answers, the age rating, release by hand.
 - Review notes (the strategist chat drafts them; no sentence goes in until its row above is ticked).
-- The abuser test against the live functions (orders D8, needs a yes for spending). "Where did you find us?" on for everyone (built behind `?found=1`). Apple campaign links for each account and video.
+- The abuser test against the live functions (orders D8, needs a yes for spending). "Where did you find us?": in the App Store version since 1 January 2027, after "Yes, share" (`ShareAsk`). `settings.ai.oldest` and `.app` make an old version say "Please update". Apple campaign links for each account and video.

@@ -44,7 +44,7 @@ UNDER = [
     'Privacy Policy',
 ]
 AGE_LINE = 'By tapping an answer you accept the Terms of Use and the Content rules.'
-OFF_WORDS = 'Nothing is sent to Claude. Your apps and our ready-made ones still work. Making a new one from scratch, or asking for a change, waits until you turn this on.'
+OFF_WORDS = 'Nothing is sent to Claude. Your apps still work, and some new ones open without it. Making one from scratch, or asking for a change, waits until you turn this on.'
 NEEDS = 'This needs your OK to send it to Claude'
 # Untrue, or from the test phase (rows 5.8 and 8.4), or replaced by decided words: in no file of the iPhone app.
 GONE = [
@@ -479,7 +479,7 @@ def part_first(browser):
     if over: fault('first', f'something lies over the button that sends a change, at {over} places')
     p.done('first')
     # Where a wish is typed, a phone that has not said yes to Claude is not told that its words go there: one of our own apps may be all it takes.
-    for ok, want in ((False, 'If this needs Claude, an AI made by Anthropic, we ask you first.'), (True, 'What you type goes to Claude, an AI made by Anthropic, unless one of our own apps does it.')):
+    for ok, want in ((False, 'If this needs Claude, an AI made by Anthropic, we ask you first.'), (True, 'What you type may go to Claude, an AI made by Anthropic.')):
         p = Phone(browser, ios=True, address='#/make', ping='on', seed={**GROWN, 'ai-ok-3': ok})
         p.page.wait_for_selector('.mk-ask')
         if want not in p.text('.mk-ask'): fault('first', f'where a wish is typed, with the yes to Claude {"given" if ok else "not given"}: "{p.text(".mk-ask")[:200]}"')

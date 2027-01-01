@@ -1057,7 +1057,7 @@ MODEL: NHS Couch to 5K, Nike Run Club, Runna, Strava, Runkeeper -->
     if (!old) S.runs.push(run);
     var recBefore = without(run, recs), goalBefore = without(run, goalNow), shoeBefore = run.shoe ? without(run, function () { return shoeKm(shoeOf(run.shoe)); }) : 0;
     save(); UI.close('sh-save'); renderAll();
-    var msg = SV.edit ? '' : afterRun(run, recBefore, goalBefore, shoeBefore);
+    var msg = SV.edit ? '' : afterRun(run, recBefore, goalBefore, shoeBefore); if (msg) UI.feel('goal');
     UI.toast(msg || (SV.edit ? 'Run updated' : 'Run saved'), msg ? { ms: 7000 } : undefined);
   }
   $('#sv-del').onclick = function () { var r = SV.edit; UI.close('sh-save'); remove(r); };

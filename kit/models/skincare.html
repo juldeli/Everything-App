@@ -1069,7 +1069,7 @@ MODEL: Skan, SkinSort, Skin Bliss, AcneTrack, FeelinMySkin -->
   function tick(w, id) {
     var d = S.done[SEL] = S.done[SEL] || { am: [], pm: [] }; d[w] = d[w] || [];
     var i = d[w].indexOf(id); if (i >= 0) d[w].splice(i, 1); else d[w].push(id);
-    var all = full(SEL, w), was = all && i < 0, row = $('#t-body [data-step="' + id + '"]'); save();
+    var all = full(SEL, w), was = all && i < 0, row = $('#t-body [data-step="' + id + '"]'); save(); if (i < 0) UI.feel(was ? 'goal' : 'tap');
     // only the row and the counts change: drawing the page again made every picture blink
     if (!row) renderToday(); else {
       row.classList.toggle('done', i < 0); row.querySelector('.sk-tick').setAttribute('aria-pressed', String(i < 0)); renderHead();
@@ -1124,8 +1124,8 @@ MODEL: Skan, SkinSort, Skin Bliss, AcneTrack, FeelinMySkin -->
     g.addEventListener('pointermove', function (e) {
       if (!on) return; var dy = e.clientY - y0, prev = row.previousElementSibling, next = row.nextElementSibling; if (Math.abs(dy) > 4) moved = true;
       // the neighbour is moved, not the held row: a row taken out of the page and put back lets go of the finger
-      while (dy > h / 2 && next) { row.before(next); y0 += h; dy -= h; swap(next, h); next = row.nextElementSibling; }
-      while (dy < -h / 2 && (prev = row.previousElementSibling)) { row.after(prev); y0 -= h; dy += h; swap(prev, -h); }
+      while (dy > h / 2 && next) { row.before(next); y0 += h; dy -= h; UI.feel('tick'); swap(next, h); next = row.nextElementSibling; }
+      while (dy < -h / 2 && (prev = row.previousElementSibling)) { row.after(prev); y0 -= h; dy += h; UI.feel('tick'); swap(prev, -h); }
       row.style.transform = 'translateY(' + dy + 'px)';
     });
     var end = function () {

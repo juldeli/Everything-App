@@ -34,7 +34,15 @@ const ORIGINS = ['https://juldeli.github.io', 'capacitor://localhost', 'http://1
 const PRICE = { in: 0.1 / 1e6, out: 0.5 / 1e6, write: 1.25, read: 0.1 };
 
 type Json = Record<string, unknown>;
-type Cfg = { on: boolean; daily_usd: number; model: string };
+// oldest: the oldest version of the app that may still make apps ('1.4.0'), and app: its number in the App Store, for the link (1 January
+// 2027). Neither is there until we need it. A build from before then says no version, and is never stopped.
+type Cfg = { on: boolean; daily_usd: number; model: string; oldest?: string; app?: string };
+const older = (v: string, than: string): boolean => {
+  if (!/^\d+(\.\d+){1,2}$/.test(v) || !/^\d+(\.\d+){1,2}$/.test(than)) return false;
+  const [a, b] = [v.split('.').map(Number), than.split('.').map(Number)];
+  for (let i = 0; i < 3; i++) if ((a[i] || 0) !== (b[i] || 0)) return (a[i] || 0) < (b[i] || 0);
+  return false;
+};
 // How plans are asked for. Any of these can be changed without a new deploy by a row in the
 // settings table with the key "plan" (handy when tuning the wording).
 type PlanCfg = { effort: 'low' | 'medium' | 'high'; think: boolean; max_tokens: number; prompt: string };
@@ -184,13 +192,14 @@ Deno.serve(sized(200_000, headers, async (req: Request) => {
     const list = g?.blocked || (await blockList());
     // A ping is not a use of the AI, so an age it does not say is no reason here.
     const young = age && ageStop(age, store);
-    const why = !hasKey ? 'no_key' : !g ? 'no_code' : !g.ok ? g.why : young;
+    const old = !!g?.ok && older(str(body.v, 12), str(g.cfg.oldest, 12));
+    const why = !hasKey ? 'no_key' : !g ? 'no_code' : !g.ok ? g.why : young || (old ? 'old' : '');
     // Could not look it up, which is not a no: the phone then keeps the answer it had (askAgain in src/lib/ai.ts).
     const unsure = why === 'server';
     // A TestFlight phone's own few words (20261223_3_testers_page.sql): whether it has been asked its name, what Julian has written to it.
     const hello = g?.ok && device && code.startsWith('app-tf-') ? await db.rpc('tester_hello', { p_code: code, p_device: device, p_name: typeof body.name === 'string' ? str(body.name, 60) : null, p_seen: Math.max(0, Math.floor(Number(body.seen) || 0)) }) : null;
     const tester = hello && !hello.error ? hello.data : null;
-    return reply(req, { ok: !unsure, ...(tester ? { tester } : {}), ...(unsure ? {} : { key: hasKey, ai: !why }), ...(why ? { why } : {}), ...(list ? { blocked: { models: list.models, pages: list.pages } } : {}) });
+    return reply(req, { ok: !unsure, ...(tester ? { tester } : {}), ...(unsure ? {} : { key: hasKey, ai: !why }), ...(why ? { why } : {}), ...(why === 'old' && g?.ok ? { app: str(g.cfg.app, 12) } : {}), ...(list ? { blocked: { models: list.models, pages: list.pages } } : {}) });
   }
 
   if (ageStop(age, store)) return reply(req, { ok: false, why: 'age' }, 403);

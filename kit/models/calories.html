@@ -1101,7 +1101,7 @@ html[data-kit] .cl-top .cl-streak { font-size: 17px; } .cl-wnow b { font-size: 2
     if (k !== V.day) V.day = k;
     holding = UI.top() === 'home'; renderAll(); holding = false; bump(ids); if (UI.top() === 'home') serve(meal, function () { renderPlate(sums(V.day)); }); UI.milestone(was, run(), { icon: 'flame' }); // the small sheet at 3, 7, 30 and 100 days, once each
     UI.toast(names + ' added to ' + mealOf(meal).name.toLowerCase(), { undo: undo });
-    if (navigator.vibrate) try { navigator.vibrate(8); } catch (e) { /* fine */ }
+    UI.feel('tap');
   }
   function bump(ids) {
     setTimeout(function () { ids.forEach(function (id) { var el = document.querySelector('[data-item="' + id + '"]'); if (el && el.animate && !matchMedia('(prefers-reduced-motion: reduce)').matches) el.animate([{ transform: 'scale(.97)', opacity: .3 }, { transform: 'none', opacity: 1 }], { duration: 360, easing: 'cubic-bezier(.2,.8,.2,1)' }); }); }, 30);
@@ -1228,6 +1228,11 @@ html[data-kit] .cl-top .cl-streak { font-size: 17px; } .cl-wnow b { font-size: 2
     $$('#meals [data-item]').forEach(function (bt) { bt.onclick = function () { openItem(bt.getAttribute('data-item')); }; });
     $$('#meals [data-bitem]').forEach(function (bt) { bt.onclick = function () { var id = bt.getAttribute('data-bitem'); openBurn(((dayData(V.day) || {}).burn || []).filter(function (x) { return x.id === id; })[0]); }; });
     $$('#meals [data-swipe]').forEach(function (w) { UI.swipeRow(w, function () { delItem(w.getAttribute('data-swipe')); }); });
+    // logged under the wrong meal, it is held and carried to the right one
+    UI.carry($('#meals'), { item: '[data-swipe]', key: 'data-swipe', zone: '.cl-meal[data-meal]:not([data-meal="x"])', drop: function (id, z) {
+      var x = ((dayData(V.day) || {}).items || []).filter(function (q) { return q.id === id; })[0]; if (!x) return; var was = x.meal, to = z.getAttribute('data-meal'); x.meal = to; save(); renderAll();
+      UI.toast('Moved to ' + mealOf(to).name.toLowerCase(), { undo: function () { x.meal = was; save(); renderAll(); } });
+    } });
     $$('#meals [data-bswipe]').forEach(function (w) { UI.swipeRow(w, function () { delBurn(w.getAttribute('data-bswipe')); }); });
     $$('#meals [data-again]').forEach(function (bt) { bt.onclick = function () { copyMeal(bt.getAttribute('data-again')); }; });
   }
@@ -1238,7 +1243,7 @@ html[data-kit] .cl-top .cl-streak { font-size: 17px; } .cl-wnow b { font-size: 2
     // from + Food the glasses are out of sight, further down the page
     if (away) UI.toast(met ? 'Water added, and you reached your goal' : 'Glass of water added', { undo: function () { var dd = dayMake(k); dd.water = Math.max(0, num(dd.water) - S.water.glass); save(); renderHome(); } });
     else if (met) UI.toast('You reached your water goal');
-    if (navigator.vibrate) try { navigator.vibrate(6); } catch (e) { /* fine */ }
+    UI.feel('tap');
   }
   function delItem(id) {
     var k = V.day, d = dayMake(k), at = -1;

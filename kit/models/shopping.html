@@ -970,10 +970,10 @@ html.kb .sp-foot { visibility: hidden; } html.kb .sp-goes { padding: 8px 0 8px 1
     return h + '</div>';
   }
   function tilesHtml(it) {
-    return groups(it).map(function (g, i) { return catHead(g.cat, true).replace('class="sp-cat-h sm"', 'class="sp-cat-h sm"' + (i === 0 ? ' style="margin-top:4px"' : '')) + '<div class="sp-grid">' + g.items.map(function (x) { return tileHtml(x, '', 'data-buy="' + x.id + '"'); }).join('') + '</div>'; }).join('') +
+    return groups(it).map(function (g, i) { return catHead(g.cat, true).replace('class="sp-cat-h sm"', 'class="sp-cat-h sm"' + (i === 0 ? ' style="margin-top:4px"' : '')) + '<div class="sp-grid" data-aisle="' + g.cat.id + '">' + g.items.map(function (x) { return tileHtml(x, '', 'data-buy="' + x.id + '"'); }).join('') + '</div>'; }).join('') +
       (basket().length ? '' : '<p class="sp-hint">Tap a tile when it’s in your basket. Hold one to change it.</p>');
   }
-  function rowsHtml(it) { return groups(it).map(function (g, i) { return catHead(g.cat, true).replace('class="sp-cat-h sm"', 'class="sp-cat-h sm"' + (i === 0 ? ' style="margin-top:4px"' : '')) + '<div class="ui-list sp-rows">' + g.items.map(function (x) { return rowHtml(x, false); }).join('') + '</div>'; }).join(''); }
+  function rowsHtml(it) { return groups(it).map(function (g, i) { return catHead(g.cat, true).replace('class="sp-cat-h sm"', 'class="sp-cat-h sm"' + (i === 0 ? ' style="margin-top:4px"' : '')) + '<div class="ui-list sp-rows" data-aisle="' + g.cat.id + '">' + g.items.map(function (x) { return rowHtml(x, false); }).join('') + '</div>'; }).join(''); }
   // what went in the basket at the last proper shop from this list, to get again. Shops from before 30 December 2026 kept only the names
   function lastTime() {
     var t = S.trips.filter(function (t) { return t.list === S.cur && arr(t.got || t.items).length > 2; }).sort(function (a, b) { return b.d - a.d; })[0]; if (!t) return null;
@@ -1086,7 +1086,12 @@ html.kb .sp-foot { visibility: hidden; } html.kb .sp-goes { padding: 8px 0 8px 1
     bind();
   }
   function bind() {
-    $$('#home [data-buy]').forEach(function (b) { var id = b.getAttribute('data-buy'); press(b, function () { buy(id, b); }, function () { openItem(id, false); }); });
+    $$('#home [data-buy]').forEach(function (b) { var id = b.getAttribute('data-buy'); press(b, function () { buy(id, b); }, function () { openItem(id, false); }, true); });
+    // held, a thing goes to another aisle, and next time it is put there by itself (1 January 2027). Let go where it was, it opens as it did
+    UI.carry('#home', { item: '#h-tobuy [data-buy]', key: 'data-buy', zone: '#h-tobuy [data-aisle]', held: function (id) { openItem(id, false); }, drop: function (id, z) {
+      var x = items().filter(function (q) { return q.id === id; })[0], to = z.getAttribute('data-aisle'); if (!x || x.cat === to) return; var was = x.cat, mine = JSON.stringify(S.mine); x.cat = to; remember(x.name, to); save(); render();
+      UI.toast(x.name + ' moved to ' + catOf(to).t, { undo: function () { x.cat = was; S.mine = JSON.parse(mine); save(); render(); } });
+    } });
     $$('#home [data-unbuy]').forEach(function (b) { var id = b.getAttribute('data-unbuy'); press(b, function () { unbuy(id); }, function () { openItem(id, true); }); });
     $$('#home [data-ed]').forEach(function (b) { b.onclick = function () { openItem(b.getAttribute('data-ed'), b.hasAttribute('data-bk')); }; });
     $$('#home [data-add]').forEach(function (b) { b.onclick = function () { addParsed({ name: b.getAttribute('data-add') }, b.getAttribute('data-cat') || null); }; });
@@ -1104,9 +1109,9 @@ html.kb .sp-foot { visibility: hidden; } html.kb .sp-goes { padding: 8px 0 8px 1
     window.addEventListener('click', no, true); window.addEventListener('pointerdown', over, true); window.addEventListener('keydown', over, true); evs.forEach(function (v) { window.addEventListener(v, up, true); });
   }
   // a tap, or holding for half a second
-  function press(el, tap, hold) {
+  function press(el, tap, hold, carried) { // carried: the hold is UI.carry's
     var t = null, held = false, x0 = 0, y0 = 0;
-    el.addEventListener('pointerdown', function (e) { held = false; x0 = e.clientX; y0 = e.clientY; if (hold) t = setTimeout(function () { held = true; try { navigator.vibrate && navigator.vibrate(10); } catch (x) { } hush(); hold(); }, 480); });
+    el.addEventListener('pointerdown', function (e) { held = false; x0 = e.clientX; y0 = e.clientY; if (hold && !carried) t = setTimeout(function () { held = true; UI.feel('tap'); hush(); hold(); }, 480); });
     el.addEventListener('pointermove', function (e) { if (t && (Math.abs(e.clientX - x0) > 8 || Math.abs(e.clientY - y0) > 8)) { clearTimeout(t); t = null; } });
     ['pointerup', 'pointercancel', 'pointerleave'].forEach(function (ev) { el.addEventListener(ev, function () { clearTimeout(t); t = null; }); });
     el.addEventListener('click', function (e) { if (held) { e.preventDefault(); held = false; return; } tap(); });

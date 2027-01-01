@@ -199,3 +199,11 @@ def with_the_goal_switched_off_nothing_speaks_of_it(a):
     "With the Daily goal part off, only the ring went: 'Your goal' and its words stayed."
     a.open(at=WED); a.js("(() => { const h = JSON.parse(document.querySelector('#ui-features').textContent).find(x => x.id === 'goal').hide, s = document.createElement('style'); s.textContent = h + '{display:none !important}'; document.head.append(s); })()")
     a.tap('Browse'); a.yes('goal' not in a.text().lower(), 'Browse still speaks of a goal'); a.tap(css='#br-set'); a.yes('goal' not in a.js("document.querySelector('#set').innerText").lower(), 'Settings still speaks of a goal')
+
+
+def a_task_is_carried_to_another_day(a):
+    "Putting a task off took its page and a calendar (1 January 2027)."
+    a.open(at='2026-12-15T09:41'); _add(a, 'Ring the plumber today'); t = lambda: [x for x in a.saved['todo:v1']['tasks'] if 'plumber' in x['t']][0]['due']
+    a.js("document.querySelector('[data-tab=upcoming], [data-tab=up]').click()"); a.wait(700); box = '#up-body [data-t]'
+    a.carry(box, '.td-list[data-on="2026-12-16"]'); a.yes(t() == '2026-12-16', f'carried to Wednesday it is due {t()}'); a.tap('Undo'); a.yes(t() == '2026-12-15', f'taken back it is due {t()}')
+    a.carry(box, '.td-wd[data-wd="2026-12-18"]'); a.yes(t() == '2026-12-18', f'onto Friday in the week it is due {t()}')

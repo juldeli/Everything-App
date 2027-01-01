@@ -408,7 +408,8 @@ export async function coverApp(on: boolean): Promise<void> {
   }
 }
 
-export type Reminder = { h: number; m: number };
+/** `skip`: days it is not to come, as 2027-01-04 (31 December 2026). Every other day it comes as before. */
+export type Reminder = { h: number; m: number; skip?: string[] };
 const KEY = 'reminders';
 /** Without one a note comes with no sound and no buzz. There is no file of this name, so the phone plays its own (resolveSound in the plug-in). */
 const SOUND = 'default';
@@ -431,21 +432,49 @@ const idOf = (toolId: string): number => {
 };
 
 type Named = { id: string; name: string };
+const dayName = (d: Date): string => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+/** The next days a reminder comes, the first of them today when its time is still ahead; at noon, so that a change of the clocks moves none. */
+export function nextDays(r: Reminder, n = 7, now = new Date()): { day: string; at: Date }[] {
+  const from = now.getHours() * 60 + now.getMinutes() < r.h * 60 + r.m ? 0 : 1;
+  return Array.from({ length: n }, (_, i) => new Date(now.getFullYear(), now.getMonth(), now.getDate() + from + i, 12)).map((at) => ({ day: dayName(at), at }));
+}
+/** The days left out that are still to come. One that has gone by counts for nothing. */
+export const skipsOf = (r: Reminder, now = new Date()): string[] => {
+  const ahead = nextDays(r, 7, now).map((x) => x.day);
+  return (Array.isArray(r.skip) ? r.skip : []).filter((d) => ahead.includes(d));
+};
 /** "Water", "Water and Habits", "Water, Habits and 2 more". */
 const namesOf = (l: string[]): string => (l.length < 3 ? l.join(' and ') : l.length === 3 ? `${l[0]}, ${l[1]} and ${l[2]}` : `${l[0]}, ${l[1]} and ${l.length - 2} more`);
 /** The daily notes the phone should have: one for each time, not one for each app, so three apps due at eight buzz once (30 December 2026, Julian's yes).
  *  An app alone at its time keeps the number it always had. */
-export function dailyNotes(all: Record<string, Reminder>, tools: Named[]): { id: number; title: string; body: string; schedule: { on: { hour: number; minute: number }; allowWhileIdle: true }; sound: string; extra: { tool?: string; tools?: string[] } }[] {
+type Note = { id: number; title: string; body: string; schedule: { on?: { hour: number; minute: number; weekday?: number }; at?: Date; allowWhileIdle: true }; sound: string; extra: { tool?: string; tools?: string[] } };
+export function dailyNotes(all: Record<string, Reminder>, tools: Named[], now = new Date()): Note[] {
   const at = new Map<string, Named[]>();
   for (const t of tools) if (all[t.id]) at.set(`${all[t.id].h}:${all[t.id].m}`, [...(at.get(`${all[t.id].h}:${all[t.id].m}`) || []), t]);
-  return [...at].map(([key, l]) => ({
-    id: idOf(l.length === 1 ? l[0].id : 'daily ' + key),
+  const note = (key: string, l: Named[], schedule: Note['schedule']): Note => ({
+    id: idOf(key),
     title: namesOf(l.map((t) => t.name)),
     body: l.length === 1 ? 'Your daily reminder. Tap to open it.' : 'Your daily reminders. Tap to choose one.',
     sound: SOUND,
-    schedule: { on: { hour: all[l[0].id].h, minute: all[l[0].id].m }, allowWhileIdle: true },
+    schedule,
     extra: l.length === 1 ? { tool: l[0].id } : { tools: l.map((t) => t.id) },
-  }));
+  });
+  return [...at].flatMap(([key, l]) => {
+    const { h, m } = all[l[0].id];
+    const own = l.length === 1 ? l[0].id : 'daily ' + key;
+    if (!l.some((t) => skipsOf(all[t.id], now).length)) return [note(own, l, { on: { hour: h, minute: m }, allowWhileIdle: true })];
+    // A note that comes every day can't leave one out. So while a day is skipped there is one for each weekday that has none, which comes every
+    // week, and the skipped weekday has the next three weeks one by one. Opened after the day has gone by, it is one note again (keepReminders).
+    return nextDays(all[l[0].id], 7, now).flatMap(({ day, at: d }) => {
+      const comes = l.filter((t) => !skipsOf(all[t.id], now).includes(day));
+      if (comes.length === l.length) return [note(`${own} on ${d.getDay()}`, l, { on: { hour: h, minute: m, weekday: d.getDay() + 1 }, allowWhileIdle: true })];
+      return [0, 1, 2, 3].flatMap((w) => {
+        const who = w ? l : comes;
+        const on = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 7 * w, h, m);
+        return who.length ? [note(`${own} at ${dayName(on)}`, who, { at: on, allowWhileIdle: true })] : [];
+      });
+    });
+  });
 }
 const LAID = 'daily-laid'; // the numbers of the daily notes that the phone was given last
 const toolsNow = (one?: Named): Named[] => {
@@ -453,13 +482,31 @@ const toolsNow = (one?: Named): Named[] => {
   return one && one.name && !l.some((t) => t.id === one.id) ? [...l, one] : l;
 };
 /** All of them again, in place of the ones before: an app that comes to a time, or leaves it, changes the note of the others there. */
-async function layDaily(all: Record<string, Reminder>, one?: Named): Promise<void> {
+async function layDaily1(all: Record<string, Reminder>, one?: Named): Promise<void> {
   const { LocalNotifications } = await import('@capacitor/local-notifications');
   const before = new Set([...read<number[]>(LAID, []), ...Object.keys(all).map(idOf), ...(one ? [idOf(one.id)] : [])]);
   if (before.size) await LocalNotifications.cancel({ notifications: [...before].map((id) => ({ id })) }).catch(() => undefined);
   const notes = dailyNotes(all, toolsNow(one));
   if (notes.length) await LocalNotifications.schedule({ notifications: notes });
   write(LAID, notes.map((n) => n.id));
+}
+// One at a time: two at once, each would take away what stood before both, and the first one's notes would stay for good.
+let laying: Promise<unknown> = Promise.resolve();
+function layDaily(all: Record<string, Reminder>, one?: Named): Promise<void> {
+  const r = laying.then(() => layDaily1(all, one));
+  laying = r.catch(() => undefined);
+  return r;
+}
+/** The days this app's reminder stays away. It is kept first, so the last of several quick taps is what the phone ends with. */
+export async function skipReminder(tool: Named, days: string[]): Promise<boolean> {
+  if (!NATIVE || LOOK) return false;
+  const all = { ...read<Record<string, Reminder>>(KEY, {}) };
+  const r = all[tool.id];
+  if (!r) return false;
+  const skip = skipsOf({ ...r, skip: days });
+  all[tool.id] = { h: r.h, m: r.m, ...(skip.length ? { skip } : {}) };
+  write(KEY, all);
+  return layDaily(all, tool).then(() => true, () => false);
 }
 /** Reminders the phone no longer has are left with it again, without a word. Gives the apps that have few of their alerts left, for lib/alerts.ts. */
 export async function keepReminders(tools: Named[]): Promise<string[]> {

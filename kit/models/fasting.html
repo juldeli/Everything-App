@@ -197,7 +197,7 @@ html[data-kit] .fs-top h1.ui-largetitle { font: 600 28px/36px var(--ui-display);
 .fs-se { margin: 12px 22px 0; gap: 12px; } .fs-se button { padding: 4px 0; background: none; border-radius: 0; } .fs-se button:last-child { text-align: right; } .fs-se small { font: 400 15px/20px var(--ui-font); } .fs-se b { margin: 0; font: 550 18px/24px var(--ui-font); } .fs-se button:disabled { opacity: 1; color: var(--ink); }
 .fs-go .ui-btn { height: 52px; border-radius: 26px; font: 650 17px/22px var(--ui-font); } .fs-go .ui-btn.end { background: var(--accent); color: var(--accent-ink); }
 .fs-sh h2 { font: 650 20px/26px var(--ui-display); } .fs-sh span { font: 400 17px/22px var(--ui-font); } .fs-week { gap: 8px; } .fs-day { gap: 7px; } .fs-day .bar { height: 104px; max-width: none; border-radius: 10px; background: color-mix(in srgb, var(--accent) 7%, transparent); } .fs-day .bar i, .fs-day .bar i.miss { border-radius: 10px; background: var(--off); } .fs-day .bar i.met { background: var(--accent); } .fs-day .bar .goal { display: none; } .fs-day small { font: 400 15px/19px var(--ui-font); } .fs-day small.today { font-weight: 650; color: var(--ink); } .fs-day b { font: 600 13px/17px var(--ui-font); min-height: 17px; }
-.fs-dial svg { color: var(--accent); transition: color var(--m-snappy); } .fs-dial.eat svg { color: var(--eat); } .fs-dial .bar { transition: stroke-dashoffset var(--m-snappy); } @media (prefers-reduced-motion: reduce) { .fs-dial svg { transition-duration: 160ms; } .fs-dial .bar { transition: none; } }
+.fs-dial svg { color: var(--accent); transition: color var(--m-snappy); } .fs-dial.eat svg { color: var(--eat); } .fs-dial .bar { transition: stroke-dashoffset var(--m-snappy); } .fs-dial .knob { transform-origin: 180px 184px; transform-box: view-box; transition: transform var(--m-snappy); filter: drop-shadow(0 1px 3px rgba(0, 0, 0, .28)); display: none; } .fs-dial.on:not(.done) .knob { display: block; } .fs-dial.on { touch-action: pan-y; } .fs-dial.pull .bar, .fs-dial.pull .knob { transition: none; } @media (prefers-reduced-motion: reduce) { .fs-dial svg { transition-duration: 160ms; } .fs-dial .bar { transition: none; } }
 .fs-se { grid-template-columns: auto auto; justify-content: space-between; align-items: start; } .fs-se small svg.ui-i { display: inline-block; width: 15px; height: 15px; margin-left: 6px; vertical-align: -2px; color: var(--accent); } .fs-row .m small.nt { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .fs-fig b { font: 600 22px/28px var(--ui-display); } .fs-fig span { font: 400 15px/19px var(--ui-font); }
 </style>
@@ -430,16 +430,36 @@ html[data-kit] .fs-top h1.ui-largetitle { font: 600 28px/36px var(--ui-display);
   // half a dial: the track, and as much of it as has gone by. Drawn once, so its colour and its length move from one to the next
   function ring(f) {
     var el = $('#dial'), off = (100 - f * 100).toFixed(2);
-    if (!el.firstChild) { var p = function (o) { return '<path d="M22 184A158 158 0 0 1 338 184" fill="none" stroke="currentColor" stroke-width="24" stroke-linecap="round" pathLength="100"' + o + '/>'; }; el.innerHTML = '<svg viewBox="0 0 360 208" aria-hidden="true">' + p(' stroke-opacity=".14"') + p(' class="bar" stroke-dasharray="100 200" style="stroke-dashoffset:' + off + '"') + '</svg><div class="mid"><div class="lab" id="t-lab"></div><div class="time" id="t-big"></div><div class="sub" id="t-sub"></div></div>'; }
+    if (!el.firstChild) { var p = function (o) { return '<path d="M22 184A158 158 0 0 1 338 184" fill="none" stroke="currentColor" stroke-width="24" stroke-linecap="round" pathLength="100"' + o + '/>'; }; el.innerHTML = '<svg viewBox="0 0 360 208" aria-hidden="true">' + p(' stroke-opacity=".14"') + p(' class="bar" stroke-dasharray="100 200" style="stroke-dashoffset:' + off + '"') + '<g class="knob"><circle cx="22" cy="184" r="10" fill="#fff"/></g></svg><div class="mid"><div class="lab" id="t-lab"></div><div class="time" id="t-big"></div><div class="sub" id="t-sub"></div></div>'; }
+    el.querySelector('.knob').style.transform = 'rotate(' + f * 180 + 'deg)';
     var b = el.querySelector('.bar'); b.style.strokeDashoffset = off; b.style.visibility = f > .002 ? '' : 'hidden';
   }
+  // Started before they pressed it: the end of the ring is pulled to how long it has been (1 January 2027). It took a sheet and two wheels.
+  $('#dial').addEventListener('pointerdown', function (e) {
+    var r = S.run, el = $('#dial'), now = Date.now(); if (!r || e.button || !el.classList.contains('on') || el.classList.contains('done') || now - r.s > DAY) return;
+    var k = el.querySelector('.knob circle').getBoundingClientRect(); if (Math.hypot(e.clientX - k.left - k.width / 2, e.clientY - k.top - k.height / 2) > 34) return;
+    var id = e.pointerId, was = r.s, s = was, goal = r.goal * HR, first = Math.max.apply(null, [0].concat(S.fasts.map(function (f) { return f.e <= now ? f.e : 0; }))), m = el.querySelector('svg').getScreenCTM().inverse();
+    e.preventDefault(); el.setPointerCapture(id); el.classList.add('pull');
+    var move = function (ev) {
+      if (ev.pointerId !== id) return; var x = m.a * ev.clientX + m.e - 180, y = 184 - (m.d * ev.clientY + m.f), a = Math.atan2(Math.max(0, y), x); if (y < 0) a = x < 0 ? Math.PI : 0;
+      var back = Math.round((1 - a / Math.PI) * goal / (5 * MIN)) * 5 * MIN, n = Math.max(first, now - Math.min(back, goal - 5 * MIN)); if (n === s) return; s = n; UI.feel('tick');
+      ring((now - s) / goal); $('#t-big').textContent = clock(now - s); $('#t-sub').innerHTML = subOf(now - s, goal, r.goal); $('#st-val').textContent = when(s); $('#en-val').textContent = when(s + goal);
+    };
+    var end = function (ev) {
+      if (ev.pointerId !== id) return; el.classList.remove('pull'); el.removeEventListener('pointermove', move); el.removeEventListener('pointerup', end); el.removeEventListener('pointercancel', end);
+      if (ev.type !== 'pointerup' || s === was || S.run !== r) { renderHome(); return; }
+      r.s = s; save(); renderHome(); UI.toast('Started ' + when(s), { undo: function () { if (S.run === r) { r.s = was; save(); renderHome(); } } });
+    };
+    el.addEventListener('pointermove', move); el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end);
+  });
   function paintTick() {
+    if ($('#dial').classList.contains('pull')) return; // under a finger it shows what the finger says
     var r = S.run, now = Date.now(), b = $('#t-big'), s = $('#t-sub'); if (!b) return;
     if (dayWas !== ymd()) { renderHome(); return; } // past midnight with the app open: a new day of water, and today is another bar
     if (!r) { var last = S.fasts.slice().sort(function (a, c) { return c.e - a.e; })[0], win = windowOf(last); if (win > now) b.textContent = clock(win - now); else if (win && /:/.test(b.textContent)) renderHome(); return; }
     var goalMs = r.goal * HR, el = now - r.s;
     if (el > DAY) { if (dialWas !== 'over') { renderHome(); return; } } // most likely forgotten: no sound and no praise
-    else if (el >= goalMs && !$('#dial').classList.contains('done')) { renderHome(); if (!chimed) { chimed = true; chime(); UI.toast('You reached ' + planName(r.goal)); } return; }
+    else if (el >= goalMs && !$('#dial').classList.contains('done')) { renderHome(); if (!chimed) { chimed = true; chime(); UI.feel('goal'); UI.toast('You reached ' + planName(r.goal)); } return; }
     b.textContent = clock(el); s.innerHTML = subOf(el, goalMs, r.goal);
     if (now % 30000 < 1000) { ring(Math.min(1, el / goalMs)); renderWeek(); } // the ring moves on every half minute; the buttons stay, or a finger on one would lose its tap
   }
@@ -467,7 +487,7 @@ html[data-kit] .fs-top h1.ui-largetitle { font: 600 28px/36px var(--ui-display);
     var k = ymd(), n = S.water[k] || 0, goal = 8, g = '';
     for (var i = 0; i < Math.max(goal, n); i++) g += '<svg viewBox="32 8 192 240" aria-hidden="true" fill="' + (i < n ? '#3aa0e8' : 'var(--ink3)') + '">' + (i < n ? '<path d="M174,47.75a254.19,254.19,0,0,0-41.45-38.3,8,8,0,0,0-9.18,0A254.19,254.19,0,0,0,82,47.75C54.51,79.32,40,112.6,40,144a88,88,0,0,0,176,0C216,112.6,201.49,79.32,174,47.75Zm9.85,105.59a57.6,57.6,0,0,1-46.56,46.55A8.75,8.75,0,0,1,136,200a8,8,0,0,1-1.32-15.89c16.57-2.79,30.63-16.85,33.44-33.45a8,8,0,0,1,15.78,2.68Z"/>' : '<path d="M174,47.75a254.19,254.19,0,0,0-41.45-38.3,8,8,0,0,0-9.18,0A254.19,254.19,0,0,0,82,47.75C54.51,79.32,40,112.6,40,144a88,88,0,0,0,176,0C216,112.6,201.49,79.32,174,47.75ZM128,216a72.08,72.08,0,0,1-72-72c0-57.23,55.47-105,72-118,16.53,13,72,60.75,72,118A72.08,72.08,0,0,1,128,216Zm55.89-62.66a57.6,57.6,0,0,1-46.56,46.55A8.75,8.75,0,0,1,136,200a8,8,0,0,1-1.32-15.89c16.57-2.79,30.63-16.85,33.44-33.45a8,8,0,0,1,15.78,2.68Z"/>') + '</svg>';
     el.innerHTML = '<div class="fs-water"><div><small>' + (n ? 'Water today' : 'Water, today\'s goal') + '</small><b>' + (n || goal) + (n === 1 ? ' glass' : ' glasses') + (n ? ', ' + (US ? n * 8 + ' fl oz' : String(Math.round(n * 25) / 100) + ' l') : '') + '</b><div class="fs-glasses">' + g + '</div></div><div class="fs-wbtns"><button type="button" id="w-m" aria-label="One glass less"' + (n ? '' : ' disabled style="opacity:.35"') + '>' + icon('minus') + '</button><button type="button" class="add" id="w-p" aria-label="Add a glass of water">' + icon('add') + '</button></div></div>';
-    $('#w-p').onclick = function () { S.water[k] = (S.water[k] || 0) + 1; save(); renderWater(); UI.toast(S.water[k] === goal ? 'You reached ' + goal + ' glasses today' : '1 glass added'); };
+    $('#w-p').onclick = function () { S.water[k] = (S.water[k] || 0) + 1; save(); renderWater(); UI.feel(S.water[k] === goal ? 'goal' : 'tap'); UI.toast(S.water[k] === goal ? 'You reached ' + goal + ' glasses today' : '1 glass added'); };
     $('#w-m').onclick = function () { if (!S.water[k]) return; S.water[k]--; if (!S.water[k]) delete S.water[k]; save(); renderWater(); };
   }
   // who to ring about food, read on their own pages on 30 December 2026: beateatingdisorders.org.uk, anad.org, 988lifeline.org

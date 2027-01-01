@@ -4,6 +4,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { MAKER, NATIVE, STORE } from '../config';
 import { aiOn, holdFix, needsCare, useAi } from '../lib/ai';
 import { alertsName, alertsOff, followAlerts, hasAlerts, isOver, losesAlerts, turnAlerts } from '../lib/alerts';
+import { SkipDays } from '../pieces/SkipDays';
 import { ClockInk, haptic, mayTell, REMINDER_TIMES, type Reminder, setReminder, timeText } from '../lib/native';
 import { type Reason, sendReport, useHidden } from '../lib/report';
 import { forWhom, losesWhenChanged, mayRemind } from '../lib/host';
@@ -411,7 +412,7 @@ function ReminderSheet({ open, onClose, tool }: { open: boolean; onClose: () => 
   const typed = /^(\d\d):(\d\d)/.exec(any || start);
   const set = async (at: Reminder | null) => {
     onClose();
-    const ok = await setReminder(tool, at);
+    const ok = await setReminder(tool, at && now?.skip ? { ...at, skip: now.skip } : at); // another time: the days they skipped stay skipped
     if (!ok) return toast('Notifications are off for this app. You can turn them on in your phone’s Settings');
     track('reminder_set', { def: tool.def, on: !!at, h: at ? at.h : null });
     toast(at ? `Every day at ${timeText(at)}` : 'No reminder');
@@ -419,6 +420,7 @@ function ReminderSheet({ open, onClose, tool }: { open: boolean; onClose: () => 
   return (
     <Sheet open={open} onClose={onClose} title="Daily reminder">
       <div className="t-menu">
+        {now && open && <SkipDays tool={tool} at={now} />}
         {REMINDER_TIMES.map((x) => (
           <Slab key={x.label} size="lg" tone={now && now.h === x.at.h && now.m === x.at.m ? 'acc' : 'card'} onClick={() => void set(x.at)}>
             {x.label}, {timeText(x.at)}

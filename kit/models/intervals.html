@@ -1057,7 +1057,7 @@ html[data-dark] { --mixk: #fff; --deep: 72%; }
       var i = Math.max(0, Math.min(PK.vals.length - 1, Math.round((mid - first.offsetLeft - first.offsetWidth / 2) / first.offsetWidth)));
       if (i === last && PK.vals[i] === PK.v) return; last = i; PK.v = PK.vals[i]; $('#p-val').value = fmtPick(PK.v);
       $$('#p-chips [data-c]').forEach(function (b) { b.classList.toggle('on', +b.getAttribute('data-c') === PK.v); });
-      if (S.set.buzz && navigator.vibrate) try { navigator.vibrate(1); } catch (e) { /* fine */ }
+      if (S.set.buzz) UI.feel('tick');
     }, { passive: true });
   })();
   var nudge = function (d) {
@@ -1195,7 +1195,7 @@ html[data-dark] { --mixk: #fff; --deep: 72%; }
     g.addEventListener('pointerdown', function (e) { on = true; moved = false; y0 = e.clientY; h = row.offsetHeight + 8; row.classList.add('is-drag'); try { g.setPointerCapture(e.pointerId); } catch (x) { /* fine */ } e.preventDefault(); });
     g.addEventListener('pointermove', function (e) {
       if (!on) return; var dy = e.clientY - y0, prev = row.previousElementSibling, next = row.nextElementSibling; if (Math.abs(dy) > 4) moved = true;
-      if (dy > h / 2 && next) { next.after(row); y0 += h; dy -= h; } else if (dy < -h / 2 && prev) { prev.before(row); y0 -= h; dy += h; }
+      if (dy > h / 2 && next) { next.after(row); y0 += h; dy -= h; UI.feel('tick'); } else if (dy < -h / 2 && prev) { prev.before(row); y0 -= h; dy += h; UI.feel('tick'); }
       row.style.transform = 'translateY(' + dy + 'px)';
     });
     var end = function () {

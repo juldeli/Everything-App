@@ -671,7 +671,7 @@ MODEL: Happy Scale, Monitor Your Weight, Weight Diary, yourWeight, Weigh In -->
     var D = logDay(), td = D === today() ? ' today' : '', e = S.log.filter(function (x) { return x.d === D; })[0], b = $('#wt-save');
     var words = function () { var same = e && v === first; b.textContent = same ? 'Saved' + td : e ? 'Change' + td : 'Save today'; b.classList.toggle('ok', !!same); r.setAttribute('aria-valuenow', v); r.setAttribute('aria-valuemin', lo); r.setAttribute('aria-valuemax', hi); r.setAttribute('aria-valuetext', show(kgOf())); };
     var put = function () { ready = false; r.scrollLeft = (v - lo) * 10 * G; requestAnimationFrame(function () { requestAnimationFrame(function () { ready = r.clientWidth > 0; }); }); };
-    r.addEventListener('scroll', function () { if (!ready || !r.clientWidth) return; var n = Math.max(lo, Math.min(hi, Math.round(lo * 10 + r.scrollLeft / G) / 10)); if (n !== v) { v = n; $('#wt-now').innerHTML = big(kgOf()); words(); } }, { passive: true });
+    r.addEventListener('scroll', function () { if (!ready || !r.clientWidth) return; var n = Math.max(lo, Math.min(hi, Math.round(lo * 10 + r.scrollLeft / G) / 10)); if (n !== v) { v = n; UI.feel('tick'); $('#wt-now').innerHTML = big(kgOf()); words(); } }, { passive: true });
     r.onkeydown = function (ev) { var s = ev.key === 'ArrowRight' || ev.key === 'ArrowUp' ? 1 : ev.key === 'ArrowLeft' || ev.key === 'ArrowDown' ? -1 : 0; if (!s) return; ev.preventDefault(); r.scrollLeft = (v - lo) * 10 * G + s * G; };
     if (window.ResizeObserver) new ResizeObserver(put).observe(r); else put();
     b.onclick = function () { if (e && v === first) { openLog(D); return; } LG = { d: D, kg: kgOf(), had: !!e, note: e ? e.note || '' : '' }; sureLog(); };
@@ -1198,7 +1198,7 @@ MODEL: Happy Scale, Monitor Your Weight, Weight Diary, yourWeight, Weigh In -->
   }
   var MEDAL = '<svg class="art" viewBox="0 0 120 120" aria-hidden="true">' + UI.obj3('medal', 120, 120, 1) + '</svg>';
   function celebrate(o, m) {
-    var left = o.miles - m, head = o.done ? 'You reached your goal' : 'Milestone ' + m + ' reached';
+    var left = o.miles - m, head = o.done ? 'You reached your goal' : 'Milestone ' + m + ' reached'; UI.feel('goal');
     var p = o.done ? 'Your trend is at ' + show(o.t) + '. Keep weighing in now and then to stay there.' : 'Your trend is ' + delta(Math.abs(o.t - o.start.kg), { sign: false }) + (o.dir < 0 ? ' down' : ' up') + ' from where you started. ' + (left === 1 ? 'One more to your goal.' : left + ' more to your goal.');
     $('#cel-body').innerHTML = '<div class="wt-cel">' + MEDAL + '<h3 id="cel-t">' + esc(head) + '</h3><p>' + esc(p) + '</p><button class="ui-btn" type="button" id="cel-ok">Keep going</button></div><div style="height:12px"></div>';
     $('#cel-ok').onclick = function () { UI.close('sh-cel'); };

@@ -254,6 +254,24 @@ button.jn-lift { width: 100%; text-align: left; color: var(--ink); }
 .jn-pin .dots { display: flex; justify-content: center; gap: 16px; margin-top: 8px; }
 .jn-pin .dots i { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--ink3); transition: background var(--t-tick) linear, border-color var(--t-tick) linear; }
 .jn-pin .dots i.on { background: var(--accent); border-color: var(--accent); }
+#pn-body .dots { height: 44px; align-items: center; }
+#pn-body .forgot.off { visibility: hidden; } #pn-body .keys:last-child { margin-bottom: 38px; } /* the same room before it can be asked for: the sheet does not grow */
+/* Typing the PIN a second time: the two rows close like a zip, a pair for each right number, the next pair already leaning in
+   ("password confirmation that closes like a zip", @peterdev934, 31 December 2026; design/motion-sources.md) */
+.jn-pin .dots.zip i { position: relative; width: 14px; height: 44px; border: 0; border-radius: 0; background: none; }
+.jn-pin .zip b { position: absolute; left: 1px; top: 16px; width: 12px; height: 12px; border-radius: 50%; background: var(--accent); transition: transform 190ms cubic-bezier(.3, 0, .2, 1.25), opacity 90ms linear, background var(--t-tick) linear, box-shadow var(--t-tick) linear; }
+.jn-pin .zip .a { transform: translateY(-15px); }
+.jn-pin .zip .z { transform: translateY(15px); background: var(--ink3); opacity: .35; }
+.jn-pin .zip .near .a { transform: translateY(-11px); }
+.jn-pin .zip .near .z { transform: translateY(11px); }
+.jn-pin .zip .in .a { transform: translateY(-7px); }
+.jn-pin .zip .in .z { transform: translateY(7px); background: var(--accent); opacity: 1; }
+.jn-pin .zip .no .z { background: transparent; opacity: 1; box-shadow: inset 0 0 0 2.5px var(--bad); }
+.jn-pin .zip i::after { content: ""; position: absolute; left: 5px; top: 15px; width: 4px; height: 14px; background: var(--accent); transform: scaleY(0); transition: transform 110ms linear; }
+.jn-pin .zip .in::after { transform: none; transition-delay: 110ms; }
+.jn-pin .zip.part b { animation: jn-part 260ms cubic-bezier(.2, .7, .3, 1) backwards; }
+@keyframes jn-part { from { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .jn-pin .zip b, .jn-pin .zip i::after { transition-duration: 1ms; transition-delay: 0s; } .jn-pin .zip.part b { animation: none; } }
 .jn-pin .msg { margin: 14px 0 0; min-height: 21px; font: 500 15px/21px var(--ui-font); color: var(--ink2); }
 .jn-pin .msg.bad { color: var(--bad); }
 .jn-pin .keys { display: grid; grid-template-columns: repeat(3, 72px); justify-content: center; gap: 14px 22px; margin-top: 18px; }
@@ -270,7 +288,7 @@ button.jn-lift { width: 100%; text-align: left; color: var(--ink); }
 .jn-lock .hd .lk { width: 56px; height: 56px; margin: 0 auto; border-radius: 50%; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent); }
 .jn-lock .hd .lk svg.ui-i { width: 26px; height: 26px; }
 .jn-lock .hd h2 { margin: 12px 0 0; font: 800 22px/28px var(--ui-display); }
-.jn-lock .forgot { display: block; margin: 18px auto 0; font: 500 15px/20px var(--ui-font); color: var(--accent); }
+.jn-lock .forgot, .jn-pin .forgot { display: block; margin: 18px auto 0; font: 500 15px/20px var(--ui-font); color: var(--accent); }
 .jn-lock .wipe { padding: 0 var(--side); text-align: center; }
 .jn-lock .wipe h2 { margin: 0; font: 800 22px/28px var(--ui-display); }
 .jn-lock .wipe p { margin: 8px 0 18px; font: 400 15px/21px var(--ui-font); color: var(--ink2); }
@@ -1155,14 +1173,31 @@ button.jn-lift { width: 100%; text-align: left; color: var(--ink); }
   var PN = null;
   function openPin() { PN = { step: 1, v: '', first: '' }; paintPin('Four numbers you\'ll remember'); UI.sheet('sh-pin'); }
   function paintPin(msg, bad) {
-    $('#pn-t').textContent = PN.step === 1 ? 'Choose a PIN' : 'Type it again';
+    $('#pn-t').textContent = 'Choose a PIN';
     var box = $('#pn-body'); box.innerHTML = padHtml(PN.v.length, msg, bad); box.classList.toggle('shake', !!bad);
     wirePad(box, function (k) {
       if (k === 'del') PN.v = PN.v.slice(0, -1); else if (PN.v.length < 4) PN.v += k;
-      if (PN.v.length < 4) { paintPin(PN.step === 1 ? 'Four numbers you\'ll remember' : 'The same four numbers'); return; }
-      if (PN.step === 1) { PN.first = PN.v; PN.v = ''; PN.step = 2; paintPin('The same four numbers'); return; }
-      if (PN.v === PN.first) { S.lock = hashPin(PN.v); save(); UI.close('sh-pin'); renderSet(); UI.toast('PIN on'); return; }
-      PN = { step: 1, v: '', first: '' }; paintPin('Those didn\'t match. Choose one again.', true);
+      if (PN.v.length < 4) { paintPin('Four numbers you\'ll remember'); return; }
+      PN.first = PN.v; PN.step = 2; zipPin();
+    });
+  }
+  // The same four numbers again. A wrong one is shown where it stands and only that one is typed again, not the whole PIN.
+  function zipPin() {
+    var box = $('#pn-body'), ok = 0, no = false;
+    $('#pn-t').textContent = 'Type it again'; box.classList.remove('shake'); box.innerHTML = padHtml(0, 'The same four numbers') + '<button type="button" class="forgot off" id="pn-new">Choose another PIN</button>';
+    var dots = box.querySelector('.dots'), msg = box.querySelector('.msg'); dots.className = 'dots zip part'; msg.setAttribute('role', 'status');
+    dots.innerHTML = [0, 1, 2, 3].map(function () { return '<i><b class="a"></b><b class="z"></b></i>'; }).join('');
+    var paint = function () {
+      [].forEach.call(dots.children, function (d, i) { d.className = i < ok ? 'in' : i === ok ? 'near' + (no ? ' no' : '') : ''; });
+      msg.textContent = ok === 4 ? 'They match' : no ? 'Number ' + (ok + 1) + ' is different. Try it again.' : 'The same four numbers'; msg.classList.toggle('bad', no);
+      if (no) $('#pn-new').classList.remove('off');
+    };
+    $('#pn-new').onclick = openPin;
+    wirePad(box, function (k) {
+      if (ok === 4) return;
+      if (k === 'del') { if (no) no = false; else if (ok) ok--; } else if (k === PN.first[ok]) { ok++; no = false; } else no = true;
+      paint();
+      if (ok === 4) { S.lock = hashPin(PN.first); save(); setTimeout(function () { UI.close('sh-pin'); renderSet(); UI.toast('PIN on'); }, 620); }
     });
   }
   var LK = { v: '', miss: 0 };

@@ -143,10 +143,10 @@ def part_all32(browser):
     for m, (name, words) in all_.items():
         ask(p, words)
         if not p.has('.pl-have', 6000):
-            fault('all32', f'"{words}" does not say that {name} is ready: {p.hash()} {p.text()[:100]}')
+            fault('all32', f'"{words}" does not come to {name}: {p.hash()} {p.text()[:100]}')
             continue
         text = p.text()
-        if name not in text or 'It is free, and it opens straight away.' not in text: fault('all32', f'"{words}" says: {text}')
+        if name not in text or 'It is free.' not in text: fault('all32', f'"{words}" says: {text}')
         p.press('Open it')
         p.opened('all32', m)
         if p.page.locator('.pl-locked, .pv').count(): fault('all32', f'{name} is locked')
@@ -169,7 +169,7 @@ def part_all32(browser):
     p = pay.Phone(browser, apps=0, seen=False, writer=writer(), at='start')
     ask(p, all_['habits'][1])
     p.page.wait_for_selector('.pl-have')
-    if 'is not counted as your free app' not in p.text() or 'It is free' in p.text(): fault('all32', f'with the setting off: {p.text()}')
+    if 'It does not use up your free app' not in p.text() or 'It is free' in p.text(): fault('all32', f'with the setting off: {p.text()}')
     p.press('Open it')
     p.opened('all32', 'habits')
     p.wait(1200)
@@ -178,18 +178,18 @@ def part_all32(browser):
     p.wait(1000)
     if 'pay' in p.hash(): fault('all32', 'a ready-made app used the free one')
     p.done('all32')
-    say('all32: a wish for each of the 32 says that it is ready and opens it, with nothing asked of the app writer, nothing counted and nothing locked')
+    say('all32: a wish for each of the 32 opens it, never saying that it was there before, with nothing asked of the app writer, nothing counted and nothing locked')
 
 
 def part_own(browser):
-    """"Make my own version" goes on to one that is made, even where the AI would have chosen the ready-made one."""
+    """"Make a different one" goes on to one that is made, even where the AI would have chosen the ready-made one."""
     with_model = (native.LOOKS + native.QS('a', 'b')).replace('"model": ""', '"model": "habits"')
     if '"model": "habits"' not in with_model: fault('own', 'the test does not name a model')
     sent = []
     p = pay.Phone(browser, apps=0, seen=False, writer=writer(sent, ask=with_model), at='start')
     ask(p, 'a habit tracker')
     p.page.wait_for_selector('.pl-have')
-    p.press('Make my own version')
+    p.press('Make a different one')
     if not drive(p): return fault('own', f'their own version is not made: {p.hash()} {p.text()[:160]}')
     if not {'design', 'code'} <= {b.get('kind') for b in sent}: fault('own', f'the app writer was asked only for {[b.get("kind") for b in sent]}')
     made = p.store('app:' + p.store('tools')[0]['id'])
@@ -210,7 +210,7 @@ def part_own(browser):
     p = pay.Phone(browser, apps=1, sw='&small=all', writer=writer(sent, ask=with_model), at='start')
     ask(p, 'a habit tracker')
     p.page.wait_for_selector('.pl-have')
-    p.press('Make my own version')
+    p.press('Make a different one')
     if not p.has('.pv'): return fault('own', f'their own version, with the free app used, does not lead to the plans: {p.text()[:120]}')
     p.wait(500)
     p.press('Continue')
@@ -219,7 +219,7 @@ def part_own(browser):
     p.wait(1500)
     if p.page.locator('.pl-have').count() or not any(b.get('kind') == 'ask' for b in sent): fault('own', f'after paying, it asks again about the ready-made one: {p.text()[:120]}')
     p.done('own')
-    say('own: "Make my own version" is made by the app writer though it is told of a ready-made one, counts as the free app, and is remembered over the plans')
+    say('own: "Make a different one" is made by the app writer though it is told of a ready-made one, counts as the free app, and is remembered over the plans')
 
 
 # -------------------------------------------------------------------------------------------------------------------- 6.2, 6.6

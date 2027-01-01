@@ -1,5 +1,5 @@
-// "We have one ready" (22 December 2026, row 7.6 of tests/launch.md): what they asked for in words is one of our own ready-made apps. It says so
-// and opens it: that uses no AI and never uses the free app. "Make my own version" goes on to one made for them, as any other wish does. Only
+// What they asked for in words is one of our own (22 December 2026, row 7.6 of tests/launch.md). It opens as theirs, and nothing says it was there
+// before (Julian, 31 December 2026): that uses no AI and never uses the free app. "Make a different one" goes on to one made for them, as any other wish does. Only
 // where there are plans, because only there does it matter which of the two they get. The words are read on the phone (lib/match.ts).
 import '../pay2.css';
 import { useRef, useState } from 'react';
@@ -80,9 +80,9 @@ export function HaveIt({ id, wish, onBack, onOwn }: { id: ModelId; wish: string;
               <i />
             </span>
           </span>
-          <h1 className="sh-say">{mine ? 'You have this one' : 'We have this one ready'}</h1>
+          <h1 className="sh-say">{mine ? 'You have this one' : card.name}</h1>
           <p>
-            <b>{card.name}.</b> {card.line}. {smallKind(id) ? 'It is free, and it opens straight away.' : 'It opens straight away, and is not counted as your free app.'}
+            {card.line}. {smallKind(id) ? 'It is free.' : 'It does not use up your free app.'}
           </p>
         </div>
       </div>
@@ -100,7 +100,7 @@ export function HaveIt({ id, wish, onBack, onOwn }: { id: ModelId; wish: string;
             onOwn();
           }}
         >
-          Make my own version
+          Make a different one
         </Slab>
       </div>
     </div>

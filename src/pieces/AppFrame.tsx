@@ -803,7 +803,8 @@ export function AppFrame({ tool, wish, onLook, inset, onMenu, cmd, onHostOp, onS
         // navigator.vibrate in an app (FEEL in lib/make.ts): the phone's own buzz, and never a string of them run together.
         if (Date.now() - buzzed.current < 40) return;
         buzzed.current = Date.now();
-        void haptic(Number(d.v) >= 12 ? 'medium' : 'light');
+        const n = Number(d.v); // 4, 8 and 24 are the kit's tick, tap and goal (UI.feel)
+        void haptic(n === 24 ? 'heavy' : n >= 12 ? 'medium' : n <= 4 ? 'tick' : 'light');
       } else if (NATIVE && d.op === 'home') {
         pressBack(); // swiped from the edge at the app's first screen
       } else if (d.op === 'look') {

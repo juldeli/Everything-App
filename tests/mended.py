@@ -29,7 +29,7 @@ class App:
         p.on('pageerror', lambda e: self.yes(False, f'the page broke: {str(e)[:200]}'))
         p.clock.install(time=self.now)
         p.expose_function('__set', lambda k, v: self.saved.__setitem__(k, json.loads(v)))
-        p.add_init_script("window.__kept=" + json.dumps(self.saved) + ";window.host={units:'%s',money:'%s',sos:'%s',get:k=>Promise.resolve(k in __kept?__kept[k]:null),set:(k,v)=>{const t=JSON.stringify(v===undefined?null:v);__kept[k]=JSON.parse(t);return __set(k,t).then(()=>true)},web:()=>Promise.resolve({ok:false,why:'network'}),ai:()=>Promise.resolve({ok:false,why:'network'}),food:()=>Promise.resolve({ok:false,why:'network'})}" % (('us', '$', '911') if us else ('uk', '£', '')))
+        p.add_init_script("window.__felt=[];navigator.vibrate=v=>!!__felt.push(v);window.__kept=" + json.dumps(self.saved) + ";window.host={units:'%s',money:'%s',sos:'%s',get:k=>Promise.resolve(k in __kept?__kept[k]:null),set:(k,v)=>{const t=JSON.stringify(v===undefined?null:v);__kept[k]=JSON.parse(t);return __set(k,t).then(()=>true)},web:()=>Promise.resolve({ok:false,why:'network'}),ai:()=>Promise.resolve({ok:false,why:'network'}),food:()=>Promise.resolve({ok:false,why:'network'})}" % (('us', '$', '911') if us else ('uk', '£', '')))
         p.goto((OUT / self.file).as_uri()); self.wait(900)
     def wait(self, ms=300): self.page.clock.run_for(ms); self.page.wait_for_timeout(40)  # timing: why the page's own clock is moved on by hand; this is only for it to draw
     def _seen(self, l):
@@ -45,6 +45,19 @@ class App:
     def enter(self): self.page.keyboard.press('Enter'); self.wait(500); return self
     def text(self): return self.page.evaluate('document.body.innerText')
     def js(self, x): return self.page.evaluate(x)
+    def _mid(self, css, to='nearest'): self.js(f"document.querySelector({json.dumps(css)}).scrollIntoView({{ block: '{to}' }})"); return self.js(f"(r => [r.left + r.width / 2, r.top + r.height / 2])(document.querySelector({json.dumps(css)}).getBoundingClientRect())")
+    def drag(self, css, dx=0, dy=0, up=True):  # pulled as a finger does
+        x, y = self._mid(css, 'center'); m = self.page.mouse; m.move(x, y); m.down()
+        for i in range(1, 9): m.move(x + dx * i / 8, y + dy * i / 8)
+        if up: m.up(); self.wait(700)
+        return self
+    def carry(self, css, to, up=True):  # held for a moment, then carried onto something else (UI.carry)
+        x, y = self._mid(css); m = self.page.mouse; m.move(x, y); m.down(); self.wait(400); m.move(x + 4, y + 12)
+        u, v = self.js(f"(r => [r.left + Math.min(60, r.width / 2), r.top + Math.min(30, r.height / 2)])(document.querySelector({json.dumps(to)}).getBoundingClientRect())")
+        for i in range(1, 9): m.move(x + (u - x) * i / 8, y + (v - y) * i / 8)
+        if up: m.up(); self.wait(700)
+        return self
+    def felt(self): return self.page.evaluate('__felt.splice(0)')  # the kit's tick is 4, its tap 8, its goal 24
     def count(self, css): return len(self._seen(self.page.locator(css)))
     def reopen(self): self.now = self.now + datetime.timedelta(minutes=1); self.file = f'{self.name}.html'; self._go(); return self
     def days(self, n): self.now += datetime.timedelta(days=n); self.file = f'{self.name}.html'; self._go(); return self

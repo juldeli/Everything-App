@@ -648,7 +648,7 @@ def scenario(browser, tag, width, height, dark):
     r.check('you with reset', shot=True)
     # The privacy and help pages Apple asks for, linked from the app and served with it.
     links = {a.inner_text().strip(): a.get_attribute('href') or '' for a in page.locator('.y-links a, .y2 a.y-row').all()}
-    assert links.get('Privacy', '').endswith('/privacy.html') and links.get('Help and contact', '').endswith('/support.html'), 'You should link to the privacy and help pages: ' + str(links)
+    assert links.get('Privacy', '').endswith('/privacy.html') and links.get('Help and contact', '').split('#')[0].endswith('/support.html'), 'You should link to the privacy and help pages: ' + str(links)
     # Both give an email to write to (Apple asks for a way to reach us; the privacy page needs one for deleting records).
     for doc, words in (('privacy.html', 'Anthropic'), ('support.html', '<b>Report</b>'), ('privacy.html', 'mailto:'), ('support.html', 'mailto:')):
         got = page.request.get(f'http://127.0.0.1:{PORT}/{doc}')

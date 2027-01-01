@@ -174,3 +174,9 @@ def pictures_stay_when_a_page_is_written_anew(a):
 def both_bars_start_on_the_middle_line(a):
     "In Balances the green bar began 10 points beside the line the red one ended on."
     a.open(_data(_g(items=PIZZA))); _group(a, 'flat'); a.tap(css='#g-view [data-v=bal]'); v = a.js("[document.querySelector('.bl-bal .l i').getBoundingClientRect().right, document.querySelector('.bl-bal .r i').getBoundingClientRect().left]"); a.yes(abs(v[0] - v[1]) < 1.5, str(v))
+
+
+def the_line_between_two_is_pulled(a):
+    "Sixty to forty between two people was typed twice, and had to add up (1 January 2027)."
+    a.open(_data(_g(names=('Sam',), items=[_x('p', 'Pizza', 12, 'flat0', n=2)]))); _group(a, 'flat'); _cost(a, 'Rent', '100', save=False); a.tap(css='#x-mode [data-m=pc]'); v = lambda: [int(float(x)) for x in a.js("[...document.querySelectorAll('#x-split [data-s]')].map(e => e.value)")]
+    a.yes(v() == [50, 50], str(v())); a.drag('#x-split .bar', dx=70); a.yes(v()[0] > 55 and sum(v()) == 100 and v()[0] % 5 == 0, f'pulled it is {v()}'); a.tap(css='#x-save'); got = [x for x in _kept(a)[0]['items'] if x['t'] == 'Rent'][0]['split']; a.yes(got['mode'] == 'pc', str(got))

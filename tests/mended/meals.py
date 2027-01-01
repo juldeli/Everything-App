@@ -329,3 +329,12 @@ def nobody_under_18_sees_calories(a):
     for who, n in (('grown', True), ('young', False)):
         _who(a, who, d); a.yes(('kcal' in a.text()) == n, f'{who}: the plan'); a.tap(css='.ml-day.big [data-meal]'); a.yes((a.count('.ml-nut') > 0) == n, f'{who}: the ring')
         a.tap(css='#rp-back'); _tab(a, 'rc'); a.tap('Peanut satay chicken'); a.tap(css='#rp-more'); a.tap('Edit recipe'); a.yes(a.js("document.querySelector('#ed-k').offsetHeight > 0") == n, f'{who}: the box'); a.tap(css='#ed-save'); a.yes(a.saved[KEY]['recipes'][0]['kcal'] == 420, 'what was saved is lost')
+
+
+def a_meal_is_carried_to_another_day(a):
+    "Moving a dinner took a menu and a list of fourteen days (1 January 2027)."
+    a.open({KEY: {'recipes': [], 'saved': {}, 'books': [], 'plan': {'2026-12-15': [dict(_m('m1', None), r=None, t='Soup')]}, 'shop': []}}, at=AT); day = lambda: [d for d, l in a.saved[KEY]['plan'].items() for x in l if x['id'] == 'm1']
+    a.carry('[data-meal=m1]', '#pl-strip [data-day="2026-12-17"]'); a.yes(day() == ['2026-12-17'], f'carried to Thursday it is on {day()}'); a.yes(a.count('.ui-ghost') == 0, 'what was carried is still there')
+    a.tap('Undo'); a.yes(day() == ['2026-12-15'], f'taken back it is on {day()}')
+    a.carry('[data-meal=m1]', '[data-meal=m1]'); a.yes(day() == ['2026-12-15'], 'put back where it was, it moved')
+    x, y = a._mid('[data-meal=m1]'); a.page.mouse.move(x, y); a.page.mouse.down(); a.wait(500); a.page.mouse.up(); a.wait(700); a.yes('Move to another day' in a.text(), 'a long press no longer opens its menu')

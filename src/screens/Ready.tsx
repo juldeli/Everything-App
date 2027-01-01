@@ -370,7 +370,7 @@ export function Ready({ words }: { words?: string }) {
                 {/* What there is comes first (31 December 2026): "None of these does exactly that" read as a let-down to all three who tried it. */}
                 <b>{found.length > 1 ? 'These come closest.' : 'This comes closest.'}</b>
                 <br />
-                {back ? 'Not quite it? Say what you want below.' : 'None of ours does exactly that.'}
+                {back ? 'Not quite it? The button below makes your own.' : 'None of ours does exactly that.'}
               </p>
             )}
             {show === 'none' && (

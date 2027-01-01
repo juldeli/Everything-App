@@ -403,6 +403,26 @@ def upright(png):
     if high > wide: subprocess.run(['sips', '-r', '270', str(png)], capture_output=True, timeout=60)
 
 
+def empty(png):
+    """One colour with at most a dot on it: the app's opening, or a page that has not drawn. Apple's own sips makes it small and plain to read."""
+    small = png.with_suffix('.bmp')
+    subprocess.run(['sips', '-Z', '160', '-s', 'format', 'bmp', str(png), '--out', str(small)], capture_output=True, timeout=60)
+    try: raw = small.read_bytes()
+    except OSError: return False
+    small.unlink()
+    at, (wide, high), bits = struct.unpack('<I', raw[10:14])[0], struct.unpack('<ii', raw[18:26]), struct.unpack('<H', raw[28:30])[0]
+    if bits not in (24, 32): return False
+    step, line = bits // 8, (wide * bits + 31) // 32 * 4
+    many = {}
+    # The middle of the screen only: on an iPad the app is a window, with the wallpaper on both sides.
+    rows, cols = range(abs(high) // 10, abs(high) * 9 // 10), range(wide * 2 // 5, wide * 3 // 5)
+    for y in rows:
+        for x in cols:
+            i = at + y * line + x * step
+            many[raw[i:i + 3]] = many.get(raw[i:i + 3], 0) + 1
+    return max(many.values()) > 0.97 * len(rows) * len(cols)
+
+
 def pictures():
     say = lambda t: note('pictures', t)
     ready, ask, plain, typing = copy_of('ready', scene='ready'), copy_of('ask', scene='ask'), copy_of('library', scene=''), copy_of('type', scene='type')
@@ -424,7 +444,13 @@ def pictures():
         phone, took = Phone(udid), []
 
         def shot(file, what):
-            if phone.shot(short + file): took.append(what)
+            # A slow machine was still on the opening after the usual wait, twice, and the note said "pictured" (1 January 2027, build 35's iPad).
+            png = SHOTS / f'{short}{file}.png'
+            for more in range(6):
+                if not phone.shot(short + file): return
+                if not empty(png): return took.append(what + (f' ({8 * more} seconds late)' if more else ''))
+                nap(8)
+            took.append(what + ' (ONLY THE OPENING, 48 seconds on)')
 
         sim('status_bar', udid, 'override', '--time', '9:41', '--batteryState', 'charged', '--batteryLevel', '100', '--wifiBars', '3', '--cellularBars', '4')
         sim('ui', udid, 'appearance', 'light')

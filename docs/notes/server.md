@@ -78,6 +78,7 @@ What a day may cost: what is being written counts as spent (`ai_inflight`, `SOON
 | `ask_per_address: 200` | questions inside apps from one address in a day, for each link. **On by itself** | `device_limit` |
 | `keep_per_address: 60000` | what helpers at one address may send in a day, in thousands of letters. **On by itself** | nothing: it is not kept |
 | `report_per_address: 20` | how many reports from one address keep their page in a day. No report is turned away for it. **On by itself** | nothing |
+| `oldest: '1.10.0'`, `app: '<number in the App Store>'` | not set. A version of the app older than that is told "Please update Everything to make new apps", with the link; its apps still open. Builds up to 35 do not say their version, so they are never stopped | `ai` |
 | `daily_usd_paid: 12` | up to where a day goes on for phones with a plan. Does nothing while `free` is off | `budget` |
 | `phone_usd: {"free": 1.1, "trial": 1.9, "paid": 12}` | what one phone may cost: without a plan and in its free days, in all; with one, in 30 days. Does nothing while `free` is off | `plan`, `device_limit` |
 | `small: 120` | how many small questions may begin in a minute, all phones together: reading a wish or a finished app, suggestions, questions inside apps | `busy` |

@@ -41,7 +41,10 @@ const BARRED = [
   { re: /\bbeing written\b|\bbuilds? itself\b|\brewrite it\b|\bstart building\b|\bbeing built\b/i },
   // Our own screens on the way from a wish to the open app and to a change (22 December 2026, the first-time reviewer's walk): an app is made
   // there, never built, and nothing is counted in lines. An app of ours may build a workout, a habit or a timetable.
-  { re: /\bbuil(?:d|ds|t|ding)\b|\blines? written\b|\blast line\b|\bwriting your app\b|\bwrit(?:e|es|ing|ten) (?:it|your app|the app)\b|\bapp is written\b/i, not: /\bis built in\b/i, own: true }, // "Water is built in": one of ours, for Apple's reviewer
+  { re: /\bbuil(?:d|ds|t|ding)\b|\blines? written\b|\blast line\b|\bwriting your app\b|\bwrit(?:e|es|ing|ten) (?:it|your app|the app)\b|\bapp is written\b/i, own: true },
+  // Nothing on the way from a wish to the open app says that one of our own does it (Julian, 31 December 2026: "Why would we want them to know?").
+  // The list for whoever says no to Claude, and our notes to Apple, go on saying what is there.
+  { re: /\bwe have (this |that )?one ready\b|\balready have (this|that|one)\b|\b(ready-?made|pre-?made)\b|\bone of our own\b/i, own: true },
   { re: /\bbeta\b|\bbeing tested\b|\btest version\b|\bhelp test\b|\btestflight\b|\bcoming soon\b/i },
   { re: /\bapp library\b|\btrending\b|\bhand-?made\b/i },
   { re: /\bfor life\b|\bnever lose your apps\b|\bin your phone'?s backup\b|\byours to keep\b/i },

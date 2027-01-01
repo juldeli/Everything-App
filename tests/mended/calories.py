@@ -180,3 +180,9 @@ def a_phone_call_does_not_lose_the_answers(a):
     a.yes('Finish your daily goal' in a.text(), 'nothing says so'); a.tap('Carry on', wait=900); a.yes(a.js("(document.querySelector('#g-age') || {}).value") == '60' and a.count('#g-sex .on') == 1, _words(a, '#g-body'))
     a.tap(css='#g-back', wait=900); a.yes('Set your daily goal' in a.text(), 'a Cancel is not kept to'); a.tap(css='#fab'); a.tap(css='[data-opt=say]', wait=1200); a.type('Two eggs', css='#say-in'); a.reopen(); a.tap(css='#fab'); a.tap(css='[data-opt=say]', wait=1200); a.yes(a.js("document.querySelector('#say-in').value") == 'Two eggs', 'the words are gone')
     a.days(1); a.tap(css='#fab'); a.tap(css='[data-opt=say]', wait=1200); a.yes(a.js("document.querySelector('#say-in').value") == '', 'the next day it still has them')
+
+
+def a_food_is_carried_to_another_meal(a):
+    "Logged under breakfast and eaten at lunch: now it is held and carried over (1 January 2027)."
+    a.open(_data()); _quick(a, 300, 'Beans on toast'); d = lambda: [x['meal'] for v in a.saved.values() if isinstance(v, dict) for y in (v.get('days') or {}).values() for x in y.get('items', [])]; was = d()
+    a.js("document.querySelector('#meals').scrollIntoView()"); a.carry('#meals [data-swipe]', '.cl-meal[data-meal=d]' if was != ['d'] else '.cl-meal[data-meal=l]'); a.yes(len(was) == 1 and d() != was, f'{was} became {d()}'); a.tap('Undo'); a.yes(d() == was, f'taken back: {d()}')

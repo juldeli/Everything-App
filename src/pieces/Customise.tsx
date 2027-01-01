@@ -18,6 +18,7 @@ import { VoiceGlow } from '../ui/VoiceGlow';
 import { type Feat, offOf, withOff } from '../lib/features';
 import { fontById } from '../lib/fonts';
 import { lineDown } from '../lib/hold';
+import { LEAD, partOf, quick, withPart } from '../lib/point';
 import { forWhom } from '../lib/host';
 import { STRIP, appAccent, appBrought, appFontId, appHtml, appSetup, conceptOf, holdAsk, ideaName, inkOn, peekDoc, prevHtml, readable, saveAppHtml, undoApp } from '../lib/make';
 import { haptic } from '../lib/native';
@@ -275,12 +276,49 @@ function Panel({ tool, onClose, parts, canAsk, ideas, text, setText, fixing, onS
     const t = window.setTimeout(() => due.current || setCover(null), TURN + 40); // or they have tapped again meanwhile
     return () => window.clearTimeout(t);
   }, [up]); // eslint-disable-line react-hooks/exhaustive-deps
+  /* ---------- point at it (lib/point.ts) ---------- */
+  const [aims, setAims] = useState(false);
+  const [part, setPart] = useState<{ name: string; what: string } | null>(null);
+  const tellApp = (v: { on: boolean; keep?: boolean; acc?: string }) => (live() as HTMLIFrameElement | null)?.contentWindow?.postMessage({ __host: 1, op: 'point', v }, '*');
+  const said = useRef(text);
+  said.current = text;
+  const aim = (on: boolean) => {
+    sfx('tap');
+    void haptic('light');
+    field.current?.blur();
+    setAims(on);
+    if (on) setPart(null);
+  };
+  useEffect(() => {
+    if (!aims) return;
+    tellApp({ on: true, acc });
+    const hear = (e: MessageEvent) => {
+      const d = e.data as { __host?: number; op?: string; v?: unknown } | null;
+      if (e.source !== (live() as HTMLIFrameElement | null)?.contentWindow || d?.__host !== 1 || d.op !== 'pointed') return;
+      const p = partOf(forWhom(appHtml(tool.id)), d.v);
+      setAims(false);
+      if (!p) return;
+      void haptic('tick');
+      setPart(p);
+      setText(withPart(said.current, p.name).slice(0, 600));
+      track('app_point', { model: kind || 'ai', what: p.what });
+    };
+    window.addEventListener('message', hear);
+    return () => (window.removeEventListener('message', hear), tellApp({ on: false, keep: true }));
+  }, [aims]); // eslint-disable-line react-hooks/exhaustive-deps
+  // The line round it goes once the sentence has lost it, and as Customise is left.
+  const gonePart = !!part && !text.includes(part.name);
+  useEffect(() => void (gonePart && (setPart(null), tellApp({ on: false }))), [gonePart]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => void (here || (setAims(false), tellApp({ on: false }))), [here]); // eslint-disable-line react-hooks/exhaustive-deps
+  const next = part && !sent && LEAD.test(text) ? quick(part.name, part.what) : null; // it is named, and nothing is said about it yet
+
   /* ---------- a change they say ---------- */
   const [k, setK] = useState('');
   const before = useRef('');
   const send = () => {
     const words = text.trim();
-    if (!words) return field.current?.focus();
+    if (!words || LEAD.test(text)) return field.current?.focus(); // a part, and nothing said about it
+    setAims(false);
     sfx('pick');
     void haptic('light');
     field.current?.blur();
@@ -363,12 +401,12 @@ function Panel({ tool, onClose, parts, canAsk, ideas, text, setText, fixing, onS
           ) : (
             <span className="cu-round is-none" />
           )}
-          <h2>{sent ? <Making /> : fixing ? 'What is wrong?' : customise()}</h2>
+          <h2>{sent ? <Making /> : aims ? 'Tap the part to change' : fixing ? 'What is wrong?' : customise()}</h2>
           <button type="button" className="cu-round" aria-label={sent ? 'Stop' : 'Close'} onClick={() => (sfx('back'), sent ? stop() : onClose())}>
             <I.close />
           </button>
         </div>
-        {canAsk && <Say value={text} set={setText} box={field} off={!!sent} typing={typing} onType={setTyping} onSend={send} fixing={fixing} warns={warns} plan={isPlan(stored)} />}
+        {canAsk && <Say value={text} set={setText} box={field} off={!!sent} typing={typing} onType={setTyping} onSend={send} fixing={fixing} warns={warns} plan={isPlan(stored)} aims={aims} onAim={aim} next={next} onNext={(x) => (sfx('tap'), void haptic('tick'), setText(x))} />}
         {some.length > 0 && (
           <div className={cx('aq-tiles', 'n' + some.length, sent && 'is-shut')} role="group" aria-label="In your app" inert={!!sent}>
             {some.map((f, i) => {
@@ -434,7 +472,7 @@ function Making(): ReactElement {
 }
 
 /** "Say a change": one line until there is more to say, with the microphone while it is empty and the arrow once it is not. */
-function Say({ value, set, box, off, typing, onType, onSend, fixing, warns, plan }: { value: string; set: (v: string) => void; box: React.RefObject<HTMLTextAreaElement | null>; off: boolean; typing: boolean; onType: (on: boolean) => void; onSend: () => void; fixing: boolean; warns: string; plan: boolean }): ReactElement {
+function Say({ value, set, box, off, typing, onType, onSend, fixing, warns, plan, aims, onAim, next, onNext }: { value: string; set: (v: string) => void; box: React.RefObject<HTMLTextAreaElement | null>; off: boolean; typing: boolean; onType: (on: boolean) => void; onSend: () => void; fixing: boolean; warns: string; plan: boolean; aims: boolean; onAim: (on: boolean) => void; next: { l: string; say: string }[] | null; onNext: (say: string) => void }): ReactElement {
   const d = useDictate(value, set, 600);
   const gone = useRef(0);
   useEffect(() => () => window.clearTimeout(gone.current), []);
@@ -488,6 +526,22 @@ function Say({ value, set, box, off, typing, onType, onSend, fixing, warns, plan
           />
         </button>
         <VoiceGlow on={d.hears} level={d.level} />
+      </div>
+      <div className="cu-point" onMouseDown={(e) => e.preventDefault()}>
+        {next ? (
+          next.map((x) => (
+            <button key={x.l} type="button" className="cu-next" onClick={() => onNext(x.say)}>
+              {x.l}
+            </button>
+          ))
+        ) : (
+          <button type="button" className={cx('cu-aim', aims && 'is-on')} aria-pressed={aims} onClick={() => onAim(!aims)}>
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M4 16v2a2 2 0 0 0 2 2h2M11 11l9 3.4-4 1.6-1.6 4z" />
+            </svg>
+            {aims ? 'Stop pointing' : 'Point at it'}
+          </button>
+        )}
       </div>
       {/* Where the words go is said while they are being written, and not before (reports/lookask.md says which row). */}
       {typing && <p className="cu-note">{d.on ? d.say : `Your words and the app go to ${STORE ? 'Claude' : 'our AI'}. What you saved in it does not. ${warns}`}</p>}

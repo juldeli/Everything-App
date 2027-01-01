@@ -731,7 +731,7 @@ MODEL: Flo, Clue, Period Tracker My Cycle, Stardust -->
   function wireBars() {
     var box = $('#cy'); if (!box) return;
     var lp = last(), n = box.children.length, day = diff(lp.s, today()) + 1;
-    var show = function (d) { at0 = d; $$('#cy > span').forEach(function (b, i) { b.classList.toggle('on', i + 1 === d); }); var k = add(lp.s, d - 1), p = barOf(k), w = p === 'exp' ? 'Period expected' : p === 'off' ? 'No bleeding' : PH[p][0]; $('#cy-d').innerHTML = 'Day <b>' + d + '</b> of ' + n + (d === day ? ', today' : ', ' + nice(k, { day: 'numeric', month: 'short' })); $('#cy-p').textContent = w; box.setAttribute('aria-valuenow', d); box.setAttribute('aria-valuetext', 'Day ' + d + ', ' + w); }, at0 = day;
+    var show = function (d) { if (d !== at0) UI.feel('tick'); at0 = d; $$('#cy > span').forEach(function (b, i) { b.classList.toggle('on', i + 1 === d); }); var k = add(lp.s, d - 1), p = barOf(k), w = p === 'exp' ? 'Period expected' : p === 'off' ? 'No bleeding' : PH[p][0]; $('#cy-d').innerHTML = 'Day <b>' + d + '</b> of ' + n + (d === day ? ', today' : ', ' + nice(k, { day: 'numeric', month: 'short' })); $('#cy-p').textContent = w; box.setAttribute('aria-valuenow', d); box.setAttribute('aria-valuetext', 'Day ' + d + ', ' + w); }, at0 = day;
     var at = function (e) { var a = box.firstChild.getBoundingClientRect().left, b = box.lastChild.getBoundingClientRect().right; show(Math.max(1, Math.min(n, Math.ceil((e.clientX - a) / (b - a) * n)))); };
     box.onpointerdown = at; box.onpointermove = function (e) { if (e.pointerType !== 'mouse' || e.buttons) at(e); };
     box.onkeydown = function (e) { var by = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1 }[e.key]; if (by) { e.preventDefault(); show(Math.max(1, Math.min(n, at0 + by))); } };
@@ -1029,7 +1029,7 @@ MODEL: Flo, Clue, Period Tracker My Cycle, Stardust -->
         else if (g === 'tests') { var ta = L.tests || (L.tests = []), ti = ta.indexOf(v), pair = v.slice(0, 2); if (ti >= 0) ta.splice(ti, 1); else { L.tests = ta.filter(function (x) { return x.slice(0, 2) !== pair; }); L.tests.push(v); } }
         else { var a = L[g] || (L[g] = []), i = a.indexOf(v); if (i >= 0) a.splice(i, 1); else a.push(v); }
         clean(k); save(); refresh(); lit($('#log-body'), S.logs[k] || {}); $('#lg-per').textContent = perSay(k);
-        if (navigator.vibrate) try { navigator.vibrate(6); } catch (e) { /* fine */ }
+        UI.feel('tap');
       };
     });
     $('#lg-note').oninput = function () { var v = this.value, L = S.logs[k] || (S.logs[k] = {}); if (v.trim()) L.note = v.trim(); else delete L.note; clean(k); save(); }; // at once: going home takes the page away, and a wait with it

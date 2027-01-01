@@ -215,3 +215,10 @@ def an_exam_on_a_day_gone_by_says_where_it_is(a):
 def every_box_says_its_name(a):
     "VoiceOver read the date and text boxes without a name."
     a.open(); a.yes(not a.js("[...document.querySelectorAll('.ui-sheet input')].filter(e => !e.getAttribute('aria-label')).map(e => e.id)"), 'boxes without a name')
+
+
+def a_session_is_carried_to_another_day(a):
+    "Moving a session went one day at a time, from its own sheet (1 January 2027)."
+    a.open(_with([_sub()], {'2026-12-15': [_ses('a')], '2026-12-16': []})); a.js("[...document.querySelectorAll('.ui-screen:not([hidden]) [data-tab=plan]')].pop().click()"); a.wait(700)
+    a.carry('[data-sl="2026-12-15|a"]', '.rv-day[data-day="2026-12-17"]'); a.yes([x['id'] for x in _slots(a, '2026-12-17')].count('a') == 1 and 'a' not in [x['id'] for x in _slots(a, '2026-12-15')], str(a.saved[KEY]['slots'])[:300])
+    a.tap('Undo'); a.yes('a' in [x['id'] for x in _slots(a, '2026-12-15')], 'it did not come back')

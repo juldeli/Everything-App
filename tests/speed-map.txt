@@ -128,12 +128,13 @@ src/moments/**                 quick @host
 src/plane.css                  quick @host
 src/pieces/Moment.tsx          quick @host
 src/{pieces/Win.tsx,lib/stars.ts}  quick native
+src/pieces/SkipDays.tsx        quick native
 src/making.css                 quick @build
 src/lib/american.ts            quick rise ready first
 src/lib/ours.ts                quick askpics
 src/lib/themes.ts              quick askpics @build ready
 scripts/themes-pages.mjs       quick
-src/lib/{percent,extras,askpics,choice-pics,ideas,suggest,first-words,answer,ask,kinds,brings,examples,top-ten,hold,making,widest}.ts  quick @build @made opts streaks plan tips ready
+src/lib/{percent,extras,askpics,choice-pics,ideas,suggest,wants,first-words,answer,ask,kinds,brings,examples,top-ten,hold,making,widest}.ts  quick @build @made opts streaks plan tips ready
 src/pieces/{choice.tsx,part-names.ts,AppPic.tsx,Brief.tsx}  quick @build @host
 src/pieces/Customise.tsx       quick @host
 src/customise.css              quick @host
@@ -141,6 +142,7 @@ src/askpics.css                quick stage @build @host
 src/change.css                 quick @made
 src/screens/Make.tsx           quick @made @host
 src/lib/remake.ts              quick @made
+src/lib/point.ts               quick @host
 src/screens/{Pay,PayV,Locked}.tsx  quick @buy
 src/{pay2,freefix}.css         quick @buy @host
 src/lib/{plan,shop,try,first,found}.ts  quick @buy @build @host @you
@@ -175,6 +177,7 @@ src/lib/pull.ts                quick sheets moves consent menus halfway
 src/pieces/SmoothTest.tsx      quick
 src/ui/LICENSE-torph.txt       quick
 scripts/smooth-check.mjs       quick
+scripts/feel-check.mjs         quick
 src/pieces/land/**             quick landing first main less
 src/lib/{land-cuts,cuts,example-tops,ranked,rank,fact,deep,film}.ts  quick @home
 src/screens/Ready.tsx          quick @home @you

@@ -716,7 +716,7 @@ var ws = weekStart(td), W = [0, 1, 2, 3, 4, 5, 6].map(function (n) { return add(
     return '<div class="rv-sec" id="t-ready"><div class="rv-sh"><h2>' + (g === 0 ? 'Ready for today?' : 'Ready for tomorrow?') + '</h2><span>' + got.length + ' of ' + L.length + '</span></div><div class="rv-chk" data-rp="' + soon.p.id + '">' + L.map(function (t, i) { var o = got.indexOf(i) >= 0; return '<button type="button" data-rd="' + i + '"' + (o ? ' class="on"' : '') + ' aria-pressed="' + o + '"><span class="rv-tick' + (o ? ' on' : '') + '">' + icon('check') + '</span><span>' + esc(t) + '</span></button>'; }).join('') + '</div><p class="rv-quiet" style="font-size:15px;margin-top:10px">' + esc(soon.s.name) + ' ' + esc(soon.p.label || u('paper')) + (soon.p.time ? ', ' + (soon.p.exact ? 'at ' : 'in the ') + timeTxt(soon.p) : '') + (soon.p.room ? ', ' + esc(soon.p.room) : '') + '. Get there early, and eat something first.</p></div>';
   }
   function bindReady() {
-    $$('#t-ready [data-rd]').forEach(function (b) { b.onclick = function () { var box = b.parentNode, pid = box.getAttribute('data-rp'), i = +b.getAttribute('data-rd'), a = S.ready[pid] = S.ready[pid] || [], j = a.indexOf(i), o = j < 0; if (o) a.push(i); else a.splice(j, 1); save(); b.classList.toggle('on', o); b.setAttribute('aria-pressed', o); b.querySelector('.rv-tick').classList.toggle('on', o); var sp = $('#t-ready .rv-sh span'); if (sp) sp.textContent = a.length + ' of ' + box.children.length; if (o && a.length === box.children.length) UI.toast('All packed'); }; });
+    $$('#t-ready [data-rd]').forEach(function (b) { b.onclick = function () { var box = b.parentNode, pid = box.getAttribute('data-rp'), i = +b.getAttribute('data-rd'), a = S.ready[pid] = S.ready[pid] || [], j = a.indexOf(i), o = j < 0; if (o) { a.push(i); UI.feel('tap'); } else a.splice(j, 1); save(); b.classList.toggle('on', o); b.setAttribute('aria-pressed', o); b.querySelector('.rv-tick').classList.toggle('on', o); var sp = $('#t-ready .rv-sh span'); if (sp) sp.textContent = a.length + ' of ' + box.children.length; if (o && a.length === box.children.length) UI.toast('All packed'); }; });
   }
   var byDue = function (a, b) { return a.due < b.due ? -1 : a.due > b.due ? 1 : 0; };
   var hwOf = function (id) { return S.hw.filter(function (w) { return w.id === id; })[0]; };
@@ -781,7 +781,7 @@ var ws = weekStart(td), W = [0, 1, 2, 3, 4, 5, 6].map(function (n) { return add(
   $('#s-done').onclick = function () { UI.close('sh-ses'); };
   // at: when it was done, if not now. One ticked off for a day gone by counts on that day
   function finishSes(k, x, mins, how, m, quiet, at) {
-    x.done = true; S.log.push({ id: uid(), at: at || (k < today() ? parse(k).setHours(12) : Date.now()), slot: x.id, sub: x.sub, topic: x.topic, mins: Math.max(1, Math.round(mins)), how: 0, m: '' });
+    x.done = true; UI.feel('tap'); S.log.push({ id: uid(), at: at || (k < today() ? parse(k).setHours(12) : Date.now()), slot: x.id, sub: x.sub, topic: x.topic, mins: Math.max(1, Math.round(mins)), how: 0, m: '' });
     return answer(x, how, m, quiet);
   }
   // what the session leaves behind: the day its topic comes round again
@@ -882,7 +882,7 @@ var ws = weekStart(td), W = [0, 1, 2, 3, 4, 5, 6].map(function (n) { return add(
     var h = '<div class="rv-week"><button class="ui-iconbtn bare" type="button" data-w="-7" aria-label="Week before">' + icon('back') + '</button><b>' + (WK === weekStart(td) ? 'This week' : 'Week of ' + parse(WK).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })) + '</b><button class="ui-iconbtn bare" type="button" data-w="7" aria-label="Week after">' + icon('forward') + '</button></div><div class="rv-days">';
     for (var i = 0; i < 7; i++) {
       var k = add(WK, i), d = parse(k), day = slotsOn(k), ex = allPapers().filter(function (x) { return x.p.date === k; }), off = S.set.off.indexOf(d.getDay()) >= 0;
-      var pills = ex.map(function (x) { return '<span class="rv-pill exam">' + icon('pen') + '<span>' + esc(x.s.name) + ' ' + esc(x.p.label || '') + '</span></span>'; }).join('') + day.map(function (x) { var s = subOf(x.sub); if (!s) return ''; var c = col(s); return '<span class="rv-pill' + (x.done ? ' done' : k < td ? ' miss' : '') + '" style="--c:' + c + ';--t:' + inkOn(c) + '">' + (x.done ? icon('check') : '') + '<span>' + esc(s.name) + '</span></span>'; }).join('');
+      var pills = ex.map(function (x) { return '<span class="rv-pill exam">' + icon('pen') + '<span>' + esc(x.s.name) + ' ' + esc(x.p.label || '') + '</span></span>'; }).join('') + day.map(function (x) { var s = subOf(x.sub); if (!s) return ''; var c = col(s); return '<span class="rv-pill' + (x.done ? ' done' : k < td ? ' miss' : '') + '"' + (x.done ? '' : ' data-sl="' + k + '|' + x.id + '"') + ' style="--c:' + c + ';--t:' + inkOn(c) + '">' + (x.done ? icon('check') : '') + '<span>' + esc(s.name) + '</span></span>'; }).join('');
       if (!pills) pills = '<span class="rv-pill off"><span>' + (off ? 'Day off' : k > (end || '') ? 'Exams over' : 'Nothing planned') + '</span></span>';
       h += '<button class="rv-day' + (k === td ? ' now' : k < td ? ' past' : '') + '" type="button" data-day="' + k + '"><span class="d"><small>' + d.toLocaleDateString('en-GB', { weekday: 'short' }) + '</small><b>' + d.getDate() + '</b></span><span class="rv-pills">' + pills + '</span></button>';
     }
@@ -894,6 +894,14 @@ var ws = weekStart(td), W = [0, 1, 2, 3, 4, 5, 6].map(function (n) { return add(
     $('#p-body').innerHTML = h;
     $$('#p-body [data-w]').forEach(function (b) { b.onclick = function () { WK = add(WK, +b.getAttribute('data-w')); renderPlan(); }; });
     $$('#p-body [data-day]').forEach(function (b) { b.onclick = function () { openDay(b.getAttribute('data-day')); }; });
+    // held, a session goes to another day (1 January 2027): moved a day at a time, from its own sheet, was the only way
+    UI.carry('#p-body', { item: '.rv-pill[data-sl]', key: 'data-sl', zone: '.rv-day:not(.past)', drop: function (key, z) {
+      var q = key.split('|'), k = q[0], to = z.getAttribute('data-day'), from = S.slots[k] || [], x = from.filter(function (y) { return y.id === q[1]; })[0]; if (!x || to === k) return;
+      if (!nextPaper(subOf(x.sub), to)) { UI.toast('The exam is over by then'); return; }
+      var i = from.indexOf(x), was = x.mine, less = !was && k >= today(); from.splice(i, 1); (S.slots[to] = S.slots[to] || []).push(x); x.mine = 1; if (less) S.less[k] = (S.less[k] || 0) + 1; save(); renderAll();
+      UI.toast('Moved to ' + parse(to).toLocaleDateString('en-GB', { weekday: 'long' }), { undo: function () { var d = S.slots[to] || [], n = d.indexOf(x); if (n < 0) return; d.splice(n, 1); (S.slots[k] = S.slots[k] || []).splice(i, 0, x); x.mine = was; if (less) S.less[k]--; save(); renderAll(); } });
+      return to + '|' + x.id;
+    } });
   }
   function openDay(k) {
     var day = slotsOn(k), ex = allPapers().filter(function (x) { return x.p.date === k; });

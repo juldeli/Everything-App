@@ -304,6 +304,8 @@ Everything a person can send us goes through `src/lib/post.ts`: a report on an a
 
 Julian heard three kits by a sound designer: "these are all shit ... do some research and see whether thats actually necessary". Apple's page on audio calls sound effects nonessential, so the seven moments of `sfx()` only buzz now (`src/lib/sound.ts` says how to have the tones back). The switch in You is called Buzzes and holds for every buzz of ours, and on the iPhone for a mini app's too; it is kept as `buzz`, and the old `sound` is only read, on the web link. Sound stays where it is the point: a timer that ends, games, sounds to sleep to.
 
+**In our own apps, three strengths (1 January 2027, Julian: "what are we doing in our app about sound and haptics").** `UI.feel('tick')` for each step while something is dragged, `'tap'` for a thing ticked off or put in, `'goal'` for a goal met, 90 ms after the tap that met it. The kit does it by itself for sliders, switches, swiped rows, decks, lists put in order and every toast with Undo; a page says the rest. A plain press is never felt. On the iPhone they are the wheel's tick, a light and a heavy knock (`AppFrame.tsx`). Apps written by the AI have none (Apple 4.7.2). `node scripts/feel-check.mjs --list` shows each app.
+
 ## The family's moments (0.96, 25 December 2026)
 
 Julian on the paper plane: "stuff like that ... is just the beginning, i want shit like that all over the place." One family, in `src/pieces/Moment.tsx`: black line, our orange full stop, one published drawing each (`design/motion-sources.md`, `public/licences.txt`; the spec with its films is `human-made-screens/moments.md` in the project files).

@@ -257,3 +257,10 @@ def a_new_list_says_what_a_tap_does(a):
 def toilet_paper_is_not_a_sponge(a):
     "On an American phone toilet paper and paper towels were drawn as a sponge."
     a.open(us=True); _add(a, 'Toilet paper', 'Paper towels'); a.yes(a.js("[...document.querySelectorAll('#h-tobuy img')].every(i => !/sponge/.test(i.src))"), 'it is a sponge')
+
+
+def a_thing_is_carried_to_another_aisle(a):
+    "In the wrong aisle, it took its page and a list of fifteen (1 January 2027)."
+    a.open(); _add(a, 'Apples', 'Blorptin', 'Milk'); at = lambda: a.js("[...document.querySelectorAll('#h-tobuy [data-aisle]')].filter(g => /Blorptin/.test(g.innerText)).map(g => g.dataset.aisle)"); was = at()
+    to = a.js("[...document.querySelectorAll('#h-tobuy [data-aisle]')].find(g => /Apples/.test(g.innerText)).dataset.aisle"); a.js("[...document.querySelectorAll('#h-tobuy [data-buy]')].find(g => /Blorptin/.test(g.innerText)).id = 'blorp'")
+    a.carry('#blorp', f'#h-tobuy [data-aisle="{to}"]'); a.yes(was != [to] and at() == [to], f'{was} carried to {to} is in {at()}'); a.tap('Undo'); a.yes(at() == was, f'taken back: {at()}')

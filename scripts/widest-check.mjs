@@ -38,6 +38,7 @@ export const CAN_CHANGE = {
 };
 /** Settings that change nothing a person's app does. */
 const INSIDE = {
+  'ai.oldest': 'the oldest version that may still make apps: it can only stop one, never open anything: none', 'ai.app': 'our own number in the App Store, for the link beside "Please update": none',
   'ai.asker': 'which AI asks the questions: off', 'ai.asks': 'what the questions are told of our own apps: the nearest only: off', 'ai.drawings': 'the writer names a drawing it keeps in place of writing it again: off', 'ai.shortfix': 'shorter instructions when a fault is put right: off', 'ai.looks': 'how a new app is drawn: with depth, or flat', 'ai.shared': 'the same as shared_cache', 'ai.shared_cache': 'what the AI is sent, in another order: cheaper, the same words', 'ai.trim': 'shorter instructions for the same step', 'ai.outline': 'shorter instructions for the same step', 'ai.model': 'the model of the older builder, which the iPhone app does not have',
   'pass.key': 'the key a passed wish is signed with', 'test.code': "the lead's own word", 'test.until': "the last day of the lead's own word", 'keep.secret': 'who may read what helpers sent', 'plan': 'the older builder, which the iPhone app does not have',
 };

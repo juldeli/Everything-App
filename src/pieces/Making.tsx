@@ -10,6 +10,7 @@ import { DAYS, startsAgain } from '../lib/ai';
 import type { Making } from '../lib/making';
 import { go } from '../lib/router';
 import { sfx } from '../lib/sound';
+import { read } from '../lib/store';
 import { track } from '../lib/track';
 import { cx } from '../lib/util';
 import { BlockedSheet } from './No';
@@ -24,6 +25,7 @@ const WHY: Record<string, [why: string, then: string]> = {
   address: ['This connection has made all it can today.', ''],
   code_limit: ['No more new apps can be made today.', ''],
   device_limit: ['This phone has made all it can today.', ''],
+  old: ['Please update Everything to make new apps.', 'The ones you have still work.'], // our server says so (lib/ai.ts)
   blocked: ['You can’t make new apps on this phone.', 'The ones you have are kept.'],
   no_code: NATIVE ? ['Making new apps is paused for now.', AGAIN] : ['This link cannot make new apps.', ''], // there is no link in the iPhone app
 };
@@ -39,6 +41,14 @@ export function MakingLine({ making, typed }: { making: Making; typed?: string }
     <>
       <p className={cx('mg-line', making.trying && 'is-trying')} role="status">
         <b>{why}</b> {making.trying ? 'Trying again now.' : then}
+        {making.why === 'old' && !making.trying && /^\d+$/.test(read<string>('update-id', '')) && (
+          <>
+            {' '}
+            <a className="sh-link sh-in" href={`https://apps.apple.com/app/id${read<string>('update-id', '')}`} target="_blank" rel="noreferrer">
+              Update
+            </a>
+          </>
+        )}
         {making.why === 'blocked' && (
           <>
             {' '}

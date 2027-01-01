@@ -3,7 +3,7 @@ export const APP_NAME = 'Everything';
 // Shown in the notice that tells people who can see how they use the app.
 export const MAKER = 'Julian';
 // The same as in package.json: npm run check fails if they differ. On the phone our own apps are brought up to date when it changes (lib/renew.ts).
-export const VERSION = '0.113.0';
+export const VERSION = '0.114.0';
 // The version the App Store shows, and the only one the App Store version says on a screen (22 December 2026, row 8.4 of
 // tests/launch.md). The same as MARKETING_VERSION in ios/App/App.xcodeproj/project.pbxproj: npm run check fails if they differ.
 export const STORE_VERSION = '1.0';
@@ -152,7 +152,7 @@ export const SITE = 'https://juldeli.github.io/Everything-App/';
 /** Where the web address of a mini app begins (lib/links.ts): a plain page of our own website, which opens the iPhone app where it is. */
 export const LINK_HOME = 'https://everythingapp.app/t/';
 export const PRIVACY_URL = SITE + 'privacy.html';
-export const SUPPORT_URL = SITE + 'support.html';
+export const SUPPORT_URL = SITE + 'support.html#v=' + VERSION; // the page writes it into the email, so nobody has to be asked (1 January 2027)
 
 // PostHog: this key is public by design (it can only send events).
 export const POSTHOG_KEY = 'phc_saGr3a3hVfJEQv8KbpXLVmPPGeXpgFvSbMjpAdoF85tr';

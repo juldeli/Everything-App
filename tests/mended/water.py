@@ -137,3 +137,9 @@ def four_glasses_of_eight_are_thirty_two(a):
     for n in range(4): a.tap(css='[data-cup="1"]'); a.wait(300)
     a.yes(_words(a, '#num').startswith('32fl oz'), _words(a, '#num'))
     a.open(_data([_d(f'2026-12-15T0{n}:00', 500) for n in (6, 7, 8)], unit='oz')); a.yes('50.7' in _words(a, '#num'), 'three bottles of 16.9: ' + _words(a, '#num'))
+
+def a_drink_is_felt(a):
+    "A drink put in was not felt at all (1 January 2027)."
+    a.open(at='2026-12-15T09:41')
+    a.js("UI.toast('250 ml added', { undo: function () {} }); 0"); a.yes(a.felt() == [8], 'a thing put in is not felt once')
+    a.js("UI.feel('tap'); UI.feel('goal'); UI.feel('tap'); 0"); a.wait(200); a.yes(a.felt() == [24], 'the thump of a goal ran into a tap')

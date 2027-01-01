@@ -109,7 +109,7 @@ export function Marker({ ring, onEnd }: { ring: Ring; onEnd: () => void }) {
         if (off) return a?.destroy();
         if (!a) return end.current();
         f = a;
-        void haptic('light');
+        void haptic('heavy'); // a goal met is the most there is to feel (UI.feel in the kit)
         a.goToAndStop(calm() ? to : from, true);
         run = animate(0, last, {
           duration: last / 1000,

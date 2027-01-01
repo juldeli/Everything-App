@@ -83,7 +83,7 @@ export function StoreRows() {
             icon="chat"
             tile="#af52de"
             title="AI permission"
-            sub={ai ? 'What you ask for is sent to Claude.' : 'Nothing is sent to Claude. Your apps and our ready-made ones still work. Making a new one from scratch, or asking for a change, waits until you turn this on.'}
+            sub={ai ? 'What you ask for is sent to Claude.' : 'Nothing is sent to Claude. Your apps still work, and some new ones open without it. Making one from scratch, or asking for a change, waits until you turn this on.'}
             on={ai}
             onChange={setAiPermission}
           />

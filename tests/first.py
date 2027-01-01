@@ -1219,7 +1219,14 @@ def strip(ph):
 
 
 SEEN = """() => { const o = (e) => { const r = e.getBoundingClientRect(), c = getComputedStyle(e); return { x: r.left + r.width / 2, w: r.width, o: +c.opacity } }, m = document.querySelector('.h-start .k-mic'), s = document.querySelector('.h-start .h-send');
-  return { mic: o(m), send: o(s), tick: o(m.querySelector('.ear-tick')).o, pic: o(m.querySelector('.ear-mic')).o, covers: document.querySelectorAll('.h-start .vg-new i').length, went: location.hash }; }"""
+  return { mic: o(m), send: o(s), tick: o(m.querySelector('.ear-tick')).o, pic: o(m.querySelector('.ear-mic')).o, covers: document.querySelectorAll('.h-start .vg-pane').length, went: location.hash }; }"""
+
+
+PANE = """() => {
+  const p = document.querySelector('.h-start .vg-pane p'), f = document.querySelector('.h-start textarea'); if (!p) return null;
+  const s = getComputedStyle(f), a = p.querySelector('span').getBoundingClientRect(), b = f.getBoundingClientRect();
+  return { text: p.textContent.trim(), x: a.left - b.left - f.clientLeft - parseFloat(s.paddingLeft), y: p.getBoundingClientRect().top - (b.top + f.clientTop - f.scrollTop) + (getComputedStyle(p).lineHeight === s.lineHeight && getComputedStyle(p).font === s.font ? 0 : 99), w: Math.abs(p.offsetWidth - f.clientWidth) };
+}"""
 
 
 def l_button(phone, N):
@@ -1234,13 +1241,17 @@ def l_button(phone, N):
     ph.wait(600)
     b = ph.page.evaluate(SEEN)
     yes(b['send']['o'] == 0 and abs(b['mic']['x'] - a['send']['x']) < 1.5 and b['tick'] == 1 and b['pic'] == 0, f'{ph.tag}: while it listens one button is left, a tick where the arrow was: {b}')
-    ph.page.wait_for_function("() => document.querySelector('.h-start .vg-new i')", timeout=4000)
-    yes(box_(ph) in ('My', 'My nan', 'My nan takes', 'My nan takes four'), f'{ph.tag}: a word is in the box before its paper has gone: {box_(ph)!r}')
+    ph.page.wait_for_function("() => document.querySelector('.h-start .vg-pane .is-in')", timeout=4000)
+    yes(box_(ph) in ('My', 'My nan', 'My nan takes', 'My nan takes four'), f'{ph.tag}: a word is in the box from the moment it begins to show: {box_(ph)!r}')
     ph.wait(3000)
-    yes(ph.page.evaluate(SEEN)['covers'] == 0, f'{ph.tag}: the paper over the new words is gone again')
+    # The words that are seen stand where the box's own stand, to a hair: nothing jumps when the copy goes ("make it cleaner how the words appear").
+    at = ph.page.evaluate(PANE)
+    yes(at and at['text'] == box_(ph) and abs(at['x']) < 0.6 and abs(at['y']) < 0.6 and at['w'] < 1, f'{ph.tag}: the words shown are not where the words are: {at}')
     square(ph).dblclick()  # twice: the second one lands on the arrow that comes there, and sends nothing
     ph.wait(700)
     c = ph.page.evaluate(SEEN)
+    ph.wait(400)
+    yes(ph.page.evaluate(SEEN)['covers'] == 0 and ph.page.locator('.vg-copied').count() == 0, f'{ph.tag}: the box shows its own words again after it')
     yes(c['went'] == a['went'] and mic(ph).count() == 1 and not on_(ph), f'{ph.tag}: a double tap on the tick sent it: {c}')
     yes(c['send']['o'] == 1 and abs(c['mic']['x'] - a['mic']['x']) < 1.5 and c['tick'] == 0 and c['pic'] == 1, f'{ph.tag}: after it both are back in their places: {c}')
 

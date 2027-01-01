@@ -69,7 +69,7 @@ export function VoiceGlow({ on, level }: { on: boolean; level: () => number }) {
     return () => window.clearTimeout(id);
   }, [on, there]);
 
-  useArriving(at, on, box?.paper || '');
+  useArriving(at, on);
   return (
     <>
       <span ref={at} className="vg" aria-hidden="true" data-on={on || undefined} data-there={(there && !!box) || undefined} style={there && box ? { background: box.paper, borderRadius: box.round } : undefined}>
@@ -85,60 +85,109 @@ export function VoiceGlow({ on, level }: { on: boolean; level: () => number }) {
   );
 }
 
-/** The words as they arrive. They are in the box at once, whole, for anybody who reads them another way; over the new ones lies a piece of the
- *  box's own paper, with a soft edge, that slides off to the right (Perplexity's words come in under such a soft edge: design/motion-sources.md). */
-function useArriving(at: React.RefObject<HTMLSpanElement | null>, on: boolean, paper: string): void {
-  const was = useRef<string | null>(null);
+const COPY = ['fontFamily', 'fontSize', 'fontWeight', 'fontStyle', 'letterSpacing', 'wordSpacing', 'lineHeight', 'paddingTop', 'paddingRight', 'paddingBottom', 'paddingLeft', 'textAlign'] as const;
+const APART = 55; // ms between two words that were heard together
+const SURE = 900; // ms after which the newest words are taken as heard, if nothing more comes
+
+/** The words as they arrive (Julian, 31 December 2026: "make it cleaner how the words appear when dictating"). The box holds the true words all
+ *  along; while it listens it shows a copy of them, made of one piece for each word. A new word comes out of a slight blur, one after another when
+ *  several were heard at once; the newest are fainter until the phone goes on from them, as Apple shows words it may still change (WWDC25, 277); a word
+ *  put right changes where it stands, and nothing else in the box moves. Numbers and sources: design/motion-sources.md. */
+function useArriving(at: React.RefObject<HTMLSpanElement | null>, on: boolean): void {
+  const copy = useRef<Copy | null>(null);
+  const was = useRef<string | null>(null); // what was in the box when it began to listen
   useLayoutEffect(() => {
     const host = at.current?.parentElement;
-    const field = host?.querySelector<HTMLTextAreaElement | HTMLInputElement>('textarea, input');
-    if (!on || !host || !field) return void (was.current = null);
-    const now = field.value;
-    const before = was.current;
-    was.current = now;
-    if (before === null || now === before) return;
-    // What they are saying now stays in sight, however long it gets.
-    field.scrollTop = field.scrollHeight;
-    field.scrollLeft = field.scrollWidth;
-    let from = 0;
-    while (from < before.length && from < now.length && before[from] === now[from]) from += 1;
-    from = now.lastIndexOf(' ', from - 1) + 1; // from the start of a word
-    const over = host.querySelector<HTMLElement>(':scope > .vg-new');
-    if (!over || from >= now.length || still() || /, 0(\.\d+)?\)$/.test(paper)) return; // through clear paper the words would be seen
-    const lines = linesOf(field, now, from);
-    const f = field.getBoundingClientRect();
-    const h = host.getBoundingClientRect();
-    const k = f.width / field.offsetWidth || 1;
-    over.replaceChildren(
-      ...lines.map((r, i) => {
-        const cover = document.createElement('i');
-        cover.style.cssText = `left:${(f.left - h.left) / k + r.x - 2}px;top:${(f.top - h.top) / k + r.y}px;width:${r.w + 4}px;height:${r.h}px;--paper:${paper}`;
-        const sheet = cover.appendChild(document.createElement('b'));
-        sheet.style.animationDelay = i * 60 + 'ms';
-        sheet.addEventListener('animationend', () => cover.remove());
-        return cover;
-      }),
-    );
+    const field = host?.querySelector<Field>('textarea, input');
+    if (copy.current && (!field || copy.current.field !== field)) {
+      copy.current.end();
+      copy.current = null;
+    }
+    if (!on || !field) was.current = null;
+    else was.current ??= field.value;
+    // Made with the first word heard: until then the box may still be changing its shape.
+    if (on && !copy.current && host && field && was.current !== field.value) {
+      copy.current = copyOf(host.querySelector<HTMLElement>(':scope > .vg-new')!, field, () => (copy.current = null));
+      copy.current.says(was.current!);
+    }
+    copy.current?.says(field!.value);
   });
+  // The last words may still come once it has stopped, and are shown the same way.
+  useEffect(() => {
+    if (on) return;
+    const id = window.setTimeout(() => copy.current?.end(), 700);
+    return () => window.clearTimeout(id);
+  }, [on]);
+  useEffect(() => () => copy.current?.end(), []);
 }
 
-/** Where the words from `from` on stand in a text box, line by line, measured on a copy of it nobody sees. */
-function linesOf(field: HTMLTextAreaElement | HTMLInputElement, text: string, from: number): { x: number; y: number; w: number; h: number }[] {
+type Field = HTMLTextAreaElement | HTMLInputElement;
+type Copy = { field: Field; says: (now: string) => void; end: () => void };
+function copyOf(over: HTMLElement, field: Field, gone: () => void): Copy {
   const look = getComputedStyle(field);
   const one = field.tagName === 'INPUT';
-  const copy = document.createElement('div');
-  for (const k of ['fontFamily', 'fontSize', 'fontWeight', 'fontStyle', 'letterSpacing', 'wordSpacing', 'lineHeight', 'paddingTop', 'paddingRight', 'paddingBottom', 'paddingLeft', 'textAlign'] as const) copy.style[k] = look[k];
-  copy.style.cssText += `;position:absolute;visibility:hidden;left:0;top:0;box-sizing:border-box;width:${field.clientWidth}px;white-space:${one ? 'pre' : 'pre-wrap'};overflow-wrap:break-word`;
-  const words = copy.appendChild(document.createTextNode(text));
-  const host = field.parentElement!;
-  host.appendChild(copy);
-  const range = document.createRange();
-  range.setStart(words, from);
-  range.setEnd(words, text.length);
-  const c = copy.getBoundingClientRect();
-  const k = c.width / copy.offsetWidth || 1;
-  const down = one ? (field.clientHeight - copy.offsetHeight) / 2 : -field.scrollTop;
-  const lines = [...range.getClientRects()].map((r) => ({ x: (r.left - c.left) / k - field.scrollLeft, y: (r.top - c.top) / k + down, w: r.width / k, h: r.height / k }));
-  copy.remove();
-  return lines.filter((r) => r.w > 1 && r.y > -r.h && r.y < field.clientHeight).slice(-3);
+  const pane = document.createElement('div');
+  const text = pane.appendChild(document.createElement('p'));
+  text.style.color = look.color;
+  pane.className = one ? 'vg-pane is-one' : 'vg-pane';
+  over.replaceChildren(pane);
+  let shown: { word: string; el: HTMLElement }[] = [];
+  let sure = 0;
+  const place = () => {
+    for (const k of COPY) text.style[k] = look[k]; // it is kept up to date by the browser
+    const f = field.getBoundingClientRect();
+    const h = over.getBoundingClientRect();
+    const k = f.width / field.offsetWidth || 1;
+    const edge = field.clientLeft;
+    pane.style.cssText = `left:${(f.left - h.left) / k + edge}px;top:${(f.top - h.top) / k + field.clientTop}px;width:${field.clientWidth}px;height:${field.clientHeight}px`;
+    // What they are saying now stays in sight, however long it gets.
+    text.style.transform = one ? `translateX(${-Math.max(0, text.scrollWidth - field.clientWidth)}px)` : `translateY(${-Math.max(0, text.offsetHeight - field.clientHeight)}px)`;
+  };
+  let begun = false;
+  const says = (now: string) => {
+    const words = now.match(/\S+/g) || [];
+    const first = !begun;
+    begun = true;
+    if (!first && words.length === shown.length && words.every((w, i) => w === shown[i].word)) return place();
+    let fresh = 0;
+    const next = words.map((word, i) => {
+      const was = shown[i];
+      if (was?.word === word) return was;
+      if (was) {
+        // Only a capital or a comma: the same word, and nobody needs to see it change.
+        const same = was.el.textContent!.toLowerCase().replace(/\W/g, '') === word.toLowerCase().replace(/\W/g, '');
+        was.el.textContent = word;
+        was.word = word;
+        if (!same && !first) (was.el.className = ''), void was.el.offsetWidth, (was.el.className = 'is-put is-new');
+        return was;
+      }
+      const el = document.createElement('span');
+      el.textContent = word;
+      if (!first) {
+        el.className = 'is-in is-new';
+        el.style.animationDelay = Math.min(fresh++, 6) * APART + 'ms';
+      }
+      return { word, el };
+    });
+    // The words before the newest are sure now.
+    if (!first && next.length > shown.length) for (const s of shown) s.el.classList.remove('is-new');
+    for (const s of shown.slice(next.length)) (s.el.nextSibling?.remove(), s.el.remove());
+    for (const n of next.slice(shown.length)) text.append(n.el, ' ');
+    shown = next;
+    window.clearTimeout(sure);
+    sure = window.setTimeout(() => shown.forEach((s) => s.el.classList.remove('is-new')), SURE);
+    place();
+  };
+  const end = () => {
+    window.clearTimeout(sure);
+    field.removeEventListener('beforeinput', end);
+    field.classList.remove('vg-copied');
+    if (!one) field.scrollTop = field.scrollHeight;
+    else field.scrollLeft = field.scrollWidth;
+    pane.remove();
+    gone();
+  };
+  field.classList.add('vg-copied');
+  field.addEventListener('beforeinput', end); // they type: the box itself again, at once
+  return { field, says, end };
 }

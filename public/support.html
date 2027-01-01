@@ -70,5 +70,12 @@
   <p>More in <a href="privacy.html">Privacy</a>.</p>
   <p class="muted">Icons, pictures, fonts and movements by other people are used under their own free licences, all of them in the file licences.txt that comes with the app.</p>
 </main>
+<script>
+  // The version of Everything they came from, already in the email. Nothing else, and it goes nowhere unless they send it.
+  var v = /^#v=([\d.]{3,12})$/.exec(location.hash);
+  if (v) document.querySelectorAll('a[href^="mailto:"]').forEach(function (a) {
+    a.href += '?body=' + encodeURIComponent('\n\n\nEverything ' + v[1]);
+  });
+</script>
 </body>
 </html>

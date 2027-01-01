@@ -272,3 +272,10 @@ def nobody_under_18_is_offered_to_quit_vaping(a):
     "Somebody of 13 was offered Quit vaping, and it stood as the example of a name."
     _who(a, 'grown', None); h = a.js('document.documentElement.outerHTML'); a.yes('Vaping' in h, 'this measures nothing')
     _who(a, 'young', None); a.yes('Vaping' not in a.js('document.body.innerText'), 'it is offered'); a.yes(a.js("[...document.querySelectorAll('button, input')].every(e => !/vaping/i.test(e.innerText + (e.placeholder || '')))"), 'it is behind a button')
+
+
+def a_habit_is_carried_to_another_place(a):
+    "The order was an arrow in Settings, one place a tap (1 January 2027)."
+    a.open(_s([_h('Walk', order=0), _h('Read', order=1), _h('Stretch', order=2)])); o = lambda: a.js("[...document.querySelectorAll('#list .hb-it')].map(e => e.dataset.h)")
+    a.yes(o() == ['Walk', 'Read', 'Stretch'], str(o())); a.carry('.hb-it[data-h=Walk]', '.hb-it[data-h=Stretch]'); a.yes(o() == ['Read', 'Stretch', 'Walk'], f'carried to the foot: {o()}'); a.yes(not any(a.saved['habits:v2']['done'].values()), 'carrying it ticked it')
+    a.tap('Undo'); a.yes(o() == ['Walk', 'Read', 'Stretch'], f'taken back: {o()}')

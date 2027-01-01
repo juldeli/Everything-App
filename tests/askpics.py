@@ -205,6 +205,7 @@ COUNT = r"""(sel) => { const top = document.querySelector(sel); if (!top) return
   for (const e of top.querySelectorAll('input, textarea')) if (!e.value && e.placeholder && seen(e, e.getBoundingClientRect())) out.push(e.placeholder);
   const t = out.join(' ').replace(/\s+/g, ' '); return { n: (t.match(/\S*[\w£]\S*/g) || []).length, words: t }; }"""
 MOST = 12
+CUSTOM = MOST + 3  # Customise: and "Point at it", which saves a sentence (Julian's pick of @peterdev934's, 31 December 2026)
 TRAY = 15  # a question in the tray and its tiles: six fonts in a word or two each, and "Here it is. Pick its font" (his yes to that very screen, 26 December 2026)
 PLAIN = 48  # a page of its own, before there is an app to show: every answer is a row with its line of what it does, as he said yes to
 # Over twelve only because of what the AI wrote itself: the patch for the server is in reports/lookask.md. Our own screens have no such leave.
@@ -480,7 +481,7 @@ def part_custom(b):
     p.page.locator('.cu-round[aria-label=Close]').tap(); p.page.wait_for_timeout(1300)
     if p.page.locator('.cu').count() or p.page.locator('.has-cu').count(): fault('custom', 'it did not close')
     if p.wrong: fault('custom', str(p.wrong[:2]))
-    if c['n'] > MOST: fault('custom', f"{c['n']} words")
+    if c['n'] > CUSTOM: fault('custom', f"{c['n']} words")
     p.ctx.close(); say('custom: parts go in and out in view, quick taps too, nothing is blank and nothing saved is touched')
 
 
@@ -715,7 +716,7 @@ def part_iphone(b):
         if w not in text: fault('iphone', f'{w!r} is not in the iPhone app: it has other questions')
     p = opened(b, query='', at='ios/', things={'d:w': {'mine': {'n': 7}}}); custom(p)
     c = p.page.evaluate(COUNT, '.cu')
-    if c['n'] > MOST or p.page.locator('.k-sheet').count() or p.page.locator('.cu .aq-tile').count() != 6: fault('iphone', f"Customise there has {p.page.locator('.cu .aq-tile').count()} parts and {c['n']} words: {c['words']}")
+    if c['n'] > CUSTOM or p.page.locator('.k-sheet').count() or p.page.locator('.cu .aq-tile').count() != 6: fault('iphone', f"Customise there has {p.page.locator('.cu .aq-tile').count()} parts and {c['n']} words: {c['words']}")
     was = p.read('app:w'); tap(p, p.page.locator('.cu .aq-tile').nth(1)); p.page.wait_for_function("() => document.querySelectorAll('.cu .aq-tile')[1].getAttribute('aria-pressed') === 'false' && !document.querySelector('.cu-cover')")
     if p.read('app:w') == was or p.read('d:w').get('mine') != {'n': 7}: fault('iphone', 'a part did not go out, or what was saved is gone')
     p.ctx.close()

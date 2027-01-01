@@ -1228,7 +1228,7 @@ html.ui-still .sv-open .flap, html.ui-still .sv-open .slip { animation: none !im
     $('#yy-body').innerHTML = '<div class="sv-yay">' + thing(g) + '<h2>Goal reached</h2><div class="big">' + money(saved(g)) + '</div><p>saved for ' + esc(g.name) + (dur ? ', in ' + dur : '') + '.</p>' +
       (regPaused ? '<p class="sv-note" style="text-align:left">Its regular payment has stopped here. If you set up ' + order() + ' with your bank, remember to stop that too.</p>' : '') +
       '<div class="acts"><button class="ui-btn block" type="button" id="yy-new">Start a new goal</button><button class="ui-btn gray block" type="button" id="yy-more">Keep saving into it</button>' + (back ? '<div class="two"><button class="ui-btn plain" type="button" id="yy-undo">Undo</button>' : '') + '<button class="ui-btn plain block" type="button" id="yy-ok">Done</button>' + (back ? '</div>' : '') + '</div></div>';
-    UI.sheet('sh-yay'); if (UI.confetti) UI.confetti();
+    UI.sheet('sh-yay'); UI.feel('goal');
     $('#yy-new').onclick = function () { UI.close('sh-yay'); setTimeout(function () { openGoalForm(null); }, 280); };
     $('#yy-more').onclick = function () { UI.close('sh-yay'); setTimeout(function () { openGoalForm(g.id, null, 'target'); }, 280); };
     $('#yy-ok').onclick = function () { UI.close('sh-yay'); };

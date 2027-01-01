@@ -3,6 +3,7 @@
 // The answer arrives as it is written, so the screen can show the app taking shape. What comes back is a web page
 // written by an AI, so it is never trusted: it only ever runs inside a sealed frame (see frameDoc) that cannot
 // reach this app's data, the tools a person has made, or the network.
+import { POINT } from './point';
 import { DAYS_JS, type Units, abroad, asSaid, callsHere, clockHere, firstHere, lineHere, moneyOf, sosHere, statesHere, unitsHere, unitsOf } from './units';
 import { kit3dBase } from './depth';
 import { CODE_WAY, MAKE_URL, NATIVE, PLAN_WAY, STORE } from '../config';
@@ -102,7 +103,7 @@ export async function send(body: Record<string, unknown>, tell: (soFar: string) 
 export const wholeOf = (body: Record<string, unknown>): Record<string, unknown> => ({
   ...body,
   ...passOf(body),
-  ...(/^(code|whole|change|edit)$/.test(String(body.kind)) ? { units: unitsHere() } : {}), // its kit has UI.units, and the server says which way this phone measures
+  ...(/^(code|whole|change|edit)$/.test(String(body.kind)) ? { hands: true, units: unitsHere() } : {}), // its kit has UI.carry and UI.slide, and UI.units, and the server says which way this phone measures
   ...(/^(ask|design|code|whole|change|edit)$/.test(String(body.kind)) ? { home: statesHere() ? 'us' : abroad() ? 'else' : 'uk' } : {}), // whose words, dates and spelling: the United States', the UK's, or neither
   ...(body.kind === 'code' || body.kind === 'whole' ? { gamekit: true, carry: true, moments: true } : {}), // this phone can write the game kit into a page (lib/kit.ts), and draws a page saved and a goal met (pieces/Moment.tsx)
   ...(/plan/.test(String(body.kind)) ? {} : { raised: true, calm: true, gameart: true }), // (`gameart`: the game kit draws our objects and tiles, kit/v1/game.js) (a description is drawn by our own code: nothing to say there) and its kit has the parts for depth: the band, the raised groups, the tiles (kit/v1/kit.css, "raised"); it puts the objects an app names in place too (lib/things.ts, "calm")
@@ -1080,7 +1081,7 @@ export function frameDoc(html: string, live: boolean, setup?: Record<string, unk
     : live
       ? `<script>document.documentElement.classList.add('in-strip'${NATIVE ? ",'can-remind'" : ''})<\/script>`
       : '';
-  return seal(intoHead(doc, BARS + type + colour + room + (live ? FEEL + SHIM + (gameOf(html) ? '' : worldly(html)) + limitsFor(htmlAttr(html, 'data-limits')) + (htmlAttr(html, 'data-place') === 'none' ? '<script>delete window.host.location</' + 'script>' : '') + given + TOUR_SCRIPT + (kit ? '' : STRIP) : '')), csp(), live);
+  return seal(intoHead(doc, BARS + type + colour + room + (live ? FEEL + POINT + SHIM + (gameOf(html) ? '' : worldly(html)) + limitsFor(htmlAttr(html, 'data-limits')) + (htmlAttr(html, 'data-place') === 'none' ? '<script>delete window.host.location</' + 'script>' : '') + given + TOUR_SCRIPT + (kit ? '' : STRIP) : '')), csp(), live);
 }
 
 /**

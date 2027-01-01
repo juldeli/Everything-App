@@ -112,6 +112,7 @@ MODEL: Todoist, Microsoft To Do, TickTick, Any.do, Lists To do -->
 .td-row { position: relative; display: grid; grid-template-columns: 26px minmax(0, 1fr) 30px; gap: 12px; align-items: start; min-height: 54px; padding: 12px 10px 10px 14px; background: var(--surface); text-align: left; width: 100%; transition: opacity 260ms linear; }
 .td-sw + .td-sw .td-row::before { content: ""; position: absolute; top: 0; right: 0; left: 52px; height: .5px; background: var(--line); }
 .td-row.gone { opacity: 0; pointer-events: none; }
+.td-list.ui-onto { border-radius: 14px; }
 .td-slide .td-list { overflow: visible; } /* a row on its way to its new place is not cut off by its list */
 .td-ck { width: 24px; height: 24px; margin-top: 1px; border-radius: 50%; display: grid; place-items: center; box-shadow: inset 0 0 0 1.8px var(--pc, var(--p4)); background: color-mix(in srgb, var(--pc, var(--p4)) 10%, transparent); transition: background var(--t-tick) linear, transform var(--t-tick) var(--ease); }
 .td-ck svg { width: 14px; height: 14px; opacity: 0; transition: opacity var(--t-tick) linear; color: var(--pc, var(--p4)); }
@@ -785,9 +786,14 @@ body:has(#td:not([hidden])) .ui-toast.up { bottom: calc(138px + var(--safe-botto
     for (var j = 0; j < 14; j++) {
       var d = addDays(UP.from < td ? td : UP.from, j), items = S.tasks.filter(function (t) { return open(t) && t.due === d; }).sort(sortTasks), n = daysBetween(td, d);
       var label = (n === 0 ? 'Today, ' : n === 1 ? 'Tomorrow, ' : '') + parse(d).toLocaleDateString('en-GB', n < 2 ? { weekday: 'short', day: 'numeric', month: 'short' } : { weekday: 'long', day: 'numeric', month: 'short' });
-      html += '<div class="td-grp"><h3>' + esc(label) + '</h3>' + (items.length ? '<span>' + items.length + '</span>' : '') + '</div><div class="td-list">' + items.map(function (t) { return row(t, { noDate: true }); }).join('') + addRow({ due: d }) + '</div>';
+      html += '<div class="td-grp"><h3>' + esc(label) + '</h3>' + (items.length ? '<span>' + items.length + '</span>' : '') + '</div><div class="td-list" data-on="' + d + '">' + items.map(function (t) { return row(t, { noDate: true }); }).join('') + addRow({ due: d }) + '</div>';
     }
     $('#up-body').innerHTML = html; wire('#up-body');
+    // held, a task goes to another day: onto its list, or onto the day in the week at the top
+    UI.carry('#up-body', { item: '[data-t]', key: 'data-t', zone: '.td-list[data-on], .td-wd:not([disabled])', drop: function (id, z) {
+      var t = taskOf(id), d = z.getAttribute('data-on') || z.getAttribute('data-wd'); if (!t || t.due === d) return; var back = moveTo(t, d); save(); renderUpcoming();
+      UI.toast('Moved to ' + parse(d).toLocaleDateString('en-GB', { weekday: 'long' }), { undo: function () { back(); save(); renderUpcoming(); } });
+    } });
     $$('#up-week [data-wd]').forEach(function (b) { b.onclick = function () { var k = b.getAttribute('data-wd'); UP.from = k < td ? td : k; renderUpcoming(); }; });
     $('#up-cal').onclick = function () { pickDate({ due: UP.from, noTime: true, noNone: true }, function (v) { if (v.due) { UP.from = v.due < td ? td : v.due; renderUpcoming(); } }); };
     (function () { var w = $('#up-week'), x0 = null; w.onpointerdown = function (e) { x0 = e.clientX; }; w.onpointerup = function (e) { if (x0 == null) return; var dx = e.clientX - x0; x0 = null; if (Math.abs(dx) > 50) { var nf = addDays(UP.from, dx < 0 ? 7 : -7); UP.from = nf < td ? td : nf; renderUpcoming(); } }; })();

@@ -5,7 +5,7 @@
 // cleanPlan() before anything is built from it.
 import { useEffect, useRef, useSyncExternalStore } from 'react';
 import { worryMore } from '../../supabase/functions/make/worry';
-import { AI_BUILDER, AI_URL, NATIVE, PUBLIC_CODE, STORE, TRIES } from '../config';
+import { AI_BUILDER, AI_URL, NATIVE, PUBLIC_CODE, STORE, TRIES, VERSION } from '../config';
 import { defById } from '../recipe/catalog';
 import { carry, cleanPlan } from '../recipe/plan';
 import type { Plan } from '../recipe/types';
@@ -103,7 +103,7 @@ export function askAgain(): Promise<void> {
   const code = getSettings().invite;
   if (!AI_BUILDER || !code || silent()) return Promise.resolve();
   // 25 seconds, as long as a slow line needs: after eight it said that no app could be made, and one could (22 December 2026).
-  asking ||= post({ kind: 'ping', ...(TRIES ? helloSays() : {}) }, 25000).then((r) => {
+  asking ||= post({ kind: 'ping', v: VERSION, ...(TRIES ? helloSays() : {}) }, 25000).then((r) => {
     asking = null;
     if (TRIES) helloHears(r?.tester);
     mute = !r;
@@ -120,6 +120,8 @@ export function askAgain(): Promise<void> {
       // The apps switched off for everyone (lib/off.ts). The server leaves the list out when it could not read it: the last one
       // stands then, so "not known" is never taken for "none".
       if (r.blocked && typeof r.blocked === 'object') write('apps-off', r.blocked);
+      // Our server says this version is too old to make apps with (why: 'old'), and which app to open in the App Store: digits, never an address.
+      if (whyNot === 'old') write('update-id', /^\d{6,12}$/.test(String(r.app)) ? String(r.app) : '');
     }
     heard.forEach((f) => f());
   });
@@ -192,6 +194,7 @@ const PASSES: Record<string, [why: string, then: string]> = {
   off: ['Making new apps is paused for now.', 'it tries again by itself'],
   budget: ['The AI has done all it can for today.', 'it starts again @'],
   address: ['This connection has made all it can today.', 'it starts again @'], // a family or a school at its share, not everybody (30 December 2026)
+  old: ['This version of Everything is too old to make new apps.', 'you can go on once it is updated'],
   credit: ['This one is taking longer than usual. We’ll make it as soon as we can.', 'it tries again by itself'], // the AI's credit is used up (23 December 2026)
   code_limit: [STORE ? 'No more new apps can be made today.' : 'You have used today’s builds.', 'it starts again @'],
   device_limit: ['That is all the apps this phone can make today.', 'it starts again @'],

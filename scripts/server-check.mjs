@@ -631,6 +631,15 @@ await part('the block list', async () => {
   same("over the day's limit too", (await ping(LIST, { device: 'fine123456' }, () => (S.today = { mine: 0, spent: 99, dev: 0 }))).blocked, { models: ['fasting'], pages: [HASH] });
   same('a list that could not be read is left out, never sent as empty, and not knowing is not a no', await ping(LIST, {}, () => S.broken.add('settings')), { ok: false, why: 'server' });
 
+  // An app too old to make with (1 January 2027): only when a row says which, and never a build from before it said its version.
+  const aged = (ai, more = {}) => ping(undefined, { device: 'fine123456', ...more }, () => Object.assign(S.tables.settings.find((r) => r.key === 'ai').value, ai)).then((r) => [r.ai, r.why, r.app]);
+  same('no version is too old while nobody has said so', await aged({}, { v: '0.1.0' }), [true, undefined, undefined]);
+  same('an old one is told, with the number of the app to open', await aged({ oldest: '1.10.0', app: '6700000000' }, { v: '1.9.3' }), [false, 'old', '6700000000']);
+  same('the oldest that may, may', await aged({ oldest: '1.10.0', app: '6700000000' }, { v: '1.10.0' }), [true, undefined, undefined]);
+  same('a newer one too', await aged({ oldest: '1.10.0' }, { v: '2.0.0' }), [true, undefined, undefined]);
+  same('one that says no version goes on', await aged({ oldest: '1.10.0' }), [true, undefined, undefined]);
+  same('and words that are no version change nothing', await aged({ oldest: 'soon' }, { v: 'x' }), [true, undefined, undefined]);
+
   same('the row made safe', blockedOf({ devices: [' a1 ', 'a1', 7, 'no spaces allowed'], codes: 'one-code', models: ['fasting', ''], pages: [HASH, 'x'] }), { devices: ['a1', '7'], codes: ['one-code'], models: ['fasting'], pages: [HASH] });
   same('a phone with no name is not on the list by accident', isBlocked(blockedOf({ devices: [''] }), 'c', ''), false);
   const texts = [...Array.from({ length: 200 }, (_, i) => 'a'.repeat(i)), 'naïve café £ € 日本語 🙂', PAGE, readFileSync(join(root, 'kit/models/workouts.html'), 'utf8')];
@@ -3075,6 +3084,12 @@ await part('a game does what its choices said', async () => {
   ok('a phone without the two moments is told nothing of them', !/UI\.reached/.test(user()));
   await step('code', { wish: 'a water tracker', app: 'Water: water tracker', answers: '', moments: true });
   ok('a phone that draws them is told what they are for', /UI\.reached\('#id'\) once/.test(user()) && /never for weight, food/.test(user()));
+  ok('a phone whose kit cannot carry or pull is never told that it can', !/UI\.carry|UI\.slide/.test(user()) && !/UI\.carry|UI\.slide/.test(sysOf(writing().at(-1))));
+  await step('code', { wish: 'a water tracker', app: 'Water: water tracker', answers: '', hands: true });
+  ok('one whose kit can is told of both', /UI\.carry\(box/.test(user()) && /UI\.slide\(bar/.test(user()));
+  await step('edit', { wish: 'a water tracker', ask: 'let me drag a drink to another day', html: PAGE.replace('<head>', '<head><!--KIT-->'), hands: true });
+  ok('and so is a change to a page on the kit', /UI\.carry\(box/.test(user()));
+  await step('code', { wish: 'a water tracker', app: 'Water: water tracker', answers: '' });
   ok('a phone that does not say how it measures is told of no switch', !/EASY FROM THE FIRST TAP/.test(user()));
   for (const [units, says] of [['us', /pounds, ounces, feet/], ['uk', /feet and inches for height/], ['metric', /kilos, grams, centimetres/]]) {
     await step('code', { wish: 'a water tracker', app: 'Water: water tracker', answers: '', units });

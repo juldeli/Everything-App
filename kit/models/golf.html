@@ -1335,7 +1335,7 @@ html[data-dark] .gf-mres.l { color: color-mix(in oklab, var(--double) 50%, #fff)
     var before = calcIndex(), prevBest = bestAt(r.cid, r);
     r.done = true; r.end = Date.now(); if (S.cur === r.id) S.cur = null; save();
     SM = [r, before, prevBest]; renderSum(r, before, prevBest);
-    UI.push('sum');
+    UI.push('sum'); UI.feel('goal');
     renderAll();
   }
   function bestAt(cid, skip) { var b = null; doneRounds().forEach(function (q) { if (q === skip || q.cid !== cid) return; var t = tally(q, q.players[0]); if (t.all && q.holes.length === skip.holes.length && (b == null || t.gross < b)) b = t.gross; }); return b; }

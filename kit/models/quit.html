@@ -1921,7 +1921,7 @@ MODEL: I Am Sober, QUITTR, Smoke Free, Sober Time, Nomo -->
   function celebrate() {
     var it = item(); if (!it || UI.top() !== 'home' || document.querySelector('.ui-sheet.is-open') || document.hidden) return;
     var p = passed(it); if (p <= (S.seen[it.id] || 0)) return;
-    S.seen[it.id] = p; save();
+    S.seen[it.id] = p; save(); UI.feel('goal');
     var ms = MS.filter(function (x) { return x[0] === p; })[0];
     $('#m-art').innerHTML = bigMedal(p);
     $('#m-t').textContent = ms[1] + (cut(it) ? ' within your limit' : ' free');

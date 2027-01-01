@@ -170,6 +170,10 @@ export function allSaid(parts: string[]): string {
   return t.reduce(guesses ? follow : add, [] as string[]).join(' ');
 }
 
+let hearing = false;
+/** A box is being spoken into just now. */
+export const beingSaid = (): boolean => hearing;
+
 let ended = -1e9;
 /** The tick that ends it stands where the arrow comes next, so the second half of a double tap would send it: true for a moment after the tick. */
 export const justEnded = (): boolean => performance.now() - ended < 400;
@@ -329,6 +333,7 @@ export function useDictate(value: string, set: (v: string) => void, max: number,
     let mine: Listening | null = null;
     const h: Heard = {
       begin: () => {
+        hearing = true;
         setGoing(true);
         setQuiet(false);
         loud.current = { n: 0, at: 0 };
@@ -349,6 +354,7 @@ export function useDictate(value: string, set: (v: string) => void, max: number,
         track('dictate', { stage: 'fail', why, ear });
       },
       end: () => {
+        hearing = false;
         window.clearTimeout(wait.current);
         if (live.current === mine) live.current = null;
         setQuiet(false);

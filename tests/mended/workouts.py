@@ -197,3 +197,11 @@ def nobody_under_18_is_asked_for_their_weight(a):
     "Somebody of 13 was asked to log their body weight and measure their waist."
     seen = "['#log-weight', '#p-weight', '#meas-row'].map(q => { const e = document.querySelector(q); let n = e; while (n && n.id !== 'prog' && !n.classList.contains('ui-screen')) { if (n.hidden) return false; n = n.parentNode; } return true; })"
     _who(a, 'grown', None); _prog(a); a.yes(a.js(seen) == [True, True, True], f'grown: {a.js(seen)}'); _who(a, 'young', None); _prog(a); a.yes(a.js(seen) == [False, False, False], f'young: {a.js(seen)}')
+
+
+def an_exercise_is_carried_and_a_weight_is_pulled(a):
+    "Move up, in a menu, was one place at a time, and from 20 to 60 kilos sixteen taps (1 January 2027)."
+    a.open(_with(routines=[_rt('r1', 'Push', 'pushup', 'bench', 'squat')])); a.tap(css='#my-rts [data-rstart]', wait=1200); o = lambda: [x['e'] for x in a.js("__kept['%s'].active.ex" % K)]
+    a.yes(o() == ['pushup', 'bench', 'squat'], str(o())); a.carry('#lv-ex [data-x="2"] .wo-xname', '#lv-ex [data-x="1"] .wo-xh'); a.yes(o() == ['pushup', 'squat', 'bench'], f'carried up one it is {o()}'); a.tap('Undo'); a.yes(o() == ['pushup', 'bench', 'squat'], f'after Undo it is {o()}')
+    n = lambda: a.js("parseFloat(document.querySelector('#lv-now [data-type]').firstChild.nodeValue)"); was = n(); a.drag('#lv-now [data-type]', dx=40); a.yes(n() == was + 3, f'pulled three steps, {was} became {n()}'); a.tap(css='#lv-now [data-done]')
+    a.yes(a.js("__kept['%s'].active.ex[0].sets[0].reps" % K) == was + 3, 'what was pulled is not what is kept')

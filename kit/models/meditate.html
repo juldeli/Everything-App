@@ -724,7 +724,7 @@ button.md-help { width: 100%; text-align: left; color: var(--ink); } .md-help > 
     UI.awake(false); var kept = keep(P), mins = cap1(sat(P.secs)); // on the list now: Done only adds how it felt
     if (P.bed && !early) $('#pl-mid').innerHTML = '<div class="md-end"><h2>Good night</h2><p>' + mins + ' saved. You can leave your phone.</p></div>'; // no bell and no question for somebody asleep
     else {
-      if (!P.bed) bell(false);
+      if (!P.bed) bell(false); if (!early && !P.bed) UI.feel('goal'); // somebody asleep feels nothing
       var box = $('#pl-mid .md-orbbox'), n = Math.round(P.secs / 60), sum = P.secs < 60 ? [P.secs, 'seconds'] : [n, n === 1 ? 'minute' : 'minutes'], on = ymd(new Date(P.t));
       setRing(P.secs / P.total); box.classList.add('end'); box.insertAdjacentHTML('beforeend', '<div class="md-sum"><b>' + sum[0] + '</b><span>' + sum[1] + '</span></div>');
       Array.prototype.slice.call($('#pl-mid').children).forEach(function (x) { if (x !== box) x.remove(); }); // the circle itself is never taken out, so it goes on moving
