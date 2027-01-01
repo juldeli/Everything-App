@@ -649,6 +649,27 @@ WISHED = ('<!DOCTYPE html><html><head><title>Bedtime Game</title><style>body{fon
           '<body><h1>Bedtime Game</h1><p>Guess the animal before the lights go out.</p><button id="go">Start</button><script>/* ' + 'x' * 600 + ' */</script></body></html>')
 
 
+TURNS = WISHED.replace('<script>/*', '<canvas id="c" width="100" height="100"></canvas><script>var k=0;(function f(){k++;window.__k=k;document.getElementById("c").getContext("2d").fillRect(k%90,20,9,9);requestAnimationFrame(f)})();/*')
+
+
+def part_lives(pw, b):
+    """An app that draws itself all the time (a turning sky) goes on for as long as its card is in sight: it stood still after six seconds (Julian's recording,
+    1 January 2027, 0:21: "it's just stopped for some reason"). At most every other picture, so the library still glides."""
+    def add(x):
+        x['tools'].append({**x['tools'][0], 'id': 'own9', 'name': 'My Sky'})
+        x['app:own9'] = TURNS
+        x['last-open'] = 'own9'
+    s = phone(b, ['todo', 'water', 'habits', 'journal', 'sleep', 'budget', 'meals', 'quit'], q='', extra=add)
+    count = lambda: next((n for n in (f.evaluate('() => window.__k || 0') for f in s.p.frames[1:] if not f.is_detached()) if n), 0)
+    until = time.time() + 15
+    while count() < 365 and time.time() < until: s.p.wait_for_timeout(250)
+    at = count()
+    s.p.wait_for_timeout(1500)  # timing: how much it draws in that time is what is measured
+    more = count() - at
+    yes(at >= 360 and 12 <= more <= 75, f'lives: a turning sky on a card in sight: {at} pictures, then {more} in a second and a half')
+    over(s, 'lives')
+
+
 def part_own(pw, b):
     """An app made from somebody's own words has no drawing of ours: in every look its card shows the app itself, in the top half of a phone, and never a bare letter
     (Julian's recording, 1 January 2027: "Why is the bedtime game at B? Why is it not normal?"). Every card of a look is one size, and the top of version 2 is a phone too."""
@@ -706,7 +727,7 @@ def part_big(pw, b):
         over(s, f'big {size}')
 
 
-PARTS = {'big': part_big, 'own': part_own, 'cuts': part_cuts, 'facts': part_facts, 'page': part_page, 'looks': part_looks, 'moves': part_moves, 'edges': part_edges, 'row': part_row, 'switch': part_switch, 'swift': part_swift}
+PARTS = {'lives': part_lives, 'big': part_big, 'own': part_own, 'cuts': part_cuts, 'facts': part_facts, 'page': part_page, 'looks': part_looks, 'moves': part_moves, 'edges': part_edges, 'row': part_row, 'switch': part_switch, 'swift': part_swift}
 
 
 def main():

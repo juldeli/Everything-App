@@ -1091,9 +1091,10 @@ export function frameDoc(html: string, live: boolean, setup?: Record<string, unk
  * inside, with all the user data inside it"). Its own page, run in a sealed frame like the real one, but with a host that
  * only reads: it is handed what the app has saved, so it draws itself as it is now (the days since, today's total),
  * while saving nothing, asking nothing from outside, and standing still (motion done at once, frames stopped after a few
- * seconds). The data and set-up answers are written in as JSON with every < escaped, so nothing in them can end the script.
+ * seconds). One that draws itself all the time goes on for as long as its card is in sight (`lives`; Julian's recording, 1 January 2027, 0:21, of a turning
+ * sky: "it's just stopped for some reason"): at most every other picture, and a seventh of the phone's time. The data and set-up answers are written in as JSON with every < escaped, so nothing in them can end the script.
  */
-export function peekDoc(html: string, data: Record<string, unknown>, setup?: Record<string, unknown>, brought?: Brought[] | null, font?: AppFont | null, accent?: string | null, opts?: { moving?: boolean; head?: string }): string {
+export function peekDoc(html: string, data: Record<string, unknown>, setup?: Record<string, unknown>, brought?: Brought[] | null, font?: AppFont | null, accent?: string | null, opts?: { moving?: boolean; head?: string; lives?: boolean }): string {
   const kit = !!kitOf(html);
   let doc = pageOf(html);
   if (kit) doc = withKit(kitAccent(doc, shownAccent(accent, doc)));
@@ -1107,7 +1108,9 @@ export function peekDoc(html: string, data: Record<string, unknown>, setup?: Rec
     `window.host={get:function(k){k=String(k);return Promise.resolve(Object.prototype.hasOwnProperty.call(D,k)?D[k]:null)},set:function(){return Promise.resolve(true)},importRows:none,web:none,ai:none,food:none,photo:none,adult:none,location:{start:function(){},stop:function(){}},units:'${unitsOf(data)}',stones:${data['ui:stones'] === true},money:${json(money.sign)},coin:${json(money)},first:${firstHere()},clock:'${clockHere()}',sos:'${sosHere()}',line:${json(lineHere())},us:${statesHere()},setup:${json(setup || {})},imported:${brought && brought.length ? json(brought) : 'null'}};` +
     (moving
       ? ''
-      : `var n=0;window.requestAnimationFrame=function(cb){if(++n>360)return 0;return setTimeout(function(){cb(performance.now())},16)};window.cancelAnimationFrame=function(i){clearTimeout(i)};` +
+      : `var n=0,R=window.requestAnimationFrame,C=window.cancelAnimationFrame,N={},m=0,cost=0,on=${opts?.lives ? "!matchMedia('(prefers-reduced-motion: reduce)').matches" : 'false'};` +
+        `window.requestAnimationFrame=function(cb){if(++n<=360)return setTimeout(function(){cb(performance.now())},16);if(!on)return 0;var i=--m,to=performance.now()+Math.max(24,cost/.15);(function w(){N[i]=R.call(window,function(){var a=performance.now();if(a<to)return w();delete N[i];cb(a);cost=performance.now()-a})})();return i};` +
+        `window.cancelAnimationFrame=function(i){if(i<0){if(N[i])C.call(window,N[i]);delete N[i]}else clearTimeout(i)};` +
         `var A=Element.prototype.animate;if(A)Element.prototype.animate=function(k,o){var a=A.call(this,k,o);try{a.finish()}catch(e){}return a},Element.prototype.animate.was=A;`) +
     `${statesHere() ? DAYS_JS : ''}})();<\/script>`; // the days as the open app writes them
   const still = moving ? '' : `<style>*,*::before,*::after{animation-duration:0s!important;animation-delay:0s!important;animation-iteration-count:1!important;transition:none!important}</style>`;

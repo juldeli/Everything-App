@@ -655,3 +655,5 @@ Every fault reported becomes a check that fails the build, never only a written 
 | 1 Jan (Julian's recording, 1:47) | As Customise closed a white band stood between the app and the sheet for a picture | `tests/native.py` point |
 | 1 Jan (Julian's recording, 1:41) | Pointing at two words drew a box across the whole row, over the word above | `tests/native.py` point |
 | 1 Jan (Julian's recording, 7:46) | Opened from You an app did nothing for a moment and was then simply there | `tests/jumps.py` pages (it sets out from its picture) |
+| 1 Jan (Julian's recording, 0:21) | A turning sky on its card in the library stood still after six seconds | `tests/lib2.py` lives |
+| 1 Jan (Julian's recording, 6:09) | Closing "Reading what you asked" was a cut to a bare page | `tests/jumps.py` make (it slides away over the first screen, their words in its box) |

@@ -269,6 +269,24 @@ def make(b, o):
     judge('a wish is sent', log)
     yes(p.evaluate("() => !document.querySelector('.ev-stop')"), 'a wish is sent: the full stop flies loose')
     s.end('make')
+    # "Reading what you asked" closed (his recording, 1 January 2027, 6:09): it was cut to a bare page with a box. It slides away over the first screen, whole.
+    s = phone(b, o, at='#/start', q='apple=1')
+    p = s.p
+    s.answer['ask'] = 'WAIT'
+    p.wait_for_selector('.h-start textarea', timeout=15000)
+    p.fill('.h-start textarea', 'a sourdough starter log for my dad')
+    M.tap(s, '.h-start .h-send')()
+    for words in ('I accept both', 'I agree'): p.get_by_role('button', name=words, exact=True).click()
+    p.wait_for_selector('.q-reading')
+    p.wait_for_timeout(700)  # timing: it has come, and stands still
+    n = p.evaluate('() => __vts.length')
+    M.tap(s, '[aria-label="Stop"]')()
+    try: p.wait_for_function('(n) => __vts.length > n', arg=n, timeout=3000)
+    except Exception: no('"Reading what you asked" is closed: cut, with no move')
+    p.wait_for_selector('.h-start .h-box')
+    p.wait_for_timeout(900)  # timing: it has landed
+    yes(p.input_value('.h-start .h-box') == 'a sourdough starter log for my dad' and not p.locator('.mk-text').count(), '"Reading what you asked" is closed: not the first screen with their words in its box')
+    s.end('make')
 
 
 def hold(b, o):
