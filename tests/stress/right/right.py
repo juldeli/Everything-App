@@ -71,12 +71,12 @@ class App:
         for _ in range(40):
             if not s.p.evaluate("()=>{let n=0;for(const a of document.getAnimations()){try{const t=a.effect.getComputedTiming();if(t.endTime===Infinity||a.playState!=='running')continue;a.finish();n++}catch(e){}}return n}"): return
             s.p.wait_for_timeout(10)
-    def load(s,store,w=''):
+    def load(s,store,w='',more=0):
         s.loads+=1
         if s.ctx: s.ctx.close()
         s.ctx=s.b.new_context(viewport={'width':402,'height':760},has_touch=True,locale='en-GB',timezone_id='Europe/London',reduced_motion='reduce',is_mobile=True); p=s.p=s.ctx.new_page(); p.set_default_timeout(4000)
         p.on('pageerror',lambda e: s.errs.append(str(e)[:200])); p.on('dialog',lambda d:d.dismiss())
-        p.clock.install(time=NOW-datetime.timedelta(seconds=5)); p.clock.pause_at(NOW); p.add_init_script(INIT%(12345 if w else 777,json.dumps(store))); p.goto((KIT/f'__r_{s.name}{w}.html').as_uri()); s.wait(900); s.see0=None
+        p.clock.install(time=NOW-datetime.timedelta(seconds=5)); p.clock.pause_at(NOW); p.add_init_script(INIT%(12345 if w else 777+more,json.dumps(store))); p.goto((KIT/f'__r_{s.name}{w}.html').as_uri()); s.wait(900); s.see0=None
     def kept(s): return json.loads(s.p.evaluate('JSON.stringify(window.__kept)'))
     def see(s): return s.p.evaluate(SEE)
     def find(s): return s.p.evaluate(FIND)
@@ -108,10 +108,10 @@ def walk(a):
     """Every control from every screen. rows: {way: what it did}. A way is a list of controls, FILL (type in every box) and SHUT (the app closed and opened again)."""
     rows=collections.OrderedDict(); t0=time.time(); N=0
     def go(path):
-        a.load(a.base)
+        a.load(a.base); shut=0
         for x in path:
             if x=='FILL': a.fill()
-            elif x=='SHUT': a.load(a.kept())
+            elif x=='SHUT': shut+=1; a.load(a.kept(),more=shut)   # other random numbers, or a new thing gets the last one's id
             elif not a.tap(x): return False
         a.errs.clear(); return True
     def name(path): return ' > '.join({'FILL':'(boxes filled)','SHUT':'(opened again)'}.get(x) or label(x) if isinstance(x,str) else label(x) for x in path)
