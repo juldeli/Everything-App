@@ -1563,6 +1563,25 @@ function printTable() {
 /** So many new phones within a minute, each from a connection of its own: suggestions while they type, the first step, and on to a finished app.
  *  By the real clock, so what waits for the database or for us is waited for. A phone that hears "busy" asks again after a minute, five
  *  times at the most, as useAgain in src/lib/ai.ts does; suggestions that do not come in 6 seconds are the phone's own. */
+/** What could mend it (--room; on this copy alone, not in any file the live server has had). Held at the most each answer could cost, fifty people fill a day that
+ *  has room for sixty, and most of those who began are stopped half way. So: somebody new begins only while there is room for a whole app for everybody who has
+ *  begun and for them too, at what an app really costs; and who has begun goes on, up to what is kept back of the day to finish with. */
+const withRoom = (t) => {
+  const was = `  if spent + held >= top then
+    return '{"why": "busy", "of": "held"}';`;
+  return t.replaceAll(was, `  if is_new then
+    select count(distinct c.device) into n from public.ai_calls c where c.at > now() - interval '15 minutes' and c.kind = 'app_ask' and c.device <> a_phone
+      and not exists (select 1 from public.ai_calls d where d.code = c.code and d.device = c.device and d.at > c.at and d.kind = 'app_code' and d.held_usd is null);
+    if spent + 0.36 >= top then
+      return '{"why": "budget"}';
+    end if;
+    if spent + (n + 1) * 0.36 >= top then
+      return '{"why": "busy", "of": "held"}';
+    end if;
+  elsif spent + held * 0.5 >= top + 0.5 then
+    return '{"why": "busy", "of": "held"}';`);
+};
+
 async function rush(many) {
   const arg = (k) => (process.argv.find((a) => a.startsWith(`--${k}=`)) || '').slice(k.length + 3);
   const cap = Number(arg('cap')) || 20;
@@ -1602,18 +1621,22 @@ async function rush(many) {
     const here = Date.now();
     await step(who, 'suggest', { said: wish, day: false });
     let r;
-    for (let go = 0; go < 6; go += 1) {
-      if (go) await wait(60000);
-      r = await step(who, 'ask', { wish });
-      if (!/^(busy|server|unread)/.test(r.why)) break;
-    }
+    const tries = async (kind, body) => {
+      for (let go = 0; go < 6; go += 1) {
+        if (go) await wait(60000);
+        r = await step(who, kind, body);
+        if (!/^(busy|server|unread)/.test(r.why)) break;
+      }
+      return r;
+    };
+    await tries('ask', { wish });
     if (r.why) return `no questions: ${r.why}`;
     const pass = passOf(r);
     const late = Date.now() - here > 60000 ? ', after trying again' : '';
     await wait(9000);
-    r = await step(who, 'design', { wish, pass, app: 'Plant Diary', look: 'Fresh cut' });
+    await tries('design', { wish, pass, app: 'Plant Diary', look: 'Fresh cut' });
     if (r.why) return `stopped after the questions: ${r.why}`;
-    r = await step(who, 'code', { wish, pass, app: 'Plant Diary', look: 'Fresh cut', answers: 'Which plants?\n- Houseplants', html: pageOf(20000) });
+    await tries('code', { wish, pass, app: 'Plant Diary', look: 'Fresh cut', answers: 'Which plants?\n- Houseplants', html: pageOf(20000) });
     if (r.why) return `stopped after the design: ${r.why}`;
     r = await step(who, 'check', { wish, html: PAGE, pass });
     return r.json?.passed === true ? 'has an app' + late : `its app does not open yet: ${r.why || r.json?.why || 'unread'}`;
@@ -1652,7 +1675,7 @@ for (const s of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(s, () => (tidy(), pr
 try {
   startDatabase();
   started = true;
-  makeDatabase('play');
+  makeDatabase('play', FILES, process.argv.includes('--room') ? (t) => withRoom(moved(t)) : moved);
   db = openDatabase('play');
   tables = (await db.one("select string_agg(format('public.%I', table_name), ', ') from information_schema.tables where table_schema = 'public' and table_type = 'BASE TABLE' and table_name not in ('settings', 'link_codes', 'settings_log')")).split(', ');
   console.error = (...a) => noise.push(a.map(show).join(' ')); // what the functions write to their log

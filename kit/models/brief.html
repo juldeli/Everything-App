@@ -409,16 +409,16 @@ button.mb-off:active { background: var(--fill2); }
     <div class="ui-scroll" id="home-scroll"><div class="mb-in">
       <div class="mb-sky" id="sky"><div class="mb-top"><div style="min-width:0"><p id="h-date"></p><h1 id="h-hello">Good morning</h1></div><div class="acts"><button class="ui-roundbtn" type="button" id="h-listen" aria-label="Listen to your brief"></button><button class="ui-roundbtn" type="button" data-settings aria-label="Settings"></button></div></div>
       <div id="wx"></div></div>
-      <div class="mb-sec"><div class="mb-sh"><h2>Your day</h2><span id="d-s"></span></div><div class="mb-day" id="day"><div id="day-rows"></div><label class="mb-add" id="d-add"><input id="d-new" type="text" maxlength="200" enterkeyhint="done"></label></div></div>
-      <div class="mb-sec" data-f="news"><div class="mb-sh"><h2>Top stories</h2><span id="n-s"></span></div>
+      <div class="mb-sec" data-ord="day"><div class="mb-sh"><h2>Your day</h2><span id="d-s"></span></div><div class="mb-day" id="day"><div id="day-rows"></div><label class="mb-add" id="d-add"><input id="d-new" type="text" maxlength="200" enterkeyhint="done"></label></div></div>
+      <div class="mb-sec" data-f="news" data-ord="news"><div class="mb-sh"><h2>Top stories</h2><span id="n-s"></span></div>
         <div class="mb-seg"><div class="ui-seg" id="n-seg" data-panes="n-panes"><button type="button" class="on" aria-pressed="true">Top stories</button><button type="button" aria-pressed="false">Most read</button><button type="button" aria-pressed="false">Tech</button></div></div>
         <div id="n-panes"><div class="ui-pane"><div id="news"></div></div><div class="ui-pane" hidden><div id="reads"></div></div><div class="ui-pane" hidden><div id="tech"></div></div></div>
       </div>
-      <div class="mb-sec" data-f="pic"><div class="mb-sh"><h2>Picture of the day</h2><span id="p-s"></span></div><div id="pic"></div><div id="long"></div></div>
-      <div class="mb-sec" data-f="otd"><div class="mb-sh"><h2>On this day</h2><span id="o-s"></span></div><div id="otd"></div></div>
-      <!--lines>--><div class="mb-sec" data-f="sport"><div class="mb-sh"><h2>Your team</h2><span id="s-s"></span></div><div id="sport"></div></div><!--<lines-->
-      <div class="mb-sec" data-f="money"><div class="mb-sh"><h2>Money</h2><span id="m-s"></span></div><div id="money"></div></div>
-      <div class="mb-sec" data-f="word"><div class="mb-sh"><h2>Word of the day</h2><button class="lnk" type="button" id="w-all"></button></div><div id="word"></div></div>
+      <div class="mb-sec" data-f="pic" data-ord="pic"><div class="mb-sh"><h2>Picture of the day</h2><span id="p-s"></span></div><div id="pic"></div><div id="long"></div></div>
+      <div class="mb-sec" data-f="otd" data-ord="otd"><div class="mb-sh"><h2>On this day</h2><span id="o-s"></span></div><div id="otd"></div></div>
+      <!--lines>--><div class="mb-sec" data-f="sport" data-ord="sport"><div class="mb-sh"><h2>Your team</h2><span id="s-s"></span></div><div id="sport"></div></div><!--<lines-->
+      <div class="mb-sec" data-f="money" data-ord="money"><div class="mb-sh"><h2>Money</h2><span id="m-s"></span></div><div id="money"></div></div>
+      <div class="mb-sec" data-f="word" data-ord="word"><div class="mb-sh"><h2>Word of the day</h2><button class="lnk" type="button" id="w-all"></button></div><div id="word"></div></div>
       <div id="end"></div>
       <div style="height:28px"></div>
     </div></div>
@@ -454,6 +454,7 @@ button.mb-off:active { background: var(--fill2); }
       <div class="ui-section" style="margin-top:14px"><div class="ui-list">
         <button class="ui-row" type="button" id="st-place"><span class="ui-row-icon"><svg class="ui-i" viewBox="0 0 24 24" aria-hidden="true"><use href="#ui-pin"/></svg></span><span class="ui-row-main"><span class="ui-row-title">Your places</span><span class="ui-row-sub" id="st-place-s"></span></span></button>
       </div></div>
+      <div class="ui-section" style="margin-top:22px"><div class="ui-section-head"><h3 class="ui-headline">What comes first</h3></div><div class="ui-list" id="st-ord"></div><p class="ui-footnote ui-section-foot">Hold the lines and drag.</p></div>
       <div class="ui-section" style="margin-top:22px"><div class="ui-section-head"><h3 class="ui-headline">Temperature</h3></div><div class="ui-pad"><div class="ui-seg" id="st-temp"><button type="button" data-v="c">°C</button><button type="button" data-v="f">°F</button></div></div></div>
       <div class="ui-section" style="margin-top:22px"><div class="ui-section-head"><h3 class="ui-headline">Wind</h3></div><div class="ui-pad"><div class="ui-seg" id="st-wind"><button type="button" data-v="mph">mph</button><button type="button" data-v="kmh">km/h</button></div></div></div>
       <div class="ui-section" style="margin-top:22px"><div class="ui-section-head"><h3 class="ui-headline">Your money</h3></div><div class="ui-pad"><div class="ui-seg" id="st-cur"><button type="button" data-v="GBP">£ Pounds</button><button type="button" data-v="USD">$ Dollars</button><button type="button" data-v="EUR">€ Euros</button></div></div></div>
@@ -1414,6 +1415,8 @@ button.mb-off:active { background: var(--fill2); }
     }
     var wc = wordNow();
     if (UI.on('word') && wc) { var df = ((wc.meanings[0].defs || [])[0] || {}).text || ''; parts.push({ t: 'Word of the day', s: 'Today\'s word is ' + wc.word + '. It means: ' + df }); }
+    var tx = inOrder().map(function (x) { return x.querySelector('h2').textContent; }), head = parts.filter(function (x) { return tx.indexOf(x.t) < 0; }); // heard in the order it is read in
+    parts = head.concat(parts.filter(function (x) { return head.indexOf(x) < 0; }).sort(function (a, b) { return tx.indexOf(a.t) - tx.indexOf(b.t); }));
     parts.push({ t: 'That\'s your brief', s: 'That\'s your brief. Have a good day.' });
     return parts;
   }
@@ -1457,7 +1460,26 @@ button.mb-off:active { background: var(--fill2); }
   $('#ls-done').onclick = function () { UI.close('sh-listen'); };
 
   /* ---------- settings ---------- */
+  // The parts of the morning, in the order they chose: one they never moved keeps the place it has in the page
+  var PARTS = $$('#home [data-ord]');
+  function inOrder() {
+    var o = (Array.isArray(S.set.order) ? S.set.order : []).filter(function (k, i, all) { return all.indexOf(k) === i && PARTS.some(function (x) { return x.getAttribute('data-ord') === k; }); });
+    PARTS.forEach(function (x, i) { var k = x.getAttribute('data-ord'); if (o.indexOf(k) >= 0) return; var before = i ? o.indexOf(PARTS[i - 1].getAttribute('data-ord')) : -1; o.splice(before + 1, 0, k); });
+    return o.map(function (k) { return PARTS.filter(function (x) { return x.getAttribute('data-ord') === k; })[0]; });
+  }
+  function putInOrder() { var end = $('#end'), now = $$('#home [data-ord]'), o = inOrder(); if (o.some(function (x, i) { return x !== now[i]; })) o.forEach(function (x) { end.parentNode.insertBefore(x, end); }); }
+  function renderOrder() {
+    var seen = inOrder().filter(function (x) { return getComputedStyle(x).display !== 'none'; }), keys = seen.map(function (x) { return x.getAttribute('data-ord'); });
+    $('#st-ord').innerHTML = seen.map(function (x, i) { return '<div class="ui-row has-icon" data-o="' + keys[i] + '"><span class="ui-row-icon">' + icon({ day: 'list', news: 'tv', pic: 'camera', otd: 'clock', sport: 'trophy', money: 'wallet', word: 'book' }[keys[i]]) + '</span><span class="ui-row-main"><span class="ui-row-title">' + esc(x.querySelector('h2').textContent) + '</span></span><span class="ui-grip" aria-hidden="true"></span></div>'; }).join('');
+    UI.sort('#st-ord', function (from, to) {
+      var was = S.set.order, all = inOrder().map(function (x) { return x.getAttribute('data-ord'); }), k = keys[from], by = keys[to];
+      all.splice(all.indexOf(k), 1); all.splice(all.indexOf(by) + (to > from ? 1 : 0), 0, k);
+      S.set.order = all; save(); putInOrder(); renderOrder();
+      UI.toast('Order changed', { undo: function () { S.set.order = was; save(); putInOrder(); renderOrder(); } });
+    });
+  }
   function renderSet() {
+    renderOrder();
     $('#st-place-s').textContent = S.places.length ? S.places.map(function (p) { return p.name; }).join(', ') : 'Not set';
     var seg = function (id, key, after) { $$(id + ' [data-v]').forEach(function (b) { var on = b.getAttribute('data-v') === S.set[key]; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); b.onclick = function () { if (S.set[key] === b.getAttribute('data-v')) return; S.set[key] = b.getAttribute('data-v'); save(); renderSet(); after(); }; }); };
     seg('#st-temp', 'temp', function () { renderWx(); renderEnd(); });
@@ -1480,8 +1502,8 @@ button.mb-off:active { background: var(--fill2); }
   $('#st-wipe').onclick = function () {
     var was = JSON.stringify(S), wasImg = JSON.stringify(IMG);
     S = { set: startSet(), places: [], pi: 0, day: { date: ymd(new Date()), items: [] }, cache: { wxp: {} }, team: null, words: { seen: [], saved: [] }, reads: [], qbest: 0 };
-    IMG = {}; ASKING = false; NONE = false; GONE = {}; $('#d-new').value = ''; save(); saveImg(); render(); renderSet();
-    UI.toast('Everything deleted', { undo: function () { S = JSON.parse(was); IMG = JSON.parse(wasImg); $('#d-new').value = S.draft || ''; save(); saveImg(); render(); renderSet(); } });
+    IMG = {}; ASKING = false; NONE = false; GONE = {}; $('#d-new').value = ''; save(); saveImg(); putInOrder(); render(); renderSet();
+    UI.toast('Everything deleted', { undo: function () { S = JSON.parse(was); IMG = JSON.parse(wasImg); $('#d-new').value = S.draft || ''; save(); saveImg(); putInOrder(); render(); renderSet(); } });
   };
 
   /* ---------- fetching, kept for a while so the page opens at once. Each says whether something came ---------- */
@@ -1580,7 +1602,7 @@ button.mb-off:active { background: var(--fill2); }
   $$('[data-close]').forEach(function (b) { b.onclick = function () { UI.close(b.getAttribute('data-close')); }; });
   var lb = $('#h-listen'); lb.innerHTML = icon('phones'); lb.hidden = !UI.canSay(); lb.onclick = openListen;
   $('#w-all').onclick = function () { if (S.words.seen.length) openWords(); };
-  render(); renderSet(); UI.show('home');
+  putInOrder(); render(); renderSet(); UI.show('home');
   if (live()) fetchAll();
   UI.onDay(function () { render(); if (live()) fetchAll(); }); // midnight, with the page open
   document.addEventListener('visibilitychange', function () { if (document.visibilityState !== 'visible') return; render(); if (live()) fetchAll(); });

@@ -186,3 +186,10 @@ def a_food_is_carried_to_another_meal(a):
     "Logged under breakfast and eaten at lunch: now it is held and carried over (1 January 2027)."
     a.open(_data()); _quick(a, 300, 'Beans on toast'); d = lambda: [x['meal'] for v in a.saved.values() if isinstance(v, dict) for y in (v.get('days') or {}).values() for x in y.get('items', [])]; was = d()
     a.js("document.querySelector('#meals').scrollIntoView()"); a.carry('#meals [data-swipe]', '.cl-meal[data-meal=d]' if was != ['d'] else '.cl-meal[data-meal=l]'); a.yes(len(was) == 1 and d() != was, f'{was} became {d()}'); a.tap('Undo'); a.yes(d() == was, f'taken back: {d()}')
+
+
+def undo_of_a_weight_takes_it_out_of_the_plan_too(a):
+    "Undo after Log weight put the diary back and left the undone weight in their profile, which the plan goes by."
+    a.open(_data(units={'w': 'kg'}, prof={'aim': 'lose', 'target': 66, 'kg': 72, 'cm': 168, 'age': 29})); _tab(a, 'prog'); a.js("document.querySelector('#prog [data-weigh]').click()"); a.wait(600)
+    _put(a, '#weigh input:not([type=date])', 90); a.tap(css='#w-save'); a.wait(400); a.yes(_s(a)['prof']['kg'] == 90, 'it was not saved'); a.tap('Undo'); a.wait(300)
+    a.yes(not _s(a)['weights'] and _s(a)['prof']['kg'] == 72, f"{_s(a)['weights']}, and the profile says {_s(a)['prof']['kg']}")

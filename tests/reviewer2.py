@@ -1053,9 +1053,11 @@ def w8_rows(k):
         k.stop(name.split()[0].lower() + '-end')
         w.tap('Back')
         k.must(w.has('AI permission'), f'Back from {name} does not lead to You')
-    for name in ('Privacy Policy', 'Help and contact everythingapp4@gmail.com'):
-        where = leads(k, w, name)
-        k.must('juldeli.github.io' in where, f'{name} leads to {where}')
+    where = leads(k, w, 'Privacy Policy')
+    k.must('juldeli.github.io' in where, f'Privacy Policy leads to {where}')
+    where = leads(k, w, 'Help and contact everythingapp4@gmail.com')  # a page of our own since 1 January 2027
+    k.must('in=help' in where and 'everythingapp4@gmail.com' in w.text('.pg-text'), f'Help and contact leads to {where}, or does not say where to write')
+    w.tap('Back')
     w.tap('Back')
     k.must(w.has('.h-start'), 'Back from You does not lead to where they were')
 
@@ -1181,6 +1183,7 @@ def making(k, w):
     w.tap('Something else')
     yield 'report-words'
     w.tap('Close')
+    w.tap('Back')
     w.tap('Customise')
     yield 'change'
     w.tap('Close')
@@ -1214,6 +1217,7 @@ def around(k, w):
     w.tap('Daily reminder')
     yield 'reminder'
     w.tap('Close')
+    w.tap('Back')
     w.tap('Home', wait=2200)
     yield 'library'
     no_thanks(w)

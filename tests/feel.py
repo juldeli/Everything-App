@@ -140,8 +140,11 @@ def to_wait(p, words='a planner for Christmas', look=0, picks=((0, 1), (0, 1)), 
     """From the box to the wait. picks: which options of each question; None: its own words for no answer."""
     pg = p.page
     p.go('make?k=' + str(time.time_ns()))
-    pg.locator('.mk-box textarea').fill(words)
-    pg.get_by_role('button', name=re.compile('^(Start building|Make it)$')).click()
+    box = pg.locator('.mk-box textarea').or_(pg.locator('.h-start .h-box')).first
+    box.wait_for(); first = box.evaluate("e => e.matches('.h-box')")  # the App Store version has one box, on the first screen (1 January 2027)
+    box.fill(words)
+    if first: pg.locator('.h-start .h-send').click()
+    else: pg.get_by_role('button', name=re.compile('^(Start building|Make it)$')).click()
     # With the plans on, a wish for something that is ready is told so first (HaveIt.tsx, 22 December 2026): here they want their own.
     own = pg.get_by_role('button', name='Make a different one')
     own.or_(pg.locator('.q-look').nth(3)).first.wait_for()

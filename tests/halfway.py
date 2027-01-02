@@ -127,7 +127,7 @@ OFF = "() => document.querySelector('.h-hold')?.click()"
 CUST = "() => document.querySelector('.hb-change').click()"
 CUX = "() => { const all = document.querySelectorAll('.cu .cu-round[aria-label=Close]'); all[all.length - 1]?.click(); }"
 OLD = """@keyframes old-in { from { transform: translateY(100%); } } @keyframes old-out { from { transform: none; } to { transform: translateY(100%); } }
-.k-sheet { animation: old-in 420ms !important; transition: none !important; } .k-sheet-wrap.is-out .k-sheet { animation: old-out 280ms forwards !important; }"""
+.cu-sheet { animation: old-in 420ms !important; transition: none !important; } .cu.is-out .cu-sheet { animation: old-out 280ms forwards !important; }"""
 
 
 def library(b, calm=False):
@@ -429,7 +429,7 @@ def part_plant(pw, b):
         if which == 'ours':
             s = inside(b)
             s.p.add_style_tag(content=OLD)
-            case(s.p, 'planted', GEAR, X, SHEET[:1])
+            case(s.p, 'planted', CUST, CUX, ['.cu-sheet'])
             s.ctx.close()
         else:
             p = kit_page(b, False, '@keyframes o-in { from { transform: translateY(105%); } } .ui-sheet { transition: none !important; } .ui-sheet.is-open { animation: o-in 420ms; }')

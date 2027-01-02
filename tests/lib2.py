@@ -702,14 +702,18 @@ def part_big(pw, b):
     SIZES['320x568'] = (320, 568, 0, 0)
     def add(x):
         for t, n in zip(x['tools'], ('Christmas Shopping', 'Supercalifragilisticexpiali', '\U0001f525 Streaks', 'Budget')): t['name'] = n
+        # One the AI wrote, its line three lines long beside a phone (the same test again, at 375 wide).
+        x['tools'].append({**x['tools'][0], 'id': 'own9', 'name': 'Christmas Planner'})
+        x['app:own9'] = WISHED.replace('Bedtime Game', 'Christmas Planner').replace('<html>', '<!--\nNAME: Christmas Planner\nIDEA: Christmas in one place\nSHORT: Gifts, budget and family plans\n--><html>', 1)
     for size in ('375x667', '320x568'):
         s = phone(b, ['shopping', 'calories', 'habits', 'budget'], size, q='apple=1', extra=add)
         s.p.wait_for_selector('.h-ban-name')
-        yes([x[0] for x in s.p.evaluate("() => [...document.querySelectorAll('.h-ban .h-icon2-mark')].map((e) => e.textContent.trim())")] == ['B', 'S', 'S', 'C'], f'big {size}: the letters of the apps are {s.p.evaluate("() => [...document.querySelectorAll(`.h-ban .h-icon2-mark`)].map((e) => e.textContent)")}')
+        yes([x[0] for x in s.p.evaluate("() => [...document.querySelectorAll('.h-ban .h-icon2-mark')].map((e) => e.textContent.trim())")] == ['B', 'C', 'S', 'S', 'C'], f'big {size}: the letters of the apps are {s.p.evaluate("() => [...document.querySelectorAll(`.h-ban .h-icon2-mark`)].map((e) => e.textContent)")}')
         s.p.wait_for_timeout(2500)  # timing: the cards have come, as somebody has them before they make their text larger
         s.p.add_script_tag(content=grow)
         s.p.evaluate('() => bigText(135)')
         s.p.wait_for_timeout(700)  # timing: the letters have grown
+        if OPT.get('shots'): s.p.screenshot(path=os.path.join(OPT['shots'], f'big-{size}.png'))
         cut = s.p.evaluate("""() => [...document.querySelectorAll('.h-ban')].filter((c) => { const i = c.querySelector('.h-ban-idea'), n = c.querySelector('.h-ban-name'); const a = c.getBoundingClientRect();
           return i && (i.getBoundingClientRect().bottom > a.bottom + 1 || n.getBoundingClientRect().bottom > i.getBoundingClientRect().top + 1); }).map((c) => c.querySelector('.h-ban-name').textContent)""")
         yes(not cut, f'big {size}: cut off at the foot of their cards: {cut}')

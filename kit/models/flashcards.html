@@ -168,6 +168,8 @@ mark { background: #ffe68a; color: inherit; border-radius: 3px; padding: 0 1px; 
 .fc-dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
 .fc-terms { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; padding: 0 var(--side); }
 .fc-term { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; padding: 10px 6px 14px 16px; background: var(--surface); border-radius: 16px; box-shadow: var(--shadow); }
+.fc-term .tx { display: block; width: 100%; min-height: 44px; padding: 0; border: 0; background: none; color: inherit; text-align: left; }
+.fc-term .tx:active { opacity: .55; }
 .fc-term .t { font: 600 17px/22px var(--ui-font); padding-top: 6px; }
 .fc-term .d { font: 400 15px/20px var(--ui-font); color: var(--ink2); margin-top: 4px; white-space: pre-wrap; }
 .fc-term .acts { display: flex; gap: 0; align-self: start; }
@@ -280,6 +282,7 @@ mark { background: #ffe68a; color: inherit; border-radius: 3px; padding: 0 1px; 
 /* making and changing a set */
 .fc-editmeta { padding: 8px var(--side) 0; display: grid; gap: 18px; }
 .fc-field input, .fc-field select { width: 100%; border: 0; border-bottom: 2px solid var(--fill2); background: transparent; padding: 8px 0 7px; font: 500 17px/23px var(--ui-font); color: var(--ink); outline: 0; border-radius: 0; -webkit-appearance: none; appearance: none; transition: border-color var(--t-tick) linear; }
+.fc-field select { padding-right: 24px; text-overflow: ellipsis; background: linear-gradient(45deg, transparent 50%, var(--ink3) 50%) right 8px center / 6px 6px no-repeat, linear-gradient(-45deg, transparent 50%, var(--ink3) 50%) right 2px center / 6px 6px no-repeat; } /* a list opens here */
 .fc-field input:focus, .fc-field select:focus { border-bottom-color: var(--yellow); }
 .fc-field.big input { font: 700 22px/28px var(--ui-display); letter-spacing: -0.015em; }
 .fc-field label { display: block; font: 600 13px/17px var(--ui-font); color: var(--ink3); margin-top: 6px; }
@@ -863,6 +866,7 @@ html.kb .fc-fab { visibility: hidden; }
   <div class="ui-sheet-body"><div class="ui-pad">
     <div class="fc-field"><textarea id="ce-t" rows="2" autocomplete="off"></textarea><label for="ce-t">Term</label></div>
     <div class="fc-field" style="margin-top:16px"><textarea id="ce-d" rows="3" autocomplete="off"></textarea><label for="ce-d">Definition</label></div>
+    <div class="fc-field" style="margin-top:16px" id="ce-in" hidden><select id="ce-set"></select><label for="ce-set">Set</label></div>
   </div></div>
 </div>
 
@@ -1373,11 +1377,12 @@ html.kb .fc-fab { visibility: hidden; }
     if (sortBy === 'learning') list = list.filter(function (c) { return stateOf(c) === 'learning'; });
     if (!list.length) { if ($('#terms')._more) $('#terms')._more.disconnect(); $('#terms').innerHTML = '<div class="fc-empty" style="padding-top:6px"><p>' + (sortBy === 'star' ? 'Star a card here or while you study, and it shows up in this list.' : sortBy === 'learning' ? 'Cards you are still learning show here.' : 'Add a card and it shows here.') + '</p></div>'; }
     else rows($('#terms'), list, function (c) {
-      return '<div class="fc-term"><div style="min-width:0"><div class="t">' + esc(c.t) + '</div><div class="d">' + esc(c.d) + '</div>' + (c.img ? '<img src="' + esc(c.img) + '" alt="">' : '') + '</div><div class="acts"><button class="fc-ibtn' + (c.star ? ' on' : '') + '" type="button" data-star="' + c.id + '" aria-label="Star">' + icon(c.star ? 'starfill' : 'star') + '</button>' + (UI.canSay() ? '<button class="fc-ibtn" type="button" data-say="' + c.id + '" aria-label="Read aloud">' + icon('speaker') + '</button>' : '') + '</div></div>';
+      return '<div class="fc-term"><button class="tx" type="button" data-fix="' + c.id + '"><div class="t">' + esc(c.t) + '</div><div class="d">' + esc(c.d) + '</div>' + (c.img ? '<img src="' + esc(c.img) + '" alt="">' : '') + '</button><div class="acts"><button class="fc-ibtn' + (c.star ? ' on' : '') + '" type="button" data-star="' + c.id + '" aria-label="Star">' + icon(c.star ? 'starfill' : 'star') + '</button>' + (UI.canSay() ? '<button class="fc-ibtn" type="button" data-say="' + c.id + '" aria-label="Read aloud">' + icon('speaker') + '</button>' : '') + '</div></div>';
     }, 'terms');
   }
   onRow($('#terms'), 'data-star', function (id, b) { var c = cur.cards.find(function (x) { return x.id === id; }); c.star = !c.star; b.classList.toggle('on', c.star); b.innerHTML = icon(c.star ? 'starfill' : 'star'); saveSoon(); });
   onRow($('#terms'), 'data-say', function (id) { var c = cur.cards.find(function (x) { return x.id === id; }); UI.say(c.t, cur.tl); });
+  onRow($('#terms'), 'data-fix', function (id) { var set = cur; openCardEdit(set.cards.find(function (x) { return x.id === id; }), renderSet, set); });
   $('#set-edit').onclick = function () { openEdit(cur); };
   $('#set-share').onclick = function () { openCopy(cur); };
   $('#set-more').onclick = function () {
@@ -2124,12 +2129,25 @@ html.kb .fc-fab { visibility: hidden; }
 
   /* ---------- changing a card while studying ---------- */
   var CE = null;
-  function openCardEdit(c, done) { CE = { c: c, done: done }; $('#ce-t').value = c.t; $('#ce-d').value = c.d; UI.sheet('cedit'); }
+  function openCardEdit(c, done, set) { // `set`: opened from the set's own page, where it can go into another one too (never in the middle of studying it)
+    var to = set && set.cards.length > 1 ? S.sets : []; CE = { c: c, done: done, set: set };
+    $('#ce-in').hidden = to.length < 2; $('#ce-set').innerHTML = to.map(function (x) { return '<option value="' + esc(x.id) + '"' + (x === set ? ' selected' : '') + '>' + esc(x.title) + '</option>'; }).join(''); $('#ce-t').value = c.t; $('#ce-d').value = c.d; UI.sheet('cedit'); }
   $('#ce-cancel').onclick = function () { UI.close('cedit'); };
   $('#ce-save').onclick = function () {
     var t = $('#ce-t').value.trim(), d = $('#ce-d').value.trim();
     if (!t) { UI.need('#ce-t', 'Add the term.'); return; } if (!d) { UI.need('#ce-d', 'Add the definition.'); return; }
-    CE.c.t = t.slice(0, 400); CE.c.d = d.slice(0, 800); delete WHY[CE.c.id]; save(); UI.close('cedit'); if (CE.done) CE.done();
+    CE.c.t = t.slice(0, 400); CE.c.d = d.slice(0, 800); delete WHY[CE.c.id];
+    var c = CE.c, from = CE.set, to = from && !$('#ce-in').hidden && setById($('#ce-set').value), at = from ? from.cards.indexOf(c) : -1, moves = to && to !== from && at >= 0;
+    // Changes to a whole set that were never finished hold cards of their own: they hear of it too, or finishing them would bring the old card back
+    var d1 = from && DRAFT[from.id]; if (d1) { d1.cards.forEach(function (x) { if (x.id === c.id) { x.t = c.t; x.d = c.d; } }); if (moves) d1.cards = d1.cards.filter(function (x) { return x.id !== c.id; }); }
+    if (moves) { from.cards.splice(at, 1); to.cards.push(c); if (DRAFT[to.id]) DRAFT[to.id].cards.push(Object.assign({}, c)); }
+    if (from) UI.store.set(DKEY, DRAFT);
+    save(); UI.close('cedit'); if (CE.done) CE.done();
+    if (moves) UI.toast('Moved to ' + to.title, { undo: function () {
+      var i = to.cards.indexOf(c); if (i < 0) return; to.cards.splice(i, 1); from.cards.splice(Math.min(at, from.cards.length), 0, c);
+      if (DRAFT[to.id]) DRAFT[to.id].cards = DRAFT[to.id].cards.filter(function (x) { return x.id !== c.id; }); if (DRAFT[from.id]) DRAFT[from.id].cards.push(Object.assign({}, c));
+      UI.store.set(DKEY, DRAFT); save(); if (cur === from || cur === to) renderSet();
+    } });
   };
 
   /* ---------- a picture for a card: one found for it, or their own photo ---------- */

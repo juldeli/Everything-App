@@ -2,7 +2,7 @@
 
 Written by `node scripts/moves-list.mjs` from the code itself (Next round 71, 29 December 2026); never by hand. `npm run check` fails when a move that is seen many times
 a day takes longer than 0.3 seconds, or a sheet or a screen longer than half a second, with no reason in that file. "There by" is when it has gone 95 hundredths of its
-way: a spring's last hundredths are not seen. 564 in the styles, 63 started by a script.
+way: a spring's last hundredths are not seen. 566 in the styles, 66 started by a script.
 
 ## Many times a day
 
@@ -554,6 +554,8 @@ way: a spring's last hundredths are not seen. 564 in the styles, 63 started by a
 | `.cu-note` | jn-fade | 200 | 165 |  |
 | `.app[data-jn] .cu-point button` | jn-fade | 200 | 165 |  |
 | `.app[data-jn] .cu-point button` | background, color | 200 | 145 |  |
+| `.cu-light` | opacity, visibility | 450 | 339 |  |
+| `.cu-light.is-on i` | cu-breathe (goes on) | - | - |  |
 
 **src/menus.css** (menus and You)
 
@@ -570,7 +572,7 @@ way: a spring's last hundredths are not seen. 564 in the styles, 63 started by a
 | `.ri-live .h-send` | transform | 120 | 87 |  |
 | `.h-ri .h-chips-say, .h-ri .h-chips` | ri-in | 240 | 198 |  |
 | `.h-ri .h-chips-say, .h-ri .h-chips` | opacity | 130 | 107 |  |
-| `.h-ri .ri` | opacity | 240 | 198 |  |
+| `.h-ri .ri` | opacity | 200 | 165 |  |
 | `.h-ri .ri-dot` | opacity | 100 | 95 |  |
 | `.h-ri.is-typing .ri` | opacity | 180 | 148 |  |
 
@@ -898,6 +900,9 @@ way: a spring's last hundredths are not seen. 564 in the styles, 63 started by a
 
 | What | Where | Seen | Takes, ms |
 |---|---|---|---|
+| `out, line 41` | src/lib/arc.ts, first time, making and paying | rare | 300 |
+| `words, line 42` | src/lib/arc.ts, first time, making and paying | rare | 300 |
+| `words, line 43` | src/lib/arc.ts, first time, making and paying | rare | worked out on the way |
 | `el, line 49` | src/lib/edge.ts, first time, making and paying | rare | worked out on the way |
 | `e, line 184` | src/lib/flight.ts, opening and closing an app | many | worked out on the way |
 | `s, line 80` | src/lib/glide.ts, opening and closing an app | many | worked out on the way |
@@ -931,10 +936,10 @@ way: a spring's last hundredths are not seen. 564 in the styles, 63 started by a
 | `field, line 75` | src/pieces/RiseStage.tsx, first time, making and paying | rare | worked out on the way |
 | `stand, line 90` | src/pieces/RiseStage.tsx, first time, making and paying | rare | worked out on the way |
 | `x, line 20` | src/pieces/SmoothTest.tsx, first time, making and paying | rare | 1200 |
-| `el, line 818` | src/screens/Home.tsx, an app removed | rare | 240 |
-| `x, line 827` | src/screens/Home.tsx, an app removed | rare | 160 |
-| `x, line 837` | src/screens/Home.tsx, an app removed | rare | 340 |
-| `x, line 847` | src/screens/Home.tsx, an app removed | rare | 260 |
+| `el, line 819` | src/screens/Home.tsx, an app removed | rare | 240 |
+| `x, line 828` | src/screens/Home.tsx, an app removed | rare | 160 |
+| `x, line 838` | src/screens/Home.tsx, an app removed | rare | 340 |
+| `x, line 848` | src/screens/Home.tsx, an app removed | rare | 260 |
 | `e, line 505` | src/screens/Journey.tsx, first time, making and paying | rare | 300 |
 | `paper, line 842` | src/screens/PayV.tsx, first time, making and paying | rare | 320 |
 | `hero, line 844` | src/screens/PayV.tsx, first time, making and paying | rare | 320 |
@@ -955,7 +960,7 @@ way: a spring's last hundredths are not seen. 564 in the styles, 63 started by a
 | `r, line 707` | src/screens/ToolHost.tsx, opening and closing an app | many | worked out on the way |
 | `e, line 730` | src/screens/ToolHost.tsx, opening and closing an app | many | worked out on the way |
 | `x, line 772` | src/screens/ToolHost.tsx, opening and closing an app | many | 400 |
-| `c, line 190` | src/screens/You2.tsx, menus and You | daily | 900 |
+| `c, line 202` | src/screens/You2.tsx, menus and You | daily | 900 |
 | `s, line 83` | src/ui/Swap.tsx, menus and You | daily | worked out on the way |
 | `g, line 909` | kit/v1/kit.js, every mini app | many | 240 |
 | `n, line 915` | kit/v1/kit.js, every mini app | many | 280 |
