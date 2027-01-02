@@ -1,0 +1,4 @@
+2027-01-02 11:09:41 +0000 iPad corner 32.0 clock 32.0 deeper 0.0 window (410.0, 1180.0)
+2027-01-02 11:09:46 +0000 iPad corner 32.0 clock 32.0 deeper 0.0 window (410.0, 1180.0)
+2027-01-02 11:09:57 +0000 iPad corner 32.0 clock 32.0 deeper 0.0 window (410.0, 820.0)
+2027-01-02 11:10:06 +0000 iPad corner 32.0 clock 32.0 deeper 0.0 window (410.0, 1180.0)

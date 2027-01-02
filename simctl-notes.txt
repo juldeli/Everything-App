@@ -1,0 +1,19 @@
+escape:
+10:12:49 list devices available: took longer than 120 seconds
+10:14:49 list devices available: 114 seconds
+film:
+10:19:13 --compile /tmp/everything-cloud/film-bare/App.app/Base.lproj/LaunchScreen.storyboardc /tmp/everything-cloud/LaunchScreen.storyboard: took longer than 120 seconds
+10:20:55 terminate E0512A00-C77B-4564-9BF2-EE24E6EBFC23 com.juldeli.everything: 44 seconds
+taps:
+frozen:
+selftest:
+pictures:
+10:37:10 list devices available: 78 seconds
+10:39:31 bootstatus 0AE299BD-FA63-42F6-9EC4-950688F5C12B -b: 140 seconds
+10:41:29 launch 0AE299BD-FA63-42F6-9EC4-950688F5C12B com.apple.Preferences: 116 seconds
+10:48:13 list devices available: 66 seconds
+10:49:33 bootstatus 0FDA71A3-0648-4E5C-8D56-D94C610884FC -b: 80 seconds
+10:51:35 launch 0FDA71A3-0648-4E5C-8D56-D94C610884FC com.apple.Preferences: took longer than 120 seconds
+10:57:49 list devices available: 49 seconds
+11:02:30 bootstatus 6B8BB7FC-886A-41FC-BC7D-EA9DDDEAA624 -b: took longer than 240 seconds
+11:03:56 launch 6B8BB7FC-886A-41FC-BC7D-EA9DDDEAA624 com.apple.Preferences: 85 seconds

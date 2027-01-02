@@ -1,0 +1,108 @@
+Timestamp               Ty Process[PID:TID]
+2027-01-02 10:19:58.007 E  SpringBoard[5594:5137] [com.apple.SplashBoard:Capture] Snapshot generation request for bundleID: com.juldeli.everything rejected due to the app being denylisted.
+2027-01-02 10:19:58.031 Df SpringBoard[5594:ab0a] [com.apple.SplashBoard:SnapshotReaper] <XBApplicationSnapshotManifestImpl: 0x10b1b2b00> [com.juldeli.everything] Reaping invalid snapshot <XBApplicationSnapshot: 0x115566f40; …4A8024DDCEE0> [com.juldeli.everything]
+ invalidReason: expired. expirationDate: 0001-01-01 00:00:00 +0000; how long ago (seconds): 63934654798.299171
+2027-01-02 10:19:58.064 Df SpringBoard[5594:ab0a] [com.apple.SplashBoard:FileManifest] <XBApplicationSnapshotManifestImpl: 0x10b1b2b00> [com.juldeli.everything] Deleting snapshot <XBApplicationSnapshot: 0x115566f40; …4A8024DDCEE0> [com.juldeli.everything] for reason: _contentType: GeneratedDefault(1)
+2027-01-02 10:19:58.205 Df SpringBoard[5594:5137] [com.apple.SpringBoard:AppSwitcher] [Main (EmbeddedDisplay)] handle response:
+<SBSwitcherModifierEventResponse: 0x11e113d80> {
+    <SBSwitcherModifierEventResponse: 0x11e110870> {
+	    <SBSwitcherModifierEventResponse: 0x10b0b9c80> {
+		    <SBTimerEventSwitcherEventResponse: 0x10b0bbb70; delay: 0.240000; reason: kSBTransitionModifierInvalidateAsyncRenderingReason>;
+		    <SBInvalidateAdjustedAppLayoutsSwitcherEventResponse: 0x10b0b9a10>;
+		};
+	    <SBTimerEventSwitcherEventResponse: 0x11e98ff00; delay: 0.060000; reason: kSBFullScreenToHomeCornerRadiusDelayReason>;
+	};
+    <SBSwitcherModifierEventResponse: 0x11522e3d0> {
+	    <SBUpdateLayoutSwitcherEventResponse: 0x11e354d00; updateVisibleItems; layout; style; mode: None>;
+	    <SBRequestFolderSnapshotsSwitcherEventResponse: 0x11e98e0a0; snapshotRequested: YES>;
+	    <SBIconOverlayVisibilitySwitcherEventResponse: 0x11e355040; visible: YES; appLayout: <SBAppLayout: 0x11e2d4fc0; primary: com.juldeli.everything:default; environment: main>>;
+	    <SBIconViewVisibilitySwitcherEventResponse: 0x12173c0f0;
+2027-01-02 10:19:59.516 Df SpringBoard[5594:ab46] [com.apple.SplashBoard:FileManifest] <XBApplicationSnapshotManifestImpl: 0x10b1b2b00> [com.juldeli.everything] We don't have any snapshots, so we're clearing our manifest data.
+2027-01-02 10:19:59.983 Df SpringBoard[5594:5137] [com.apple.SpringBoard:AppSwitcher] [Main (EmbeddedDisplay)] handle response:
+<SBSwitcherModifierEventResponse: 0x11e111f80> {
+    <SBPreemptAnimationSwitcherEventResponse: 0x11e113120>;
+    <SBSwitcherModifierEventResponse: 0x11e1118c0> {
+	    <SBInvalidateAdjustedAppLayoutsSwitcherEventResponse: 0x11e113900>;
+	    <SBSwitcherModifierEventResponse: 0x11e111260> {
+		    <SBRequestFolderSnapshotsSwitcherEventResponse: 0x11e111e90; snapshotRequested: NO>;
+		    <SBIconOverlayVisibilitySwitcherEventResponse: 0x12174f400; visible: NO; appLayout: <SBAppLayout: 0x11e2d4fc0; primary: com.juldeli.everything:default; environment: main>>;
+		    <SBIconViewVisibilitySwitcherEventResponse: 0x120f2e4e0; visible: YES; animationSettings: 0x0; appLayout: <SBAppLayout: 0x11e2d4fc0; primary: com.juldeli.everything:default; environment: main>>;
+		    <SBMatchMoveToIconViewSwitcherEventResponse: 0x11e92e100; active: NO; appLayout: <SBAppLayout: 0x11e2d4fc0; primary: com.juldeli.everything:default; environment: main>>;
+		};
+	};
+}
+2027-01-02 10:20:56.743 Df SpringBoard[5594:5137] [com.apple.SpringBoard:SceneSnapshots] <SBSceneSnapshotRequestor: 0x11e935080> [sceneID:com.juldeli.everything-default] Requesting 2 snapshot(s) because the scene actually moved to the background
+2027-01-02 10:20:59.608 E  SpringBoard[5594:5137] [com.apple.SplashBoard:Capture] Snapshot generation request for bundleID: com.juldeli.everything rejected due to the app being denylisted.
+2027-01-02 10:20:59.832 Df SpringBoard[5594:5137] [com.apple.SpringBoard:AppSwitcher] [Main (EmbeddedDisplay)] handle response:
+<SBSwitcherModifierEventResponse: 0x11e98ea60> {
+    <SBSwitcherModifierEventResponse: 0x11e98cb10> {
+	    <SBSwitcherModifierEventResponse: 0x11e98c480> {
+		    <SBTimerEventSwitcherEventResponse: 0x11e98eee0; delay: 0.240000; reason: kSBTransitionModifierInvalidateAsyncRenderingReason>;
+		    <SBInvalidateAdjustedAppLayoutsSwitcherEventResponse: 0x11e98f3c0>;
+		};
+	    <SBTimerEventSwitcherEventResponse: 0x11e98e070; delay: 0.060000; reason: kSBFullScreenToHomeCornerRadiusDelayReason>;
+	};
+    <SBSwitcherModifierEventResponse: 0x11e98c660> {
+	    <SBUpdateLayoutSwitcherEventResponse: 0x1157278c0; updateVisibleItems; layout; style; mode: None>;
+	    <SBRequestFolderSnapshotsSwitcherEventResponse: 0x11e98d260; snapshotRequested: YES>;
+	    <SBIconOverlayVisibilitySwitcherEventResponse: 0x1157269c0; visible: YES; appLayout: <SBAppLayout: 0x11e2d4fc0; primary: com.juldeli.everything:default; environment: main>>;
+	    <SBIconViewVisibilitySwitcherEventResponse: 0x120f275c0;
+2027-01-02 10:21:00.465 Df SpringBoard[5594:5137] [com.apple.SpringBoard:AppSwitcher] [Main (EmbeddedDisplay)] handle response:
+<SBSwitcherModifierEventResponse: 0x11e113d20> {
+    <SBPreemptAnimationSwitcherEventResponse: 0x11e110870>;
+    <SBSwitcherModifierEventResponse: 0x11e1132d0> {
+	    <SBInvalidateAdjustedAppLayoutsSwitcherEventResponse: 0x11e110f90>;
+	    <SBSwitcherModifierEventResponse: 0x11e113ed0> {
+		    <SBRequestFolderSnapshotsSwitcherEventResponse: 0x11e111e90; snapshotRequested: NO>;
+		    <SBIconOverlayVisibilitySwitcherEventResponse: 0x117393940; visible: NO; appLayout: <SBAppLayout: 0x11e2d4fc0; primary: com.juldeli.everything:default; environment: main>>;
+		    <SBIconViewVisibilitySwitcherEventResponse: 0x12173cf50; visible: YES; animationSettings: 0x0; appLayout: <SBAppLayout: 0x11e2d4fc0; primary: com.juldeli.everything:default; environment: main>>;
+		    <SBMatchMoveToIconViewSwitcherEventResponse: 0x11e06ae20; active: NO; appLayout: <SBAppLayout: 0x11e2d4fc0; primary: com.juldeli.everything:default; environment: main>>;
+		};
+	};
+}
+2027-01-02 10:21:08.350 Df SpringBoard[5594:b585] [com.apple.SplashBoard:SnapshotReaper] <XBApplicationSnapshotManifestImpl: 0x10b1b2b00> [com.juldeli.everything] Reaping invalid snapshot <XBApplicationSnapshot: 0x11e0ef480; …43CFA386351E> [com.juldeli.everything]
+ invalidReason: expired. expirationDate: 2027-01-02 10:21:02 +0000; how long ago (seconds): 6.624979
+2027-01-02 10:21:08.350 Df SpringBoard[5594:b585] [com.apple.SplashBoard:SnapshotReaper] <XBApplicationSnapshotManifestImpl: 0x10b1b2b00> [com.juldeli.everything] Reaping invalid snapshot <XBApplicationSnapshot: 0x10ab86680; …BEDA9FBBAB48> [com.juldeli.everything]
+ invalidReason: expired. expirationDate: 0001-01-01 00:00:00 +0000; how long ago (seconds): 63934654868.660858
+2027-01-02 10:21:08.350 Df SpringBoard[5594:b585] [com.apple.SplashBoard:FileManifest] <XBApplicationSnapshotManifestImpl: 0x10b1b2b00> [com.juldeli.everything] Deleting snapshot <XBApplicationSnapshot: 0x11e0ef480; …43CFA386351E> [com.juldeli.everything] for reason: _contentType: SceneContent(0)
+2027-01-02 10:21:08.353 Df SpringBoard[5594:b585] [com.apple.SplashBoard:FileManifest] <XBApplicationSnapshotManifestImpl: 0x10b1b2b00> [com.juldeli.everything] Deleting snapshot <XBApplicationSnapshot: 0x10ab86680; …BEDA9FBBAB48> [com.juldeli.everything] for reason: _contentType: GeneratedDefault(1)
+2027-01-02 10:21:08.353 Df SpringBoard[5594:b585] [com.apple.SplashBoard:FileManifest] <XBApplicationSnapshotManifestImpl: 0x10b1b2b00> [com.juldeli.everything] We don't have any snapshots, so we're clearing our manifest data.
+2027-01-02 10:21:09.443 Df SpringBoard[5594:b7d3] [com.apple.SplashBoard:FileManifest] <XBApplicationSnapshotManifestImpl: 0x10b1b2b00> [com.juldeli.everything] We don't have any snapshots, so we're clearing our manifest data.
+2027-01-02 10:21:23.145 Df SpringBoard[5594:5137] [com.apple.SpringBoard:SceneSnapshots] <SBSceneSnapshotRequestor: 0x11eb51e40> [sceneID:com.juldeli.everything-default] Requesting 2 snapshot(s) because the scene actually moved to the background
+2027-01-02 10:21:31.423 E  SpringBoard[5594:5137] [com.apple.SplashBoard:Capture] Snapshot generation request for bundleID: com.juldeli.everything rejected due to the app being denylisted.
+2027-01-02 10:21:31.425 Df SpringBoard[5594:ba46] [com.apple.SplashBoard:SnapshotReaper] <XBApplicationSnapshotManifestImpl: 0x10b1b2b00> [com.juldeli.everything] Reaping invalid snapshot <XBApplicationSnapshot: 0x11e31f100; …150933E4F177> [com.juldeli.everything]
+ invalidReason: expired. expirationDate: 2027-01-02 10:21:28 +0000; how long ago (seconds): 3.289375
+2027-01-02 10:21:31.425 Df SpringBoard[5594:ba46] [com.apple.SplashBoard:SnapshotReaper] <XBApplicationSnapshotManifestImpl: 0x10b1b2b00> [com.juldeli.everything] Reaping invalid snapshot <XBApplicationSnapshot: 0x1153c1880; …B3B738F15EEA> [com.juldeli.everything]
+ invalidReason: expired. expirationDate: 0001-01-01 00:00:00 +0000; how long ago (seconds): 63934654891.747169
+2027-01-02 10:21:31.425 Df SpringBoard[5594:ba46] [com.apple.SplashBoard:FileManifest] <XBApplicationSnapshotManifestImpl: 0x10b1b2b00> [com.juldeli.everything] Deleting snapshot <XBApplicationSnapshot: 0x11e31f100; …150933E4F177> [com.juldeli.everything] for reason: _contentType: SceneContent(0)
+2027-01-02 10:21:31.507 Df SpringBoard[5594:ba46] [com.apple.SplashBoard:FileManifest] <XBApplicationSnapshotManifestImpl: 0x10b1b2b00> [com.juldeli.everything] Deleting snapshot <XBApplicationSnapshot: 0x1153c1880; …B3B738F15EEA> [com.juldeli.everything] for reason: _contentType: GeneratedDefault(1)
+2027-01-02 10:21:31.618 Df SpringBoard[5594:5137] [com.apple.SpringBoard:AppSwitcher] [Main (EmbeddedDisplay)] handle response:
+<SBSwitcherModifierEventResponse: 0x11e324c00> {
+    <SBSwitcherModifierEventResponse: 0x11e327d20> {
+	    <SBSwitcherModifierEventResponse: 0x11e3260d0> {
+		    <SBTimerEventSwitcherEventResponse: 0x11e3242a0; delay: 0.240000; reason: kSBTransitionModifierInvalidateAsyncRenderingReason>;
+		    <SBInvalidateAdjustedAppLayoutsSwitcherEventResponse: 0x11e326700>;
+		};
+	    <SBTimerEventSwitcherEventResponse: 0x11e325410; delay: 0.060000; reason: kSBFullScreenToHomeCornerRadiusDelayReason>;
+	};
+    <SBSwitcherModifierEventResponse: 0x11e324db0> {
+	    <SBUpdateLayoutSwitcherEventResponse: 0x115235780; updateVisibleItems; layout; style; mode: None>;
+	    <SBRequestFolderSnapshotsSwitcherEventResponse: 0x11e325830; snapshotRequested: YES>;
+	    <SBIconOverlayVisibilitySwitcherEventResponse: 0x115237980; visible: YES; appLayout: <SBAppLayout: 0x11e2d4fc0; primary: com.juldeli.everything:default; environment: main>>;
+	    <SBIconViewVisibilitySwitcherEventResponse: 0x120cee4e0;
+2027-01-02 10:21:32.183 Df SpringBoard[5594:5137] [com.apple.SpringBoard:AppSwitcher] [Main (EmbeddedDisplay)] handle response:
+<SBSwitcherModifierEventResponse: 0x11e98c090> {
+    <SBPreemptAnimationSwitcherEventResponse: 0x11e98e490>;
+    <SBSwitcherModifierEventResponse: 0x11e98f1e0> {
+	    <SBInvalidateAdjustedAppLayoutsSwitcherEventResponse: 0x11e98cc00>;
+	    <SBSwitcherModifierEventResponse: 0x11e98edf0> {
+		    <SBRequestFolderSnapshotsSwitcherEventResponse: 0x11e98e370; snapshotRequested: NO>;
+		    <SBIconOverlayVisibilitySwitcherEventResponse: 0x10ae13280; visible: NO; appLayout: <SBAppLayout: 0x11e2d4fc0; primary: com.juldeli.everything:default; environment: main>>;
+		    <SBIconViewVisibilitySwitcherEventResponse: 0x120f2c0a0; visible: YES; animationSettings: 0x0; appLayout: <SBAppLayout: 0x11e2d4fc0; primary: com.juldeli.everything:default; environment: main>>;
+		    <SBMatchMoveToIconViewSwitcherEventResponse: 0x112e3a6a0; active: NO; appLayout: <SBAppLayout: 0x11e2d4fc0; primary: com.juldeli.everything:default; environment: main>>;
+		};
+	};
+}
+2027-01-02 10:21:33.437 Df SpringBoard[5594:ba57] [com.apple.SplashBoard:FileManifest] <XBApplicationSnapshotManifestImpl: 0x10b1b2b00> [com.juldeli.everything] We don't have any snapshots, so we're clearing our manifest data.
+2027-01-02 10:21:36.934 Df splashboardd[6856:9a7d] [com.apple.xpc:connection] <compose failure [shared UUID]>
+2027-01-02 10:21:49.120 Df SpringBoard[5594:5137] [com.apple.SpringBoard:SceneSnapshots] <SBSceneSnapshotRequestor: 0x11e8ff7a0> [sceneID:com.juldeli.everything-default] Requesting 2 snapshot(s) because the scene actually moved to the background

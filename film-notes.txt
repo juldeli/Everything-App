@@ -1,0 +1,4 @@
+light: 287791 bytes.
+dark: 4562577 bytes.
+plain-light: 4444900 bytes.
+bare-light: 2218309 bytes.
