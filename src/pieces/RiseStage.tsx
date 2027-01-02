@@ -142,6 +142,7 @@ export function useRise(root: React.RefObject<HTMLDivElement | null>, wish: stri
     if (!r) return at;
     sfx('tap');
     r.stop();
+    r.recall();
     const to = (r.going + dir + n) % n;
     r.show(to, dir);
     if (!quiet) window.setTimeout(() => rise.current === r && !document.hidden && r.start(), 2600);

@@ -1207,7 +1207,7 @@ export function AppPeek({ tool, n, unseen }: { tool: Tool; n: number; unseen?: b
     const kept: Record<string, unknown> = {};
     let room = 400_000;
     for (const [k, v, n] of sized) if (n <= room) (kept[k] = v), (room -= n);
-    return peekDoc(forWhom(html), kept, appSetup(tool.id), Object.keys(kv).length ? [] : appBrought(tool.id), font, accent, { head: stillHead(html), lives: true });
+    return peekDoc(forWhom(html), kept, appSetup(tool.id), Object.keys(kv).length ? [] : appBrought(tool.id), font, accent, { head: stillHead(html), lives: true, foot: true });
   }, [html, data, fontId, fontReady, accent, tool.id, go2]);
   // Changed while it is on show (its name, say): the frame starts again, and the picture stands in for it once more.
   useLayoutEffect(() => setShown(false), [doc]);

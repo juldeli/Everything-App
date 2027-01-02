@@ -139,9 +139,15 @@ def clock_room(p, on=True):
 def to_wait(p, words='a planner for Christmas', look=0, picks=((0, 1), (0, 1)), font=None, name=None):
     """From the box to the wait. picks: which options of each question; None: its own words for no answer."""
     pg = p.page
+    # The first screen has such a box too. On a browser's first, slow start it was still there when it was looked for, and its own Send was waited for after the next
+    # screen had come (the first go of `keepy-webkit` in every full run to 2 January 2027). So a box that stood there before is taken only where no other one comes.
+    pg.evaluate("() => document.querySelectorAll('.h-start .h-box').forEach((e) => { e.dataset.was = '1'; })")
     p.go('make?k=' + str(time.time_ns()))
+    try: pg.wait_for_function("() => document.querySelector('.mk-box textarea, .h-start .h-box:not([data-was])')", timeout=5000)
+    except Exception: pass
     box = pg.locator('.mk-box textarea').or_(pg.locator('.h-start .h-box')).first
     box.wait_for(); first = box.evaluate("e => e.matches('.h-box')")  # the App Store version has one box, on the first screen (1 January 2027)
+    box.click()  # a box nobody has tapped loses its words on a browser's first, slow start, and Send then waits for ever (three full runs to 2 January 2027)
     box.fill(words)
     if first: pg.locator('.h-start .h-send').click()
     else: pg.get_by_role('button', name=re.compile('^(Start building|Make it)$')).click()

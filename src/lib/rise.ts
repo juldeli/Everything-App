@@ -335,6 +335,9 @@ export class Rise {
     this.clear();
     const [was, l] = [this.now, this.next];
     this.next = null;
+    // The one that had only begun to fill stands whole as it slides away, and not half empty.
+    if (whole) this.runs.forEach((a) => was.el.contains((a.effect as KeyframeEffect).target) && a.finish());
+    const before = new Set(this.runs);
     const o = scr.getBoundingClientRect();
     const btn = ask.querySelector<HTMLElement>('.h-send');
     const b = btn!.getBoundingClientRect();
@@ -346,6 +349,8 @@ export class Rise {
     const D = 40;
     const small = 0.62;
     const fly = quick ? 0 : 470;
+
+    const tint = this.spread(i, from);
 
     // 1. Our full stop leaves the button and is thrown to the phone: up first, then across.
     if (!quick && btn) {
@@ -361,11 +366,21 @@ export class Rise {
       this.go(dot, frames, fly);
       const a = this.go(dot, [{ opacity: 1 }, { opacity: 0 }], 40, fly + 30, 'linear', 'forwards');
       void a.finished.then(() => dot.remove(), () => dot.remove());
+      this.air = { until: performance.now() + fly, back: () => {
+        this.clear();
+        window.clearTimeout(this.last);
+        this.finish = null;
+        this.runs.forEach((a) => before.has(a) || (this.runs.delete(a), a.cancel()));
+        [dot, l.el, l.box, tint].forEach((e) => e.remove());
+        this.now = was;
+        this.at = was.i;
+        this.busy = 0;
+        this.told(was.i);
+      } };
       // One move that waits, not two after each other: a busy phone could show the whole button for a picture between them (31 December 2026).
       this.spring(btn, (p) => `scale(${p.toFixed(4)})`, 0.4, 0.25, fly + 120, 'backwards');
     }
     this.hands.getAnimations().forEach((a) => a.cancel()); // whatever it was doing in the last one
-    this.spread(i, from);
     was.things.forEach((t, j) => this.back(was, t, j, Math.max(0, fly - 300)));
 
     // 2. It lands, and becomes the screen: a ring of orange with the app's own colour close behind it. The phone gives a little.
@@ -420,6 +435,13 @@ export class Rise {
       this.after(used, () => this.wipe(() => this.say((i + 1) % RISE_APPS.length)));
     });
   }
+  /** While our full stop is still in the air the next app has not come: a finger that swipes then means the one they see. Our full stop is called back. Until
+   *  2 January 2027 the screen went black behind it, and a swipe back brought the app that was there already (the film of a walk). */
+  recall(): void {
+    if (performance.now() < this.air.until) this.air.back();
+    this.air.until = 0;
+  }
+  private air = { until: 0, back: () => {} };
   // Where our full stop is on its way to.
   private aim = { x: 0, y: 0 };
   /** The phone goes to another place, `x` and `y` its middle there, while our full stop is in the air: it goes along, or it would land where the phone was. */

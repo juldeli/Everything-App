@@ -548,6 +548,16 @@ def part_idea(browser):
         if p.page.locator('.k-sheet').count(): fault('idea', 'the box stays open')
         p.page.wait_for_selector('.pn', timeout=4000)
         p.page.wait_for_selector('.pn', state='detached', timeout=9000)
+    low = p.page.viewport_size['height'] - 40  # this sheet hangs from the top
+    # The second of two quick taps falls on the dark beside the sheet: it came and went (2 January 2027). A tap there later shuts it.
+    p.page.get_by_role('button', name='Send feedback').click()
+    p.page.wait_for_selector('.k-sheet', timeout=3000)
+    p.page.mouse.click(190, low)
+    p.page.wait_for_timeout(600)  # timing: why: a sheet that is shut slides away for 280 ms
+    if not p.page.locator('.k-sheet-wrap:not(.is-out)').count(): fault('idea', 'two quick taps open the sheet and shut it again')
+    p.page.mouse.click(190, low)
+    p.page.wait_for_timeout(600)  # timing: why: a sheet that is shut slides away for 280 ms
+    if p.page.locator('.k-sheet-wrap:not(.is-out)').count(): fault('idea', 'a tap beside the sheet no longer shuts it')
 
 
 def part_report(browser):

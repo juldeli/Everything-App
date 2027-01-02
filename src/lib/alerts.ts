@@ -69,7 +69,7 @@ const KINDS: Record<string, { key: string; list: (s: unknown) => Alert[] }> = {
     list: (s) =>
       rows(s, 'subs')
         .filter((x) => x.trial && !x.off)
-        .map((x) => ({ key: String(x.id), at: when(before(x.tend, 2), '10:00'), body: `Your ${words(x.name)} free trial ends in two days.` })),
+        .map((x) => ({ key: String(x.id), at: when(before(x.tend, 2), '10:00'), body: `${words(x.name)} free trial ends in two days.` })),
   },
 };
 // The apps with a timer (29 December 2026): a page stands still on a locked phone, so the phone itself says that the time is up. The kit

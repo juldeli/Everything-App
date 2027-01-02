@@ -228,7 +228,9 @@ export function keyboardAway(): () => void {
 async function keyboard(): Promise<void> {
   const { Keyboard } = await import('@capacitor/keyboard');
   const root = document.documentElement;
-  let tall = 0; // how tall it was last time
+  // How tall it was last time, also before the app was last shut; on a phone that has never had it up, as tall as an iPhone of that size has it. Without that the
+  // very first tap in the box had it covered, and it climbed out a quarter of a second later (the film of a walk, 2 January 2027). An iPad's is not guessed.
+  let tall = innerWidth < 600 ? read<number>('kb-tall', 0) || (innerHeight < 700 ? 260 : 340) : 0;
   let soon = 0;
   const to = (h: number): void => {
     window.clearTimeout(soon);
@@ -243,9 +245,12 @@ async function keyboard(): Promise<void> {
     if (h > 0) window.setTimeout(showBox, 280);
   };
   settle = () => to(0);
-  await Keyboard.addListener('keyboardWillShow', (i) => to((tall = i.keyboardHeight)));
+  await Keyboard.addListener('keyboardWillShow', (i) => {
+    if (tall !== i.keyboardHeight && innerWidth < 600) write('kb-tall', i.keyboardHeight);
+    to((tall = i.keyboardHeight));
+  });
   // The word of it comes a few pictures after the keyboard itself has started, so on the first screen the box was covered by it and then climbed out (Julian's
-  // recording, 1 January 2027: "pretty glitchy"). From the second time on the page knows how tall it is, and goes up with the touch. No keyboard after all
+  // recording, 1 January 2027: "pretty glitchy"). The page knows how tall it will be, and goes up with the touch. No keyboard after all
   // (one of its own on an iPad): down again, and it no longer guesses.
   document.addEventListener('focusin', (e) => {
     if (!tall || held || root.hasAttribute('data-kb') || !(e.target as HTMLElement).matches?.('.h-ri textarea')) return;
@@ -340,11 +345,16 @@ let foot = -1;
  *  written into the page, and a page that changed would start again, so it is measured once; the frame is told if it moves. */
 export function footInset(again = false): number {
   if (foot >= 0 && !again) return foot;
+  const now = footNow();
+  if (foot < 0) foot = now;
+  return now;
+}
+/** The same, as it is this moment: for a picture of an app, which is made once and never told. */
+export function footNow(): number {
   const p = document.body.appendChild(document.createElement('i'));
   p.style.cssText = 'position:fixed;visibility:hidden;padding-bottom:env(safe-area-inset-bottom,0px)';
   const now = Math.round(parseFloat(getComputedStyle(p).paddingBottom)) || 0;
   p.remove();
-  if (foot < 0) foot = now;
   return now;
 }
 

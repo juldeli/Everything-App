@@ -29,7 +29,7 @@ class Finger:
     def up(self): self.on = False; self._go('touchEnd') if self.cdp else self.p.mouse.up()
 
 class App:
-    def __init__(self, b, name): self.b, self.name, self.saved, self.page, self.where = b, name, {}, None, ''
+    def __init__(self, b, name): self.b, self.name, self.saved, self.page, self.where = b, name, {}, None, ''; self.first = None  # first = 0: a phone whose week starts on Sunday, in Brazil say
     def open(self, data='empty', us=False, at='2026-12-15T09:41', w=402, h=760, touch=True):
         self.saved = {k: v for k, v in data.items()} if isinstance(data, dict) else {}
         self.how = (us, w, h, touch); self.now = datetime.datetime.fromisoformat(at); self.file = f'{self.name}-demo.html' if data == 'demo' else f'{self.name}.html'; self._go(); return self
@@ -42,6 +42,7 @@ class App:
         p.clock.install(time=self.now)
         p.expose_function('__set', lambda k, v: self.saved.__setitem__(k, json.loads(v)))
         p.add_init_script("window.__felt=[];navigator.vibrate=v=>!!__felt.push(v);window.__kept=" + json.dumps(self.saved) + ";window.host={units:'%s',money:'%s',sos:'%s',get:k=>Promise.resolve(k in __kept?__kept[k]:null),set:(k,v)=>{const t=JSON.stringify(v===undefined?null:v);__kept[k]=JSON.parse(t);return __set(k,t).then(()=>true)},web:()=>Promise.resolve({ok:false,why:'network'}),ai:()=>Promise.resolve({ok:false,why:'network'}),food:()=>Promise.resolve({ok:false,why:'network'})}" % (('us', '$', '911') if us else ('uk', '£', '')))
+        if self.first is not None: p.add_init_script(f'window.host.first={self.first}')
         p.goto((OUT / self.file).as_uri()); self.wait(900)
     def wait(self, ms=300): self.page.clock.run_for(ms); self.page.wait_for_timeout(40)  # timing: why the page's own clock is moved on by hand; this is only for it to draw
     def _seen(self, l):

@@ -279,3 +279,11 @@ def the_bar_is_pulled_to_the_page(a):
     a.open(_with(_book())); was = _kept(a)['page']; a.drag('#now .ui-pulls', dx=90); b = _kept(a); a.yes(b['page'] > was + 20 and b['sessions'][-1]['to'] == b['page'], f"{was} to {b['page']}")
     a.tap('Undo'); a.yes(_kept(a)['page'] == was, 'the page did not come back'); a.tap(css='#now .ui-pulls'); a.yes(_kept(a)['page'] == was, 'a touch moved the page')
     a.drag('#now .ui-pulls', dx=600); a.yes(_kept(a)['status'] == 'read', 'pulled to the end, it is not finished')
+
+
+def two_quick_taps_leave_the_sheet_open(a):
+    "The second of two quick taps on \"+ New list\" fell on the dark page behind the sheet and shut it again. Every app's sheets open the same way (2 January 2027)."
+    a.open(_with(_book(status='read', page=300, done='2026-12-10'), shelf='read')); l = a.page.locator('#ls-new'); l.scroll_into_view_if_needed(); a.wait(400); b = l.bounding_box(); x, y = b['x'] + b['width'] / 2, b['y'] + b['height'] / 2
+    a.page.mouse.click(x, y); a.wait(120); a.page.mouse.click(x, y); a.wait(900)
+    a.yes(a.js("!!document.querySelector('.ui-sheet.is-open')"), 'the sheet came and went')
+    a.page.mouse.click(x, 40); a.wait(700); a.yes(a.js("!document.querySelector('.ui-sheet.is-open')"), 'a tap beside it later no longer shuts it')

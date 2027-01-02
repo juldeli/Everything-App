@@ -207,3 +207,8 @@ def a_task_is_carried_to_another_day(a):
     a.js("document.querySelector('[data-tab=upcoming], [data-tab=up]').click()"); a.wait(700); box = '#up-body [data-t]'
     a.carry(box, '.td-list[data-on="2026-12-16"]'); a.yes(t() == '2026-12-16', f'carried to Wednesday it is due {t()}'); a.tap('Undo'); a.yes(t() == '2026-12-15', f'taken back it is due {t()}')
     a.carry(box, '.td-wd[data-wd="2026-12-18"]'); a.yes(t() == '2026-12-18', f'onto Friday in the week it is due {t()}')
+
+
+def the_week_starts_as_the_phone_says(a):
+    "Monday in Brazil and Japan, where it is Sunday: it was asked whether the phone is American (the overseer, 2 January 2027)."
+    a.first = 0; a.open(at=WED); a.js("document.querySelector('[data-tab=up]').click()"); a.wait(700); a.yes(a.js("document.querySelector('#up-week small').textContent") == 'Sun', 'the week does not start on Sunday')

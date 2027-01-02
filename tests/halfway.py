@@ -251,6 +251,14 @@ def part_come(pw, b):
       while (performance.now() - t < 1500 && !gone) { await H.raf(); const n = performance.now() - t; if (!app && whole() < 2) app = n; if (!bar && +getComputedStyle(document.querySelector('.hb-cap')).opacity > 0) bar = n; if (!document.querySelector('.cu')) gone = n; } return [app, bar, gone].map(Math.round); }""", CUX)
     if not r[2] or r[0] > r[2] - 60 or r[1] > r[2] - 60 or not r[0] or not r[1]: no(f'come: Customise goes: the app is whole after {r[0]} ms, its buttons back after {r[1]}, the sheet gone after {r[2]}: the first two belong under it on its way')
     if r[2] > 560: no(f'come: Customise takes {r[2]} ms to go, and every other sheet 280')
+    # Pulled by its head like every other sheet (2 January 2027: a finger drew at it on the film of a walk, and nothing moved)
+    p.evaluate("(o) => { (0, eval)('(' + o + ')')(); }", CUST); p.wait_for_timeout(900)  # timing: it stands
+    r = p.evaluate("""async () => { const h = document.querySelector('.cu-head'), s = document.querySelector('.cu-sheet'), q = h.getBoundingClientRect(), t = s.offsetHeight, top = s.getBoundingClientRect().top, ev = (k, y) => h.dispatchEvent(new PointerEvent(k, { bubbles: true, cancelable: true, pointerId: 7, isPrimary: true, pointerType: 'touch', clientX: q.left + q.width / 2, clientY: q.top + 20 + y })), y = () => { const e = document.querySelector('.cu-sheet'); return e ? +((e.getBoundingClientRect().top - top) / t).toFixed(3) : 9; }, low = () => Math.round(document.querySelector('#app').getBoundingClientRect().bottom - document.querySelector('.ap-frame').getBoundingClientRect().bottom);
+      const o = []; ev('pointerdown', 0); ev('pointermove', t * 0.3); await H.raf(); o.push(y()); await H.wait(150); const whole = [low()]; ev('pointerup', t * 0.3); await H.wait(900); o.push(y()); whole.push(low());
+      ev('pointerdown', 0); ev('pointermove', t * 0.7); await H.raf(); o.push(y()); await H.wait(150); ev('pointerup', t * 0.7); let least = 9; const w = performance.now(); while (performance.now() - w < 700) { await H.raf(); least = Math.min(least, y()); } o.push(least, y()); return [o, whole]; }""")
+    r, whole = r
+    if whole[0] > 2 or whole[1] < 50: no(f'come: Customise pulled down: the app ends {whole[0]} points over the foot of the screen while it is drawn away (white under it), and {whole[1]} once it is back')
+    if abs(r[0] - 0.3) > 0.02 or abs(r[1]) > 0.01 or abs(r[2] - 0.7) > 0.02 or r[3] < 0.68 or r[4] != 9: no(f'come: Customise pulled down by its head: {r}, not 0.3 and back to 0, then 0.7, on down from there and gone')
     for e in s.errors: no('come: ' + e)
     s.ctx.close()
     print('  each sheet from its first place, one after another, pulled, typed in and gone', flush=True)

@@ -1,6 +1,6 @@
 // The person's tools (recipes) and each tool's own data.
 import { useCallback } from 'react';
-import { read, remove, useStore, write } from './store';
+import { has, read, remove, storedKeys, useStore, write } from './store';
 import { type Hue, type Tool, checkTool } from '../recipe/types';
 import { alertsSet, type Reminder, reminderOf, setReminder, unring } from './native';
 import { APP_LINKS } from '../config';
@@ -49,6 +49,23 @@ export function cleanTools(): { held: number; back: number; def: string; at: str
   if (bad.length || back.length || !Array.isArray(raw)) write('tools', [...good, ...back]);
   if (bad.length || still.length !== held.length) write('tools-held', [...still, ...bad].slice(-HELD_MOST));
   return { held: bad.length, back: back.length, def, at };
+}
+
+/** The list of the apps is gone, and both copies of it with it, while the apps themselves are still there, each in a file of its own: the list is made
+ *  again from them, under the names their pages have (2 January 2027). Nothing, as on a new phone, where there is a list or there are no apps. */
+export async function listAgain(): Promise<number> {
+  const ids = has('tools') ? [] : storedKeys().filter((k) => k.startsWith('app:')).map((k) => k.slice(4));
+  if (!ids.length) return 0;
+  const { conceptOf, nameOf, nearestHue } = await import('./make');
+  const away = new Set([...getGone().map((g) => g.tool.id), ...read<{ id?: string }[]>('tools-held', []).map((t) => t?.id)]);
+  const found = ids.flatMap((id, i): Tool[] => {
+    const html = read<unknown>('app:' + id, '');
+    if (away.has(id) || typeof html !== 'string' || html.length < 400) return [];
+    const t = checkTool({ v: 1, id, def: 'app', name: nameOf(html) || 'My app', look: { hue: nearestHue(conceptOf(html).colours.slice(1)), mode: 'auto', emoji: '✨', shape: i % 8 }, made: Date.now() - i * 1000, a: {}, o: {}, cfg: { kind: 'app', wish: 'My app' } });
+    return t.ok ? [t.tool] : [];
+  });
+  if (found.length) write('tools', found);
+  return found.length;
 }
 
 export function saveTool(t: Tool): void {

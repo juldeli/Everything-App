@@ -226,6 +226,23 @@ def hands(b):
     s.ctx.close()
 
 
+def caught(b):
+    """A finger swipes while our full stop is in the air: it is called back, and the app that was on show gives way to the one before it, whole."""
+    s = open_(b)
+    all_ = list(WORDS.values())
+    r = s.p.evaluate("""async () => { const raf = () => new Promise((k) => requestAnimationFrame(k)), name = () => document.querySelector('.ri').getAttribute('aria-label').split(': ')[1]; let was = name(); const t = performance.now();
+      while (!document.querySelector('.ri-dot') && performance.now() - t < 20000) { was = name(); await raf(); }
+      for (let n = 0; n < 6; n++) await raf();
+      const e = document.querySelector('.ri-screen'), f = (k, x) => e.dispatchEvent(new PointerEvent(k, { bubbles: true, pointerId: 9, clientX: x, clientY: 300, pointerType: 'touch' }));
+      const flew = !!document.querySelector('.ri-dot'); f('pointerdown', 100); f('pointermove', 112); f('pointermove', 190); f('pointerup', 190); let dots = 0, empty = 0;
+      const u = performance.now(); while (performance.now() - u < 1100) { await raf(); dots += document.querySelectorAll('.ri-dot').length; const a = [...document.querySelectorAll('.ri-app')]; if (!a.some((x) => +getComputedStyle(x.querySelector('.ri-bare')).opacity > 0.99)) empty++; }
+      for (let n = 0; n < 60 && document.querySelectorAll('.ri-app').length > 1; n++) await raf();
+      return { was, flew, dots, empty, now: name(), n: document.querySelectorAll('.ri-app').length, send: getComputedStyle(document.querySelector('.h-send')).transform }; }""")
+    yes(r['flew'] and not r['dots'] and not r['empty'] and r['n'] == 1 and all_.index(r['now']) == (all_.index(r['was']) - 1) % 8 and r['send'] in ('none', 'matrix(1, 0, 0, 1, 0, 0)'), f'a swipe back while our full stop flies: {r}')
+    yes(not s.errors, f'errors: {s.errors[:3]}')
+    s.ctx.close()
+
+
 def calm(b):
     s = open_(b, calm=True)
     dots = False
@@ -237,7 +254,7 @@ def calm(b):
     s.ctx.close()
 
 
-PARTS = {'still': still, 'made': made, 'american': american, 'opens': opens, 'show': show, 'hands': hands, 'calm': calm}
+PARTS = {'still': still, 'made': made, 'american': american, 'opens': opens, 'show': show, 'hands': hands, 'caught': caught, 'calm': calm}
 if __name__ == '__main__':
     serve(DIST, F.PORT)
     with sync_playwright() as pw:

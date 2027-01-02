@@ -71,6 +71,7 @@ WATCH = r"""(says) => {
   const w = (window.__tw = { rows: [] }), probe = document.createElement('i');
   probe.style.cssText = 'position:fixed;left:0;top:0;height:1px;width:1px;visibility:hidden;pointer-events:none';
   document.documentElement.append(probe);
+  w.heard = []; ['touchstart', 'touchend', 'pointerdown', 'pointercancel', 'click'].forEach((k) => addEventListener(k, (e) => w.heard.push([k, Math.round(performance.now()), String(e.composedPath()[0].className || e.composedPath()[0].nodeName)]), true));
   const n = (v) => Math.round(v * 10) / 10, q = (e) => { const r = e.getBoundingClientRect(); return [n(r.left), n(r.top), n(r.width), n(r.height)]; };
   const round = (e) => { const r = e.getBoundingClientRect(); const x = Math.max(4, r.left - 6), y = Math.max(4, r.top - 6); return [n(x), n(y), n(Math.max(8, Math.min(innerWidth - 4, r.right + 6) - x)), n(Math.max(8, Math.min(innerHeight - 4, r.bottom + 6) - y))]; };
   const off = (a, b) => Math.max(...a.map((v, i) => Math.abs(v - b[i])));
@@ -100,6 +101,10 @@ SHEET = """() => { window.__sw = []; if (window.__swon) return; window.__swon = 
 # What shows now, or null: only once it stands still.
 NOW = """() => { const h = document.querySelector('everything-tips'), s = h && h.shadowRoot; if (!s) return null; const t = s.querySelector('.tip'); if (+getComputedStyle(t).opacity < 0.995 || +getComputedStyle(s.querySelector('.ring')).opacity < 0.995) return null;
   const q = (e) => { const r = e.getBoundingClientRect(); return [r.left, r.top, r.width, r.height]; }; return { say: s.querySelector('.say').textContent, next: q(s.querySelector('.next')), x: q(s.querySelector('.x')), ring: q(s.querySelector('.ring')), tip: q(t) }; }"""
+# Where the tips stand when they do not go on, and whether the page still draws (2 January 2027: one in 130 in the iPhone's engine never got to its next tip).
+STANDS = """async () => { const s = document.querySelector('everything-tips').shadowRoot, o = (q) => +getComputedStyle(s.querySelector(q)).opacity, r = s.querySelector('.next').getBoundingClientRect(); let n = 0; const t0 = performance.now();
+  await new Promise((done) => { const f = () => (++n < 5 ? requestAnimationFrame(f) : done()); requestAnimationFrame(f); setTimeout(done, 1500); });
+  return JSON.stringify({ say: s.querySelector('.say').textContent, tip: o('.tip'), ring: o('.ring'), dim: o('.dim'), on: !!s.querySelector('.on'), next: [r.left, r.top, r.width, r.height].map(Math.round), pictures: n, in: Math.round(performance.now() - t0), moves: document.getAnimations().map((a) => a.playState + ' ' + a.currentTime).slice(0, 6), inner: [innerWidth, innerHeight], y: [...document.querySelectorAll('*')].filter((e) => e.scrollTop).map((e) => e.className + ' ' + e.scrollTop).slice(0, 4) }); }"""
 GONE = "() => !document.querySelector('everything-tips')"
 # Can somebody be shown this button? Asked in another way than the tips do it: put in the middle of the screen, is it what lies there?
 THERE = """([sel, need]) => { const big = (e) => { const r = e.getBoundingClientRect(); return r.width > 5 && r.height > 5; }; if (need && ![...document.querySelectorAll(need)].some(big)) return false;
@@ -191,7 +196,15 @@ class Phone(F.Page):
         self.f.evaluate(WATCH, self.says)
         self.p.evaluate(SHEET)
         self.errors.clear()  # an app's own faults, before the tips
+        # Safari's engine now and then gives a tap's click to the page behind it (see "a click that lands behind the tip"): whether the row heard it is asked, and
+        # only a tap that nobody heard is given once more.
+        b.evaluate("(e) => { window.__rowheard = 0; e.addEventListener('click', () => { window.__rowheard = 1; }, { capture: true, once: true }); }")
         b.tap()
+        self.p.wait_for_timeout(250)  # timing: why: a click comes at most some tens of milliseconds after its tap
+        if not self.p.evaluate('() => window.__rowheard'):
+            print('     a tap on "Show the tips again" was not heard by it: once more', flush=True)
+            if not b.count() or not b.is_visible(): self.p.locator('.hb-gear').tap(); b.wait_for(timeout=5000)
+            b.tap()
         return True
 
     def tip(self, most=9, than=''):
@@ -272,14 +285,24 @@ def walk(s, kind, where, calm=False):
         want = [t['say'] for t in s.plan['tips'] if f.evaluate(THERE, [t['sel'], t.get('need', '')])]
     if not s.again():
         return no(f'{where}: there is no way to "Show the tips again"')
-    had, t = [], s.tip()
+    had, t, last = [], s.tip(), None
     while t and len(had) < 9:
         had.append(t['say'])
         s.p.wait_for_timeout(260)
         s.quiet()
+        last = t['next']
+        f.evaluate('() => { window.__tw.heard = []; }')
         s.on(t['next'])
-        t = s.tip(12, t['say'])  # a slow cloud machine once took more than four seconds; where the tips are gone it says so at once
+        was, t = t['say'], s.tip(5, t['say'])  # a slow cloud machine once took more than four seconds; where the tips are gone it says so at once
+        if not t and not f.evaluate(GONE):
+            # The tip still stands. Was it pressed at all? Where the page heard nothing, the test's own tap got lost on its way in, and it is pressed once more, as
+            # anybody would. A press that the page did hear and that did nothing is a fault of ours, and stays one (2 January 2027).
+            heard = f.evaluate('() => window.__tw.heard')
+            print(f'     {where}: pressed Next, and after five seconds the page had heard {heard}', flush=True)
+            if not heard and (f.evaluate(NOW) or {}).get('say') == was: s.on(last)
+            t = s.tip(7, was)
     s.p.wait_for_timeout(350)
+    if not f.evaluate(GONE): print(f'     {where}: it stands so: {f.evaluate(STANDS)}, and the last press was at {last}', flush=True)
     yes(f.evaluate(GONE), f'{where}: the tips are still there after the last one')
     s.fine(where)
     yes(had == want, f'{where}: of the {len(want)} tips whose button is there it shows {len(had)}, and leaves out {[w for w in want if w not in had]}{"; not there but shown: " + str([h for h in had if h not in want]) if set(had) - set(want) else ""} (dots: {[r["dots"] for r in s.rows() if r.get("dots")][:1]})')
@@ -350,6 +373,26 @@ def part_hands(b, size, dark, tag):
         s.p.wait_for_timeout(450)
         yes(f.evaluate(GONE) and kept(s) == 'off', f'{where}: the cross leaves the tips there ({kept(s)})')
         seen(where, s.rows(), s.sheets())
+
+    # Safari's engine once in some hundreds gives the click to the page behind the tip (2 January 2027, heard in the cloud): made so here, by taking the tips out
+    # of the way between the finger's coming down and going up. It is still Next.
+    where = f'{tag} a click that lands behind the tip'
+    s.again()
+    t = s.tip()
+    if yes(t, f'{where}: no tip'):
+        s.p.wait_for_timeout(450)  # timing: why: a second press within 350 ms is not for the next tip
+        fr = s.p.query_selector('iframe.ap-frame').bounding_box()
+        s.p.mouse.move(fr['x'] + t['next'][0] + t['next'][2] / 2, fr['y'] + t['next'][1] + t['next'][3] / 2)
+        s.p.mouse.down()
+        f.evaluate("() => { document.querySelector('everything-tips').style.transform = 'translateX(-3000px)'; }")
+        s.p.mouse.up()
+        f.evaluate("() => { const h = document.querySelector('everything-tips'); if (h) h.style.transform = ''; }")
+        u = s.tip(4, t['say'])
+        yes(u and u['say'] == all_[1], f'{where}: after {t["say"]!r} comes {u and u["say"]!r}, not {all_[1]!r}')
+        s.p.wait_for_timeout(500)  # timing: why: as above
+        x = u or t
+        s.on(x['x'])
+        s.p.wait_for_timeout(450)  # timing: why: a second press within 350 ms is not for the next tip
 
     # Beside the light: the next tip, and the app is not touched. On the light: the tips go, and the button does what it does.
     where = f'{tag} a tap beside the light'

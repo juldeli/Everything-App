@@ -30,7 +30,7 @@ import { intoHead, seal } from './seal';
 import { keepPast, noLongerOurs, pastOf, sameApp, sameName, stubOf, tooLong, undone, wishSince } from './remake';
 import { type Lost, careId, limitsFor } from './care';
 import { mayRemind } from './host';
-import { appBack, edgeSwipe, footInset, bigText, showBox, tapAway, toTop } from './native';
+import { appBack, edgeSwipe, footInset, footNow, bigText, showBox, tapAway, toTop } from './native';
 
 export type Ask = { kind: 'build'; wish: string } | { kind: 'change'; wish: string; html: string; ask: string } | { kind: 'repair'; wish: string; html: string; err: string };
 /** left: the line about a part that was left out, in the App Store version (lib/pass.ts). how: 'plan' when html is a description (lib/plans.ts). */
@@ -1049,7 +1049,10 @@ else if(d.op==='size'&&document.body&&+d.v&&+d.v!==size){size=+d.v;bigText(size)
 // (footInset) the shell can put right, and the others are nothing. In the iPhone app only. How WebKit does this is read from its
 // source: no picture of a real iPhone has shown it yet.
 const EDGE = (side: string) => new RegExp(`env\\(\\s*safe-area-inset-(?:${side})\\s*(?:,(?:[^()]|\\([^()]*\\))*)?\\)`, 'gi');
-const fitSafe = (doc: string, live: boolean): string => (NATIVE ? doc.replace(EDGE('top|left|right'), '0px').replace(EDGE('bottom'), live ? `var(--foot,${footInset()}px)` : '0px') : doc);
+// A picture that grows into the app keeps the same room (`as`): without it the bar at the foot of every app hopped up by 34 points a moment after it had opened
+// (2 January 2027, seen on a simulated iPhone).
+const fitSafe = (doc: string, live: boolean, as = false): string =>
+  NATIVE ? doc.replace(EDGE('top|left|right'), '0px').replace(EDGE('bottom'), live ? `var(--foot,${footInset()}px)` : as ? `${footNow()}px` : '0px') : doc;
 
 const inPage = (v: unknown): string => JSON.stringify(v ?? null).replace(/</g, '\\u003c');
 export function frameDoc(html: string, live: boolean, setup?: Record<string, unknown>, brought?: Brought[] | null, font?: AppFont | null, accent?: string | null, inset?: { top: number; cap: number } | null, units?: Units): string {
@@ -1094,11 +1097,11 @@ export function frameDoc(html: string, live: boolean, setup?: Record<string, unk
  * seconds). One that draws itself all the time goes on for as long as its card is in sight (`lives`; Julian's recording, 1 January 2027, 0:21, of a turning
  * sky: "it's just stopped for some reason"): at most every other picture, and a seventh of the phone's time. The data and set-up answers are written in as JSON with every < escaped, so nothing in them can end the script.
  */
-export function peekDoc(html: string, data: Record<string, unknown>, setup?: Record<string, unknown>, brought?: Brought[] | null, font?: AppFont | null, accent?: string | null, opts?: { moving?: boolean; head?: string; lives?: boolean }): string {
+export function peekDoc(html: string, data: Record<string, unknown>, setup?: Record<string, unknown>, brought?: Brought[] | null, font?: AppFont | null, accent?: string | null, opts?: { moving?: boolean; head?: string; lives?: boolean; foot?: boolean }): string {
   const kit = !!kitOf(html);
   let doc = pageOf(html);
   if (kit) doc = withKit(kitAccent(doc, shownAccent(accent, doc)));
-  doc = fitSafe(doc, false);
+  doc = fitSafe(doc, false, opts?.foot);
   const json = (v: unknown) => JSON.stringify(v ?? null).replace(/</g, '\\u003c');
   // The tap check (walk.ts) wants the app moving as it does on a phone; the library's peek stands it still.
   const moving = !!opts?.moving;

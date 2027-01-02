@@ -208,6 +208,9 @@ export function Sheet({
   usePullDown(box, open && !top && !!onClose, () => onClose?.());
   useLayoutEffect(() => (open ? hush : undefined), [open]);
   const beside = useRef(false); // the finger came down beside the sheet, and not in it to be drawn out
+  // The second of two quick taps on what opened the sheet is not meant to shut it (2 January 2027: the kit's own sheets came and went that way).
+  const since = useRef(0);
+  useLayoutEffect(() => void (open && (since.current = performance.now())), [open]);
   if (!open && !leaving) return null;
   const shown = open ? { children, title, action } : last.current;
   return createPortal(
@@ -215,7 +218,7 @@ export function Sheet({
       ref={wrap}
       className={cx('k-sheet-wrap', top && 'is-top', full && 'is-full', !open && 'is-out')}
       aria-hidden={!open || undefined}
-      onPointerDown={(e) => void (beside.current = e.target === e.currentTarget)}
+      onPointerDown={(e) => void (beside.current = e.target === e.currentTarget && performance.now() - since.current > 400)}
       onClick={(e) => {
         if (beside.current && e.target === e.currentTarget) onClose?.();
       }}

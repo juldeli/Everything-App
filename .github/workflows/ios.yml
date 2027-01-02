@@ -7,7 +7,7 @@ name: iPhone app
 on:
   workflow_dispatch:
     inputs:
-      only: # 'film': only the build and the film of the opening, in a quarter of the time (29 December 2026). 'taps': only the presses
+      only: # 'film': only the build and the film of the opening, in a quarter of the time (29 December 2026). 'taps': only the presses. 'walk': only the film of a walk
         required: false
         default: ''
       old: # with 'taps': a version before, tried on the same phone first
@@ -123,14 +123,14 @@ jobs:
 
       # The first seconds of a start, in light and dark (shots/opening-light.mp4 and -dark.mp4). Never fails the run.
       - name: Film the opening
-        if: ${{ !cancelled() && env.DEV && inputs.only != 'taps' }}
+        if: ${{ !cancelled() && env.DEV && inputs.only != 'taps' && inputs.only != 'walk' }}
         timeout-minutes: 30
         continue-on-error: true
         run: python3 tests/ios/cloud.py film
 
       # A real finger on our own buttons (31 December 2026: the first press on Home was lost, on an iPhone only).
       - name: How many presses a button takes
-        if: ${{ !cancelled() && env.DEV && inputs.only != 'film' }}
+        if: ${{ !cancelled() && env.DEV && inputs.only != 'film' && inputs.only != 'walk' }}
         timeout-minutes: 60
         continue-on-error: true
         env:
@@ -146,12 +146,23 @@ jobs:
           fi
           python3 tests/ios/cloud.py taps
 
+      # A film of one walk through the app, light and dark, to be read picture by picture before a build goes out (2 January 2027).
+      - name: Film a walk through the app
+        if: ${{ !cancelled() && env.DEV && inputs.only == 'walk' }}
+        timeout-minutes: 40
+        continue-on-error: true
+        run: |
+          which xcodegen || brew install xcodegen
+          python3 tests/ios/cloud.py walk
+
       - uses: actions/upload-artifact@v5
         if: ${{ !cancelled() && env.DEV }}
         continue-on-error: true
         with:
           name: opening-${{ github.job }}
-          path: shots/opening-*
+          path: |
+            shots/opening-*
+            shots/walk-*
 
       # The app itself with an app in its library that freezes, after which it must open a new page by itself (ios/App/App/SignOfLife.swift).
       # Then twelve ways out in the real frame, the last a loop that never ends. What they found is judged below, so that the

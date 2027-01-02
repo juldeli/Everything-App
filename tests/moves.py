@@ -444,7 +444,9 @@ def part_over(b, o):
     # A page of ours, left before it has come (or gone): the two pages turn round where they are, at once, and it is one move (30 December 2026: it came all the
     # way in first, and then a second move began).
     you, home = "document.querySelector('[aria-label=\"You and settings\"]').click()", "document.querySelector('.y2-back').click()"
-    late = 700 if b.browser_type.name == 'chromium' else 1000  # the cloud's WebKit draws every picture by itself
+    # The cloud's WebKit draws every picture by itself. 1000 until 2 January 2027: in seven full runs the library took 0.7 to 1.25 seconds there by how busy the machine was,
+    # with this move unchanged, so it failed every third run. Chromium's 700 stays the measure of the move itself.
+    late = 700 if b.browser_type.name == 'chromium' else 1400
     for what, act, then, lands, at0 in (('You', you, home, '#/', '#/'), ('You, by the phone\'s own way back', you, 'history.back()', '#/', '#/'), ('the library', home, you, '#/you', '#/you')):
         for ms in (0, 60, 150, 240):
             for go in (1, 2, 3):  # a machine that leaves pictures out is asked twice more (31 December 2026: 1009 and 1021 ms of 1000, at another moment each run, with nothing of this move changed)

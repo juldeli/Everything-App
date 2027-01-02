@@ -2,7 +2,7 @@
 
 Written by `node scripts/moves-list.mjs` from the code itself (Next round 71, 29 December 2026); never by hand. `npm run check` fails when a move that is seen many times
 a day takes longer than 0.3 seconds, or a sheet or a screen longer than half a second, with no reason in that file. "There by" is when it has gone 95 hundredths of its
-way: a spring's last hundredths are not seen. 566 in the styles, 66 started by a script.
+way: a spring's last hundredths are not seen. 567 in the styles, 66 started by a script.
 
 ## Many times a day
 
@@ -468,6 +468,7 @@ way: a spring's last hundredths are not seen. 566 in the styles, 66 started by a
 | `.sl-note` | background, color | 160 | 152 |  |
 | `.sl-breath .orb` | transform | 4000 | 3341 | it is a breath, in and out |
 | `.sl-nmin button` | background | 160 | 152 |  |
+| `.sl-wake [data-wakeup]::after` | transform | 160 | 82 |  |
 | `.sl-snd` | background, transform | 160 | 152 |  |
 | `.sl-mixg.shut > *` | visibility | - | - |  |
 | `.sl-pline` | opacity | 500 | 362 | the words of a wind-down or a meditation, slow on purpose |

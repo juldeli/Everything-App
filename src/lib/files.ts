@@ -35,11 +35,20 @@ export function lateKeys(): Set<string> {
   }
 }
 const fileOf = (key: string): string => `${DIR}/${encodeURIComponent(key)}.json`;
+// The list of the apps, written twice (2 January 2027): that one file unreadable, with the web view's own copy cleared by iOS as well, was an empty
+// library with every app still in its own file beside it, and the next app made wrote a new list over the old one.
+const LIST = 'tools';
+const TWIN = 'tools-twin';
 const keyOf = (name: string): string => decodeURIComponent(name.replace(/\.json$/, ''));
 
+const lists: Record<string, string> = {};
+/** One of the two is missing, damaged or behind the other: written again once it is known which list counts (store.ts). */
+export const listApart = (): boolean => lists[LIST] !== lists[TWIN];
 function keep(out: Map<string, unknown>, name: string, text: string): void {
   try {
-    out.set(keyOf(name), JSON.parse(text));
+    const key = keyOf(name);
+    out.set(key, JSON.parse(text));
+    if (key === LIST || key === TWIN) lists[key] = text;
   } catch {
     /* a damaged file is left out; the web view's copy (if any) fills in */
   }
@@ -78,6 +87,9 @@ export async function loadFiles(): Promise<Map<string, unknown> | null> {
         }
       }),
     );
+    const twin = out.get(TWIN);
+    out.delete(TWIN);
+    if (!out.has(LIST) && Array.isArray(twin)) out.set(LIST, twin);
     try {
       const { App } = await import('@capacitor/app');
       void App.addListener('pause', () => void flushFiles());
@@ -137,10 +149,13 @@ export async function flushFiles(): Promise<void> {
   pending.clear();
   for (const [key] of batch) writing.add(key);
   await Promise.all(
-    batch.map(([key, value]) =>
+    batch.map(([key, value]): Promise<unknown> =>
       value === GONE
-        ? Filesystem.deleteFile({ path: fileOf(key), directory: Directory.Data }).catch(() => undefined)
-        : writeNow(key, value).then((ok) => ok || onLost?.()),
+        ? Promise.all((key === LIST ? [LIST, TWIN] : [key]).map((k) => Filesystem.deleteFile({ path: fileOf(k), directory: Directory.Data }).catch(() => undefined)))
+        : writeNow(key, value).then(async (ok) => {
+            if (!ok) onLost?.();
+            else if (key === LIST) await writeNow(TWIN, value);
+          }), // the copy after the list: never both half written
     ),
   );
   for (const [key] of batch) writing.delete(key);

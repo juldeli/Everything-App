@@ -298,7 +298,9 @@ def t_pull(b, e, s):
         return at
     for where in ('you', 'start'):
         w.go(where)
-        if where == 'start': w.page.fill('.h-ask textarea', 'a plant diary')
+        if where == 'start':
+            w.page.fill('.h-ask textarea', 'a plant diary')
+            w.wait(900)  # timing: no keyboard comes here, and the page keeps its room for 0.7 seconds; while one is up no swipe back is taken, on a phone either
         w.page.evaluate("() => { window.__took = 0; if (!window.__hears) addEventListener('hashchange', (e) => { if (e.isTrusted) window.__took++; }), (window.__hears = 1); }")
         at = pull(W * 0.35, where)
         if where == 'start': at = [(x, None if l is None else W - l, None if p is None else p) for x, p, l in at]  # the library is what the finger has, mirrored
@@ -443,8 +445,20 @@ def t_insets(b, e, s):
         w.wait(300)
         ok(f.evaluate("getComputedStyle(document.getElementById('t')).paddingBottom") == '28px', 'the app was not told of the new room at the foot')
     ok(w.inner().evaluate('performance.timeOrigin') == born, 'the app started again')
+    w.go('')
+    w.wait(900)
+    if w.cdp:
+        w.cdp.send('Emulation.setSafeAreaInsetsOverride', {'insets': {'top': 59, 'topMax': 59, 'bottom': 34, 'bottomMax': 34, 'left': 0, 'leftMax': 0, 'right': 0, 'rightMax': 0}})
+        w.page.reload()
+        w.page.locator('.h-peek-frame').first.wait_for()
+        w.wait(900)
+    # The picture on the card grows into the app: the bar at its foot has to stand where the app's own does (2 January 2027: it hopped up by 34 points).
+    low = "getComputedStyle(document.documentElement).getPropertyValue('--safe-bottom').trim()"
+    pic = [x for x in (h.content_frame() for h in w.page.query_selector_all('.h-peek-frame')) if x and x.evaluate("!!document.querySelector('.ui-tabbar')")]
+    there = pic[0].evaluate(low) if pic else 'no picture'
     f = w.enter('kitapp')
     ok(f.evaluate("getComputedStyle(document.documentElement).getPropertyValue('--safe-top').trim()") == '0px', 'an app on the kit leaves room at its top')
+    ok((there == f'{want}px') and w.page.evaluate("getComputedStyle(document.querySelector('.ap-frame')).display") != 'none' and f.evaluate("parseFloat(getComputedStyle(document.querySelector('.ui-tabbar')).paddingBottom)") == 4 + want, f"the picture of an app keeps {there} at its foot and the app {f.evaluate("getComputedStyle(document.querySelector('.ui-tabbar')).paddingBottom")}")
     return w
 
 
@@ -1301,7 +1315,8 @@ def t_alerts(b, e, s):
     w.wait(900)
     n = len(left())
     put('subs:v1', {'subs': [{'id': 'x', 'name': 'Netflix', 'price': 6, 'unit': 'm', 'n': 1, 'trial': True, 'tend': days[3], 'next': days[3]}, {'id': 'y', 'name': 'Gym', 'price': 30, 'unit': 'm', 'n': 1, 'next': days[2]}]})
-    ok([x['body'] for x in left()[n:]] == ['Your Netflix free trial ends in two days.'], f'the free trial: {left()[n:]}')
+    ok([x['body'] for x in left()[n:]] == ['Netflix free trial ends in two days.'], f'the free trial: {left()[n:]}')
+    ok(not [x['body'] for x in left() if x['body'].startswith('Your ')], 'an alert starts with Your: the phone cuts the end off, so the word that matters comes first')
     w.go('t/preg1')
     w.wait(900)
     ok(w.read('reminders') == {'preg1': {'h': 8, 'm': 0}}, 'the pregnancy app lost its reminder by being opened')
@@ -1884,6 +1899,27 @@ def t_late(b, e, s):
     ok(w.page.evaluate("localStorage.getItem('ea-late')") is None, 'the note of what is late stays')
 
 
+def t_list(b, e, s):
+    """The file that lists the apps cannot be read, and iOS has cleared the web view's own copy: every app is still in the library, from the list's second
+    copy, and without that from the apps' own files (the overseer, 2 January 2027: it opened empty, and the next app made wrote over the old list)."""
+    if s != SIZES[0]:
+        return None
+    both = [('one1', 'First', app('<h1>First</h1>', '', 'First')), ('two2', 'Second', app('<h1>Second</h1>', '', 'Second'))]
+    for what in ('the list', 'the list and its copy'):
+        w = Phone(b, e, s).plant(both)
+        w.wait(1200)
+        w.page.goto(w.site.replace('index.html', 'privacy.html'))
+        w.page.evaluate("""async (both) => { const a = JSON.parse(localStorage.getItem('__files')); for (const k of ['tools.json', ...(both ? ['tools-twin.json'] : [])]) a[k] = String(a[k]).slice(0, 40);
+          localStorage.setItem('__files', JSON.stringify(a)); localStorage.removeItem('ea-late');
+          const db = await new Promise((r) => { const q = indexedDB.open('keyval-store'); q.onsuccess = () => r(q.result); }); await new Promise((r) => { const t = db.transaction('keyval', 'readwrite'); t.objectStore('keyval').clear(); t.oncomplete = r; }); db.close(); }""", 'copy' in what)
+        w.page.goto(w.site + '#/')
+        w.page.wait_for_selector('.h-ban', timeout=9000)
+        w.wait(900)
+        files = w.page.evaluate("JSON.parse(localStorage.getItem('__files'))")
+        ok(sorted(t['name'] for t in json.loads(files['tools.json'])) == ['First', 'Second'] and w.page.locator('.h-ban').count() == 2, f'{what} unreadable: an app is gone from the library')
+        ok(len(json.loads(files['tools.json'])) == 2 and files['tools.json'] == files['tools-twin.json'], f'{what} unreadable: it is not put right in the files')
+
+
 def t_photos(b, e, s):
     """An app with many photos (28 December 2026): they are in files of their own, and they are all there when iOS has cleared what the web view
     kept, when the page was stopped before they reached their files, and when the phone would not write (it says so)."""
@@ -2029,6 +2065,13 @@ def typed(b, e, s):
     w.plant([])
     w.wait(900)
     K = KEYS.get(s[0], 300)
+    # The first time of all, on a phone that has never had the keyboard up (2 January 2027, the film of a walk): the box goes up with the touch as well.
+    at = [f['words'][0] for f in film(w, f"document.querySelector('.h-start .h-box').focus(); setTimeout(() => __fire('Keyboard.keyboardWillShow', {{ keyboardHeight: {K} }}), 300)", 280)]
+    w.wait(700)
+    rest = w.page.evaluate("document.querySelector('.h-start .h-make').getBoundingClientRect().top")
+    ok(at[0] - rest > 100 and at[-1] - rest < 0.35 * (at[0] - rest), f'the first time of all the box waits for word of the keyboard: {at[:3]} to {at[-1]}, and it belongs at {rest}')
+    w.page.evaluate("document.activeElement.blur(); __fire('Keyboard.keyboardWillHide')")
+    w.wait(900)
     up = f"document.querySelector('.h-start .h-box').focus(); __fire('Keyboard.keyboardWillShow', {{ keyboardHeight: {K} }})"
     down = "document.activeElement.blur(); __fire('Keyboard.keyboardWillHide')"
     for what, js, way in (('up', up, -1), ('down', down, 1), ('up and down again half way', f"{up}; setTimeout(() => {{ {down} }}, 110)", 0)):

@@ -215,3 +215,13 @@ def an_end_of_the_night_is_pulled(a):
     a.open(_nights([EIGHT])); n = lambda: a.js("(x => [x.bed, x.wake])(__kept['sleep:v1'].nights['2026-12-15'])"); was = n()
     a.drag('#night [data-end=bed]', dx=20); got = n(); a.yes(5 <= (got[0] - was[0]) / 60000 <= 60 and got[1] == was[1], f"pulled by {(got[0] - was[0]) / 60000} minutes"); a.tap('Undo'); a.yes(n() == was, 'not taken back')
     a.drag('#night [data-end=wake]', dx=-500); got = n(); a.yes(30 * 60000 <= got[1] - got[0] < was[1] - was[0], 'pulled past the other end')
+
+
+def the_usual_wake_up_is_pulled_on_tonights_card(a):
+    "It was a time box in Settings: a small thing to find, and something people would have paid the AI for (2 January 2027)."
+    a.open('demo'); wake = lambda: next(v for v in a.saved.values() if isinstance(v, dict) and 'set' in v)['set']['wake']; words = lambda: a.js("document.querySelector('#tonight .row').innerText"); top = lambda: a.js("document.querySelector('#tonight').getBoundingClientRect().top")
+    mins = lambda t: int(t[:2]) * 60 + int(t[3:]); first = words(); was = mins(a.js("document.querySelector('#tonight .row > div:last-child').lastChild.textContent")); a._mid('#tonight [data-wakeup]', 'center'); a.wait(400); y = top()
+    a.drag('#tonight [data-wakeup]', dx=40); w = wake(); a.yes(was < mins(w) <= was + 120 and mins(w) % 5 == 0, f'the wake-up went from {was} minutes to {w}'); a.yes(words() != first and abs(top() - y) < 2, 'the times stood still, or the page moved'); a.yes('from now on' in a.text(), 'nothing says so')
+    bed, up = [x for x in words().split('\n') if ':' in x]; a.yes(up == w and 0 < (mins(up) - mins(bed)) % 1440 < 720, f'{bed} to {up}'); a.reopen(); a.yes(wake() == w and w in words(), 'it is forgotten')
+    a.tap(css='#open-set'); a.yes(a.js("document.querySelector('#s-wake').value") == w, 'Settings says another time')
+    a.reopen(); a._mid('#tonight [data-wakeup]', 'center'); a.wait(400); a.drag('#tonight [data-wakeup]', dx=-30); a.yes(wake() < w, 'it does not go back'); a.tap('Undo'); a.yes(wake() == w, 'Undo did not put it back')

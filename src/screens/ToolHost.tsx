@@ -833,6 +833,7 @@ function Reveal({ o, name, doc, bg, ink, onOpen, onGone }: { o: Handed; name: st
 /** The app as it stands in the drawn phone: its own page with what they brought in, as it will be under our strip, and standing still. */
 function pictureOf(id: string, html: string): string {
   return peekDoc(forWhom(html), {}, appSetup(id), appBrought(id), fontById(read<string | null>('app-font:' + id, null)), read<string | null>('app-accent:' + id, null), {
+    foot: true,
     head: "<script>document.documentElement.classList.add('in-strip')</" + 'script>' + (kitOf(html) ? '' : STRIP),
   });
 }

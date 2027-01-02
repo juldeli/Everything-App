@@ -33,12 +33,14 @@ function giveBack(el: HTMLElement): void {
   el.style.transition = el.style.transform = '';
 }
 
-export function usePullDown(sheet: RefObject<HTMLElement | null>, on: boolean, close: () => void): void {
+export function usePullDown(sheet: RefObject<HTMLElement | null>, on: boolean, close: () => void, by = '.k-sheet-head', taken?: (v: boolean) => void): void {
   const quit = useRef(close);
   quit.current = close;
+  const told = useRef(taken); // what stands behind it may have made room for it: whole again while it is drawn away
+  told.current = taken;
   useLayoutEffect(() => {
     const el = sheet.current;
-    const head = el?.querySelector<HTMLElement>('.k-sheet-head');
+    const head = el?.querySelector<HTMLElement>(by);
     if (!on || !el || !head) return;
     if (el.getAnimations().some((a) => !('transitionProperty' in a))) giveBack(el); // opened again while it was still on its way down
     let from: { y: number; had: number; id: number } | null = null;
@@ -77,7 +79,9 @@ export function usePullDown(sheet: RefObject<HTMLElement | null>, on: boolean, c
     const move = (e: PointerEvent) => {
       if (e.pointerId !== from?.id) return;
       last = [...last.filter((k) => e.timeStamp - k[1] < 90), [e.clientY, e.timeStamp]];
+      const was = y;
       put((y = Math.max(0, from.had + e.clientY - from.y)));
+      if (y > 2 && was <= 2) told.current?.(true);
       shade(y);
     };
     const up = (e: PointerEvent) => {
@@ -87,7 +91,7 @@ export function usePullDown(sheet: RefObject<HTMLElement | null>, on: boolean, c
       const v = z[1] > a[1] && e.timeStamp - z[1] < 90 ? (z[0] - a[0]) / (z[1] - a[1]) : 0;
       const h = el.offsetHeight;
       const out = e.type === 'pointerup' && y + v * 499 > h / 2;
-      if (!out && y < 1) return void ((held = false), lift(), giveBack(el));
+      if (!out && y < 1) return void ((held = false), lift(), giveBack(el), told.current?.(false));
       const ms = out ? 280 : 420;
       put(0);
       run = el.animate([{ transform: `translateY(${y}px)` }, { transform: out ? `translateY(${h}px)` : 'none' }], { duration: ms, easing: letGo(v, out ? h - y : -y, ms, out ? '.3, 1' : '.1, 1'), fill: 'both' });
@@ -98,8 +102,8 @@ export function usePullDown(sheet: RefObject<HTMLElement | null>, on: boolean, c
       if (out) {
         gone = true;
         quit.current();
-        window.setTimeout(() => el.isConnected && mine.playState !== 'idle' && ((gone = held = false), lift(), giveBack(el)), 600); // it was asked to stay (somebody's words are in it)
-      } else run.onfinish = () => ((held = false), lift(), giveBack(el));
+        window.setTimeout(() => el.isConnected && mine.playState !== 'idle' && ((gone = held = false), lift(), giveBack(el), told.current?.(false)), 600); // it was asked to stay (somebody's words are in it)
+      } else run.onfinish = () => ((held = false), lift(), giveBack(el), told.current?.(false));
     };
     head.addEventListener('pointerdown', down);
     window.addEventListener('pointermove', move);
@@ -112,5 +116,5 @@ export function usePullDown(sheet: RefObject<HTMLElement | null>, on: boolean, c
       window.removeEventListener('pointerup', up);
       window.removeEventListener('pointercancel', up);
     };
-  }, [on, sheet]);
+  }, [on, sheet, by]);
 }
