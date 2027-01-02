@@ -128,7 +128,11 @@ const openApp = (tool: Tool, e?: { currentTarget: HTMLElement }) => {
     root.style.setProperty('--fy', `${pic.top}px`);
     root.style.setProperty('--fs', String(pic.width / window.innerWidth));
     root.dataset.from = '';
-    window.setTimeout(() => delete root.dataset.from, 1100);
+    // Taken off once the move is over, never in the middle of one that a slow phone began late; and after two seconds if there was no move at all
+    const off = () => (gone.disconnect(), window.clearTimeout(late), delete root.dataset.from);
+    const gone = new MutationObserver((m) => { if (m.some((x) => x.oldValue === 'open') && root.dataset.vt !== 'open') off(); });
+    gone.observe(root, { attributes: true, attributeFilter: ['data-vt'], attributeOldValue: true });
+    const late = window.setTimeout(() => { if (!root.dataset.vt) off(); }, 2000);
   }
   go('t/' + tool.id);
   window.setTimeout(() => write('last-open', tool.id), 700); // as from its card in the library
