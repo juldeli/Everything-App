@@ -7,6 +7,8 @@ for f in sorted(A.glob('*.json')):
     app=f.stem
     if (only and app not in only) or not (B/f.name).exists() or app=='planted': continue
     a,b=json.loads(f.read_text()),json.loads((B/f.name).read_text()); out=[]
+    for z in list(a.values())+list(b.values()):
+        if 'scrolled' in z: z['scrolled']=z['scrolled'][1]<z['scrolled'][0]-9 # a smooth move is caught at another moment each time
     for w in a:
         if w not in b: out.append((w,'cannot be reached any more')); continue
         r,z=a[w],b[w]; d=[]
