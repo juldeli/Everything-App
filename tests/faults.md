@@ -664,3 +664,4 @@ Every fault reported becomes a check that fails the build, never only a written 
 | 1 Jan (Julian's recording, 0:21) | A turning sky on its card in the library stood still after six seconds | `tests/lib2.py` lives |
 | 1 Jan (Julian's recording, 6:09) | Closing "Reading what you asked" was a cut to a bare page | `tests/jumps.py` make (it slides away over the first screen, their words in its box) |
 | 1 Jan (the ten moves he sent) | A tapped idea was in the sentence with nothing that showed it going there | `tests/jumps.py` make (it flies into the box, and two quick taps leave nothing half said) |
+| 2 Jan (the button test) | Remove from my recipes on a recipe never kept; Undo of a deleted tag left another one chosen; "Check jobs first" turned off let every waiting job count with no way back; pasted words lost when the phone closed the app; the week's circles were buttons that did nothing | `tests/mended/` meals, focus, chores, flashcards |

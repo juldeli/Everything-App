@@ -222,3 +222,10 @@ def the_dial_words_stay_inside_the_marks(a):
 def the_dial_is_whole_beside_customise(a):
     "With Customise open the pot stood over the tabs and the time over the marks."
     a.open(w=375, h=280); a.yes(a.js("document.querySelector('#plant').getBoundingClientRect().top > document.querySelector('#modes').getBoundingClientRect().bottom"), 'the pot is over the tabs')
+
+
+def undo_of_a_deleted_tag_chooses_it_again(a):
+    "The tag in use came back with Undo, and another one stayed chosen (the button test, 2 January 2027)."
+    a.open(_kept(tag='mine', tags=[{'id': 'study', 'name': 'Study', 'color': '#c0693f'}, {'id': 'mine', 'name': 'French', 'color': '#3f67b5'}, {'id': 'other', 'name': 'Other', 'color': '#7a6a5a'}]))
+    a.js("document.querySelector('[data-settings]').click()"); a.wait(700); a.js("document.querySelector('#st-tags [data-et=mine]').click()"); a.wait(700); a.tap(css='#g2-del'); now = lambda: next(v for v in a.saved.values() if isinstance(v, dict) and 'tags' in v)
+    a.yes(now()['tag'] == 'study', 'it is not deleted'); a.tap('Undo'); a.yes(now()['tag'] == 'mine', 'another tag is chosen')

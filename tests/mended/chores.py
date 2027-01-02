@@ -408,3 +408,10 @@ def grown_ups_get_their_own_words(a):
 def a_chart_from_before_is_still_for_children(a):
     "A chart saved before there was a choice keeps its words."
     a.open(_family()); _settings(a); t = a.js("document.querySelector('#set').innerText"); a.yes('Add a child' in t and 'Pocket money' in t, t[:300])
+
+
+def check_jobs_first_turned_off_can_be_undone(a):
+    "Every waiting job counted at once, and turning it on again did not bring them back (the button test, 2 January 2027)."
+    a.open(_family(done=_done('2026-12-15', st='wait')), at='2026-12-15T09:41'); _settings(a); a.js("document.querySelector('#st-check').click()"); a.wait(500)
+    st = lambda: a.saved[KEY]['done']['2026-12-15']['bed_maya'].get('st')
+    a.yes(st() is None, 'it still waits'); a.yes('1 waiting job counts now' in a.text(), 'it does not say so'); a.tap('Undo'); a.yes(st() == 'wait' and a.saved[KEY]['check'], 'Undo did not put it back')
