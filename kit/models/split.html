@@ -1090,8 +1090,8 @@ html[data-dark] { --owed: #3ecf9b; --owe: #ff8c55; --lift: 0 0 0 .5px var(--line
     refresh(); setTimeout(function () { UI.sheet('sh-rdel'); }, 260);
   }
   function delPay(g, id) {
-    var i = g.pays.findIndex(function (p) { return p.id === id; }); if (i < 0) return; var p = g.pays.splice(i, 1)[0]; save(); refresh();
-    UI.toast('Payment deleted', { undo: function () { g.pays.splice(i, 0, p); save(); refresh(); } });
+    var i = g.pays.findIndex(function (p) { return p.id === id; }); if (i < 0) return; var arch = g.arch, p = g.pays.splice(i, 1)[0]; save(); refresh();
+    UI.toast('Payment deleted', { undo: function () { g.pays.splice(i, 0, p); g.arch = arch; save(); refresh(); } });
   }
 
   function renderBal(g) {
@@ -1456,11 +1456,12 @@ html[data-dark] { --owed: #3ecf9b; --owe: #ff8c55; --lift: 0 0 0 .5px var(--line
     if (YF.from === YF.to) { UI.toast('Select two different people'); return; }
     var was = YF.p ? JSON.parse(JSON.stringify(YF.p)) : null, p = YF.p || { id: uid(), at: Date.now() };
     p.from = YF.from; p.to = YF.to; p.amt = rnd(A, dec(g.cur)); p.how = YF.how; p.date = YF.date;
+    var arch = g.arch; // a group put away comes back when money is owed in it again, and Undo puts it away once more
     if (!YF.p) { g.pays.push(p); just(p.id); }
     save(); UI.close('sh-pay'); refresh(); if (YF.after) YF.after();
     var done = !settle(g).length && g.items.length;
     if (done && !was) party();
-    UI.toast(done && !was ? 'Everyone’s settled up in ' + (g.solo ? 'your costs with ' + g.name : g.name) : who(g, p.from, true) + ' paid ' + who(g, p.to) + ' ' + money(p.amt, g.cur), { undo: function () { if (was) { Object.keys(was).forEach(function (k) { p[k] = was[k]; }); } else { var i = g.pays.indexOf(p); if (i >= 0) g.pays.splice(i, 1); } save(); refresh(); if (YF && YF.after) YF.after(); } });
+    UI.toast(done && !was ? 'Everyone’s settled up in ' + (g.solo ? 'your costs with ' + g.name : g.name) : who(g, p.from, true) + ' paid ' + who(g, p.to) + ' ' + money(p.amt, g.cur), { undo: function () { if (was) { Object.keys(was).forEach(function (k) { p[k] = was[k]; }); } else { var i = g.pays.indexOf(p); if (i >= 0) g.pays.splice(i, 1); } g.arch = arch; save(); refresh(); if (YF && YF.after) YF.after(); } });
   };
   $('#y-del').onclick = function () { var g = YF.g, p = YF.p; if (!p) return; UI.close('sh-pay'); delPay(g, p.id); };
 

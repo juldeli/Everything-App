@@ -503,7 +503,7 @@ def seen(b, o):
         a, z = im.getpixel((20, 40)), im.getpixel((20, 120))
         yes(max(abs(x - y) for x, y in zip(a, z)) < 12, f'pulled down, a band of {a} stands over a picture of {z}')
         s.end('pulled')
-    # What is tapped is what is read, also while the next one is being typed.
+    # A tap on the phone shows the next app (since 1 January 2027; before, it wrote the words): the box stays empty and another wish is typed.
     s = phone(b, o, at='#/start')
     p = s.p
     p.wait_for_selector('.h-start .ri-phone', timeout=15000)
@@ -514,10 +514,10 @@ def seen(b, o):
             yes(False, 'nothing is ever typed on the first screen')
             break
         read, got = p.evaluate("""async () => { const t = document.querySelector('.ri-type').textContent.trim(), e = document.querySelector('.ri-phone'), r = e.getBoundingClientRect(), o = { bubbles: true, cancelable: true, pointerId: 1, isPrimary: true, pointerType: 'touch', button: 0, clientX: r.left + 40, clientY: r.top + 60 };
-          e.dispatchEvent(new PointerEvent('pointerdown', o)); e.dispatchEvent(new PointerEvent('pointerup', o)); e.dispatchEvent(new MouseEvent('click', o)); await new Promise((k) => setTimeout(k, 150)); return [t, document.querySelector('.h-start textarea').value]; }""")
-        yes(got.startswith(read.rstrip('|')), f'the box says "{read}", and a tap on the phone writes "{got}"')
-        p.fill('.h-start textarea', '')
-        p.evaluate('() => document.activeElement.blur()')
+          e.dispatchEvent(new PointerEvent('pointerdown', o)); e.dispatchEvent(new PointerEvent('pointerup', o)); e.dispatchEvent(new MouseEvent('click', o)); await new Promise((k) => setTimeout(k, 400)); return [t, document.querySelector('.h-start textarea').value]; }""")
+        yes(got == '', f'the box says "{read}", and a tap on the phone writes "{got}"')
+        try: p.wait_for_function("(was) => { const t = (document.querySelector('.ri-type')?.textContent || '').trim().replace('|', ''); return t.length > 4 && !t.startsWith(was) && !was.startsWith(t); }", arg=read.rstrip('|')[:12], timeout=3500)
+        except Exception: yes(False, f'the box says "{read}", and a tap on the phone does not bring the next one')
     ink = p.evaluate("() => getComputedStyle(document.querySelector('.h-start textarea')).caretColor")
     yes(ink == 'rgb(255, 90, 60)', f'the cursor in the box is {ink}')
     s.end('typed')

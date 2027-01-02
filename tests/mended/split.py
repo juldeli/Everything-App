@@ -180,3 +180,11 @@ def the_line_between_two_is_pulled(a):
     "Sixty to forty between two people was typed twice, and had to add up (1 January 2027)."
     a.open(_data(_g(names=('Sam',), items=[_x('p', 'Pizza', 12, 'flat0', n=2)]))); _group(a, 'flat'); _cost(a, 'Rent', '100', save=False); a.tap(css='#x-mode [data-m=pc]'); v = lambda: [int(float(x)) for x in a.js("[...document.querySelectorAll('#x-split [data-s]')].map(e => e.value)")]
     a.yes(v() == [50, 50], str(v())); a.drag('#x-split .bar', dx=70); a.yes(v()[0] > 55 and sum(v()) == 100 and v()[0] % 5 == 0, f'pulled it is {v()}'); a.tap(css='#x-save'); got = [x for x in _kept(a)[0]['items'] if x['t'] == 'Rent'][0]['split']; a.yes(got['mode'] == 'pc', str(got))
+
+
+def undo_puts_a_settled_group_away_again(a):
+    "A payment written down, or deleted, in a group that was put away brought it back, and Undo left it there."
+    a.open(_data(_g(names=('Priya',), items=[_x('t', 'Taxi', 60, 'flat0', n=2)], pays=[{'id': 'y', 'from': 'flat1', 'to': 'flat0', 'amt': 30, 'date': '2026-12-11', 'at': 1796990000000, 'how': 'cash'}], arch=True), _g('new')))
+    a.tap(css='#h-arch'); a.wait(500); _group(a, 'flat'); a.tap(css='#g-list [data-py]'); _fill(a, '#y-amt', '10'); a.tap(css='#y-save'); a.wait(300)
+    a.yes(not _kept(a)[0].get('arch'), 'money is owed in it and it is still put away'); a.tap('Undo'); a.wait(300); a.yes(_kept(a)[0].get('arch') is True and _kept(a)[0]['pays'][0]['amt'] == 30, 'Undo leaves it out')
+    a.tap(css='#g-list [data-py]'); a.tap(css='#y-del'); a.wait(300); a.yes(not _kept(a)[0].get('arch') and not _kept(a)[0]['pays'], 'the payment is not deleted, or it is still put away'); a.tap('Undo'); a.wait(300); a.yes(_kept(a)[0].get('arch') is True and len(_kept(a)[0]['pays']) == 1, 'Undo of a deleted payment leaves it out')

@@ -177,6 +177,12 @@ def p_wide(b):
         w.enter('calories1')
         is_(where + ', the open app', side('.ap-frame')[0::2], [0, W])
         w.page.locator('.ap-hb button').nth(-2).click()
+        w.page.wait_for_selector('.pp-box .mn-card')  # its settings are a page since 1 January 2027: a column of 640 as every other
+        w.page.wait_for_function("() => Math.abs(document.querySelector('.pp-box').getBoundingClientRect().left) < 0.1")  # it has come in from the side
+        w.wait(200)
+        r = side('.pp-box .mn-card')
+        if r[2] > 640 or abs(r[0] * 2 + r[2] - W) > 2: fault(where, f'the rows of an app\'s settings are at {r}: a column of 640 at most, in the middle')
+        w.page.get_by_text('Daily reminder', exact=True).last.click()
         w.page.wait_for_selector('.k-sheet')
         w.page.wait_for_function("() => { const r = document.querySelector('.k-sheet').getBoundingClientRect(), at = r.top + ',' + r.height; window.__same = window.__at === at ? (window.__same || 0) + 1 : 0; window.__at = at; return window.__same > 5 && !document.querySelector('.k-sheet').getAnimations().some((a) => a.playState === 'running' || a.pending); }", polling=50, timeout=9000)  # it stands still: a fixed 450 ms once measured it on its way in a slow cloud, and on 25 December WebKit held the first frame of the move, 40 px low, for 300 ms
         s = side('.k-sheet')
@@ -185,6 +191,7 @@ def p_wide(b):
         elif s[2] != W or abs(s[1] + s[3] - H) > 0.6: fault(where, f'the sheet is at {s}: on a narrow window it is the phone\'s own, down to the edge')
         w.page.keyboard.press('Escape')
         w.wait(400)
+        if w.page.locator('.pp-box .mn').count(): w.page.keyboard.press('Escape'); w.wait(700)
     # With the keyboard up the box and its button are in view.
     for W, H, up in ((820, 1180, 330), (1180, 820, 420)):
         w.page.set_viewport_size({'width': W, 'height': H})
