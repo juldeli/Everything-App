@@ -1,0 +1,8 @@
+frozen:
+10:14:59 bootstatus CDAFAD62-9CA9-4E8B-ADA6-D281F7D0C3B2 -b: 219 seconds
+10:16:07 launch CDAFAD62-9CA9-4E8B-ADA6-D281F7D0C3B2 com.apple.Preferences: 67 seconds
+10:17:50 launch CDAFAD62-9CA9-4E8B-ADA6-D281F7D0C3B2 com.apple.Preferences: 80 seconds
+10:19:29 uninstall CDAFAD62-9CA9-4E8B-ADA6-D281F7D0C3B2 com.juldeli.everything: took longer than 60 seconds
+10:21:47 install CDAFAD62-9CA9-4E8B-ADA6-D281F7D0C3B2 /tmp/everything-cloud/frozen/App.app: 138 seconds
+10:22:57 get_app_container CDAFAD62-9CA9-4E8B-ADA6-D281F7D0C3B2 com.juldeli.everything: 45 seconds
+selftest:
