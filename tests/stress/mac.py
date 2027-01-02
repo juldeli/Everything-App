@@ -111,7 +111,7 @@ def way_in(part):
     if not press(part, AGE, SURE, '18 or over'): return False
     if not press(part, SURE, WAY + '|^Continue$', 'Yes, that is right', 45): return False  # Apple's own age question comes in between where there is one
     if find(tree(part), r'^Continue$') and not press(part, r'^Continue$', WAY, 'Continue', 45): return False
-    if not press(part, WAY, r'^Pick an app$', 'See apps that still open'): return False
+    if not press(part, WAY, r'^(Pick an app|Start with one of these)$', 'See apps that still open'): return False
     if not in_view(part, TODO): note(part, 'NOT SEEN: To Do in the list'); return False
     if not press(part, TODO, ADD, 'To Do'): return False
     nap(4)
@@ -214,7 +214,7 @@ def long():
     shim = pathlib.Path(cloud.WORK, 'shim'); shim.mkdir(parents=True, exist_ok=True); shutil.copy(HERE / 'idb-shim.sh', shim / 'idb'); (shim / 'idb').chmod(0o755)
     env = {'REAL_IDB': shutil.which('idb') or 'idb', 'SHIM_LOG': str(pathlib.Path(cloud.WORK, 'shim.log')), 'PATH': f'{shim}{os.pathsep}{os.environ["PATH"]}'}
     logs = pathlib.Path.home() / 'Library/Logs/DiagnosticReports'
-    def crashes(): return {f for f in logs.glob('*.ips') if re.match(r'(App|Everything|com\.apple\.WebKit)', f.name)}
+    def crashes(): return {f for f in logs.glob('*.ips') if re.match(r'(App|Everything|com\.apple\.WebKit)[-_.]', f.name)}
     phone, reports = None, crashes()
     while time.time() < stop:
         rounds += 1
@@ -236,10 +236,29 @@ def long():
         else:
             bad = [words(e) for e in els if re.search(r'\bNaN\b|\bundefined\b|Invalid Date|\[object ', words(e))]
             if bad: faults.append(f'round {rounds}: {bad[:2]}'); note(part, 'FAULT ' + faults[-1]); phone.shot(f'long-{rounds}-words')
-        if rounds % 5 == 0: phone.shot(f'long-{rounds}')
+        # A picture taken at once shows the app's own opening, black on a phone that a swipe has put in the dark (1 January 2027). So it is given time, and then has to have drawn.
+        drawn = until(lambda: phone.shot(f'long-{rounds}') and not cloud.empty(SHOTS / f'long-{rounds}.png'), 60, 4)
+        if not drawn: faults.append(f'round {rounds}: still one colour a minute after opening again'); note(part, 'FAULT ' + faults[-1])
         note(part, f'Round {rounds}: {n} moves, {taps} in all, {len(faults)} faults')
     note(part, f'DONE: {rounds} rounds, {taps} moves, {len(faults)} faults')
     return 1 if faults or not taps else 0
+
+
+def opens():
+    """Opened again and again, in the light and in the dark: what the screen shows after 1, 4 and 12 seconds, and whether it is ever left on one colour."""
+    part = 'opens'; phone = fresh(part); bad = 0
+    if not phone: return 1
+    phone.launch()
+    if not seen(part, AGE, 300): note(part, 'The first screen never came')
+    for n in range(int(os.environ.get('TIMES', '10'))):
+        look = ('light', 'dark')[n % 2]; cloud.sim('ui', U, 'appearance', look); phone.stop(); nap(2); phone.launch(); t = time.time(); one = []
+        for at in (1, 4, 12):
+            nap(max(0, at - (time.time() - t))); name = f'opens-{n}-{look}-{at}'; phone.shot(name)
+            if cloud.empty(SHOTS / f'{name}.png'): one.append(at)
+        late = one and one[-1] == 12 and not until(lambda: phone.shot(f'opens-{n}-{look}-late') and not cloud.empty(SHOTS / f'opens-{n}-{look}-late.png'), 60, 4)
+        bad += bool(late); note(part, f'{"FAULT " if late else ""}Opened {n + 1}, {look}: one colour at {one or "no time"}' + (', and still a minute later' if late else ''))
+    cloud.sim('ui', U, 'appearance', 'light'); note(part, f'DONE: {bad} left on one colour')
+    return 1 if bad else 0
 
 
 def skill():
@@ -260,7 +279,7 @@ def skill():
             if code == 0 and seen(part, then, 15): note(part, f'"{name}": its navigator said "{(out.strip().splitlines() or ["nothing"])[-1][:140]}", so it was told the place, {x}, {y}'); return 'place'
         note(part, f'"{name}": not by name, not at {at}. Its navigator: {out.strip()[-200:]}')
         return ''
-    if not (tap('18 or over', SURE) and tap('Yes, that is right', WAY + '|^Continue$') and (not find(tree(part), r'^Continue$') or tap('Continue', WAY)) and tap('See apps that still open', r'^Pick an app$')): return end(part, False, 'stopped on the way to the list', film)
+    if not (tap('18 or over', SURE) and tap('Yes, that is right', WAY + '|^Continue$') and (not find(tree(part), r'^Continue$') or tap('Continue', WAY)) and tap('See apps that still open', r'^(Pick an app|Start with one of these)$')): return end(part, False, 'stopped on the way to the list', film)
     if not in_view(part, TODO): return end(part, False, 'To Do was not found in the list', film)
     row = next(words(e) for e in tree(part) if re.search(TODO, words(e)))
     if not tap(row, ADD): return end(part, False, 'To Do did not open', film)
@@ -295,4 +314,4 @@ def verdict():
 
 if __name__ == '__main__':
     SHOTS.mkdir(parents=True, exist_ok=True)
-    sys.exit({'quiet': quiet, 'xcmonkey': xcmonkey, 'long': long, 'skill': skill, 'maestro': maestro, 'verdict': verdict}[sys.argv[1]]())
+    sys.exit({'quiet': quiet, 'xcmonkey': xcmonkey, 'long': long, 'opens': opens, 'skill': skill, 'maestro': maestro, 'verdict': verdict}[sys.argv[1]]())

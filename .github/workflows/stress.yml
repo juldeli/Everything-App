@@ -16,6 +16,9 @@ on:
       plant:
         description: 'for buttons: yes plants one fault in each app first, at a place drawn by lot (the number of the run is the lot)'
         default: 'no'
+      minutes:
+        description: 'for mac: how long the random taps go on'
+        default: '240'
   push:
     branches: [stress]
 
@@ -211,10 +214,15 @@ jobs:
         timeout-minutes: 35
         run: python3 tests/stress/mac.py xcmonkey
 
+      - name: Opened again and again, in the light and in the dark
+        if: ${{ !cancelled() && steps.quiet.outcome == 'success' && steps.phone.outcome == 'success' }}
+        timeout-minutes: 25
+        run: python3 tests/stress/mac.py opens
+
       - name: xcmonkey taps at random for hours
         if: ${{ !cancelled() && steps.quiet.outcome == 'success' && steps.phone.outcome == 'success' }}
         timeout-minutes: 260
-        run: MINUTES=240 python3 tests/stress/mac.py long
+        run: MINUTES=${{ inputs.minutes || '240' }} python3 tests/stress/mac.py long
 
       - uses: actions/upload-artifact@v5
         if: always()
