@@ -1,0 +1,6 @@
+1 of 1 parts passed, on aabe7c7c88e9ef9e35c4a04b5a12f445274474d5
+10 minutes in all, 2 of them lost to waiting (8 minutes of work on 20 machines)
+slowest: quick 8
+first to start: quick
+
+passed       quick, 414 seconds
