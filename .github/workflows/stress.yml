@@ -80,7 +80,11 @@ jobs:
   again:
     if: ${{ inputs.what == 'again' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        go: [1, 2, 3]
     env:
       PLAYWRIGHT: 1.63.0
       CHROME: 158.0.8127.107
@@ -102,7 +106,10 @@ jobs:
       - run: npm ci
       - run: bash scripts/browsers.sh
       - run: bash scripts/kit-build.sh
-      - run: cd tests/stress/right && for i in 1 2 3 4; do KIT=$GITHUB_WORKSPACE/kit/out ENGINE=webkit python3 kicks.py 60 pregnancy Kicks Back & done; wait
+      - run: cd tests/stress/right && KIT=$GITHUB_WORKSPACE/kit/out ENGINE=webkit python3 walks.py --kill
+      - run: |
+          cd tests/stress/right; export ENGINE=webkit SECS=2700 MOST=1000
+          for i in 1 2 3 4; do cp -r $GITHUB_WORKSPACE/kit/out /tmp/kit$i; KIT=/tmp/kit$i python3 walks.py pregnancy & done; wait
 
   tools:
     if: ${{ inputs.what != 'buttons' && inputs.what != 'again' }}
