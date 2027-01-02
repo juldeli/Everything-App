@@ -9,7 +9,7 @@ import os,sys,re,json,time,pathlib,collections,datetime,traceback
 from playwright.sync_api import sync_playwright
 H=pathlib.Path(__file__).resolve().parent; KIT=pathlib.Path(os.environ.get('KIT','/tmp/brk/new/kit/out')); LIST=pathlib.Path(os.environ.get('LIST',H/'list')); ENGINE=os.environ.get('ENGINE','chromium'); SECS=float(os.environ.get('SECS','900')); MOST=int(os.environ.get('MOST','420')); DEEP=int(os.environ.get('DEEP','6'))
 NOW=datetime.datetime(2026,12,16,9,41,tzinfo=datetime.timezone.utc); T0=int(NOW.timestamp()*1000)
-INIT="""(()=>{let a=12345;Math.random=()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+INIT="""(()=>{let a=%d;Math.random=()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
 document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('a[href]');if(a&&!a.getAttribute('href').startsWith('#')){e.preventDefault();window.__calls=(window.__calls||0)+1;__did.push('link '+a.getAttribute('href').slice(0,60))}},true);
 window.__did=[];navigator.vibrate=()=>true;window.__kept=%s;const c=(n,r)=>async(...x)=>{__did.push(n);return r};
 window.host={units:'uk',money:'£',sos:'',get:k=>Promise.resolve(k in __kept?__kept[k]:null),set:(k,v)=>{const t=JSON.stringify(v===undefined?null:v);__kept[k]=JSON.parse(t);return Promise.resolve(true)},web:c('web',{ok:false,why:'network'}),ai:c('ai',{ok:false,why:'network'}),food:c('food',{ok:false,why:'network'}),photo:c('photo',null),importRows:c('import',null),adult:async()=>true};
@@ -19,8 +19,9 @@ SEE="""()=>{const v=e=>e.checkVisibility({opacityProperty:true,visibilityPropert
 const tst=[...document.querySelectorAll('.ui-toast')].filter(v).map(e=>e.innerText.replace(/\\s+/g,' ').trim()).join(' / ');
 const sq='.ui-sheet,.ui-menu,.ui-alert,[role=dialog]';const atop=[.5,.72,.9].map(f=>{const t=document.elementFromPoint(innerWidth/2,innerHeight*f);return t&&t.closest(sq)}).find(e=>e&&v(e));const sh=atop||[...document.querySelectorAll(sq)].filter(e=>v(e)&&on(e)).pop();const sc=[...document.querySelectorAll('.ui-screen')].filter(e=>v(e)&&on(e)).pop();const box=sh||sc||document.body;
 const h=box.querySelector('h1,h2,.ui-nav-title');const inp=[...box.querySelectorAll('input,textarea,select')].filter(e=>v(e)&&!e.disabled&&!e.readOnly&&!['hidden','checkbox','radio','file','range','color'].includes(e.type)).map(e=>{window.__i=(window.__i||0)+1;e.setAttribute('data-r',__i);return{i:__i,tag:e.tagName,type:e.type,mode:e.inputMode,val:e.value}});
-let lk=7;for(const e of box.querySelectorAll('*')){if(!v(e))continue;const c=(e.getAttribute('class')||'')+(e.getAttribute('aria-pressed')||e.getAttribute('aria-checked')||e.getAttribute('aria-selected')||'')+(e.disabled?'x':'');for(let i=0;i<c.length;i++)lk=(lk*31+c.charCodeAt(i))|0;lk=(lk*33+1)|0}
-return{look:lk,where:((h&&h.innerText||box.getAttribute('aria-label')||'').replace(/\\s+/g,' ').trim()).slice(0,40),sheet:!!sh,toast:tst,text:(box.innerText||'').replace(/\\s+/g,' ').trim(),did:__did.splice(0),vals:[...box.querySelectorAll('input,textarea')].filter(v).map(e=>e.type=='checkbox'?e.checked:e.value),inp,on:[...box.querySelectorAll('.on,[aria-pressed=true],[aria-checked=true],[aria-selected=true]')].filter(v).map(e=>(e.getAttribute('aria-label')||e.innerText||e.className+'').replace(/\\s+/g,' ').trim().slice(0,30))}}"""
+let lk=7;for(const e of document.body.querySelectorAll('*')){if(!v(e)||e.closest('.ui-toast'))continue;const c=(e.getAttribute('class')||'')+(e.getAttribute('aria-pressed')||e.getAttribute('aria-checked')||e.getAttribute('aria-selected')||'')+(e.disabled?'x':'');for(let i=0;i<c.length;i++)lk=(lk*31+c.charCodeAt(i))|0;lk=(lk*33+1)|0}
+const page=[...document.body.children].filter(e=>!e.classList.contains('ui-toast')&&v(e)).map(e=>e.innerText||'').join(' ').replace(/\\s+/g,' ').trim();
+return{look:lk,page,where:((h&&h.innerText||box.getAttribute('aria-label')||'').replace(/\\s+/g,' ').trim()).slice(0,40),sheet:!!sh,toast:tst,text:(box.innerText||'').replace(/\\s+/g,' ').trim(),did:__did.splice(0),vals:[...box.querySelectorAll('input,textarea')].filter(v).map(e=>e.type=='checkbox'?e.checked:e.value),inp,on:[...box.querySelectorAll('.on,[aria-pressed=true],[aria-checked=true],[aria-selected=true]')].filter(v).map(e=>(e.getAttribute('aria-label')||e.innerText||e.className+'').replace(/\\s+/g,' ').trim().slice(0,30))}}"""
 ID=re.compile(r'(?=[a-z0-9]*\d)(?=[a-z0-9]*[a-z])[a-z0-9]{6,11}')
 def say(v):
     """A value as it is written in the list: times as minutes from now, ids as #."""
@@ -74,7 +75,7 @@ class App:
         if s.ctx: s.ctx.close()
         s.ctx=s.b.new_context(viewport={'width':402,'height':760},has_touch=True,locale='en-GB',timezone_id='Europe/London',reduced_motion='reduce',is_mobile=True); p=s.p=s.ctx.new_page(); p.set_default_timeout(4000)
         p.on('pageerror',lambda e: s.errs.append(str(e)[:200])); p.on('dialog',lambda d:d.dismiss())
-        p.clock.install(time=NOW-datetime.timedelta(seconds=5)); p.clock.pause_at(NOW); p.add_init_script(INIT%json.dumps(store)); p.goto((KIT/f'__r_{s.name}{w}.html').as_uri()); s.wait(900); s.see0=None
+        p.clock.install(time=NOW-datetime.timedelta(seconds=5)); p.clock.pause_at(NOW); p.add_init_script(INIT%(12345 if w else 777,json.dumps(store))); p.goto((KIT/f'__r_{s.name}{w}.html').as_uri()); s.wait(900); s.see0=None
     def kept(s): return json.loads(s.p.evaluate('JSON.stringify(window.__kept)'))
     def see(s): return s.p.evaluate(SEE)
     def find(s): return s.p.evaluate(FIND)
@@ -118,8 +119,8 @@ def walk(a):
         if not go(path): return None
         b4=a.kept(); s4=a.see()
         if not a.tap(x): return None
-        N+=1; s=a.see(); k=a.kept(); row={'changed':diff(b4,k),'where':s['where'],'toast':s['toast'],'did':s['did'],'text':s['text'],'on':s['on'],'vals':s['vals'],'look':s['look']}
-        if s['text']==s4['text'] and s['vals']==s4['vals'] and s['on']==s4['on'] and s['look']==s4['look'] and not row['changed'] and s['toast']==s4['toast'] and not s['did']: row['dead']=True
+        N+=1; s=a.see(); k=a.kept(); row={'changed':diff(b4,k),'where':s['where'],'toast':s['toast'],'did':s['did'],'text':s['text'],'on':s['on'],'vals':s['vals'],'look':s['look'],'page':s['page']}
+        if s['text']==s4['text'] and s['page']==s4['page'] and s['vals']==s4['vals'] and s['on']==s4['on'] and s['look']==s4['look'] and not row['changed'] and s['toast']==s4['toast'] and not s['did']: row['dead']=True
         if a.hit is False and row.get('dead'): row['stopped']='the finger landed on another button'
         if a.errs: row['crash']=a.errs[:2]; a.errs.clear()
         c=a.find(); pp=path+(x,); nk=nkey(s,c); fresh=nk not in seen
@@ -192,7 +193,7 @@ def main():
                     if w not in rows: wrong.append((w,'cannot be reached any more')); continue
                     z=rows[w]
                     for k in sorted(set(r)|set(z)):
-                        if r.get(k)!=z.get(k): wrong.append((w,f'{k}: should be {json.dumps(r.get(k),ensure_ascii=False)[:160]}, is {json.dumps(z.get(k),ensure_ascii=False)[:160]}' if k not in('text','home') else f'{k}: '+words(r.get(k) or '',z.get(k) or '')))
+                        if r.get(k)!=z.get(k): wrong.append((w,f'{k}: should be {json.dumps(r.get(k),ensure_ascii=False)[:160]}, is {json.dumps(z.get(k),ensure_ascii=False)[:160]}' if k not in('text','home','page') else f'{k}: '+words(r.get(k) or '',z.get(k) or '')))
                 for w in rows:
                     if w not in old: wrong.append((w,'was not there before'))
                 bad+=len(wrong)>0
