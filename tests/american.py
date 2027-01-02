@@ -18,6 +18,7 @@ MON = r'(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|June?|July?|Aug(
 BAD = re.compile(r'\b(?:(?:[1-9]|[12]\d|3[01])(?:st|nd|rd|th)? ' + MON + r'|colou?rs?(?<=ours|lour)|favourites?|mum|maths|practise|nappy|nappies|ticked|untick|tick (?:off|it|the|a|them|one)|(?:kilo|centi)?metres?|(?:milli)?litres?|petrol|'
                  r'broadband|takeaways?|crisps|courgettes?|aubergines?|porridge|yoghurt|trousers|fortnight\w*|council tax|TV licence|pocket money|GP|111|999|A&E|labour|neighbours?|centre|cancell(?:ed|ing)|flatmates?|chemist|'
                  r'bin bags|hoover|jacket potato|mince|prawns?|spring onions?|trainers|bank holiday|GCSEs?|A.levels?|revis(?:e|ed|ion)|half.term|aeroplane|organis\w+|recognis\w+|analys(?:e|ed)|licence|grey)\b', re.I)
+NOCOMMA = re.compile(r'\b(?:Mon|Tues|Wednes|Thurs|Fri|Satur|Sun)day ' + MON + r' \d')  # "Tuesday January 12": an American writes a comma (2 January 2027)
 AWAY = re.compile(r'\b(?:GPs?|111|999|A&E|MATB1|health visitor|red book|NHS dental|early October)\b|0303 003|0800 0147')
 FINE = {'pregnancy': r'NHS|GP|111|999|labour ward', 'revision': r'Organisation|GCSE|A.level|revis', 'brief': r'mince', 'countdown': r'\d+ May|May 1'}  # what is said to be the UK's own. Naming the NHS as a source is fine, and so is a choice of pounds
 SEE = '''() => { const o = [], w = document.createTreeWalker(document.body, 5); let n; while ((n = w.nextNode())) { if (n.nodeType === 1) { for (const k of ['aria-label', 'placeholder']) if (n.getAttribute(k) && n.checkVisibility()) o.push(n.getAttribute(k)); }
@@ -34,6 +35,8 @@ def look(app, p, where):
     # the UK's health service named outside the list of sources (Pregnancy says there whose they are)
     for t in p.evaluate("() => [...document.querySelectorAll('p,span,small,div,b,h2,h3')].filter((e) => !e.children.length && /\\bNHS\\b/.test(e.textContent) && !e.closest('[id*=src]') && e.checkVisibility()).map((e) => e.textContent.trim())"): bad.setdefault((app, 'nhs'), (t[:130], where))
     for t in p.evaluate(SEE):
+        m = NOCOMMA.search(t)
+        if m: bad.setdefault((app, 'no comma'), (t[:130], where))
         m = BAD.search(t)
         if m and not (app in FINE and re.search(FINE[app], m.group(0), re.I)): bad.setdefault((app, m.group(0).lower() if not m.group(0)[0].isdigit() else 'a day'), (t[:130], where))
 apps = [a for a in sorted(p.stem for p in (ROOT / 'kit/models').glob('*.html') if re.fullmatch(r'[a-z]+', p.stem)) if not A or a in A]

@@ -910,12 +910,12 @@ way: a spring's last hundredths are not seen. 567 in the styles, 66 started by a
 | `el, line 146` | src/lib/glide.ts, opening and closing an app | many | 200 |
 | `x, line 154` | src/lib/glide.ts, opening and closing an app | many | worked out on the way |
 | `wrap, line 18` | src/lib/pull.ts, a sheet | many | 1 |
-| `el, line 93` | src/lib/pull.ts, a sheet | many | worked out on the way |
+| `el, line 97` | src/lib/pull.ts, a sheet | many | worked out on the way |
 | `el, line 178` | src/lib/rise.ts, first time, making and paying | rare | worked out on the way |
-| `d, line 429` | src/lib/rise.ts, first time, making and paying | rare | worked out on the way |
+| `d, line 451` | src/lib/rise.ts, first time, making and paying | rare | worked out on the way |
 | `document.documentElement, line 200` | src/lib/router.ts, opening and closing an app | many | worked out on the way |
 | `dot, line 64` | src/lib/stop.ts, first time, making and paying | rare | worked out on the way |
-| `e, line 451` | src/lib/tour-run.js, first time, making and paying | rare | 200 |
+| `e, line 463` | src/lib/tour-run.js, first time, making and paying | rare | 200 |
 | `left, line 576` | src/pieces/AskPics.tsx, first time, making and paying | rare | 260 |
 | `ring, line 496` | src/pieces/Back.tsx, first time, making and paying | rare | 150 |
 | `ring, line 497` | src/pieces/Back.tsx, first time, making and paying | rare | 520 |
@@ -963,7 +963,7 @@ way: a spring's last hundredths are not seen. 567 in the styles, 66 started by a
 | `x, line 772` | src/screens/ToolHost.tsx, opening and closing an app | many | 400 |
 | `c, line 206` | src/screens/You2.tsx, menus and You | daily | 900 |
 | `s, line 83` | src/ui/Swap.tsx, menus and You | daily | worked out on the way |
-| `g, line 909` | kit/v1/kit.js, every mini app | many | 240 |
-| `n, line 915` | kit/v1/kit.js, every mini app | many | 280 |
-| `c, line 953` | kit/v1/kit.js, every mini app | many | worked out on the way |
-| `c, line 954` | kit/v1/kit.js, every mini app | many | worked out on the way |
+| `g, line 911` | kit/v1/kit.js, every mini app | many | 240 |
+| `n, line 917` | kit/v1/kit.js, every mini app | many | 280 |
+| `c, line 955` | kit/v1/kit.js, every mini app | many | worked out on the way |
+| `c, line 956` | kit/v1/kit.js, every mini app | many | worked out on the way |

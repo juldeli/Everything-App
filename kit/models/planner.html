@@ -584,7 +584,7 @@ html.in-host #d-mon svg { width: 22px; height: 22px; }
     var near = V.day === today() ? 'Today' : V.day === addDays(today(), 1) ? 'Tomorrow' : V.day === addDays(today(), -1) ? 'Yesterday' : '';
     var full = { day: 'numeric', month: 'long' }; if (near) full.weekday = 'long'; else if (d.getFullYear() !== new Date().getFullYear()) full.year = 'numeric';
     $('#d-day').textContent = near || d.toLocaleDateString('en-GB', { weekday: 'long' });
-    $('#d-mon').innerHTML = '<span>' + d.toLocaleDateString('en-GB', full).replace(',', '') + '</span>' + icon('forward');
+    $('#d-mon').innerHTML = '<span>' + d.toLocaleDateString('en-GB', full).replace(/, (?=\d)/, ' ') + '</span>' + icon('forward');
     var gt = $('#go-today'); gt.hidden = V.day === today();
     var start = S.set.week === 7 ? addDays(V.day, -(parse(V.day).getDay())) : mondayOf(V.day), html = '';
     for (var i = 0; i < 7; i++) {
@@ -801,7 +801,7 @@ html.in-host #d-mon svg { width: 22px; height: 22px; }
   function dayWord(k) { return k === today() ? 'today' : k === addDays(today(), 1) ? 'tomorrow' : parse(k).toLocaleDateString('en-GB', { weekday: 'long' }); }
   function offCard(o) {
     var n = S.tasks.filter(function (t) { return occurs(t, V.day) && aside(t, V.day) && !isBed(t) && !isWake(t); }).length, w = dayWord(V.day), long = daysBetween(V.day, o.to);
-    return '<div class="pl-off" data-k="off"><h3>' + w[0].toUpperCase() + w.slice(1) + ' is off</h3><p>' + (n ? plural(n, 'plan') + (n === 1 ? ' is' : ' are') + ' put aside' : 'Nothing to do') + (o.to > V.day ? ', until ' + parse(o.to).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' }).replace(',', '') : '') + '.</p>' +
+    return '<div class="pl-off" data-k="off"><h3>' + w[0].toUpperCase() + w.slice(1) + ' is off</h3><p>' + (n ? plural(n, 'plan') + (n === 1 ? ' is' : ' are') + ' put aside' : 'Nothing to do') + (o.to > V.day ? ', until ' + parse(o.to).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' }).replace(/, (?=\d)/, ' ') : '') + '.</p>' +
       (V.day >= today() ? '<div class="pl-offs">' + [[0, '1 day'], [1, '2 days'], [6, '1 week'], [13, '2 weeks']].map(function (x) { return '<button type="button" class="ui-chip' + (x[0] === long ? ' on' : '') + '" data-off="' + x[0] + '">' + x[1] + '</button>'; }).join('') + '</div><button type="button" class="ui-btn tinted" id="off-back">Bring it back</button>' : '') + '</div>';
   }
   function wireOff() {
