@@ -1046,10 +1046,11 @@ async function rules() {
       const told_ = [];
       for (let i = 0; i < 40; i += 1) told_.push((await run(grab(phone(home(1))))).why);
       const used = AI.usd;
-      ok(`${most ? 'all writing the most they may' : 'as a rule'}: whoever comes back under forty names is stopped`, told_.at(-1) === 'budget (address)', told_.at(-1));
+      ok(`${most ? 'all writing the most they may' : 'as a rule'}: whoever comes back under forty names is stopped`, /^(budget \(address\)|busy \(held\))$/.test(told_.at(-1)), told_.at(-1));
       ok('with room left for others', used < 4.2, usd(used));
       numbers.push(`one address, forty names, ${most ? 'the most' : 'as a rule'}: ${usd(used)} of $6.19`);
       AI.most = false;
+      await run(wait(5 * 60000)); // nobody of them is still at it: since 2 January 2027 whoever is new waits for those who have begun (20270102_1_rush.sql)
       same('and somebody else gets their app, start to finish', await run(person(phone(home(2)), { build: true })), '');
     }
     await run(morning({}, { ours: true, phone: 40 }));
@@ -1060,6 +1061,7 @@ async function rules() {
     await run(morning({}, { ours: true }));
     const burst = await run(at(40, () => grab(phone(home(1)))));
     ok('forty at the same moment', AI.usd < 4.2, [usd(AI.usd), burst.filter(written).length]);
+    await run(wait(5 * 60000)); // nobody of them is still at it: since 2 January 2027 whoever is new waits for those who have begun (20270102_1_rush.sql)
     same('leave room for somebody else', await run(person(phone(home(2)), { build: true })), '');
     // A class, on a day with money for it.
     await run(morning({ small: 1000 }, { ours: true, cap: 100, link: 2000 }));
@@ -1069,6 +1071,7 @@ async function rules() {
     const paid = phone(home(1));
     await run(buys(paid));
     for (let i = 0; i < 12; i += 1) await run(grab(phone(home(1))));
+    await run(wait(5 * 60000)); // nobody of them is still at it: since 2 January 2027 whoever is new waits for those who have begun (20270102_1_rush.sql)
     same('somebody there who has paid is not held to it', (await run(post('make', paid, { kind: 'ask', wish: WISH }))).why, '');
     await run(morning({}, { ours: true }));
     same("a tester's own link is not held to it", [await run(person(phone({ code: 'web-tester', ...home(1) }), { build: true })), await db.one("select count(*) from public.day_use where what = 'cents'")], ['', '0']);
@@ -1391,7 +1394,7 @@ async function rules() {
     const all = () => [pg('pg_dump', ['-h', pgDir, '-U', 'postgres', '--schema-only', '--schema=public', 'twice']).replace(/^\\(un)?restrict .*$/gm, ''), psql('twice', 'select cost_usd, held_usd from ai_calls; select n from ai_address; select count(*), max(salt) from ai_salt; select count(*) from cron.job')];
     const once = all();
     psql('twice', migration(F));
-    for (const f of ['20261223_2_testers.sql', '20261223_3_testers_page.sql']) psql('twice', migration(f)); // which write some of its functions anew, and are run after it whenever it is
+    for (const f of ['20261223_2_testers.sql', '20261223_3_testers_page.sql', '20270102_1_rush.sql']) psql('twice', migration(f)); // which write some of its functions anew, and are run after it whenever it is
     same('a second time changes nothing', JSON.stringify(all()) === JSON.stringify(once), true);
     const without = FILES.filter((f) => f !== '20261222_8_free.sql');
     makeDatabase('noplans', without, (x) => x);
@@ -1563,25 +1566,6 @@ function printTable() {
 /** So many new phones within a minute, each from a connection of its own: suggestions while they type, the first step, and on to a finished app.
  *  By the real clock, so what waits for the database or for us is waited for. A phone that hears "busy" asks again after a minute, five
  *  times at the most, as useAgain in src/lib/ai.ts does; suggestions that do not come in 6 seconds are the phone's own. */
-/** What could mend it (--room; on this copy alone, not in any file the live server has had). Held at the most each answer could cost, fifty people fill a day that
- *  has room for sixty, and most of those who began are stopped half way. So: somebody new begins only while there is room for a whole app for everybody who has
- *  begun and for them too, at what an app really costs; and who has begun goes on, up to what is kept back of the day to finish with. */
-const withRoom = (t) => {
-  const was = `  if spent + held >= top then
-    return '{"why": "busy", "of": "held"}';`;
-  return t.replaceAll(was, `  if is_new then
-    select count(distinct c.device) into n from public.ai_calls c where c.at > now() - interval '15 minutes' and c.kind = 'app_ask' and c.device <> a_phone
-      and not exists (select 1 from public.ai_calls d where d.code = c.code and d.device = c.device and d.at > c.at and d.kind = 'app_code' and d.held_usd is null);
-    if spent + 0.36 >= top then
-      return '{"why": "budget"}';
-    end if;
-    if spent + (n + 1) * 0.36 >= top then
-      return '{"why": "busy", "of": "held"}';
-    end if;
-  elsif spent + held * 0.5 >= top + 0.5 then
-    return '{"why": "busy", "of": "held"}';`);
-};
-
 async function rush(many) {
   const arg = (k) => (process.argv.find((a) => a.startsWith(`--${k}=`)) || '').slice(k.length + 3);
   const cap = Number(arg('cap')) || 20;
@@ -1675,7 +1659,7 @@ for (const s of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(s, () => (tidy(), pr
 try {
   startDatabase();
   started = true;
-  makeDatabase('play', FILES, process.argv.includes('--room') ? (t) => withRoom(moved(t)) : moved);
+  makeDatabase('play', FILES, moved);
   db = openDatabase('play');
   tables = (await db.one("select string_agg(format('public.%I', table_name), ', ') from information_schema.tables where table_schema = 'public' and table_type = 'BASE TABLE' and table_name not in ('settings', 'link_codes', 'settings_log')")).split(', ');
   console.error = (...a) => noise.push(a.map(show).join(' ')); // what the functions write to their log
