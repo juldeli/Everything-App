@@ -115,6 +115,17 @@ def tips_of(kind, page):
     return {'tips': json.loads(re.findall(r'<!--\s*TOUR:\s*([\s\S]*?)-->', page)[-1])}
 
 
+class Fresh:
+    """A browser that is started again after every eight pages. One WebKit for all 32 apps grew until a cloud machine crawled or the page crashed: the
+    next tip took more than four seconds, in another app each time (2 January 2027, four runs). Everything else is asked of the browser itself."""
+    def __init__(self, start): self.start, self.b, self.n = start, start(), 0
+    def new_context(self, **k):
+        if self.n >= 8 and not self.b.contexts: self.b.close(); self.b, self.n = self.start(), 0
+        self.n += 1
+        return self.b.new_context(**k)
+    def __getattr__(self, k): return getattr(self.b, k)
+
+
 class Filmed:
     """The browser, with a film made of every page it opens when there is a folder for it."""
     def __init__(self, browser, folder, size):
@@ -562,7 +573,7 @@ def main():
     t0 = time.time()
     with sync_playwright() as pw:
         for engine, size, dark in turns():
-            b = getattr(pw, engine).launch()
+            b = Fresh(getattr(pw, engine).launch)
             for name, part in PARTS.items():
                 if ARGS and name not in ARGS: continue
                 tag = f'{engine} {size[0]}x{size[1]} {"dark" if dark else "light"}'
