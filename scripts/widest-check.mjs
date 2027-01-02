@@ -28,13 +28,13 @@ const part = (name, from) => console.log(`${problems.length > from ? 'FAIL' : 'o
 
 /** What each setting may do after review, in the words of the notes. '' where it changes nothing an app does: `why` says so. */
 export const CAN_CHANGE = {
-  'ai.on': ['switch off AI'], 'ai.check': ['the check of new mini apps (then none opens)'], 'ai.daily_usd': ['limits'], 'ai.daily_usd_paid': ['limits'], 'ai.kinds': ['remove kinds'],
+  'ai.on': ['switch off AI'], 'ai.check': ['the check of new tools (then none opens)'], 'ai.daily_usd': ['limits'], 'ai.daily_usd_paid': ['limits'], 'ai.kinds': ['remove kinds'],
   'ai.per_address': ['limits'], 'ai.address_share': ['limits'], 'ai.ask_per_address': ['limits'], 'ai.keep_per_address': ['limits'], 'ai.report_per_address': ['limits'], 'ai.phone_usd': ['limits'], 'ai.pause': ['limits'], 'ai.small': ['limits'], 'ai.gap': ['limits'], 'ai.writer': ['AI instructions and model'], 'ai.change_max': ['limits'], 'ai.free': ['limits'],
   'net.on': ['look-ups'], 'net.web_per_device': ['limits'], 'net.ai_per_device': ['limits'], 'net.per_source': ['limits'],
-  'blocked.devices': ['block a phone'], 'blocked.codes': ['block a phone'], 'blocked.models': ['mini app'], 'blocked.pages': ['mini app'],
+  'blocked.devices': ['block a phone'], 'blocked.codes': ['block a phone'], 'blocked.models': ['any tool'], 'blocked.pages': ['any tool'],
   'link_codes.ai': ['switch off AI'], 'link_codes.daily_calls': ['limits'], 'link_codes.device_calls': ['limits'],
   // Changed with new code on our server, and written down there: every version of it is a commit.
-  'code: what each step is told, and which model': ['AI instructions and model'], 'code: the questions': ['questions'], 'code: the table of what is not made': ['add refusals'], 'code: the jobs and the look-ups': ['AI jobs and look-ups'],
+  'code: what each step is told, and which model': ['AI instructions and model'], 'code: the questions': ['questions'], 'code: the table of what is not made': ['set refusals'], 'code: the jobs and the look-ups': ['AI jobs or look-ups'],
 };
 /** Settings that change nothing a person's app does. */
 const INSIDE = {
@@ -198,7 +198,7 @@ if (process.env.NOTES) {
   ok('the notes have a line that says what can change', !!line);
   let left = line.replace(/^\s*Can change[^:]*:/i, ' ');
   for (const w of new Set(Object.values(CAN_CHANGE).flat().sort((a, b) => b.length - a.length))) { ok(`"${w}" is in the line`, line.includes(w), line); left = left.replaceAll(w, ' '); }
-  const more = left.replace(/\b(?:and|or|can|only|off|remove|add|switch|a|the)\b/gi, ' ').replace(/[^a-z]+/gi, ' ').trim();
+  const more = left.replace(/\b(?:and|or|can|only|off|remove|add|never|one|switch|a|the)\b/gi, ' ').replace(/[^a-z]+/gi, ' ').trim();
   ok('and everything in the line is something in the code', more === '', `nothing here is behind "${more}"`);
 } else console.log('     the notes are not here (NOTES=...): their "Can change" line was not read');
 for (const [f, why] of Object.entries(LOOSENS)) console.log(`     to settle before review: ${f}, ${why}`);
