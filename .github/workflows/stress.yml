@@ -66,7 +66,7 @@ jobs:
         run: |
           cd tests/stress/right; mkdir -p out
           awk "NR%8==${{ matrix.part }}" apps.txt > mine.txt; cat mine.txt
-          KIT=$GITHUB_WORKSPACE/kit/out LIST=out ENGINE=${{ inputs.engine }} CHROME=/usr/bin/google-chrome SECS=3000 MOST=700 xargs -a mine.txt -P4 -n1 python3 right.py learn 2>&1 | tee out/said-${{ matrix.part }}.txt
+          KIT=$GITHUB_WORKSPACE/kit/out LIST=out ENGINE=${{ inputs.engine }} CHROME=/usr/bin/google-chrome SECS=3000 MOST=1000 xargs -a mine.txt -P4 -n1 python3 right.py learn 2>&1 | tee out/said-${{ matrix.part }}.txt
       - uses: actions/upload-artifact@v5
         if: always()
         with:

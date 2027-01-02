@@ -12,7 +12,7 @@ NOW=datetime.datetime(2026,12,16,9,41,tzinfo=datetime.timezone.utc); T0=int(NOW.
 INIT="""(()=>{let a=%d;Math.random=()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
 document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('a[href]');if(a&&!a.getAttribute('href').startsWith('#')){e.preventDefault();window.__calls=(window.__calls||0)+1;__did.push('link '+a.getAttribute('href').slice(0,60))}},true);
 window.__did=[];navigator.vibrate=()=>true;window.__kept=%s;const c=(n,r)=>async(...x)=>{__did.push(n);return r};
-window.host={units:'uk',money:'£',sos:'',get:k=>Promise.resolve(k in __kept?__kept[k]:null),set:(k,v)=>{const t=JSON.stringify(v===undefined?null:v);__kept[k]=JSON.parse(t);return Promise.resolve(true)},web:c('web',{ok:false,why:'network'}),ai:c('ai',{ok:false,why:'network'}),food:c('food',{ok:false,why:'network'}),photo:c('photo',null),importRows:c('import',null),adult:async()=>true};
+window.host={units:'uk',money:'£',sos:'',get:k=>Promise.resolve(k in __kept?JSON.parse(JSON.stringify(__kept[k])):null),set:(k,v)=>{const t=JSON.stringify(v===undefined?null:v);__kept[k]=JSON.parse(t);return Promise.resolve(true)},web:c('web',{ok:false,why:'network'}),ai:c('ai',{ok:false,why:'network'}),food:c('food',{ok:false,why:'network'}),photo:c('photo',null),importRows:c('import',null),adult:async()=>true};
 try{Object.defineProperty(navigator,'clipboard',{value:{writeText:async t=>{__did.push('copied '+String(t).length)}}})}catch(e){}})()"""
 FIND=(H/'find.js').read_text()
 SEE="""()=>{const v=e=>e.checkVisibility({opacityProperty:true,visibilityProperty:true})&&!e.closest('[inert],[hidden]');const on=e=>{const r=e.getBoundingClientRect();return r.width>40&&r.height>40&&r.top<innerHeight-10&&r.bottom>0&&r.left<innerWidth-10&&r.right>10};
@@ -21,7 +21,8 @@ const sq='.ui-sheet,.ui-menu,.ui-alert,[role=dialog]';const atop=[.5,.72,.9].map
 const h=box.querySelector('h1,h2,.ui-nav-title');const inp=[...box.querySelectorAll('input,textarea,select')].filter(e=>v(e)&&!e.disabled&&!e.readOnly&&!['hidden','checkbox','radio','file','range','color'].includes(e.type)).map(e=>{window.__i=(window.__i||0)+1;e.setAttribute('data-r',__i);return{i:__i,tag:e.tagName,type:e.type,mode:e.inputMode,val:e.value}});
 let lk=7;for(const e of document.body.querySelectorAll('*')){if(!v(e)||e.closest('.ui-toast'))continue;const c=(e.getAttribute('class')||'')+(e.getAttribute('aria-pressed')||e.getAttribute('aria-checked')||e.getAttribute('aria-selected')||'')+(e.disabled?'x':'');for(let i=0;i<c.length;i++)lk=(lk*31+c.charCodeAt(i))|0;lk=(lk*33+1)|0}
 const page=[...document.body.children].filter(e=>!e.classList.contains('ui-toast')&&v(e)).map(e=>e.innerText||'').join(' ').replace(/\\s+/g,' ').trim();
-return{look:lk,page,where:((h&&h.innerText||box.getAttribute('aria-label')||'').replace(/\\s+/g,' ').trim()).slice(0,40),sheet:!!sh,toast:tst,text:(box.innerText||'').replace(/\\s+/g,' ').trim(),did:__did.splice(0),vals:[...box.querySelectorAll('input,textarea')].filter(v).map(e=>e.type=='checkbox'?e.checked:e.value),inp,on:[...box.querySelectorAll('.on,[aria-pressed=true],[aria-checked=true],[aria-selected=true]')].filter(v).map(e=>(e.getAttribute('aria-label')||e.innerText||e.className+'').replace(/\\s+/g,' ').trim().slice(0,30))}}"""
+const top=Math.max(0,...[...box.querySelectorAll('*'),box].filter(e=>e.scrollTop>0&&v(e)).map(e=>Math.round(e.scrollTop)));
+return{top,look:lk,page,where:((h&&h.innerText||box.getAttribute('aria-label')||'').replace(/\\s+/g,' ').trim()).slice(0,40),sheet:!!sh,toast:tst,text:(box.innerText||'').replace(/\\s+/g,' ').trim(),did:__did.splice(0),vals:[...box.querySelectorAll('input,textarea')].filter(v).map(e=>e.type=='checkbox'?e.checked:e.value),inp,on:[...box.querySelectorAll('.on,[aria-pressed=true],[aria-checked=true],[aria-selected=true]')].filter(v).map(e=>(e.getAttribute('aria-label')||e.innerText||e.className+'').replace(/\\s+/g,' ').trim().slice(0,30))}}"""
 ID=re.compile(r'(?=[a-z0-9]*\d)(?=[a-z0-9]*[a-z])[a-z0-9]{6,11}')
 def say(v):
     """A value as it is written in the list: times as minutes from now, ids as #."""
@@ -104,58 +105,98 @@ def label(x): return re.sub(r'\s+',' ',x['label'])[:40]
 def nkey(see,ctr): return (see['where'] if see['sheet'] else re.sub(r'\d+','#',see['where']))+'|'+'|'.join(sorted({re.sub(r'\d+','#',label(x))[:22] for x in ctr}))
 SAVEISH=re.compile(r'^(save|done|create|add|start|ok|next|log|keep|set)\b',re.I); UNDO=re.compile(r'^(undo|put back|put it back)$',re.I)
 def walk(a):
-    """Every control once from every screen. rows: {way: what it did}"""
+    """Every control from every screen. rows: {way: what it did}. A way is a list of controls, FILL (type in every box) and SHUT (the app closed and opened again)."""
     rows=collections.OrderedDict(); t0=time.time(); N=0
     def go(path):
         a.load(a.base)
         for x in path:
             if x=='FILL': a.fill()
+            elif x=='SHUT': a.load(a.kept())
             elif not a.tap(x): return False
         a.errs.clear(); return True
-    go(()); s=a.see(); c=a.find(); q=collections.deque([((),c)]); seen={nkey(s,c)}; done=set(); rows['(opened)']={'text':s['text'],'changed':diff(a.base,a.kept())}; left=0
-    def name(path): return ' > '.join('(boxes filled)' if x=='FILL' else label(x) for x in path)
+    def name(path): return ' > '.join({'FILL':'(boxes filled)','SHUT':'(opened again)'}.get(x) or label(x) if isinstance(x,str) else label(x) for x in path)
+    def same(x,c):
+        """the same control as it stands now: by its place, and the same words but for figures (or the same kind of thing when its words have changed)"""
+        return next((y for y in c if y['path']==x['path']),None)
+    def later(row):
+        # what moves by itself: read twice more, some seconds on
+        o=[]
+        for ms in (4000,5000): a.p.clock.run_for(ms); o.append(a.see()['text'])
+        if o[0]!=row['text'] or o[1]!=o[0]: row['later']=o
+    go(()); s=a.see(); c=a.find(); q=collections.deque([((),c)]); seen={nkey(s,c)}; done=set(); rows['(opened)']={'text':s['text'],'changed':diff(a.base,a.kept())}; later(rows['(opened)']); left=0
     def one(path,x):
         nonlocal N
         if not go(path): return None
         b4=a.kept(); s4=a.see()
+        if x.get('on') and not s4['sheet']: a.p.evaluate("()=>{for(const e of document.querySelectorAll('.ui-scroll'))if(e.checkVisibility()&&e.scrollHeight>e.clientHeight+40)e.scrollTop=300}"); s4=a.see()
         if not a.tap(x): return None
         N+=1; s=a.see(); k=a.kept(); row={'changed':diff(b4,k),'where':s['where'],'toast':s['toast'],'did':s['did'],'text':s['text'],'on':s['on'],'vals':s['vals'],'look':s['look'],'page':s['page']}
-        if s['text']==s4['text'] and s['page']==s4['page'] and s['vals']==s4['vals'] and s['on']==s4['on'] and s['look']==s4['look'] and not row['changed'] and s['toast']==s4['toast'] and not s['did']: row['dead']=True
+        if x.get('sw'): row['switch']=True
+        if x.get('on') and s['top']!=s4['top']: row['scrolled']=[s4['top'],s['top']]
+        if s['text']==s4['text'] and s['page']==s4['page'] and s['vals']==s4['vals'] and s['on']==s4['on'] and s['look']==s4['look'] and not row['changed'] and s['toast']==s4['toast'] and not s['did']: row['same' if x.get('on') else 'dead']=True
         if a.hit is False and row.get('dead'): row['stopped']='the finger landed on another button'
         if a.errs: row['crash']=a.errs[:2]; a.errs.clear()
         c=a.find(); pp=path+(x,); nk=nkey(s,c); fresh=nk not in seen
         if fresh:
             seen.add(nk)
             if len(pp)<DEEP: q.append((pp,c))
-        # in memory and not saved?
-        if a.p.evaluate('!!window.__save'):
-            u=next((y for y in c if UNDO.match(label(y))),None)
-            if u and s['toast']!=s4['toast'] and a.tap(u):
-                k2=a.kept(); row['undo']=diff(b4,k2); s2=a.see()
-                if s2['where']==s4['where'] and not s4['toast']: row['undo_text']=s2['text']==s4['text'] or [s4['text'],s2['text']]
-            elif row['changed'] and a.p.query_selector(x['path']) and not s['sheet']:
-                if a.tap(x): row['again']=diff(b4,a.kept())
-            if a.errs: row['crash']=a.errs[:2]; a.errs.clear()
+        u=next((y for y in c if UNDO.match(label(y))),None)
+        if u and s['toast']!=s4['toast'] and a.tap(u):
+            k2=a.kept(); row['undo']=diff(b4,k2); s2=a.see()
+            if s2['where']==s4['where'] and not s4['toast']: row['undo_text']=s2['text']==s4['text'] or [s4['text'],s2['text']]
+            if row['changed']:
+                a.load(k2); r=[z for z in diff(k2,a.kept()) if not z.startswith('.bell')]
+                if r: row['undo opened again']=r
+        else:
+            y=same(x,c)
+            # the same thing a second time, where it still stands: on and then off
+            if y and s['where']==s4['where'] and s['sheet']==s4['sheet'] and not s['did'] and a.tap(y):
+                s2=a.see(); row['twice']={'changed':diff(b4,a.kept()),'on':s2['on'],'back':s2['text']==s4['text'] and s2['on']==s4['on'] and s2['vals']==s4['vals'],'text':s2['text'],'toast':s2['toast']}
+        if a.errs: row['crash']=(row.get('crash') or [])+a.errs[:2]; a.errs.clear()
+        if fresh and not x.get('on'):
+            if go(pp): later(row)
+            a.errs.clear()
         if row['changed']:
-            a.load(k); a.p.evaluate('window.__save&&__save()'); a.wait(100); r=[x for x in diff(k,a.kept()) if not x.startswith('.bell')]
+            a.load(k); k3=a.kept(); r=[z for z in diff(k,k3) if not z.startswith('.bell')]
             if r: row['opened again']=r
-            row['home']=a.see()['text']
+            s3=a.see(); row['home']=s3['text']
             try: w=sums.check(a.name,k,row['home'])
             except Exception as e: w=['the sum could not be worked out: '+repr(e)[:80]]
             if w: row['sum wrong']=w
+            # the same road once more, now that something is saved: what is there that wasn't (a way to take it back, the thing just made)
+            if len(pp)+1<DEEP+3 and 'SHUT' not in pp:
+                road=pp+('SHUT',)
+                for z in (None,)+tuple(p for p in path if not isinstance(p,str)):
+                    if z is not None:
+                        z=same(z,a.find())
+                        if not z or not a.tap(z): break
+                        road+=(z,)
+                    sz=a.see(); cz=a.find(); nz=nkey(sz,cz)
+                    if nz not in seen: seen.add(nz); q.append((road,cz))
+                    if a.errs: row['crash again']=a.errs[:2]; a.errs.clear()
             if a.errs: row['crash again']=a.errs[:2]; a.errs.clear()
         rows[name(pp)]=row; return s if fresh else None
+    def typed(path):
+        """words typed and nothing pressed: are they still there after the app was closed?"""
+        if not go(path): return
+        b4=a.kept(); f=a.fill(); a.wait(1200); k=a.kept(); a.load(k); ok=True
+        for x in path:
+            if isinstance(x,str): ok=False; break
+            y=same(x,a.find())
+            if not y or not a.tap(y): ok=False; break
+        s=a.see(); rows[name(path+('FILL','SHUT'))]={'typed':f,'changed':diff(b4,k),'vals':s['vals'] if ok else None,'text':s['text']}
+        a.errs.clear()
     while q and time.time()-t0<SECS and N<MOST:
         path,c=q.popleft(); cnt=collections.Counter()
         for x in c:
-            g=re.sub(r'\d+','#',label(x)); shp=re.sub(r'\(\d+\)','()',x['path']); cnt[shp]+=1
+            g=re.sub(r'\d+','#',label(x))+('|on' if x.get('on') else ''); shp=re.sub(r'\(\d+\)','()',x['path'])+('|on' if x.get('on') else ''); cnt[shp]+=1
             if (shp,g) in done or cnt[shp]>6 or UNDO.match(label(x)): continue
             done.add((shp,g))
             if time.time()-t0>SECS or N>=MOST: left+=1; continue
             try:
                 s=one(path,x)
                 if s and s['inp']:
-                    pp=path+(x,'FILL')
+                    pp=path+(x,'FILL'); typed(path+(x,))
                     if go(pp):
                         y=next((y for y in reversed(a.find()) if SAVEISH.match(label(y))),None)
                         if y: one(pp,y)

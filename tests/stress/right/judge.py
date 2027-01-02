@@ -4,6 +4,7 @@ import json,sys,re,pathlib
 L=pathlib.Path(sys.argv[1] if len(sys.argv)>1 else 'list'); only=sys.argv[2:]
 for f in sorted(L.glob('*.json')):
     if only and f.stem not in only: continue
+    if f.stem=='planted': continue
     for w,r in json.loads(f.read_text()).items():
         last=w.split(' > ')[-1]; c=[x for x in r.get('changed',[]) if 'draft' not in x and '.ui:' not in x]; say=[]
         if 'stopped' in r: say.append('STOPPED '+r['stopped'])
@@ -18,4 +19,13 @@ for f in sorted(L.glob('*.json')):
             m=[x for x in c if re.search(r' -[{"\d\[]| gone, was',x)]
             if r.get('toast') and len(m)!=1: say.append(f'DELETE took {len(m)} things: '+' ; '.join(c)[:200])
         if r.get('dead'): say.append('NOTHING HAPPENS')
+        if r.get('undo opened again'): say.append('UNDO NOT KEPT '+str(r['undo opened again'])[:200])
+        tw=r.get('twice')
+        # a switch tapped twice stands as it stood before
+        if r.get('switch') and tw and ([x for x in tw['changed'] if 'draft' not in x] or not tw['back']): say.append('SWITCH: twice leaves '+str(tw['changed'])[:160]+' on '+str(tw['on'])[:120])
+        if r.get('switch') and r.get('same'): say.append('SWITCH cannot be turned off')
+        # a long time passing
+        if 'typed' in r and r['vals'] is not None and not re.search(r'\b(Cancel|Save|Add)\b',r['text']):
+            lost=[x for x in r['typed'] if x not in r['vals']]
+            if lost: say.append('TYPED AND LOST '+str(lost)[:80]+' boxes now '+str(r['vals'])[:120])
         for s in say: print(f'{f.stem} | {w[:120]} | {s}')

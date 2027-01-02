@@ -21,9 +21,8 @@
     if (!btn && !ptr) continue;
     if (!btn && el.parentElement && getComputedStyle(el.parentElement).cursor === 'pointer') continue;
     if (el.disabled || el.getAttribute('aria-disabled') === 'true' || el.closest('[hidden]')) continue;
-    // already the chosen one: tapping it again rightly changes nothing
-    if (['aria-pressed', 'aria-selected', 'aria-checked', 'aria-current'].some(a => ['true', 'page'].includes(el.getAttribute(a)))) continue;
-    if (/(^|[\s-])(on|sel|selected|active|is-on|cur|current|is-active)($|\s)/.test(el.className && el.className.baseVal === undefined ? el.className : '')) continue;
+    // already the chosen one: a switch that is on, a chip that is picked, the tab one is on. Marked, since a tap there may rightly change nothing
+    const on = ['aria-pressed', 'aria-selected', 'aria-checked', 'aria-current'].some(a => ['true', 'page'].includes(el.getAttribute(a))) || /(^|[\s-])(on|sel|selected|active|is-on|cur|current|is-active)($|\s)/.test(el.className && el.className.baseVal === undefined ? el.className : '');
     { let o = 1; for (let a = el; a; a = a.parentElement) o *= +getComputedStyle(a).opacity; if (o < 0.05) continue; }
     if (el.closest('.ui-backdrop') || el.classList.contains('ui-backdrop')) continue;
     if (btn && el.parentElement && el.parentElement.closest('button, a[href], [role=button]')) continue;
@@ -35,7 +34,7 @@
     const top = document.elementFromPoint(x, y); put(); if (!top || !(top === el || el.contains(top))) continue;
     const p = path(el); if (seen.has(p)) continue; seen.add(p);
     const label = (el.getAttribute('aria-label') || el.innerText || el.getAttribute('title') || tag).replace(/\s+/g, ' ').trim().slice(0, 40);
-    out.push({ path: p, label, x, y });
+    const o = { path: p, label, x, y }; if (on) o.on = true; if (el.getAttribute("role") === "switch" || el.hasAttribute("aria-checked")) o.sw = true; out.push(o);
   }
   return out;
 }
