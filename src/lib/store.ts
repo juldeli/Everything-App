@@ -6,7 +6,7 @@
 // that has many (pics.ts: nothing else reads those).
 import { entries, set, del, delMany, keys } from 'idb-keyval';
 import { useSyncExternalStore } from 'react';
-import { hasFiles, lateKeys, loadFiles, removeFile, removeFilesExcept, saveFile, writeNow } from './files';
+import { hasFiles, lateKeys, listApart, loadFiles, removeFile, removeFilesExcept, saveFile, writeNow } from './files';
 import { apart, boxesOf, forgetPics, together } from './pics';
 import { LOOK } from '../config';
 
@@ -51,6 +51,7 @@ export async function boot(): Promise<void> {
       if (!late.has(k)) mem.set(k, v);
       else if (!had.has(k)) removeFile(k);
     }
+    if (listApart() && mem.has('tools')) saveFile('tools', mem.get('tools'));
   }
   // An app's photos are written down beside it (pics.ts): from here on every value is whole.
   const unused = together(mem);
@@ -124,6 +125,10 @@ export function read<T>(key: string, fallback: T): T {
   if (!mem.has(key)) mem.set(key, fallback);
   return mem.get(key) as T;
 }
+
+/** Whether there is anything under it, and every key there is. */
+export const has = (key: string): boolean => mem.has(key);
+export const storedKeys = (): string[] => [...mem.keys()];
 
 export function write<T>(key: string, value: T): void {
   mem.set(key, value);

@@ -258,7 +258,14 @@ def main():
             if only and name not in only: continue
             S.BEFORE, t = len(S.bad), time.time()
             try: part(b)
-            except Exception as x: fault(name, 'the test itself stopped: ' + str(x).split('\n')[0][:260])
+            except Exception as x:
+                import traceback
+                fault(name, 'the test itself stopped: ' + str(x).split('\n')[0][:260])
+                print('  where:', [(pathlib.Path(f.filename).name, f.lineno) for f in traceback.extract_tb(x.__traceback__) if '/tests/' in f.filename], '\n  log:', str(x)[:1800].replace('\n', ' | '), flush=True)
+                for c in b.contexts[-1:]:
+                    for pg in c.pages[-1:]:
+                        try: print('  page:', pg.evaluate("() => ({ at: location.hash, seen: document.visibilityState, box: [...document.querySelectorAll('textarea')].map((e) => [e.className, e.value, e.getBoundingClientRect().top | 0]), sends: [...document.querySelectorAll('.h-send')].map((e) => [e.outerHTML.slice(0, 120), JSON.stringify(e.getBoundingClientRect())]), moving: document.getAnimations().length, text: document.getElementById('app').innerText.slice(0, 500) })"), flush=True)
+                        except Exception as y: print('  page: no answer,', str(y)[:200], flush=True)
             if os.environ.get('TIMES'): print(f'    ({name}: {time.time() - t:.0f} s)', flush=True)
         b.close()
     print(f'KEEPY in {S.ENGINE}: {len(S.bad)} fault(s)')

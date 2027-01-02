@@ -264,6 +264,10 @@ MODEL: Sleep Cycle, Rise, ShutEye, Pillow, SleepWatch -->
 .sl-md.fut { color: var(--ink3); }
 .sl-md.today span { color: var(--accent); }
 button.sl-md:active { transform: scale(.92); }
+.sl-wake { height: 16px; margin: 14px 0 12px; border-radius: 8px; background: color-mix(in srgb, var(--fill2) 50%, transparent); }
+.sl-wake .n { position: relative; height: 16px; margin-left: var(--l); width: var(--n); border-radius: 8px; background: linear-gradient(90deg in oklch, var(--deep) 55%, color-mix(in oklab, var(--warmth) calc(var(--sun) * 100%), var(--dusk))); }
+.sl-wake [data-wakeup] { position: absolute; right: -14px; top: 50%; width: 44px; height: 44px; margin-top: -22px; touch-action: none; cursor: grab; display: grid; place-items: center; }
+.sl-wake [data-wakeup]::after { content: ""; width: 24px; height: 24px; border-radius: 50%; background: color-mix(in oklab, #ffe3b3 calc(var(--sun) * 100%), #fff); box-shadow: 0 0 0 .5px rgba(0, 0, 0, .1), 0 2px 7px rgba(0, 0, 0, .28); transition: transform var(--t-tick) var(--ease); } .sl-wake.on [data-wakeup]::after { transform: scale(1.18); }
 .sl-mfoot { margin: 10px 4px 0; font: 500 13px/18px var(--ui-font); color: var(--ink2); }
 .sl-clock { margin: 0 var(--side); padding: 16px; }
 .sl-clock .type { display: block; font: 800 22px/28px var(--ui-display); letter-spacing: -0.02em; }
@@ -912,9 +916,27 @@ button.sl-md:active { transform: scale(.92); }
   }
   function renderTonight() {
     var T = tonight();
-    $('#tonight').innerHTML = '<div class="row"><div><small>Go to bed</small>' + clock(T.bed) + '</div><div><small>Wake up</small>' + clock(T.wake) + '</div></div><p class="sl-mfoot" style="margin:8px 0 0">For your ' + S.set.goal + ' hours, with 15 minutes to fall asleep.</p><div class="sl-going" id="going2" hidden></div>';
-    paintGoing(T);
+    $('#tonight').innerHTML = '<div class="row"><div><small>Go to bed</small>' + clock(T.bed) + '</div><div><small>Wake up</small>' + clock(T.wake) + '</div></div>' + wakeBar(T) + '<p class="sl-mfoot" style="margin:8px 0 0">For your ' + S.set.goal + ' hours, with 15 minutes to fall asleep.</p><div class="sl-going" id="going2" hidden></div>';
+    paintGoing(T); $('#tonight [data-wakeup]').onpointerdown = function (e) { pullWake(this, T, e); };
     $('#tn-more').hidden = !UI.on('wd'); $('#tn-more').onclick = function () { renderBreath(); renderRoutine(); UI.show('wd'); };
+  }
+
+  // The usual wake-up is pulled where it shows, and the bedtime goes with it; it was a time box in Settings (2 January 2027, after Peter's film of a message
+  // put off by raising the sun: x.com/peterdev934/status/2138885435107557816). Two hours to either side, and the next pull goes on from there.
+  function wakeBar(T) { var all = T.wake - T.bed + 4 * H, l = 2 * H / all * 100; return '<div class="sl-wake" style="--l:' + l.toFixed(2) + '%;--n:' + (100 - 2 * l).toFixed(2) + '%;--sun:' + sunOf(T.wake) + '"><div class="n"><i data-wakeup></i></div></div>'; }
+  var sunOf = function (t) { var d = new Date(t), h = d.getHours() + d.getMinutes() / 60; return (h < 4 || h > 20 ? 0 : Math.min(1, (h - 4) / 4)).toFixed(2); }; // dark until four, full light from eight
+  function pullWake(b, T, e) {
+    if (e.button) return; e.preventDefault(); var bar = b.closest('.sl-wake'), night = b.parentNode, out = $$('#tonight .row > div'), px = bar.offsetWidth / (T.wake - T.bed + 4 * H), x0 = e.clientX, id = e.pointerId, by = 0, old = S.set.wake;
+    b.setPointerCapture(id); bar.classList.add('on');
+    b.onpointermove = function (ev) {
+      if (ev.pointerId !== id) return; var v = Math.max(-2 * H, Math.min(2 * H, Math.round((ev.clientX - x0) / px / (5 * M)) * 5 * M)); if (Math.abs(ev.clientX - x0) < 4 && !by || v === by) return;
+      by = v; UI.feel('tick'); out[0].lastChild.textContent = clock(T.bed + by); out[1].lastChild.textContent = clock(T.wake + by); night.style.translate = by * px + 'px 0'; bar.style.setProperty('--sun', sunOf(T.wake + by));
+    };
+    b.onpointerup = b.onpointercancel = function (ev) {
+      if (ev.pointerId !== id) return; b.onpointermove = b.onpointerup = b.onpointercancel = null; if (!by || ev.type !== 'pointerup') { renderTonight(); return; }
+      var w = (minsOf(old) + by / M + 1440) % 1440; S.set.wake = ('0' + Math.floor(w / 60)).slice(-2) + ':' + ('0' + w % 60).slice(-2); save(); renderAll();
+      UI.toast('Up at ' + clock(S.set.wake) + ' from now on', { undo: function () { S.set.wake = old; save(); renderAll(); } });
+    };
   }
 
   /* ---------- going to bed: one tap at night, so the morning only has to say when they woke. Offered from three hours before the bedtime to four

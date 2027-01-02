@@ -2,24 +2,26 @@
 // "i want to make sure its very very easy for people to suggest new improvements for the app [...] we should always keep a button stored away in
 // the homebar"). One box, typed or spoken, and it goes the way a report does (lib/post.ts), paper plane and all. Not for under 13s: no word that
 // they typed ever leaves their phone. No pop-up ever asks for it (he, the same day: "we dont wanna be irritating").
-import { useState } from 'react';
+// Since 1 January 2027 it is a line in an app's settings and on You, and no button in any bar (Julian: "there shouldn't be a button for it. In the home bar,
+// definitely not" and "you can have a setting where it says send feedback").
+import { useEffect, useState } from 'react';
 import { STORE } from '../config';
 import { needsCare } from '../lib/ai';
 import { send } from '../lib/post';
 import { getSettings, track } from '../lib/track';
 import type { Tool } from '../recipe/types';
-import { LineIcon } from '../ui/icons';
 import { Sheet, Slab, TextSheet, toast } from '../ui/kit';
 import { HelpAbroad } from './No';
 import { packPlane } from './Plane';
 
-export function IdeaButton({ tool, className }: { tool?: Tool; className: string }) {
-  const [open, setOpen] = useState(false);
+/** Whether they may send us words at all. */
+export const mayWrite = (): boolean => STORE && getSettings().age !== 'u13';
+export function TellUs({ tool, open, onClose }: { tool?: Tool; open: boolean; onClose: () => void }) {
   const [hard, setHard] = useState(''); // words about hurting themselves: nothing goes before they have seen who to talk to (30 December 2026)
-  const young = getSettings().age === 'u13';
-  if (!STORE || young) return null;
+  useEffect(() => void (open && packPlane()), [open]);
+  if (!mayWrite()) return null;
   const go = (words: string, sure = false) => {
-    setOpen(false);
+    onClose();
     setHard('');
     if (!sure && needsCare(words)) return setHard(words);
     track('idea_sent', { of: tool ? 'app' : 'library' });
@@ -27,15 +29,12 @@ export function IdeaButton({ tool, className }: { tool?: Tool; className: string
   };
   return (
     <>
-      <button type="button" className={className} aria-label="Suggest an improvement" onClick={() => (setOpen(true), void packPlane())}>
-        <LineIcon name="chat" size={23} />
-      </button>
       <TextSheet
         open={open}
-        onClose={() => setOpen(false)}
+        onClose={onClose}
         onSave={(t) => go(t)}
-        title="What would make it better?"
-        placeholder="Say it in your own words"
+        title="Send feedback"
+        placeholder="What would make it better?"
         maxLength={400}
         multiline
         dictate

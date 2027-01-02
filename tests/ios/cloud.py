@@ -552,7 +552,7 @@ def taps():
         log = SHOTS / f'taps-{which}.log'
         try:
             with open(log, 'w') as f:
-                subprocess.run(['xcodebuild', 'test', '-project', 'Taps.xcodeproj', '-scheme', 'Taps', '-destination', f'id={phone.udid}', '-derivedDataPath', str(at / 'build')], cwd=at, stdout=f, stderr=f, timeout=1500)
+                subprocess.run(['xcodebuild', 'test', '-project', 'Taps.xcodeproj', '-scheme', 'Taps', '-destination', f'id={phone.udid}', '-derivedDataPath', str(at / 'build'), '-only-testing:Taps/Taps/testPresses'], cwd=at, stdout=f, stderr=f, timeout=1500)
         except subprocess.TimeoutExpired: say(f'{which}: it took too long')
         film.send_signal(2)
         try: film.wait(60)
@@ -562,6 +562,42 @@ def taps():
         if 'TAPS END' not in log.read_text(errors='replace'): say(f'{which}: it did not get to the end')
         keep(**{which: len(got) == 32 and all(n == '1' for *_, n in got)})
         phone.stop()
+    return 0
+
+
+def walk():
+    """A film of one walk through the app with a real finger, to be read picture by picture before a build goes to Julian (2 January 2027: twice the moves
+    were called mended, and his own recording showed them broken). Never fails the run: what it shows has to be looked at."""
+    say = lambda t: note('walk', t)
+    phone = the_phone(say)
+    if not isinstance(phone, Phone): return 0
+    ours = [(f'own{i}', n, (ROOT / f'kit/models/{f}.html').read_text()) for i, (n, f) in enumerate((('To do', 'todo'), ('Water', 'water'), ('Habits', 'habits'), ('Planner', 'planner')))]
+    at = WORK / 'walker'  # copy_of('walk') clears a folder called walk, and took the finger's own project with it (2 January 2027)
+    shutil.rmtree(at, ignore_errors=True)
+    shutil.copytree(ROOT / 'tests/ios/taps', at)
+    try: subprocess.run(['xcodegen', 'generate'], cwd=at, check=True, timeout=120)
+    except Exception as e: return say(f'no walk could be made: {e}') or 0
+    go = ['xcodebuild', '-project', 'Taps.xcodeproj', '-scheme', 'Taps', '-destination', f'id={phone.udid}', '-derivedDataPath', str(at / 'build')]
+    app = copy_of('walk', scene='moves')
+    for look in ('light', 'dark'):
+        say(f'{look}: began {time.strftime("%H:%M:%S")}')
+        sim('ui', phone.udid, 'appearance', look)
+        if not phone.fresh(app): return say('The app could not be put on the phone.') or 0
+        plant(phone, ours)
+        for _ in range(2): (phone.launch(), nap(12), phone.stop(), nap(3))
+        film = subprocess.Popen(['xcrun', 'simctl', 'io', phone.udid, 'recordVideo', '--codec', 'h264', '--force', str(SHOTS / f'walk-{look}.mp4')], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        log = SHOTS / f'walk-{look}.log'
+        try:
+            with open(log, 'w') as f: subprocess.run(go + ['-only-testing:Taps/Taps/testWalk', 'test'], cwd=at, stdout=f, stderr=f, timeout=480)
+        except subprocess.TimeoutExpired: say(f'{look}: it took too long')
+        film.send_signal(2)
+        try: film.wait(60)
+        except subprocess.TimeoutExpired: film.kill()
+        text = log.read_text(errors='replace')
+        say(f"{look}: " + (' | '.join(re.findall(r'^WALK (.+)$', text, re.M)) or 'THE FINGER NEVER MOVED: ' + text[-400:]))
+        log.write_text('\n'.join(re.findall(r'^WALK .+$', text, re.M)) or text[-6000:])
+        phone.stop()
+    sim('ui', phone.udid, 'appearance', 'light')
     return 0
 
 
@@ -587,7 +623,7 @@ def verdict():
 
 
 if __name__ == '__main__':
-    part = {'pick': pick, 'escape': escape, 'frozen': frozen, 'selftest': selftest, 'pictures': pictures, 'film': film, 'taps': taps, 'verdict': verdict}[sys.argv[1]]
+    part = {'pick': pick, 'escape': escape, 'frozen': frozen, 'selftest': selftest, 'pictures': pictures, 'film': film, 'taps': taps, 'walk': walk, 'verdict': verdict}[sys.argv[1]]
     SHOTS.mkdir(parents=True, exist_ok=True)
     if part not in (pick, verdict):
         if not APP.exists(): sys.exit(f'There is no app at {APP}')

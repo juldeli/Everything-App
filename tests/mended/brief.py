@@ -139,3 +139,15 @@ def the_high_is_never_under_now(a):
 def every_story_says_where_it_can_be_read(a):
     "Text from Wikipedia stood there with no address, and Open-Meteo with no licence."
     a.open(_data(), at=AT); a.tap(css='#long-open'); a.yes('en.wikipedia.org/wiki/The_lighthouse' in _words(a, '#rd-body') and a.count('#rd-copy') == 1, _words(a, '#rd-body')[-160:]); t = _words(a, '#src'); a.yes('open-meteo.com' in t and 'CC BY 4.0' in t and 'creativecommons.org' in t, t)
+
+
+def the_parts_of_the_morning_go_in_their_own_order(a):
+    "What comes first was ours to say: news could only be put above the day's list by asking the AI for a change."
+    at = lambda: a.js("[...document.querySelectorAll('#home [data-ord]')].map(x => x.dataset.ord).join()")
+    a.open(_data(), at=AT); first = at(); a.yes(first.startswith('day,news,pic'), first)
+    a.js("document.querySelector('[data-settings]').click()"); a.wait(600); row = a.js("document.querySelector('#st-ord .ui-row').offsetHeight")
+    a._mid('#st-ord .ui-row[data-o=word] .ui-grip', 'center'); a.wait(400); a.drag('#st-ord .ui-row[data-o=word] .ui-grip', dy=-row * 12); a.wait(400)
+    a.yes(at().startswith('word,day,news'), 'word of the day did not go to the top: ' + at()); a.yes('Order changed' in a.text(), 'nothing says so')
+    a.reopen(); a.yes(at().startswith('word,day,news'), 'it is forgotten: ' + at())
+    a.js("document.querySelector('[data-settings]').click()"); a.wait(600); a._mid('#st-ord .ui-row[data-o=word] .ui-grip', 'center'); a.wait(400); a.drag('#st-ord .ui-row[data-o=word] .ui-grip', dy=row * 1.1); a.wait(400)
+    a.yes(at().startswith('day,word,news'), 'one place down: ' + at()); a.tap('Undo'); a.wait(300); a.yes(at().startswith('word,day,news'), 'Undo: ' + at())

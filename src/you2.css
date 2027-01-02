@@ -115,7 +115,7 @@ html[data-dark='1'] .is-1 .y2-field::after { content: ''; position: absolute; in
 .app[data-jn] .y2-app { appearance: none; position: relative; display: flex; align-items: center; gap: 12px; width: 100%; min-height: 128px; margin: 0 0 16px; padding: 12px 12px 12px 24px; border: 0; border-radius: 24px; background: var(--y2-card); color: var(--ink); text-align: left; }
 .y2-app-t { flex: 1; min-width: 0; }
 .y2-app-t > * { display: block; }
-.y2-app-t b { font: 600 16px/20px var(--font); letter-spacing: -0.015em; }
+.y2-app-t b { overflow-wrap: anywhere; font: 600 16px/20px var(--font); letter-spacing: -0.015em; }
 .y2-app-t strong { margin: 4px 0; font: 600 24px/27px var(--display); letter-spacing: -0.03em; text-wrap: balance; overflow-wrap: anywhere; }
 .y2-app-t em { margin: 3px 0; font: 400 15px/20px var(--font); font-style: normal; text-wrap: pretty; }
 .y2-app-t > span { font: 400 15px/20px var(--font); color: var(--ink2); }
@@ -200,3 +200,7 @@ html[data-dark='1'] .app[data-jn] .is-2 .y2-row + .y2-row::before { background: 
 .y2-in { z-index: 5; display: flex; flex-direction: column; background: var(--paper); box-shadow: -14px 0 34px -10px rgba(0, 0, 0, 0.28); will-change: transform; touch-action: pan-y; }
 .y2-in.is-leaving { pointer-events: none; }
 .y2-in > .scr { flex: 1; min-height: 0; }
+/* The phone's larger text: the words keep whole, and the picture beside them gives them the room (1 January 2027). */
+html[data-big] .y2-app-t strong { font-size: 20px; line-height: 24px; }
+@media (max-width: 380px) { html[data-big] .y2-app-t strong { font-size: 17px; line-height: 21px; } }
+@media (max-width: 340px) { html[data-big] .y2-app-p { width: 104px; height: 78px; } }

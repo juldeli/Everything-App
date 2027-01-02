@@ -631,6 +631,8 @@
   function backdrop() {
     var b = doc.querySelector('.ui-backdrop');
     if (!b) { b = doc.createElement('div'); b.className = 'ui-backdrop'; b.hidden = true; doc.body.appendChild(b); b.addEventListener('click', function (e) {
+      // the second of two quick taps on what opened the sheet is not meant to shut it: in Books "+ New list" came and went (2 January 2027)
+      if (e.detail && Date.now() - b._at < 400) return;
       // the second of two quick taps neither closes the sheet under this one nor lands on what is behind: for a moment that spot takes none, and any other does (30 December 2026)
       if (e.detail) { var spot = doc.createElement('div'); spot.className = 'ui-spot'; spot.style.left = e.clientX + 'px'; spot.style.top = e.clientY + 'px'; spot.onclick = function (x) { x.stopPropagation(); }; doc.body.appendChild(spot); setTimeout(function () { spot.remove(); }, 350); }
       slipped(openSheets[openSheets.length - 1]); closeSheet();
@@ -646,7 +648,7 @@
     openSheets = openSheets.filter(function (x) { return x !== el; });
     el.style.zIndex = String(41 + openSheets.length * 2); b.style.zIndex = String(40 + openSheets.length * 2);
     el._onclose = opts && opts.onClose; el._typed = false;
-    void el.offsetWidth; b.classList.add('is-open'); el.classList.add('is-open');
+    void el.offsetWidth; b.classList.add('is-open'); el.classList.add('is-open'); b._at = Date.now();
     openSheets.push(el); dragSheet(el); into(el); bigFit();
     var body = el.querySelector('.ui-sheet-body'); if (body && !(opts && opts.keepScroll)) body.scrollTop = 0;
     // a toast about what happened before the sheet would sit over its buttons: let it go; one just shown moves above the sheet
@@ -1132,10 +1134,10 @@
       var k = ymd(day), fut = k > today, f = !fut && o.frac ? o.frac(k) : null;
       f = f == null ? null : Math.max(0, Math.min(1, f));
       var ice = !!(o.run && o.run.state(k) === 'freeze');
-      html += '<button type="button" class="ui-wday' + (k === sel ? ' sel' : '') + (k === today ? ' today' : '') + (fut ? ' fut' : '') + (f == null ? ' none' : '') + (ice ? ' frz' : '') + '" data-d="' + k + '"' + (fut ? ' disabled' : '') +
+      html += (o.onTap ? '<button type="button"' : '<div role="img"') + ' class="ui-wday' + (k === sel ? ' sel' : '') + (k === today ? ' today' : '') + (fut ? ' fut' : '') + (f == null ? ' none' : '') + (ice ? ' frz' : '') + '" data-d="' + k + '"' + (fut && o.onTap ? ' disabled' : '') +
         ' aria-label="' + day.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' }) + (ice ? ', a freeze' : '') + '"><b>' + W[day.getDay()] + '</b><span class="ui-wring"><svg viewBox="0 0 38 38"><circle class="t" cx="19" cy="19" r="' + r + '"/>' +
         (f ? '<circle class="b" cx="19" cy="19" r="' + r + '" stroke-dasharray="' + c.toFixed(2) + '" stroke-dashoffset="' + (c * (1 - f)).toFixed(2) + '"' + (o.color ? ' style="stroke:' + o.color(k, f) + '"' : '') + '/>' : '') +
-        '</svg><i>' + (ice ? icon('snow') : day.getDate()) + '</i></span></button>';
+        '</svg><i>' + (ice ? icon('snow') : day.getDate()) + '</i></span></' + (o.onTap ? 'button>' : 'div>');
     }
     el.classList.add('ui-week'); el.innerHTML = html;
     el.querySelectorAll('[data-d]').forEach(function (b) { b.onclick = function () { if (o.onTap) o.onTap(b.getAttribute('data-d')); }; });

@@ -42,7 +42,7 @@ export type RowOf = {
 };
 export type Group = RowOf[];
 
-export function useGroups(open: (id: 'safe' | 'terms' | 'rules') => void): Group[] {
+export function useGroups(open: (id: 'safe' | 'terms' | 'rules' | 'help') => void): Group[] {
   const s = { ...SETTINGS0, ...useStore<Partial<Settings>>('settings', SETTINGS0) };
   const ai = useAiPermission();
   const looks = useLookPermission();
@@ -85,7 +85,7 @@ export function useGroups(open: (id: 'safe' | 'terms' | 'rules') => void): Group
       { id: 'privacy', title: 'Privacy Policy', icon: 'lock', tint: '#0a84ff', href: PRIVACY_URL },
       { id: 'terms', title: 'Terms of Use', icon: 'note', tint: '#8e8e93', press: () => open('terms') },
       { id: 'rules', title: 'Content rules', icon: 'flag', tint: '#5856d6', press: () => open('rules') },
-      { id: 'help', title: 'Help and contact', icon: 'question', tint: '#30b0c7', say: EMAIL, href: SUPPORT_URL },
+      { id: 'help', title: 'Help and contact', icon: 'question', tint: '#30b0c7', say: EMAIL, press: () => open('help') },
     ]);
     groups.push([...tray, { id: 'delete', title: 'Delete my data', icon: 'trash', tint: '#ff3b30', sheet: 'delete', danger: true }]);
     return groups;

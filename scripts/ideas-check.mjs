@@ -60,6 +60,10 @@ a morning routine for my son
 films my girlfriend wants to see
 skincare for my daughter
 my periods are all over the place`.split('\n');
+const HALF = [
+  ['Tracker of who takes out the', 'bins'], ['tracker of who takes out the ', 'bins'], ['a list of who', 'owes me money'], ['remember when I', 'last fed the dog'], ['how much I', 'spend'], ['something for my', 'kids'],
+  ['remind me to feed the', 'dog'], ['an app that', 'plans my week'], ['a log of my', 'money'], ['help me', 'learn Spanish'], ['a diary of the', 'plants'], ['tracker for my', 'for my books'], ['who painted the', ''], ['my sister and', ''], ['I want to know what', 'I spend'],
+];
 const CANNOT = /remind|notif|\balarm|shared? with|sync|widget|bank\b|scanner|\bAI\b|GPS|\bmap\b|call for|text them|email/i;
 const KINDS = /^(tracker|planner|timer|study timer|list|journal|coach|flashcards|tutor|collection|game)$/i;
 
@@ -117,8 +121,19 @@ try {
   }
   for (const p of [...EVERY_PART, ...ownParts]) {
     if (p.length > 34) problems.push(`"${p}" does not fit its button`);
+    if (/\btap(s|ped)?\b/.test(p)) problems.push(`"${p}" says how a button works, not what the app does`);
     if (CANNOT.test(p)) problems.push(`"${p}" is not something an app here can do`);
     if (/[A-Z]/.test(p.replace(/\bI\b/g, '').replace(/\bCV\b/g, '')) || /[.!]/.test(p)) problems.push(`"${p}" does not read on from "plus"`);
+  }
+  // A sentence that stops half way (Julian's recording, 1 January 2027: "Tracker of who takes out the", a tap, "the, plus one tap to add") gets its end, or nothing.
+  for (const [text, want] of HALF) {
+    const got = suggest(text);
+    if (process.argv.includes('--show')) console.log(text.padEnd(50), '|', got.map((c) => c.next.slice(text.length).trim()).join(' · '));
+    if (want ? !got.some((c) => c.label === want) : got.length) problems.push(`"${text}" gets ${got.map((c) => c.label).join(', ') || 'nothing'}`);
+    for (const c of got) {
+      if (c.part || /, plus/.test(c.next) || !c.next.toLowerCase().startsWith(text.trim().toLowerCase())) problems.push(`"${text}" becomes "${c.next}"`);
+      if (!/^(for|with|to) /.test(c.label) && suggest(c.next).filter((x) => x.part).length < 2) problems.push(`"${c.next}" is finished and gets nothing more`);
+    }
   }
   for (const [text, n] of [['My nan takes', 0], ['zxq blorp fnord', 0], ['', 4], ['tracker ', 4], ['tim', 1]]) if ((n === 0) !== (suggest(text).length === 0)) problems.push(`"${text}" gets ${suggest(text).length} buttons`);
 } finally {

@@ -163,7 +163,7 @@ def part_words(browser):
     v = const('src/config.ts', 'VERSION')
     if re.search(r'Version\W{0,12}' + re.escape(v), js): fault('words', f'the iPhone app shows the version of the web link, {v}')
     page = flat(re.sub(r'<[^>]+>', ' ', (ready.DIST / 'privacy.html').read_text()))
-    for w in ['within 30 days', 'not used to train', 'AI permission', 'Delete my data', 'read once more', 'Open Food Facts', 'under 13', 'PostHog', 'juliandelorenzo1@gmail.com']:
+    for w in ['within 30 days', 'not used to train', 'AI permission', 'Delete my data', 'read once more', 'Open Food Facts', 'under 13', 'PostHog', 'everythingapp4@gmail.com']:
         if w.lower() not in page.lower(): fault('words', f'the privacy page says nothing of "{w}"')
     for w in ['Nothing you put inside your apps is sent', 'once and not kept there', 'none of it is sent to us', 'No name, email, contacts, location']:
         if w.lower() in page.lower(): fault('words', f'the privacy page still says "{w}"')
@@ -478,12 +478,14 @@ def part_first(browser):
     over = p.page.evaluate("""() => { const b = document.querySelector('.cu-go.is-on'), r = b.getBoundingClientRect(); let n = 0; for (let x = r.left + 12; x < r.right - 12; x += 8) for (const y of [r.top + 6, r.top + r.height / 2, r.bottom - 6]) { const e = document.elementFromPoint(x, y); if (!e || !(e === b || b.contains(e))) n++; } return n; }""")
     if over: fault('first', f'something lies over the button that sends a change, at {over} places')
     p.done('first')
-    # Where a wish is typed, a phone that has not said yes to Claude is not told that its words go there: one of our own apps may be all it takes.
-    for ok, want in ((False, 'If this needs Claude, an AI made by Anthropic, we ask you first.'), (True, 'What you type may go to Claude, an AI made by Anthropic.')):
-        p = Phone(browser, ios=True, address='#/make', ping='on', seed={**GROWN, 'ai-ok-3': ok})
-        p.page.wait_for_selector('.mk-ask')
-        if want not in p.text('.mk-ask'): fault('first', f'where a wish is typed, with the yes to Claude {"given" if ok else "not given"}: "{p.text(".mk-ask")[:200]}"')
-        p.done('first')
+    # A wish is typed in one place, the first screen's box (1 January 2027: the page that said beforehand where the words may go is no more), and Claude is asked about before anything goes.
+    p = Phone(browser, ios=True, address='#/make', ping='on', seed={**GROWN, 'ai-ok-3': False})
+    p.page.wait_for_selector('.h-start .h-box')
+    p.page.fill('.h-start .h-box', 'a rota for the allotment water butts')
+    p.page.click('.h-start .h-send')
+    p.page.wait_for_selector('.k-sheet')
+    if 'Claude' not in p.text('.k-sheet'): fault('first', f'a wish is sent, with no yes to Claude yet, and the question is not asked: "{p.text(".k-sheet")[:200]}"')
+    p.done('first')
     return 'first: You can be opened before there is any app, and nothing lies over the button that sends a change'
 
 

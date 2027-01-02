@@ -14,6 +14,7 @@ import { LOOK } from '../config';
 import { type Cut, pick } from './cuts';
 import { STRIP, sealStill } from './make';
 import { kitOf } from './kit';
+import { read } from './store';
 
 /** `card` is how it stands in a drawn phone, `strip` how it stands on this phone, under our strip, where its own name and its gear are left
  *  out. `of` is the page it is a picture of, `dark` how the phone was, `tint` the colour at its very top, `top` how far down the app starts in a drawn phone (AppPeek). */
@@ -48,7 +49,15 @@ const isDark = (): boolean => typeof matchMedia === 'function' && matchMedia('(p
 const LOCKS = /\bhost\.cover\b|\bPINs?\b|\bpasscode\b/;
 /** Which page a picture is of, in a few letters: its length and a sum over it, and the font and colour picked for it. */
 export function markOf(html: string, font: string | null, accent: string | null): string {
-  if (LOCKS.test(html)) return '';
+  return LOCKS.test(html) ? '' : sumOf(html, font, accent);
+}
+/** The same for its moves, and for its preview on a card: one that can be locked has a picture too, for as long as Everything is open and never written down, and
+ *  only while nothing in it has changed since (a PIN put on is such a change). Its preview shows as much. Without one, My Mind's phone was black each time the
+ *  library came back, and the app went in and out of its card see-through (Julian's recording, 1 January 2027). */
+export const moveMark = (html: string, font: string | null, accent: string | null): string => markOf(html, font, accent) || (html ? HELD + sumOf(html, font, accent) : '');
+const HELD = 'held:';
+const fresh2 = (id: string, s: Still): boolean => !s.of.startsWith(HELD) || s.sig === sigOf(read('d:' + id, null));
+function sumOf(html: string, font: string | null, accent: string | null): string {
   let h = 0;
   for (let i = 0; i < html.length; i += 7) h = (Math.imul(h, 31) + html.charCodeAt(i)) | 0;
   return [html.length, (h >>> 0).toString(36), font || '', accent || ''].join(':');
@@ -60,11 +69,11 @@ export function useStill(id: string, of: string): Still | null {
     (f) => (subs.add(f), () => void subs.delete(f)),
     () => all.get(id),
   );
-  return s && of && s.of === of && s.dark === isDark() ? s : null;
+  return s && of && s.of === of && s.dark === isDark() && fresh2(id, s) ? s : null;
 }
 /** The same, once, for whoever is about to move it. */
 export const stillNow = (id: string, of: string): Still | null => (hasStill(id, of) ? all.get(id)! : null);
-export const hasStill = (id: string, of: string): boolean => !!of && all.get(id)?.of === of && all.get(id)?.dark === isDark();
+export const hasStill = (id: string, of: string): boolean => !!of && all.get(id)?.of === of && all.get(id)?.dark === isDark() && fresh2(id, all.get(id)!);
 
 /** How far down an app starts in its drawn phone, in its own points (23 December 2026, Julian on the empty band there was at the top, as tall
  *  as the round corner: "It just looks weird"). Right at the top: the page has room of its own over its first words, so they are clear of the
@@ -100,7 +109,7 @@ function main(){var m=null,a=document.querySelectorAll('svg,canvas,img'),i,b,z,f
 t=document.createTreeWalker(document.body,4);while((g=t.nextNode())&&n<500){e=g.parentElement;if(!g.nodeValue.trim()||!e||/^(SCRIPT|STYLE|TEMPLATE)$/.test(e.tagName)||!shows(e))continue;n++;f=parseFloat(getComputedStyle(e).fontSize);b=e.getBoundingClientRect();if(b.top<0||b.top>300||f<15)continue;z=f*f*(/\d/.test(g.nodeValue)?13:4)*(1-b.top/700);if(!m||z>m.z)m={e:e,z:z,n:g}}return m}
 function at(){try{if(!A||!A.e.isConnected||A.n&&!A.n.isConnected||!shows(A.e))A=main();if(!A)return null;var b=A.e.getBoundingClientRect(),g;if(A.n){g=document.createRange();g.selectNodeContents(A.n);b=g.getBoundingClientRect()}return[b.left,b.top,A.n?parseFloat(getComputedStyle(A.e).fontSize):b.width]}catch(x){return null}}
 function flat(c){if(/^rgb\(/.test(c))return c;if(!c||/^rgba|transparent/.test(c))return'';var x=document.createElement('canvas').getContext('2d',{willReadFrequently:true}),d;x.fillStyle=c;x.fillRect(0,0,1,1);d=x.getImageData(0,0,1,1).data;return d[3]<250?'':'rgb('+d[0]+', '+d[1]+', '+d[2]+')'}
-function tint(){var a=document.elementsFromPoint(W.innerWidth/2,3),i,e,s,m;for(i=0;i<a.length;i++){e=a[i];if(e.ownerSVGElement||e.tagName==='svg'||e.offsetWidth<W.innerWidth*.6&&!e.hasAttribute('data-top'))continue;s=getComputedStyle(e);if(!e.hasAttribute('data-top')&&/gradient/.test(s.backgroundImage)&&(m=s.backgroundImage.match(/rgba?\([^)]*\)/)))return m[0];if(m=flat(s.backgroundColor))return m}return''}
+function tint(){var a=document.elementsFromPoint(W.innerWidth/2,3),i,e,s,m;for(i=0;i<a.length;i++){e=a[i];if(e.ownerSVGElement||e.tagName==='svg'||e.offsetWidth<W.innerWidth*.98&&!e.hasAttribute('data-top'))continue;s=getComputedStyle(e);if(!e.hasAttribute('data-top')&&/gradient/.test(s.backgroundImage)&&(m=s.backgroundImage.match(/rgba?\([^)]*\)/)))return m[0];if(m=flat(s.backgroundColor))return m}return''}
 function less(t){var o='',i=0,n=t.length,j,c,p,q,h,s;while(i<n){for(j=i,p=-1,q=0;j<n;j++){c=t[j];if(c==='"'||c==="'"){for(j++;j<n&&t[j]!==c;j++)if(t[j]==='\\')j++}else if(c==='{'){if(!q)p=j;q++}else if(c==='}'){if(--q<1)break}else if(c===';'&&!q)break}
 s=t.slice(i,j+1);i=j+1;if(p<0){o+=s;continue}h=t.slice(i-s.length,p).trim();if(/^@media/i.test(h)){if(matchMedia(h.slice(6).trim()).matches)o+=h+'{'+less(s.slice(s.indexOf('{')+1,-1))+'}'}
 else if(h[0]==='@')o+=s;else{h=h.replace(/::[\w-]+(\([^)]*\))?|:(before|after)\b/g,'');c=true;try{c=!h||!!document.querySelector(h)}catch(x){}if(c)o+=s}}return o}
@@ -109,7 +118,7 @@ a=document.querySelectorAll('canvas'),b=C.querySelectorAll('canvas');for(i=0;i<a
 a=document.querySelectorAll('input,textarea,select');b=C.querySelectorAll('input,textarea,select');for(i=0;i<a.length;i++){var f=a[i],o=b[i];if(f.tagName==='TEXTAREA')o.textContent=f.value;else if(f.tagName==='SELECT')[].forEach.call(o.options,function(q,z){q.toggleAttribute('selected',z===f.selectedIndex)});else if(f.type==='checkbox'||f.type==='radio')o.toggleAttribute('checked',f.checked);else if(f.type!=='password')o.setAttribute('value',f.value)}
 a=document.querySelectorAll('style');b=C.querySelectorAll('style');for(i=0;i<a.length;i++)try{b[i].textContent=less(a[i].textContent.replace(/\/\*[\s\S]*?\*\//g,''))}catch(x){}
 C.querySelectorAll('script').forEach(function(s){s.replaceWith(document.createElement('template'))});return C.outerHTML}
-addEventListener('message',function(e){var d=e.data;if(e.source!==P||!d||!d.__still)return;R.classList.toggle('in-strip',d.__still===1);setTimeout(function(){var v='',t=0;try{t=top(+d.r||0)}catch(x){}try{v=d.keep?page():''}catch(x){}P.postMessage({__still:d.__still,v:v,top:t,tint:tint(),at:d.keep?at():null},'*')},130)})})();`;
+addEventListener('message',function(e){var d=e.data;if(e.source!==P||!d||!d.__still)return;R.classList.toggle('in-strip',d.__still===1);setTimeout(function(){var v='',t=0;try{t=top(+d.r||0)}catch(x){}try{v=d.keep?page():''}catch(x){}P.postMessage({__still:d.__still,v:v,top:t,tint:/^rgb\(/.test(W.__lbg||'')?W.__lbg:tint(),at:d.keep?at():null},'*')},130)})})();`;
 // (A row, a ruler or a wheel that the app had rolled is drawn where it stood: a picture without scripts starts each at its beginning, and Weight's ruler said 64 on
 // its card and 79 in the app, 31 December 2026.)
 // (Of the style sheets only the rules that something on the page goes by are kept, less() above: the picture is a fifth of the size, and is up
@@ -213,7 +222,8 @@ export async function askStill(frame: HTMLIFrameElement, id: string, of: string,
   if (v && strip) {
     const s: Still = { card: sealStill(v), strip: sealStill(strip), of, dark: isDark(), top, over: over?.top || 0, tint: over?.tint || tint, ...(from && at ? { at: [...from, ...at] as At } : {}), ...(pic && lib ? { pic: pic.v && sealStill(pic.v), bg: pic.bg, mid: pic.mid, sig: lib.sig } : {}) };
     all.set(id, s);
-    if (drawer) void set(id, s, drawer).catch(() => undefined);
+    if (drawer && of.startsWith(HELD)) void del(id, drawer).catch(() => undefined); // one from before it could be locked goes
+    else if (drawer) void set(id, s, drawer).catch(() => undefined);
     say();
   }
   if (bare && keep) await ask(1); // it goes on as it was asked first

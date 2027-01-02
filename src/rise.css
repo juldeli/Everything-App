@@ -55,9 +55,10 @@ html[data-native] .app:has(> .h-ri) { bottom: 0; }
 html[data-native][data-kb]:not([data-kbs]) .h-ri { padding-bottom: var(--kb, 0px); }
 .h-ri .h-chip { background: color-mix(in srgb, var(--card) 78%, transparent); }
 /* While they write, the phone is not there: it goes as the box is touched, before anything else moves, and comes back once the words stand again (31 December 2026). */
-.h-ri .ri { transition: opacity .2s ease-out .44s; } /* not before the words have passed the place where it stands */
+.h-ri .ri { transition: opacity .2s ease-out .36s; } /* there as the words land, and not before most of their way is behind them (until 1 January 2027 it came half a second late) */
 .h-ri .ri-dot { transition: opacity .1s linear; }
-.h-ri.is-typing .ri { opacity: 0; transition: opacity .11s ease-out; pointer-events: none; }
+.h-ri.is-typing .ri { opacity: 0; transition: opacity .18s ease-out; pointer-events: none; }
+@media (max-height: 700px) { .h-ri:not(.is-typing) .ri { transition-delay: .48s; } .h-ri.is-typing .ri { transition-duration: .09s; } } /* on a short phone the words pass closer to it */
 .h-ri.is-typing .ri-dot { opacity: 0; }
 @media (max-height: 700px) { .h-ri .h-make { font-size: 28px; margin: 2px 0 8px; } }
 @media (prefers-reduced-motion: reduce) { .ri.is-set .ri-stand, .ri { transition: none; } .h-ri .h-chips-say, .h-ri .h-chips { animation: none; } }
@@ -67,3 +68,7 @@ html[data-native][data-kb]:not([data-kbs]) .h-ri { padding-bottom: var(--kb, 0px
 /* The quiet way to our own tools under the box, in the App Store version (30 December 2026). */
 .h-ri .h-all { appearance: none; border: 0; flex: none; align-self: center; height: 44px; margin: 2px 0 0; padding: 0 16px; background: none; color: color-mix(in srgb, var(--ink) 74%, transparent); font: 400 15px/20px var(--sys); -webkit-tap-highlight-color: transparent; }
 .h-ri .h-all:active { opacity: 0.5; }
+
+/* A tapped idea on its way into the box (lib/arc.ts). */
+.arc { position: fixed; z-index: 60; pointer-events: none; will-change: transform; font: inherit; }
+.arc b { display: inline-block; white-space: nowrap; font-size: 15px; line-height: 20px; font-weight: 600; transform-origin: 0 0; will-change: transform, opacity; }

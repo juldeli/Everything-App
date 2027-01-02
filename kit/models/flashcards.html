@@ -168,6 +168,8 @@ mark { background: #ffe68a; color: inherit; border-radius: 3px; padding: 0 1px; 
 .fc-dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
 .fc-terms { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; padding: 0 var(--side); }
 .fc-term { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; padding: 10px 6px 14px 16px; background: var(--surface); border-radius: 16px; box-shadow: var(--shadow); }
+.fc-term .tx { display: block; width: 100%; min-height: 44px; padding: 0; border: 0; background: none; color: inherit; text-align: left; }
+.fc-term .tx:active { opacity: .55; }
 .fc-term .t { font: 600 17px/22px var(--ui-font); padding-top: 6px; }
 .fc-term .d { font: 400 15px/20px var(--ui-font); color: var(--ink2); margin-top: 4px; white-space: pre-wrap; }
 .fc-term .acts { display: flex; gap: 0; align-self: start; }
@@ -280,6 +282,7 @@ mark { background: #ffe68a; color: inherit; border-radius: 3px; padding: 0 1px; 
 /* making and changing a set */
 .fc-editmeta { padding: 8px var(--side) 0; display: grid; gap: 18px; }
 .fc-field input, .fc-field select { width: 100%; border: 0; border-bottom: 2px solid var(--fill2); background: transparent; padding: 8px 0 7px; font: 500 17px/23px var(--ui-font); color: var(--ink); outline: 0; border-radius: 0; -webkit-appearance: none; appearance: none; transition: border-color var(--t-tick) linear; }
+.fc-field select { padding-right: 24px; text-overflow: ellipsis; background: linear-gradient(45deg, transparent 50%, var(--ink3) 50%) right 8px center / 6px 6px no-repeat, linear-gradient(-45deg, transparent 50%, var(--ink3) 50%) right 2px center / 6px 6px no-repeat; } /* a list opens here */
 .fc-field input:focus, .fc-field select:focus { border-bottom-color: var(--yellow); }
 .fc-field.big input { font: 700 22px/28px var(--ui-display); letter-spacing: -0.015em; }
 .fc-field label { display: block; font: 600 13px/17px var(--ui-font); color: var(--ink3); margin-top: 6px; }
@@ -289,6 +292,7 @@ mark { background: #ffe68a; color: inherit; border-radius: 3px; padding: 0 1px; 
 .fc-ecard { padding: 14px 16px 16px; background: var(--surface); border-radius: 18px; box-shadow: var(--shadow); display: grid; gap: 12px; }
 .fc-ecard .top { display: flex; align-items: center; justify-content: space-between; font: 700 15px/19px var(--ui-font); color: var(--ink3); margin: -4px -8px -6px 0; }
 .fc-ecard .top div { display: flex; }
+.fc-twin { margin: -4px 0 0; font: 500 13px/18px var(--ui-font); color: var(--ink2); overflow-wrap: anywhere; } .fc-twin:empty { display: none; }
 .fc-ecard img { width: 72px; height: 72px; border-radius: 12px; object-fit: cover; }
 .fc-fab { position: absolute; right: calc(var(--side) + 2px); bottom: calc(22px + var(--safe-bottom)); width: 58px; height: 58px; border-radius: 50%; background: var(--accent); color: var(--accent-ink); display: grid; place-items: center; box-shadow: 0 6px 16px rgba(0, 0, 0, .18), 0 1px 3px rgba(0, 0, 0, .1); z-index: 4; transition: transform var(--t-tick) var(--ease); }
 .fc-fab:active { transform: scale(.9); transition-duration: 60ms; }
@@ -862,6 +866,7 @@ html.kb .fc-fab { visibility: hidden; }
   <div class="ui-sheet-body"><div class="ui-pad">
     <div class="fc-field"><textarea id="ce-t" rows="2" autocomplete="off"></textarea><label for="ce-t">Term</label></div>
     <div class="fc-field" style="margin-top:16px"><textarea id="ce-d" rows="3" autocomplete="off"></textarea><label for="ce-d">Definition</label></div>
+    <div class="fc-field" style="margin-top:16px" id="ce-in" hidden><select id="ce-set"></select><label for="ce-set">Set</label></div>
   </div></div>
 </div>
 
@@ -1056,6 +1061,9 @@ html.kb .fc-fab { visibility: hidden; }
   // sets half made or half changed, kept as they are typed: { new: {...}, <set id>: {...} }
   var DKEY = 'cards:draft', DRAFT = null; try { DRAFT = await UI.store.get(DKEY); } catch (e) { DRAFT = null; }
   if (!DRAFT || typeof DRAFT !== 'object' || Array.isArray(DRAFT)) DRAFT = {};
+  var PKEY = 'cards:pasted', PASTE = null; try { PASTE = await UI.store.get(PKEY); } catch (e) { PASTE = null; }
+  if (!PASTE || typeof PASTE !== 'object' || Array.isArray(PASTE)) PASTE = {};
+  var pasteT = 0, pasted = function (k, v) { if (v && v.trim()) PASTE[k] = String(v); else delete PASTE[k]; clearTimeout(pasteT); pasteT = setTimeout(function () { UI.store.set(PKEY, PASTE); }, 300); }; // pasted words, kept until they are cards
   Object.keys(DRAFT).forEach(function (k) { if (!DRAFT[k] || !Array.isArray(DRAFT[k].cards) || (k !== 'new' && !S.sets.some(function (x) { return x.id === k; }))) delete DRAFT[k]; });
 
   var TKEY = 'cards:test', HALF = null; try { HALF = await UI.store.get(TKEY); } catch (e) { HALF = null; }
@@ -1372,11 +1380,12 @@ html.kb .fc-fab { visibility: hidden; }
     if (sortBy === 'learning') list = list.filter(function (c) { return stateOf(c) === 'learning'; });
     if (!list.length) { if ($('#terms')._more) $('#terms')._more.disconnect(); $('#terms').innerHTML = '<div class="fc-empty" style="padding-top:6px"><p>' + (sortBy === 'star' ? 'Star a card here or while you study, and it shows up in this list.' : sortBy === 'learning' ? 'Cards you are still learning show here.' : 'Add a card and it shows here.') + '</p></div>'; }
     else rows($('#terms'), list, function (c) {
-      return '<div class="fc-term"><div style="min-width:0"><div class="t">' + esc(c.t) + '</div><div class="d">' + esc(c.d) + '</div>' + (c.img ? '<img src="' + esc(c.img) + '" alt="">' : '') + '</div><div class="acts"><button class="fc-ibtn' + (c.star ? ' on' : '') + '" type="button" data-star="' + c.id + '" aria-label="Star">' + icon(c.star ? 'starfill' : 'star') + '</button>' + (UI.canSay() ? '<button class="fc-ibtn" type="button" data-say="' + c.id + '" aria-label="Read aloud">' + icon('speaker') + '</button>' : '') + '</div></div>';
+      return '<div class="fc-term"><button class="tx" type="button" data-fix="' + c.id + '"><div class="t">' + esc(c.t) + '</div><div class="d">' + esc(c.d) + '</div>' + (c.img ? '<img src="' + esc(c.img) + '" alt="">' : '') + '</button><div class="acts"><button class="fc-ibtn' + (c.star ? ' on' : '') + '" type="button" data-star="' + c.id + '" aria-label="Star">' + icon(c.star ? 'starfill' : 'star') + '</button>' + (UI.canSay() ? '<button class="fc-ibtn" type="button" data-say="' + c.id + '" aria-label="Read aloud">' + icon('speaker') + '</button>' : '') + '</div></div>';
     }, 'terms');
   }
   onRow($('#terms'), 'data-star', function (id, b) { var c = cur.cards.find(function (x) { return x.id === id; }); c.star = !c.star; b.classList.toggle('on', c.star); b.innerHTML = icon(c.star ? 'starfill' : 'star'); saveSoon(); });
   onRow($('#terms'), 'data-say', function (id) { var c = cur.cards.find(function (x) { return x.id === id; }); UI.say(c.t, cur.tl); });
+  onRow($('#terms'), 'data-fix', function (id) { var set = cur; openCardEdit(set.cards.find(function (x) { return x.id === id; }), renderSet, set); });
   $('#set-edit').onclick = function () { openEdit(cur); };
   $('#set-share').onclick = function () { openCopy(cur); };
   $('#set-more').onclick = function () {
@@ -1794,17 +1803,29 @@ html.kb .fc-fab { visibility: hidden; }
   // The first card is in view above the keyboard while the title is typed; the rest waits behind one line
   function edMore(on) { $('#ed-more').hidden = on; $$('[data-edx]').forEach(function (e) { e.hidden = !on; }); }
   $('#ed-more').onclick = function () { edMore(true); $('#ed-desc').focus({ preventScroll: true }); };
+  // A term that has a card already says so, and where (the most wanted thing on Mochi's board, 1 January 2027: forum.mochi.cards). It only tells: two sets may well share a word
+  var plain = function (s) { return String(s || '').trim().toLowerCase().replace(/\s+/g, ' '); };
+  function twins() { // every term once, with the first card that has it: this set's own, then the others'
+    var m = new Map(), put = function (c, at, i) { var k = plain(c.t); if (!k) return; var l = m.get(k); if (!l) m.set(k, l = []); if (l.length < 2) l.push({ c: c, at: at, i: i }); };
+    E.cards.forEach(function (c, i) { put(c, '', i); }); S.sets.forEach(function (st) { if (!E.set || st.id !== E.set.id) st.cards.forEach(function (c, i) { put(c, st.title, i); }); }); return m;
+  }
+  function twinOf(c, m) {
+    var x = (m.get(plain(c.t)) || []).find(function (o) { return o.c.id !== c.id; }); if (!x) return '';
+    var d = String(x.c.d || '').trim(); return (x.at ? 'Also in ' + x.at : 'Same as card ' + (x.i + 1)) + (d ? ': ' + (d.length > 60 ? d.slice(0, 58).trim() + '…' : d) : '');
+  }
+  function tellTwins() { if (!E) return; var m = twins(); E.cards.forEach(function (c) { var p = $('#ed-cards [data-c="' + c.id + '"] .fc-twin'), t = twinOf(c, m); if (p && p.textContent !== t) p.textContent = t; }); }
   function editCard(c, i) {
     return '<div class="fc-ecard" data-c="' + c.id + '"><div class="top"><span>' + (i + 1) + '</span><div>' + (host && (host.photo || host.web) ? '<button class="fc-ibtn" type="button" data-img="' + c.id + '" aria-label="' + (c.img ? 'Change the picture' : 'Add a picture') + '">' + icon('camera') + '</button>' : '') + '<button class="fc-ibtn" type="button" data-del="' + c.id + '" aria-label="Delete card">' + icon('delete') + '</button></div></div>' +
-      '<div class="fc-field"><input enterkeyhint="next" type="text" data-f="t" value="' + esc(c.t) + '" placeholder="Enter term" autocomplete="off" lang="' + esc($('#ed-tl').value || 'en') + '"><label>Term</label></div>' +
+      '<div class="fc-field"><input enterkeyhint="next" type="text" data-f="t" value="' + esc(c.t) + '" placeholder="Enter term" autocomplete="off" lang="' + esc($('#ed-tl').value || 'en') + '"><label>Term</label></div><p class="fc-twin" aria-live="polite"></p>' +
       '<div class="fc-field"><input enterkeyhint="next" type="text" data-f="d" value="' + esc(c.d) + '" placeholder="Enter definition" autocomplete="off" lang="' + esc($('#ed-dl').value || 'en') + '"><label>Definition</label></div>' + (c.img ? '<img src="' + esc(c.img) + '" alt="">' : '') + '</div>';
   }
-  function renderEditCards() { if (!E) return; $('#ed-cards').innerHTML = E.cards.map(editCard).join(''); draftSoon(); }
+  function renderEditCards() { if (!E) return; $('#ed-cards').innerHTML = E.cards.map(editCard).join(''); tellTwins(); draftSoon(); }
   $('#edit').addEventListener('input', function (e) {
     if (!E) return; var f = e.target.getAttribute('data-f'), box = e.target.closest('[data-c]');
     if (f && box) { var c = E.cards.find(function (x) { return x.id === box.getAttribute('data-c'); }); if (c) c[f] = e.target.value; }
     draftSoon();
   });
+  $('#ed-cards').addEventListener('change', function (e) { if (e.target.getAttribute('data-f')) tellTwins(); }); // once they leave the box, never while they type
   onRow($('#ed-cards'), 'data-img', function (id) { if (E) openPic(E.cards.find(function (x) { return x.id === id; })); });
   onRow($('#ed-cards'), 'data-del', function (id) {
     if (!E) return; var mine = E, i = E.cards.findIndex(function (x) { return x.id === id; }), gone = E.cards.splice(i, 1)[0]; renderEditCards();
@@ -1860,23 +1881,29 @@ html.kb .fc-fab { visibility: hidden; }
       } catch (e) { /* the paste sheet below */ }
     }
     $('#im-text').value = ''; $('#im-title').value = ''; $('#im-title').hidden = target === 'edit'; $('#im-count').textContent = ''; $('#im-add').disabled = true; $('#im-add').textContent = 'Add';
+    if (PASTE.im) { $('#im-text').value = PASTE.im; $('#im-text').oninput(); }
     UI.sheet('import'); setTimeout(function () { try { $(target === 'edit' ? '#im-text' : '#im-title').focus({ preventScroll: true }); } catch (e) { /* fine */ } }, 450);
   }
   function addCards(cards, name) {
     if (!cards.length) return;
-    if (impTarget === 'edit' && E) { E.cards = E.cards.filter(function (c) { return c.t.trim() || c.d.trim(); }).concat(cards); renderEditCards(); UI.toast(plural(cards.length, 'card') + ' added'); return; }
-    if (impTarget && impTarget.id) { impTarget.cards = impTarget.cards.concat(cards); save(); renderSet(); UI.toast(plural(cards.length, 'card') + ' added'); return; }
+    // the same list brought in again: what the set holds word for word is left out
+    var into = impTarget === 'edit' && E ? E : impTarget && impTarget.id ? impTarget : null, n = cards.length, key = function (c) { return plain(c.t) + '\n' + plain(c.d); }, has = new Set(into ? into.cards.map(key) : []);
+    cards = cards.filter(function (c) { var k = key(c); if (has.has(k)) return false; has.add(k); return true; }); n -= cards.length;
+    if (!cards.length) { UI.toast(n === 1 ? 'You have this card already' : 'You have these ' + n + ' cards already'); return; }
+    var said = plural(cards.length, 'card') + ' added' + (n ? ', ' + n + ' you had already' : '');
+    if (impTarget === 'edit' && E) { E.cards = E.cards.filter(function (c) { return c.t.trim() || c.d.trim(); }).concat(cards); renderEditCards(); UI.toast(said); return; }
+    if (impTarget && impTarget.id) { impTarget.cards = impTarget.cards.concat(cards); save(); renderSet(); UI.toast(said); return; }
     var set = { id: uid(), title: String(name || 'Imported set').replace(/\.(csv|txt|tsv)$/i, '').slice(0, 80), cards: cards, made: Date.now() };
     S.sets.push(set); S.last = set.id; save(); cur = set; renderHome();
-    UI.toast(plural(cards.length, 'card') + ' added'); setTimeout(function () { renderSet(); UI.push('set'); }, 60);
+    UI.toast(said); setTimeout(function () { renderSet(); UI.push('set'); }, 60);
   }
-  $('#im-text').oninput = function () { var n = parse(this.value).length; $('#im-count').textContent = this.value.trim() ? (n ? plural(n, 'card') + ' found' : 'No cards found yet. Put a tab, or " - ", between each term and its definition.') : ''; $('#im-add').disabled = !n; $('#im-add').textContent = n ? 'Add ' + n : 'Add'; };
+  $('#im-text').oninput = function () { pasted('im', this.value); var n = parse(this.value).length; $('#im-count').textContent = this.value.trim() ? (n ? plural(n, 'card') + ' found' : 'No cards found yet. Put a tab, or " - ", between each term and its definition.') : ''; $('#im-add').disabled = !n; $('#im-add').textContent = n ? 'Add ' + n : 'Add'; };
   $('#im-cancel').onclick = function () { UI.close('import'); };
-  $('#im-add').onclick = function () { var cards = parse($('#im-text').value), title = $('#im-title').value.trim(); UI.close('import'); setTimeout(function () { addCards(cards, impTarget === 'edit' ? null : (title || 'Imported set')); }, 250); };
+  $('#im-add').onclick = function () { var cards = parse($('#im-text').value), title = $('#im-title').value.trim(); pasted('im', ''); UI.close('import'); setTimeout(function () { addCards(cards, impTarget === 'edit' ? null : (title || 'Imported set')); }, 250); };
 
   /* ---------- cards from notes, by the phone's AI ---------- */
   var N = null;
-  function openNotes(target) { impTarget = target; N = { n: 20, cards: null, photo: null }; renderNotes(); UI.sheet('notes'); }
+  function openNotes(target) { impTarget = target; N = { n: 20, cards: null, photo: null, text: PASTE.nt || '' }; renderNotes(); UI.sheet('notes'); }
   function renderNotes() {
     var b = $('#nt-body');
     if (N.busy) { b.innerHTML = '<p class="ui-subhead" style="margin:4px 0 16px">Making your cards…</p><div style="display:grid;gap:10px"><div class="fc-shimmer"></div><div class="fc-shimmer"></div><div class="fc-shimmer"></div><div class="fc-shimmer"></div></div>'; return; }
@@ -1893,7 +1920,7 @@ html.kb .fc-fab { visibility: hidden; }
       '<button class="ui-btn block" type="button" id="nt-go" style="margin-top:20px">Make cards</button>';
     var long = function () { $('#nt-long').hidden = (N.text || '').trim().length <= 6000; };
     if (N.text) $('#nt-text').value = N.text;
-    long(); $('#nt-text').oninput = function () { N.text = this.value; long(); };
+    long(); $('#nt-text').oninput = function () { N.text = this.value; pasted('nt', N.text); long(); };
     $$('#nt-n .ui-chip').forEach(function (c) { c.onclick = function () { var v = c.getAttribute('data-n'); if (v === 'own') { $('#nt-own').hidden = false; UI.need('#nt-own-n'); return; } N.n = +v; renderNotes(); }; });
     $('#nt-own-n').oninput = function () { var x = parseInt(this.value, 10); if (x > 0) N.n = Math.min(60, x); };
     var ph = $('#nt-photo'); if (ph) ph.onclick = async function () { var p = await host.photo({ read: true }); if (p) N.photo = p; renderNotes(); };
@@ -1914,7 +1941,7 @@ html.kb .fc-fab { visibility: hidden; }
     renderNotes();
   }
   $('#nt-cancel').onclick = function () { UI.close('notes'); };
-  $('#nt-add').onclick = function () { var cards = N && N.cards; if (!cards) return; UI.close('notes'); setTimeout(function () { addCards(cards, 'From my notes'); }, 250); };
+  $('#nt-add').onclick = function () { var cards = N && N.cards; if (!cards) return; pasted('nt', ''); UI.close('notes'); setTimeout(function () { addCards(cards, 'From my notes'); }, 250); };
 
 
   /* ---------- Review: the cards due today, rated Again, Hard, Good or Easy ---------- */
@@ -2106,12 +2133,25 @@ html.kb .fc-fab { visibility: hidden; }
 
   /* ---------- changing a card while studying ---------- */
   var CE = null;
-  function openCardEdit(c, done) { CE = { c: c, done: done }; $('#ce-t').value = c.t; $('#ce-d').value = c.d; UI.sheet('cedit'); }
+  function openCardEdit(c, done, set) { // `set`: opened from the set's own page, where it can go into another one too (never in the middle of studying it)
+    var to = set && set.cards.length > 1 ? S.sets : []; CE = { c: c, done: done, set: set };
+    $('#ce-in').hidden = to.length < 2; $('#ce-set').innerHTML = to.map(function (x) { return '<option value="' + esc(x.id) + '"' + (x === set ? ' selected' : '') + '>' + esc(x.title) + '</option>'; }).join(''); $('#ce-t').value = c.t; $('#ce-d').value = c.d; UI.sheet('cedit'); }
   $('#ce-cancel').onclick = function () { UI.close('cedit'); };
   $('#ce-save').onclick = function () {
     var t = $('#ce-t').value.trim(), d = $('#ce-d').value.trim();
     if (!t) { UI.need('#ce-t', 'Add the term.'); return; } if (!d) { UI.need('#ce-d', 'Add the definition.'); return; }
-    CE.c.t = t.slice(0, 400); CE.c.d = d.slice(0, 800); delete WHY[CE.c.id]; save(); UI.close('cedit'); if (CE.done) CE.done();
+    CE.c.t = t.slice(0, 400); CE.c.d = d.slice(0, 800); delete WHY[CE.c.id];
+    var c = CE.c, from = CE.set, to = from && !$('#ce-in').hidden && setById($('#ce-set').value), at = from ? from.cards.indexOf(c) : -1, moves = to && to !== from && at >= 0;
+    // Changes to a whole set that were never finished hold cards of their own: they hear of it too, or finishing them would bring the old card back
+    var d1 = from && DRAFT[from.id]; if (d1) { d1.cards.forEach(function (x) { if (x.id === c.id) { x.t = c.t; x.d = c.d; } }); if (moves) d1.cards = d1.cards.filter(function (x) { return x.id !== c.id; }); }
+    if (moves) { from.cards.splice(at, 1); to.cards.push(c); if (DRAFT[to.id]) DRAFT[to.id].cards.push(Object.assign({}, c)); }
+    if (from) UI.store.set(DKEY, DRAFT);
+    save(); UI.close('cedit'); if (CE.done) CE.done();
+    if (moves) UI.toast('Moved to ' + to.title, { undo: function () {
+      var i = to.cards.indexOf(c); if (i < 0) return; to.cards.splice(i, 1); from.cards.splice(Math.min(at, from.cards.length), 0, c);
+      if (DRAFT[to.id]) DRAFT[to.id].cards = DRAFT[to.id].cards.filter(function (x) { return x.id !== c.id; }); if (DRAFT[from.id]) DRAFT[from.id].cards.push(Object.assign({}, c));
+      UI.store.set(DKEY, DRAFT); save(); if (cur === from || cur === to) renderSet();
+    } });
   };
 
   /* ---------- a picture for a card: one found for it, or their own photo ---------- */

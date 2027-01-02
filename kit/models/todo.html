@@ -502,7 +502,7 @@ body:has(#td:not([hidden])) .ui-toast.up { bottom: calc(138px + var(--safe-botto
   S.tasks = Array.isArray(S.tasks) ? S.tasks.filter(function (t) { return t && t.id && t.t; }) : [];
   S.lists = Array.isArray(S.lists) ? S.lists : [];
   S.log = Array.isArray(S.log) ? S.log : [];
-  S.set = Object.assign({ goal: 5, week: AM ? 7 : 1, showDone: true }, S.set || {});
+  S.set = Object.assign({ goal: 5, week: UI.first === 0 ? 7 : 1, showDone: true }, S.set || {});
   var save = function () { UI.store.set(KEY, S); };
   S.lists.forEach(function (l) { if (!Array.isArray(l.secs)) l.secs = []; });
   var taskOf = function (id) { return S.tasks.filter(function (t) { return t.id === id; })[0] || null; };

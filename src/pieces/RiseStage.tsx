@@ -137,18 +137,21 @@ export function useRise(root: React.RefObject<HTMLDivElement | null>, wish: stri
   useEffect(() => {
     if (hit >= 0) rise.current?.show(hit);
   }, [hit]);
-  const step = (dir: number) => {
+  const step = (dir: number): number => {
     const r = rise.current;
-    if (!r) return;
+    if (!r) return at;
     sfx('tap');
     r.stop();
-    r.show((r.at + dir + n) % n);
+    r.recall();
+    const to = (r.going + dir + n) % n;
+    r.show(to, dir);
     if (!quiet) window.setTimeout(() => rise.current === r && !document.hidden && r.start(), 2600);
+    return to;
   };
   return { at, step, /** The one whose words stand in the box. */ said: () => rise.current?.saying ?? at };
 }
 
-/** The phone itself. A swipe brings the next app, a tap puts what was asked for into the box. */
+/** The phone itself. A swipe brings the next app, and so does a tap (Julian, 1 January 2027: "a tap should go to the next one too"). */
 export function RiseStage({ at, onSwipe, onTap }: { at: number; onSwipe: (dir: number) => void; onTap: () => void }) {
   const box = useRef<HTMLDivElement>(null);
   const from = useRef<{ x: number; y: number; id: number; dx: number; on: boolean } | null>(null);
@@ -170,7 +173,7 @@ export function RiseStage({ at, onSwipe, onTap }: { at: number; onSwipe: (dir: n
       role="img"
       aria-label={`${STORE ? 'A tool' : 'An app'} made here: ${RISE_APPS[at].words}`}
       onPointerDown={(e) => {
-        if (NATIVE && e.clientX <= 24) return; // the swipe back (lib/edge.ts)
+        if (NATIVE && e.clientX >= innerWidth - 24) return; // the swipe back (lib/edge.ts)
         box.current?.style.removeProperty('--ri-t');
         from.current = { x: e.clientX, y: e.clientY, id: e.pointerId, dx: 0, on: false }; // a new finger takes over from an old one
       }}

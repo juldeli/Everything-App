@@ -277,45 +277,52 @@ def till(w, there, most=60):
 
 
 def t_pull(b, e, s):
-    """7b: from You and from the first screen the page comes along under the finger with the library beside it, and can be put back (30 December 2026: nothing
-    moved until the finger had lifted)."""
+    """7b: the page comes along under the finger and can be put back (30 December 2026: nothing moved until the finger had lifted): You goes off to the right with the
+    library under it, and the library comes in from the right over the first screen (1 January 2027). The address changes there and then, never as a step of the
+    phone's own history, which an iPhone took a moment later: You came back whole and slid away a second time (his recording, 7:09)."""
     w = Phone(b, e, s).plant([('water1', 'Water', model('water'))])
     W, H = s
     see = """() => { const p = document.querySelector('#app > .scr'), l = document.querySelector('#app > .lb-stage'), x = (n) => n && getComputedStyle(n).visibility !== 'hidden' ? Math.round(n.getBoundingClientRect().left) : null; return [x(p), x(l)]; }"""
     def finger(kind, x, y=H * 0.5):
         if w.cdp: return w.cdp.send('Input.dispatchTouchEvent', {'type': kind, 'touchPoints': [] if kind == 'touchEnd' else [{'x': x, 'y': y}]})
         w.page.evaluate(FINGER, [kind.lower(), x, y, ''])
-    def pull(to, slow=True):
-        finger('touchStart', 6)
+    x0 = lambda where, x: W - x if where == 'start' else x
+    def pull(to, where):
+        finger('touchStart', x0(where, 6))
         at = []
         for i in range(1, 9):
-            finger('touchMove', 6 + (to - 6) * i / 8)
+            finger('touchMove', x0(where, 6 + (to - 6) * i / 8))
             time.sleep(0.02)  # timing: the move this test watches is over by then
             at.append((6 + (to - 6) * i / 8, *w.page.evaluate(see)))
-        if slow: time.sleep(0.15)  # timing: the finger has stopped, so it is no flick
+        time.sleep(0.15)  # timing: the finger has stopped, so it is no flick
         return at
     for where in ('you', 'start'):
         w.go(where)
-        if where == 'start': w.page.fill('.h-ask textarea', 'a plant diary')
-        at = pull(W * 0.35)
+        if where == 'start':
+            w.page.fill('.h-ask textarea', 'a plant diary')
+            w.wait(900)  # timing: no keyboard comes here, and the page keeps its room for 0.7 seconds; while one is up no swipe back is taken, on a phone either
+        w.page.evaluate("() => { window.__took = 0; if (!window.__hears) addEventListener('hashchange', (e) => { if (e.isTrusted) window.__took++; }), (window.__hears = 1); }")
+        at = pull(W * 0.35, where)
+        if where == 'start': at = [(x, None if l is None else W - l, None if p is None else p) for x, p, l in at]  # the library is what the finger has, mirrored
         far = [round(x - p) for x, p, _ in at[2:] if p is not None]
         ok(len(far) == 6 and max(far) - min(far) <= 3 and 0 <= min(far) and max(far) < 50, f'{where}: the page does not stay under the finger: finger, page, library {at}')
-        ok(all(l is not None and -0.28 * W - 1 <= l < 0 for _, _, l in at[2:]), f'{where}: the library does not come from behind: {at}')
+        ok(all(l is not None and -0.28 * W - 1 <= l < 0 for _, _, l in at[2:]), f'{where}: the other one does not move behind: {at}')
         ok(w.hash() == where, f'{where}: the address changed under the finger')
         finger('touchEnd', 0)
         till(w, lambda: w.page.evaluate(see) == [0, None])
         ok(w.hash() == where and w.page.evaluate(see) == [0, None], f'{where}: let go of before half way it should go back, not to {w.hash()!r}, {w.page.evaluate(see)}')
         if where == 'start': ok(w.page.input_value('.h-ask textarea') == 'a plant diary', 'what was typed is gone after half a swipe')
         # Past half way: the library, in its place, and nothing of the swipe left behind.
-        pull(W * 0.75)
+        pull(W * 0.75, where)
         finger('touchEnd', 0)
         till(w, lambda: w.hash() == '' and w.page.evaluate(see) == [None, 0])
         left = w.page.evaluate("() => [document.getElementById('app').hasAttribute('data-edge'), document.querySelector('.lb-stage').style.transform, document.querySelectorAll('#app > .scr').length]")
         ok(w.hash() == '' and w.page.evaluate(see) == [None, 0] and left == [False, '', 0], f'{where}: pulled past half way: {w.hash()!r}, {w.page.evaluate(see)}, {left}')
+        ok(not w.page.evaluate('window.__took'), f'{where}: the way back is a step of the history, which an iPhone takes a moment later')
         # A short quick one goes back as well, and the next finger is heard at once.
         w.go(where)
-        finger('touchStart', 6)
-        for x in (20, 60, 110, 160): finger('touchMove', x)
+        finger('touchStart', x0(where, 6))
+        for x in (20, 60, 110, 160): finger('touchMove', x0(where, x))
         finger('touchEnd', 0)
         finger('touchStart', W / 2)
         w.wait(100)
@@ -438,8 +445,20 @@ def t_insets(b, e, s):
         w.wait(300)
         ok(f.evaluate("getComputedStyle(document.getElementById('t')).paddingBottom") == '28px', 'the app was not told of the new room at the foot')
     ok(w.inner().evaluate('performance.timeOrigin') == born, 'the app started again')
+    w.go('')
+    w.wait(900)
+    if w.cdp:
+        w.cdp.send('Emulation.setSafeAreaInsetsOverride', {'insets': {'top': 59, 'topMax': 59, 'bottom': 34, 'bottomMax': 34, 'left': 0, 'leftMax': 0, 'right': 0, 'rightMax': 0}})
+        w.page.reload()
+        w.page.locator('.h-peek-frame').first.wait_for()
+        w.wait(900)
+    # The picture on the card grows into the app: the bar at its foot has to stand where the app's own does (2 January 2027: it hopped up by 34 points).
+    low = "getComputedStyle(document.documentElement).getPropertyValue('--safe-bottom').trim()"
+    pic = [x for x in (h.content_frame() for h in w.page.query_selector_all('.h-peek-frame')) if x and x.evaluate("!!document.querySelector('.ui-tabbar')")]
+    there = pic[0].evaluate(low) if pic else 'no picture'
     f = w.enter('kitapp')
     ok(f.evaluate("getComputedStyle(document.documentElement).getPropertyValue('--safe-top').trim()") == '0px', 'an app on the kit leaves room at its top')
+    ok((there == f'{want}px') and w.page.evaluate("getComputedStyle(document.querySelector('.ap-frame')).display") != 'none' and f.evaluate("parseFloat(getComputedStyle(document.querySelector('.ui-tabbar')).paddingBottom)") == 4 + want, f"the picture of an app keeps {there} at its foot and the app {f.evaluate("getComputedStyle(document.querySelector('.ui-tabbar')).paddingBottom")}")
     return w
 
 
@@ -451,8 +470,8 @@ def t_swipe(b, e, s):
     never = lambda which, body: {'ok': True, 'key': True, 'ai': True} if which == 'ai' else {'ok': True}
     ai = app('<div id="one"><h1>First</h1><input id="r" type="range" style="position:absolute;left:0;top:300px;width:300px;margin:0"><canvas id="c" style="position:absolute;left:0;top:380px;width:300px;height:60px;touch-action:none;background:#eee"></canvas></div><div id="two" hidden style="position:fixed;inset:0;background:#fff"><button onclick="two.hidden=true" style="height:44px">‹ Back</button></div><div id="pop" role="dialog" hidden style="position:fixed;left:10px;right:10px;bottom:0;height:300px;background:#ddd">Sheet</div>', '', 'Paper')
     w = Phone(b, e, s, never).plant([('paper1', 'Paper', ai), ('water1', 'Water', model('water'))] + [(k + '1', k.title(), model(k)) for k, _ in PLAYERS])
-    # The shell: from You and from Make back to the library, where there is nowhere further to go.
-    for where in ('you', 'make'):
+    # The shell: from You back to the library, where there is nowhere further to go.
+    for where in ('you',):
         w.go(where)
         w.swipe()
         till(w, lambda: w.hash() == '')
@@ -665,7 +684,7 @@ def t_versions(b, e, s):
     p = w.page
     half = lambda: p.evaluate("() => { const l = document.querySelector('.vs-line').getBoundingClientRect(), t = document.querySelector('.vs-two').getBoundingClientRect(); return (l.left + 1 - t.left) / t.width; }")
     def ask():
-        p.click('.hb-gear')
+        if not p.locator('.mn-sheet').count(): p.click('.hb-gear')
         w.wait(600)
         p.locator('button:visible[aria-label="Undo the last change"], button:visible:has-text("Undo the last change")').first.click()
         p.wait_for_selector('.vs-line')
@@ -715,7 +734,7 @@ def t_tray(b, e, s):
         w.go('t/' + id)
         p.locator('.ap-frame').wait_for()
         w.wait(1200)
-        p.click('.hb-gear')
+        if not p.locator('.mn-sheet').count(): p.click('.hb-gear')
         w.wait(600)
         p.locator('button:visible', has_text='Remove this app').last.click()
         w.wait(600)
@@ -851,8 +870,8 @@ def t_wish(b, e, s):
     ok([x for x in serv.asked[n:] if x != 'ping'] == [], f'something that was here was asked for again: {serv.asked[n:]}')
     # Stopped by hand: the words are in the box, and the next start is a clean one.
     asking.stop(w.page)
-    upto(w, '.mk-text')
-    ok(w.page.input_value('.mk-text') == 'a counter for my press-ups', 'the wish did not come back: "' + w.page.input_value('.mk-text') + '"')
+    upto(w, '.h-start .h-box')
+    ok(w.page.input_value('.h-start .h-box') == 'a counter for my press-ups', 'the wish did not come back: "' + w.page.input_value('.h-start .h-box') + '"')
     w.wait(700)
     ok(w.read('build-now') is None and w.page.evaluate("!('build-now.json' in JSON.parse(localStorage.getItem('__files')))"), 'a build stopped by hand is still remembered')
     # What an app saved a moment ago is written as it is put away, not a while later.
@@ -976,6 +995,11 @@ def t_launch(b, e, s):
     return w
 
 
+def gear(w):
+    """An app's settings, unless they still stand: a sheet opened from them closes back onto them (1 January 2027)."""
+    if not w.page.locator('.mn-sheet').count(): w.page.click('.hb-gear')
+
+
 def t_focus(b, e, s):
     """13: a sheet takes the focus and gives it back to its button; no ring is drawn round either after a tap."""
     w = Phone(b, e, s).plant([('water1', 'Water', model('water'))], hash='t/water1')
@@ -997,7 +1021,10 @@ def t_focus(b, e, s):
     ok('k-sheet' in w.page.evaluate(at)[0], f'the second sheet did not take the focus: {w.page.evaluate(at)}')
     w.page.locator('.k-sheet .k-icon').tap()
     w.wait(500)
-    ok('hb-gear' in w.page.evaluate(at)[0], f'after a sheet opened from a sheet the focus is lost: {w.page.evaluate(at)}')
+    ok(w.page.evaluate("document.activeElement.textContent.includes('Report')"), f'after a sheet opened from the settings the focus is lost: {w.page.evaluate(at)}')
+    w.page.locator('.mn-sheet').get_by_role('button', name='Back', exact=True).tap()
+    w.wait(700)
+    ok('hb-gear' in w.page.evaluate(at)[0], f'after the settings the focus is lost: {w.page.evaluate(at)}')
     # A box to type in keeps it: the one in Customise, which an app made with AI has. (It opens with the app in view and no keyboard.)
     looks.customise(w.page, tap=True)
     w.page.locator('.cu-box textarea').tap()
@@ -1020,8 +1047,8 @@ def t_focus(b, e, s):
     # Nothing on the page selects or lifts, and what is typed still does.
     got = w.page.evaluate("[...['body', '.y2-n', 'a.y-row', '.y2-covers'].map((q) => getComputedStyle(document.querySelector(q)).webkitUserSelect), getComputedStyle(document.querySelector('a.y-row')).webkitUserDrag]")
     ok(set(got) == {'none'}, f'something can still be picked up: {got}')
-    w.go('make')
-    ok(w.page.evaluate("getComputedStyle(document.querySelector('.mk-text')).webkitUserSelect") in ('text', 'auto'), 'what is typed can no longer be selected')
+    w.go('start')
+    ok(w.page.evaluate("getComputedStyle(document.querySelector('.h-start .h-box')).webkitUserSelect") in ('text', 'auto'), 'what is typed can no longer be selected')
     return w
 
 
@@ -1106,12 +1133,6 @@ def t_keys(b, e, s):
         w.wait(200)
         ok(not w.page.evaluate("document.activeElement.classList.contains('h-box')"), f'{name}: a tap on nothing left the keyboard up')
         w.keyboard(0)
-        w.go('make')
-        w.page.locator('.mk-text').focus()
-        w.keyboard(K)
-        w.page.fill('.mk-text', 'a counter for my press-ups')
-        w.wait(300)
-        seen('.mk-text, .scr-foot .k-slab', 'the box or "Start building"')
         w.keyboard(0)
         w.go('ready')
         ok(not w.page.locator('.rd input').count(), f'{name}: the list of our own apps has a box to type in')  # no search in the App Store version (30 December 2026)
@@ -1265,9 +1286,9 @@ def t_alerts(b, e, s):
         tasks[0]['done'] = None
         put('todo:v1', {'tasks': tasks, 'lists': [], 'log': []})
     n = len(w.calls('LocalNotifications.cancel'))
-    w.page.click('.hb-gear')
+    gear(w)
     w.wait(400)
-    w.page.click('.k-sheet button:has-text("Alert me at a task’s time: on")')
+    w.page.click('.mn-sheet button:has-text("Alert me at a task’s time: on")')
     w.wait(500)
     ok(len(w.calls('LocalNotifications.cancel')) == n + 1 and w.read('alerts-off') == {'todo1': True}, 'turned off in the menu, the alerts are still with the phone')
     # And that a change takes them is said before it is made (30 December 2026: they went without a word).
@@ -1294,7 +1315,8 @@ def t_alerts(b, e, s):
     w.wait(900)
     n = len(left())
     put('subs:v1', {'subs': [{'id': 'x', 'name': 'Netflix', 'price': 6, 'unit': 'm', 'n': 1, 'trial': True, 'tend': days[3], 'next': days[3]}, {'id': 'y', 'name': 'Gym', 'price': 30, 'unit': 'm', 'n': 1, 'next': days[2]}]})
-    ok([x['body'] for x in left()[n:]] == ['Your Netflix free trial ends in two days.'], f'the free trial: {left()[n:]}')
+    ok([x['body'] for x in left()[n:]] == ['Netflix free trial ends in two days.'], f'the free trial: {left()[n:]}')
+    ok(not [x['body'] for x in left() if x['body'].startswith('Your ')], 'an alert starts with Your: the phone cuts the end off, so the word that matters comes first')
     w.go('t/preg1')
     w.wait(900)
     ok(w.read('reminders') == {'preg1': {'h': 8, 'm': 0}}, 'the pregnancy app lost its reminder by being opened')
@@ -1391,18 +1413,18 @@ def t_notes(b, e, s):
     w.page.evaluate('window.__may = false')
     w.enter('water1')
     ok(w.page.locator('.k-toast').count() and 'can’t reach you' in w.page.inner_text('.k-toast'), 'the reminder cannot come, and nothing says so')
-    w.page.click('.hb-gear')
+    gear(w)
     w.wait(500)
-    ok('Daily reminder: off' in w.page.inner_text('.k-sheet'), 'the menu says that the reminder is on')
+    ok('Daily reminder: off' in w.page.inner_text('.mn-sheet'), 'the menu says that the reminder is on')
     w.page.keyboard.press('Escape')
     w.go('')
     w.wait(6000)
     w.enter('water1')
     ok(not w.page.locator('.k-toast').count(), 'it is said every time')
     w.enter('focus1')
-    w.page.click('.hb-gear')
+    gear(w)
     w.wait(500)
-    ok('Tell me when time is up: off' in w.page.inner_text('.k-sheet'), 'the menu says that the timer’s note is on')
+    ok('Tell me when time is up: off' in w.page.inner_text('.mn-sheet'), 'the menu says that the timer’s note is on')
     return w
 
 
@@ -1417,9 +1439,9 @@ def t_reported(b, e, s):
     held = lambda: w.page.evaluate("Object.keys(JSON.parse(localStorage.getItem('__left') || '{}')).length")
     def report(id):
         w.enter(id)
-        w.page.click('.hb-gear')
+        gear(w)
         w.wait(400)
-        w.page.click('.k-sheet [aria-label="Report this app"]')
+        w.page.click('.mn-sheet [aria-label="Report this app"]')
         w.wait(400)
         w.page.click('.k-sheet button:has-text("Something harmful or upsetting")')
         w.wait(1200)
@@ -1464,9 +1486,9 @@ def t_times(b, e, s):
         w.go('t/' + id)
         w.page.locator('.ap-frame').wait_for()
         w.wait(700)
-        w.page.click('.hb-gear')
+        gear(w)
         w.wait(400)
-        w.page.click('.k-sheet button:has-text("Daily reminder")')
+        w.page.click('.mn-sheet button:has-text("Daily reminder")')
         w.wait(400)
     sheet('water1')
     box = w.page.locator('.t-any').bounding_box()
@@ -1522,9 +1544,9 @@ def t_skip(b, e, s):
     w.go('t/water1')
     w.page.locator('.ap-frame').wait_for()
     w.wait(700)
-    w.page.click('.hb-gear')
+    gear(w)
     w.wait(400)
-    w.page.click('.k-sheet button:has-text("Daily reminder")')
+    w.page.click('.mn-sheet button:has-text("Daily reminder")')
     w.wait(500)
     day = w.page.locator('.sk-day')
     ok(day.count() == 7, f'the next seven days do not stand on the sheet: {day.count()}')
@@ -1592,8 +1614,16 @@ def t_point(b, e, s):
     w.page.click('.cu-aim')
     f.locator('#go').click()
     ok(f.evaluate('window.n') == 1, 'pointing was stopped, and the app still does nothing')
-    w.page.click('.cu-aim')
+    # The ring goes round the words and not across the whole row (Julian's recording, 1 January 2027, 1:41).
+    tap('h1')
+    ring = f.evaluate("[...document.body.children].filter((x) => getComputedStyle(x).zIndex === '2147483647').map((x) => parseFloat(x.style.width))[0]")
+    ok(ring < 220, f'the ring round one word is {ring} wide')
+    w.page.fill('.cu-box textarea', '')
+    # Closed, the app is whole again behind the sheet before that sets out: a white band stood between them for a picture (the same recording, 1:47).
+    w.page.evaluate("""() => { window.__band = []; const s = document.querySelector('.cu-sheet'), at = s.getBoundingClientRect().top; (function f() { const c = document.querySelector('.cu-sheet'); if (!c) return;
+      if (c.getBoundingClientRect().top > at + 2 && document.querySelector('.has-cu')) __band.push(c.getBoundingClientRect().top - at); requestAnimationFrame(f); })(); }""")
     looks.close(w.page)
+    ok(not w.page.evaluate('__band.length'), f'as Customise goes there is a bare band over it: {w.page.evaluate("__band")}')
     f.locator('#go').click()
     w.wait(200)
     ok(f.evaluate('window.n') == 2, 'Customise is closed, and the app still does nothing')
@@ -1606,9 +1636,9 @@ def t_refused(b, e, s):
     w.wait(800)
     w.page.evaluate('window.__may = false')
     def remind():
-        w.page.click('.hb-gear')
+        gear(w)
         w.wait(400)
-        w.page.click('.k-sheet button:has-text("Daily reminder")')
+        w.page.click('.mn-sheet button:has-text("Daily reminder")')
         w.wait(400)
         w.page.click('.k-sheet button:has-text("Morning, 8:00")')
         w.wait(500)
@@ -1681,7 +1711,7 @@ def t_rung(b, e, s):
     w.page.evaluate("""() => localStorage.setItem('__rung', JSON.stringify([{ id: 5, title: 'To-do', body: 'Collect test result', extra: { tool: 'todo1' } }, { id: 6, title: 'Water', body: 'Your daily reminder. Tap to open it.', extra: { tool: 'water1' } }]))""")
     rung = lambda: [n['id'] for n in w.page.evaluate("JSON.parse(localStorage.getItem('__rung') || '[]')")]
     w.enter('todo1')
-    w.page.click('.hb-gear')
+    gear(w)
     w.wait(400)
     looks.row(w.page, 'Remove this app').click()
     w.wait(500)
@@ -1709,17 +1739,13 @@ def t_words(b, e, s):
             print(f'       note: the iPhone app still holds the words "{bad}" (shown or not: see below)')
     w = Phone(b, e, s, Writer(ping=False)).plant([('aiapp1', 'Words', app('<h1>Words</h1>', '', 'Words'))])
     odd = []
-    for where in ('', 'you', 'make', 'start', 'ready', 't/aiapp1'):
+    for where in ('', 'you', 'start', 'ready', 't/aiapp1'):
         w.go(where)
         said = w.page.evaluate("document.getElementById('app').innerText")
         for word in ('link', 'browser', 'web page', 'website', 'Safari', 'Home Screen'):
             if word.lower() in said.lower():
                 odd.append(f'{where or "library"}: {word}')
     ok(not odd, f'words that say this is a web page: {odd}')
-    w.go('make')
-    w.page.fill('.mk-text', 'a counter')
-    says = w.page.inner_text('.scr-foot .k-slab')
-    ok(says in ('Make it', 'Start building'), 'the button says: ' + says)
     w.ctx.close()
     # Our own code switched off on the server: the line by the first screen's box does not blame a link either.
     w = Phone(b, e, s, lambda which, body: {'ok': True, 'key': True, 'ai': False, 'why': 'no_code'} if which == 'ai' else {'ok': True}).plant()
@@ -1873,6 +1899,27 @@ def t_late(b, e, s):
     ok(w.page.evaluate("localStorage.getItem('ea-late')") is None, 'the note of what is late stays')
 
 
+def t_list(b, e, s):
+    """The file that lists the apps cannot be read, and iOS has cleared the web view's own copy: every app is still in the library, from the list's second
+    copy, and without that from the apps' own files (the overseer, 2 January 2027: it opened empty, and the next app made wrote over the old list)."""
+    if s != SIZES[0]:
+        return None
+    both = [('one1', 'First', app('<h1>First</h1>', '', 'First')), ('two2', 'Second', app('<h1>Second</h1>', '', 'Second'))]
+    for what in ('the list', 'the list and its copy'):
+        w = Phone(b, e, s).plant(both)
+        w.wait(1200)
+        w.page.goto(w.site.replace('index.html', 'privacy.html'))
+        w.page.evaluate("""async (both) => { const a = JSON.parse(localStorage.getItem('__files')); for (const k of ['tools.json', ...(both ? ['tools-twin.json'] : [])]) a[k] = String(a[k]).slice(0, 40);
+          localStorage.setItem('__files', JSON.stringify(a)); localStorage.removeItem('ea-late');
+          const db = await new Promise((r) => { const q = indexedDB.open('keyval-store'); q.onsuccess = () => r(q.result); }); await new Promise((r) => { const t = db.transaction('keyval', 'readwrite'); t.objectStore('keyval').clear(); t.oncomplete = r; }); db.close(); }""", 'copy' in what)
+        w.page.goto(w.site + '#/')
+        w.page.wait_for_selector('.h-ban', timeout=9000)
+        w.wait(900)
+        files = w.page.evaluate("JSON.parse(localStorage.getItem('__files'))")
+        ok(sorted(t['name'] for t in json.loads(files['tools.json'])) == ['First', 'Second'] and w.page.locator('.h-ban').count() == 2, f'{what} unreadable: an app is gone from the library')
+        ok(len(json.loads(files['tools.json'])) == 2 and files['tools.json'] == files['tools-twin.json'], f'{what} unreadable: it is not put right in the files')
+
+
 def t_photos(b, e, s):
     """An app with many photos (28 December 2026): they are in files of their own, and they are all there when iOS has cleared what the web view
     kept, when the page was stopped before they reached their files, and when the phone would not write (it says so)."""
@@ -1959,29 +2006,30 @@ def t_behind(b, e, s):
     """The keyboard for a box in a sheet moves the sheet and nothing behind it, and no word of the sheet is read through the page's (the same recording)."""
     w = Phone(b, e, s).plant([(f'app{i}', n, model(n)) for i, n in enumerate(('todo', 'water', 'budget'))])
     p = w.page
-    p.wait_for_selector('.h-ban')
-    w.wait(700)
-    foot = lambda: p.evaluate("() => ['.h-lib2 .scr-foot', '.h-bans'].map((q) => document.querySelector(q)).filter(Boolean).map((x) => { const r = x.getBoundingClientRect(); return [Math.round(r.top), Math.round(r.bottom)]; })")
+    w.go('you')
+    p.wait_for_selector('.y2')
+    w.wait(900)
+    foot = lambda: p.evaluate("() => ['.y2', '.y2 button'].map((q) => document.querySelector(q)).filter(Boolean).map((x) => { const r = x.getBoundingClientRect(); return [Math.round(r.top), Math.round(r.bottom)]; })")
     was = foot()
-    ok(was, 'the library has no foot to look at')
+    ok(was, 'You has nothing to look at')
     p.evaluate("""() => { window.__through = []; const look = () => { const x = document.querySelector('.k-sheet-wrap'); if (x) { const s = x.querySelector('.k-sheet'); window.__through.push([+getComputedStyle(x).opacity * +getComputedStyle(s).opacity, Math.max(...[...s.children].map((c) => +getComputedStyle(c).opacity))]); }
       if (window.__through.length < 20) requestAnimationFrame(look); }; look(); }""")
-    p.locator('.h-lib2 [aria-label="Suggest an improvement"]').first.tap()
+    p.get_by_role('button', name='Send feedback').tap()
     p.wait_for_selector('.k-sheet textarea')
     p.locator('.k-sheet textarea').focus()
     p.evaluate("__fire('Keyboard.keyboardWillShow', { keyboardHeight: 320 })")
     w.wait(700)
-    ok(foot() == was, f'the library moved behind the sheet: {was}, now {foot()}')
+    ok(foot() == was, f'the page moved behind the sheet: {was}, now {foot()}')
     t = p.evaluate("() => { const r = document.querySelector('.k-sheet').getBoundingClientRect(), b = [...document.querySelectorAll('.k-sheet .k-slab')].pop().getBoundingClientRect(); return [Math.round(r.top), Math.round(b.bottom), innerHeight]; }")
     ok(t[0] >= 0 and t[1] <= t[2] - 320, f'the sheet or its button is under the keyboard: {t}')
     # The sheet is there first, in a moment, and only then its words (0.108.0; until then it came down over the clock, as a whole).
     ok(all(o > 0.8 or words < 0.35 for o, words in p.evaluate('window.__through')), f"the sheet's words are read through the page's: {p.evaluate('window.__through')}")
     p.locator('.k-sheet [aria-label="Close"]').tap()
     w.wait(120)
-    ok(foot() == was, f'the library moved as the sheet went: {was}, now {foot()}')
+    ok(foot() == was, f'the page moved as the sheet went: {was}, now {foot()}')
     p.evaluate("__fire('Keyboard.keyboardWillHide')")
     w.wait(500)
-    ok(foot() == was and not p.evaluate("document.documentElement.hasAttribute('data-kbs')"), 'the library is not back as it was')
+    ok(foot() == was and not p.evaluate("document.documentElement.hasAttribute('data-kbs')"), 'the page is not back as it was')
     return w
 
 
@@ -2017,6 +2065,13 @@ def typed(b, e, s):
     w.plant([])
     w.wait(900)
     K = KEYS.get(s[0], 300)
+    # The first time of all, on a phone that has never had the keyboard up (2 January 2027, the film of a walk): the box goes up with the touch as well.
+    at = [f['words'][0] for f in film(w, f"document.querySelector('.h-start .h-box').focus(); setTimeout(() => __fire('Keyboard.keyboardWillShow', {{ keyboardHeight: {K} }}), 300)", 280)]
+    w.wait(700)
+    rest = w.page.evaluate("document.querySelector('.h-start .h-make').getBoundingClientRect().top")
+    ok(at[0] - rest > 100 and at[-1] - rest < 0.35 * (at[0] - rest), f'the first time of all the box waits for word of the keyboard: {at[:3]} to {at[-1]}, and it belongs at {rest}')
+    w.page.evaluate("document.activeElement.blur(); __fire('Keyboard.keyboardWillHide')")
+    w.wait(900)
     up = f"document.querySelector('.h-start .h-box').focus(); __fire('Keyboard.keyboardWillShow', {{ keyboardHeight: {K} }})"
     down = "document.activeElement.blur(); __fire('Keyboard.keyboardWillHide')"
     for what, js, way in (('up', up, -1), ('down', down, 1), ('up and down again half way', f"{up}; setTimeout(() => {{ {down} }}, 110)", 0)):
@@ -2035,6 +2090,16 @@ def typed(b, e, s):
         over = [f for f in got if f['clear'] > 0.4 and (f['phone'][1] > f['words'][0] + 8 or (f['phone'][1] - f['phone'][0] > 40 and f['phone'][0] < f['name'][1] - 8))]
         ok(not over, f'{what}: the phone lies over the name or the words: {over[:2]}')
         ok(all(f['app'][1] == s[1] for f in got), f'{what}: bare paper shows where the keyboard is not yet')
+    # The word of the keyboard comes after the keyboard (Julian's recording, 1 January 2027: it covered the box, which then climbed out): the page goes with the touch.
+    w.wait(300)
+    at = [f['words'][0] for f in film(w, f"document.querySelector('.h-start .h-box').focus(); setTimeout(() => __fire('Keyboard.keyboardWillShow', {{ keyboardHeight: {K} }}), 300)", 280)]
+    ok(at[0] - at[-1] > 60, f'the box waits for word of the keyboard: {at[:3]} to {at[-1]}')
+    w.wait(200)
+    w.page.evaluate(down)
+    w.wait(900)
+    # And when no keyboard comes (one of their own on an iPad), the page comes back down.
+    at = [f['words'][0] for f in film(w, "document.querySelector('.h-start .h-box').focus()", 1400)]
+    ok(w.page.evaluate("getComputedStyle(document.documentElement).getPropertyValue('--kb')") == '0px', 'room is kept for a keyboard that never came')
     return w
 
 

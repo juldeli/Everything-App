@@ -755,19 +755,19 @@ def t_box(b, e):
     w.page.wait_for_selector('.h-start .h-box')
     ok(w.page.input_value('.h-start .h-box') == WISH, 'the words are not in the box: "' + w.page.input_value('.h-start .h-box') + '"')
     ok('No more new apps can be made today.' in w.text(), 'the line by the box does not say why: ' + w.text()[:200])
-    # The same on the page the button there leads to, where the button used to be dead with nothing to say why.
+    # The second page with a box is gone (1 January 2027): its address leads here, with the words and the line.
     w.page.evaluate("location.hash = '#/make?k=box'")
-    w.page.wait_for_selector('.mk-text')
-    if not w.page.input_value('.mk-text'): w.page.fill('.mk-text', WISH)
-    ok('No more new apps can be made today.' in w.text(), 'nor on "Make me a...": ' + w.text()[:200])
+    ok(until(lambda: w.where() == 'start', 6000) and not w.page.locator('.mk-text').count(), f'a second, bare page with a box: {w.where()}')
+    ok('No more new apps can be made today.' in w.text(), 'nor after an old address: ' + w.text()[:200])
+    w.page.fill('.h-start .h-box', WISH)
     n = len(server()['sent'])
-    w.page.click('.scr-foot .k-slab')
+    w.page.click('.h-start .h-send')
     w.wait(1200)
-    ok(w.where() == 'box' and [x[1] for x in server()['sent'][n:]] == ['ping'], f"a tap there should ask whether it can now, and no more: {w.where()} {[x[1] for x in server()['sent'][n:]]}")
+    ok(w.where() == 'start' and [x[1] for x in server()['sent'][n:]] == ['ping'], f"a tap there should ask whether it can now, and no more: {w.where()} {[x[1] for x in server()['sent'][n:]]}")
     server({'settings': {'daily_usd': 50}})
     w.page.evaluate('__put(true); __put(false)')
     ok(until(lambda: 'No more new apps' not in w.text(), 5000), 'it still says so when it is over')
-    w.page.click('.scr-foot .k-slab')
+    w.start()
     w.drive('look')
     return w
 

@@ -909,9 +909,9 @@ html[data-kit] #home .fo-top h1.ui-largetitle { font: 700 28px/44px var(--ui-dis
   };
   $('#g2-del').onclick = function () {
     var t = G.t, i = S.tags.indexOf(t), moved = S.sessions.filter(function (s) { return s.tag === t.id; }); S.tags.splice(i, 1);
-    var other = S.tags[S.tags.length - 1]; moved.forEach(function (s) { s.tag = other.id; }); if (S.tag === t.id) S.tag = S.tags[0].id;
+    var other = S.tags[S.tags.length - 1]; moved.forEach(function (s) { s.tag = other.id; }); var chosen = S.tag === t.id; if (chosen) S.tag = S.tags[0].id;
     save(); UI.close('tag'); renderHome(); renderSet();
-    UI.toast(t.name + ' deleted', { undo: function () { S.tags.splice(i, 0, t); moved.forEach(function (s) { s.tag = t.id; }); save(); renderHome(); renderSet(); } });
+    UI.toast(t.name + ' deleted', { undo: function () { S.tags.splice(i, 0, t); moved.forEach(function (s) { s.tag = t.id; }); if (chosen) S.tag = t.id; save(); renderHome(); renderSet(); } });
   };
 
   /* ---------- the garden ---------- */

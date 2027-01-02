@@ -119,6 +119,7 @@ def case(p, name, open, shut, sels, calm=False):
 
 
 SHEET = ['.k-sheet', '.k-sheet-wrap']
+SETTINGS, LEAVE = ['.mn-sheet'], "() => document.querySelector('.pp-head [aria-label=Back]')?.click()"
 X = "() => document.querySelector('.k-sheet-head [aria-label=Close]')?.click()"
 GEAR = "() => document.querySelector('.hb-gear').click()"
 HELD = "() => document.querySelector('.h-ban').dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }))"
@@ -126,7 +127,7 @@ OFF = "() => document.querySelector('.h-hold')?.click()"
 CUST = "() => document.querySelector('.hb-change').click()"
 CUX = "() => { const all = document.querySelectorAll('.cu .cu-round[aria-label=Close]'); all[all.length - 1]?.click(); }"
 OLD = """@keyframes old-in { from { transform: translateY(100%); } } @keyframes old-out { from { transform: none; } to { transform: translateY(100%); } }
-.k-sheet { animation: old-in 420ms !important; transition: none !important; } .k-sheet-wrap.is-out .k-sheet { animation: old-out 280ms forwards !important; }"""
+.cu-sheet { animation: old-in 420ms !important; transition: none !important; } .cu.is-out .cu-sheet { animation: old-out 280ms forwards !important; }"""
 
 
 def library(b, calm=False):
@@ -173,9 +174,8 @@ def part_ours(pw, b):
         n = ', less motion' if calm else ''
         s = inside(b, calm)
         p = s.p
-        case(p, 'an app\'s menu' + n, GEAR, X, SHEET, calm=calm)
-        behind(p, GEAR, X, '.hb-gear', 'an app\'s menu' + n)
-        if not calm: caught(p, GEAR, '.k-sheet-head', '.k-sheet', 'an app\'s menu')
+        case(p, 'an app\'s settings' + n, GEAR, LEAVE, SETTINGS, calm=calm)
+        behind(p, GEAR, LEAVE, '.hb-gear', 'an app\'s settings' + n)
         case(p, 'Customise' + n, CUST, CUX, ['.cu-sheet'], calm=calm)
         for e in s.errors: no('ours' + n + ': ' + e)
         s.ctx.close()
@@ -189,9 +189,9 @@ def part_ours(pw, b):
 FIRST = r"""async ([act, sel, ms = 700]) => { // where it is in its first picture and how far it has got a little later: of its own height, how dark behind it, and how see-through
   const all = () => { const l = document.querySelectorAll(sel), e = l[l.length - 1]; if (!e) return null; const r = e.getBoundingClientRect(), m = new DOMMatrix(getComputedStyle(e).transform === 'none' ? '' : getComputedStyle(e).transform);
     const w = [...document.querySelectorAll('.k-sheet-wrap')].map((x) => +getComputedStyle(x, '::before').opacity), b = e.querySelector('.k-slab.is-acc'), i = e.querySelector('.mn-art');
-    return { off: Math.abs(m.m42) / (r.height || 1), dark: w.reduce((n, x) => n + x, 0), wraps: w.length, seen: +getComputedStyle(e).opacity, ready: b ? getComputedStyle(b).backgroundColor : null, art: i ? i.complete && i.naturalWidth > 0 : null }; };
+    return { off: Math.max(Math.abs(m.m42) / (r.height || 1), Math.abs(m.m41) / (r.width || 1)), dark: w.reduce((n, x) => n + x, 0), wraps: w.length, seen: +getComputedStyle(e).opacity, ready: b ? getComputedStyle(b).backgroundColor : null, art: i ? i.complete && i.naturalWidth > 0 : null }; };
   const seen = []; (0, eval)('(' + act + ')')(); await H.raf(); const t = performance.now(); while (performance.now() - t < ms) { const x = all(); if (x) seen.push(x); await H.raf(); } return seen; }"""
-PRESS = "() => [...document.querySelectorAll('.h-hold-act, .k-sheet-wrap:not(.is-out) button')].filter((e) => e.textContent.includes(%r) || e.getAttribute('aria-label') === %r).pop().click()"
+PRESS = "() => [...document.querySelectorAll('.h-hold-act, .mn-sheet button, .k-sheet-wrap:not(.is-out) button')].filter((e) => e.textContent.includes(%r) || e.getAttribute('aria-label') === %r).pop().click()"
 
 
 def comes(p, name, act, sel='.k-sheet', after=False):
@@ -218,27 +218,26 @@ def part_come(pw, b):
     comes(p, 'a held card', HELD, '.h-hold')
     comes(p, 'Rename', PRESS % ('Rename', 'Rename'))
     p.evaluate(X); p.wait_for_timeout(500)  # timing: it has gone
-    comes(p, 'Suggest an improvement', "() => document.querySelector('[aria-label=\"Suggest an improvement\"]').click()")
     for e in s.errors: no('come: ' + e)
     s.ctx.close()
     s = inside(b)
     p = s.p
     p.evaluate(READ)
     p.wait_for_timeout(1500)  # timing: the drawing of its menu is fetched a moment after the app has landed
-    a = comes(p, 'the menu', GEAR)
-    if a and a['art'] is not True: no('come: the menu: its drawing is not in it in its first picture')
-    comes(p, 'Report after the menu', PRESS % ('Report this app', 'Report this app'), after=True)
+    a = comes(p, 'its settings', GEAR, '.mn-sheet')
+    if a and a['art'] is not True: no('come: its settings: the drawing is not in it in its first picture')
+    comes(p, 'Report over them', PRESS % ('Report this app', 'Report this app'))
     comes(p, 'their own words after Report', PRESS % ('Something else', 'Something else'), after=True)
     p.evaluate(X); p.wait_for_timeout(500)  # timing: it has gone
-    p.evaluate(GEAR); p.wait_for_timeout(700)  # timing: it stands
-    comes(p, 'Remove after the menu', PRESS % ('Remove this app', 'Remove this app'), after=True)
+    comes(p, 'Remove over them', PRESS % ('Remove this app', 'Remove this app'))
     p.evaluate(X); p.wait_for_timeout(500)  # timing: it has gone
     # pulled down by its head: the dark lightens with it, and is all there again when it is let go of
-    p.evaluate(GEAR); p.wait_for_timeout(700)  # timing: it stands
+    p.evaluate(PRESS % ('Report this app', 'Report this app')); p.wait_for_timeout(700)  # timing: it stands
     r = p.evaluate("""async () => { const h = document.querySelector('.k-sheet-head'), s = document.querySelector('.k-sheet'), q = h.getBoundingClientRect(), ev = (t, y) => h.dispatchEvent(new PointerEvent(t, { bubbles: true, cancelable: true, pointerId: 7, isPrimary: true, pointerType: 'touch', clientX: q.left + 60, clientY: q.top + 12 + y })), d = () => +getComputedStyle(document.querySelector('.k-sheet-wrap'), '::before').opacity;
       const o = [d()]; ev('pointerdown', 0); await H.raf(); o.push(d()); ev('pointermove', s.offsetHeight * 0.4); await H.raf(); o.push(d()); await H.wait(150); ev('pointerup', s.offsetHeight * 0.4); await H.raf(); o.push(d()); await H.wait(900); o.push(d()); return o; }""")
     if abs(r[1] - 1) > 0.02 or abs(r[2] - 0.6) > 0.03 or r[3] < r[2] - 0.02 or r[3] > r[2] + 0.35 or r[4] != 1: no(f'come: pulled down four tenths and let go, the dark behind is {r}, not 1, 1, 0.6, on from there, 1')
     p.evaluate(X); p.wait_for_timeout(500)  # timing: it has gone
+    p.evaluate(LEAVE); p.wait_for_timeout(600)  # timing: it has gone
     # Customise: up from under the screen, taller by a line without a leap, and gone in the time of every sheet with the whole app under it
     comes(p, 'Customise', CUST, '.cu-sheet')
     p.wait_for_timeout(300)  # timing: the app has taken the room over it
@@ -252,6 +251,14 @@ def part_come(pw, b):
       while (performance.now() - t < 1500 && !gone) { await H.raf(); const n = performance.now() - t; if (!app && whole() < 2) app = n; if (!bar && +getComputedStyle(document.querySelector('.hb-cap')).opacity > 0) bar = n; if (!document.querySelector('.cu')) gone = n; } return [app, bar, gone].map(Math.round); }""", CUX)
     if not r[2] or r[0] > r[2] - 60 or r[1] > r[2] - 60 or not r[0] or not r[1]: no(f'come: Customise goes: the app is whole after {r[0]} ms, its buttons back after {r[1]}, the sheet gone after {r[2]}: the first two belong under it on its way')
     if r[2] > 560: no(f'come: Customise takes {r[2]} ms to go, and every other sheet 280')
+    # Pulled by its head like every other sheet (2 January 2027: a finger drew at it on the film of a walk, and nothing moved)
+    p.evaluate("(o) => { (0, eval)('(' + o + ')')(); }", CUST); p.wait_for_timeout(900)  # timing: it stands
+    r = p.evaluate("""async () => { const h = document.querySelector('.cu-head'), s = document.querySelector('.cu-sheet'), q = h.getBoundingClientRect(), t = s.offsetHeight, top = s.getBoundingClientRect().top, ev = (k, y) => h.dispatchEvent(new PointerEvent(k, { bubbles: true, cancelable: true, pointerId: 7, isPrimary: true, pointerType: 'touch', clientX: q.left + q.width / 2, clientY: q.top + 20 + y })), y = () => { const e = document.querySelector('.cu-sheet'); return e ? +((e.getBoundingClientRect().top - top) / t).toFixed(3) : 9; }, low = () => Math.round(document.querySelector('#app').getBoundingClientRect().bottom - document.querySelector('.ap-frame').getBoundingClientRect().bottom);
+      const o = []; ev('pointerdown', 0); ev('pointermove', t * 0.3); await H.raf(); o.push(y()); await H.wait(150); const whole = [low()]; ev('pointerup', t * 0.3); await H.wait(900); o.push(y()); whole.push(low());
+      ev('pointerdown', 0); ev('pointermove', t * 0.7); await H.raf(); o.push(y()); await H.wait(150); ev('pointerup', t * 0.7); let least = 9; const w = performance.now(); while (performance.now() - w < 700) { await H.raf(); least = Math.min(least, y()); } o.push(least, y()); return [o, whole]; }""")
+    r, whole = r
+    if whole[0] > 2 or whole[1] < 50: no(f'come: Customise pulled down: the app ends {whole[0]} points over the foot of the screen while it is drawn away (white under it), and {whole[1]} once it is back')
+    if abs(r[0] - 0.3) > 0.02 or abs(r[1]) > 0.01 or abs(r[2] - 0.7) > 0.02 or r[3] < 0.68 or r[4] != 9: no(f'come: Customise pulled down by its head: {r}, not 0.3 and back to 0, then 0.7, on down from there and gone')
     for e in s.errors: no('come: ' + e)
     s.ctx.close()
     print('  each sheet from its first place, one after another, pulled, typed in and gone', flush=True)
@@ -430,7 +437,7 @@ def part_plant(pw, b):
         if which == 'ours':
             s = inside(b)
             s.p.add_style_tag(content=OLD)
-            case(s.p, 'planted', GEAR, X, SHEET[:1])
+            case(s.p, 'planted', CUST, CUX, ['.cu-sheet'])
             s.ctx.close()
         else:
             p = kit_page(b, False, '@keyframes o-in { from { transform: translateY(105%); } } .ui-sheet { transition: none !important; } .ui-sheet.is-open { animation: o-in 420ms; }')

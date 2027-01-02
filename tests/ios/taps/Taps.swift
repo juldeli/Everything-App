@@ -39,4 +39,42 @@ final class Taps: XCTestCase {
         }
         print("TAPS END")
     }
+
+    /// Julian's walk of 1 January 2027, once round the app, for a film (cloud.py, walk): every move he called unclean. Nothing is judged here. Each line says
+    /// when a press was made, so that the film can be opened there.
+    func testWalk() {
+        continueAfterFailure = true
+        app.launch()
+        guard button("You and settings").waitForExistence(timeout: 90) else { print("WALK NOTHING"); return }
+        let began = Date()
+        func say(_ what: String) { print("WALK \(String(format: "%.2f", Date().timeIntervalSince(began))) \(what)") }
+        func tap(_ one: String, _ then: UInt32 = 3) {
+            let b = button(one)
+            guard b.waitForExistence(timeout: 8) else { say("MISSING \(one)"); return }
+            let at = b.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+            say(one); at.press(forDuration: 0.08); sleep(then)
+        }
+        func drag(_ from: CGFloat, _ to: CGFloat) {
+            say("drag"); let w = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: from))
+            w.press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: to)), withVelocity: .default, thenHoldForDuration: 0); sleep(2)
+        }
+        // a sheet that the pull did not take is shut by its cross, so that the rest of the walk is filmed all the same
+        func shut() { if button("Close").exists { say("STILL OPEN"); tap("Close") } }
+        func side(_ from: CGFloat, _ to: CGFloat) {
+            say("slide"); app.coordinate(withNormalizedOffset: CGVector(dx: from, dy: 0.45)).press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: to, dy: 0.45)), withVelocity: .default, thenHoldForDuration: 0); sleep(2)
+        }
+        sleep(4)
+        for name in ["To do", "Water", "Habits", "Planner"] { tap("Open \(name)", 4); tap("Home") }
+        tap("Open Habits", 4); drag(0.75, 0.25); tap("Home") // closed while it is scrolled
+        tap("Open Water", 4); tap("Customi"); drag(0.505, 0.97); shut()
+        tap("Settings", 2); tap("App settings"); tap("Back"); tap("Home")
+        drag(0.75, 0.35); drag(0.35, 0.8)
+        tap("Library look"); drag(0.505, 0.97); shut()
+        tap("You and settings"); tap("Open "); tap("Home"); tap("You and settings"); drag(0.75, 0.25); tap("Settings"); tap("Back", 2); tap("Back")
+        tap("Make a new"); side(0.8, 0.2); side(0.8, 0.2); side(0.2, 0.8)
+        let box = app.textViews.firstMatch
+        if box.waitForExistence(timeout: 5) { say("box"); box.tap(); sleep(2); box.typeText("a log for my sourdough starter"); sleep(2); drag(0.3, 0.9) } else { say("MISSING box") }
+        tap("Your apps"); tap("Back")
+        print("WALK END")
+    }
 }

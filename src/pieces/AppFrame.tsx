@@ -47,7 +47,7 @@ import { aiKitOf, gameOf } from '../lib/kit';
 import { forWhom, hostSays, noBox, ours, reach, withoutReminder } from '../lib/host';
 import { type Going, OPENED, SendAsk } from '../ui/consent';
 import { sourceOf } from '../lib/sources';
-import { ended, isStuck, started, starting, stuckKey } from '../lib/guard';
+import { ended, isStuck, started, starting, trust } from '../lib/guard';
 import { feels } from '../lib/feel';
 import { filming } from '../lib/film';
 import type { Opening } from './Back';
@@ -291,7 +291,7 @@ export function AppFrame({ tool, wish, onLook, inset, onMenu, cmd, onHostOp, onS
     // Noted while it starts (lib/guard.ts): crossed out below once it is up, or when it is closed.
     starting(tool.id, 'app');
     // One that stopped everything before is trusted again once it has run for a while, not just started.
-    const fine = window.setTimeout(() => isStuck(tool.id) && write(stuckKey(tool.id), false), 20000);
+    const fine = window.setTimeout(() => isStuck(tool.id) && trust(tool.id), 3000); // (20 seconds until 1 January 2027: Julian's Planner was opened for three, and stayed an empty phone in the library)
     return () => (window.clearTimeout(fine), ended(tool.id, 'app'));
   }, [html, off, tool.id]);
   // A game stands still while something of ours lies over it (kit/v1/game.js, "hold"): it went on behind Customise, and the go was lost (24 December 2026).

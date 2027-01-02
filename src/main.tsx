@@ -11,7 +11,7 @@ import { boot, whenLost } from './lib/store';
 import { toast } from './ui/kit';
 import { madeElsewhere } from './lib/hold';
 import { bootGuard } from './lib/guard';
-import { applyTheme, cleanTools, emptyGone, getTools } from './lib/tools';
+import { applyTheme, cleanTools, listAgain, emptyGone, getTools } from './lib/tools';
 import { bootAi } from './lib/ai';
 import { LOOK, NATIVE, PLAN_WAY, PREVIEW, PUBLIC_CODE, SHOW_DESIGNS } from './config';
 import { bootLook } from './lib/look';
@@ -71,6 +71,7 @@ async function start(): Promise<void> {
   mark('code');
   await boot();
   mark('read');
+  const listed = await listAgain(); // before anything asks for the list
   // Light or dark before the first screen is drawn, not just after it: in dark mode it was drawn white, then went black.
   if (NATIVE) applyTheme();
   // An app that stopped everything last time (lib/guard.ts): start at home, so it does not open itself again.
@@ -96,6 +97,7 @@ async function start(): Promise<void> {
   });
   // A saved tool this version could not read was set aside (or one came back): the maker needs to know.
   if (kept.held || kept.back) track('tools_held', kept);
+  if (listed) track('list_again', { n: listed });
   const root = document.getElementById('root');
   const draw = () =>
     root &&

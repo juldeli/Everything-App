@@ -20,7 +20,7 @@ export DIST="$WEB" NATIVE_DIST="$IOS" # the names some of them know these two by
 export FONTCONFIG_FILE="${FONTCONFIG_FILE:-$PWD/tools/sim/fonts.conf}" # words as wide as on an iPhone
 
 ALL=(quick main logs live ai apps mended lint sheet_cover laws crit streaks escape sealed heavy worn selftest health privacy ready native survive first landing rise consent sheets library lib2 pay plans2 freefix privacy2 plan planflow links feel feelb feelc fixwalks fixwalks2 shell reviewer reviewer2 another keepy moves jumps change opts less tips listen game play menus askpics stage halfway ends testers uncover ease felt american)
-CLOUD=(quick main logs live ai-{1..2}-2 apps-{1..34}-34 mended-{1..8}-8 lint sheet_cover laws-{1..4}-4 crit-chromium crit-webkit streaks escape-chromium escape-webkit sealed-chromium sealed-webkit heavy-chromium heavy-webkit worn-chromium worn-webkit selftest-chromium selftest-webkit health privacy ready native-chromium-{1..2}-2 native-webkit-{1..2}-2 survive-chromium survive-webkit first landing rise-chromium rise-webkit consent sheets library lib2 pay plans2 freefix privacy2 plan-{1..5}-5 planflow-{1..2}-2 links feel-chromium-{1..2}-2 feel-webkit-{1..2}-2 feelb-{1..4}-4 feelc-{1..2}-2 fixwalks fixwalks2-{1..2}-2 shell-chromium shell-webkit reviewer-chromium-{1..2}-2 reviewer-webkit-{1..2}-2 reviewer2-chromium-{1..4}-4 reviewer2-webkit-{1..4}-4 another-chromium another-webkit keepy-chromium keepy-webkit moves-chromium moves-webkit jumps-chromium jumps-webkit change-{1..2}-2 opts-{1..6}-6 less tips-chromium-{1..4}-4 tips-webkit-{1..4}-4 listen-chromium listen-webkit game play menus-chromium menus-webkit askpics halfway-chromium halfway-webkit stage-chromium stage-webkit ends testers uncover-{1..2}-2 ease-chromium ease-webkit felt-chromium felt-webkit american-{1..3}-3)
+CLOUD=(quick main logs live ai-{1..2}-2 apps-{1..34}-34 mended-{1..8}-8 lint sheet_cover laws-{1..4}-4 crit-chromium crit-webkit streaks escape-chromium escape-webkit sealed-chromium sealed-webkit heavy-chromium heavy-webkit worn-chromium worn-webkit selftest-chromium selftest-webkit health privacy ready native-chromium-{1..2}-2 native-webkit-{1..2}-2 survive-chromium survive-webkit first landing rise-chromium rise-webkit consent sheets library lib2 pay plans2 freefix privacy2 plan-{1..5}-5 planflow-{1..2}-2 links feel-chromium-{1..2}-2 feel-webkit-{1..2}-2 feelb-{1..4}-4 feelc-{1..2}-2 fixwalks fixwalks2-{1..2}-2 shell-chromium shell-webkit reviewer-chromium-{1..2}-2 reviewer-webkit-{1..2}-2 reviewer2-chromium-{1..4}-4 reviewer2-webkit-{1..4}-4 another-chromium another-webkit keepy-chromium keepy-webkit moves-chromium moves-webkit jumps-chromium jumps-webkit change-{1..2}-2 opts-{1..6}-6 less tips-chromium-{1..4}-4 tips-webkit-{1..8}-8 listen-chromium listen-webkit game play menus-chromium menus-webkit askpics halfway-chromium halfway-webkit stage-chromium stage-webkit ends testers uncover-{1..2}-2 ease-chromium ease-webkit felt-chromium felt-webkit american-{1..3}-3)
 
 name="${1:-}"
 [ -z "$name" ] && { printf '%s\n' "${ALL[@]}"; exit 0; }
@@ -125,7 +125,7 @@ case "$name" in
   sheets) built; phone; PORT=8881 python3 tests/sheets.py ;;
   library) built; phone; PORT=8821 python3 tests/library.py ;;
   # An app opens out of its card and goes back into it, comes off the screen in a hand, and the orange full stop goes along (29 December 2026).
-  lib2) built; DIST="$WEB" PORT=9661 python3 tests/lib2.py moves edges swift ;;
+  lib2) built; DIST="$WEB" PORT=9661 python3 tests/lib2.py own lives big moves edges swift ;;
   # Buying: Apple's shop stood in for. Every pay screen and price, every state a plan can be in, and the iPhone app both with plans on (built
   # by the test itself) and as it is sent while they are off.
   pay) built; phone; PORT=8911 python3 tests/pay.py ;;
@@ -176,8 +176,10 @@ case "$name" in
   # The tips over an app, every picture drawn (23 December 2026): "Show the tips again" in all of our own apps and three the AI wrote, Next to
   # the end; the ring on its button in each picture, one plain fade each way, nothing else that moves; and people who tap fast or turn the phone.
   tips)
-    known whole 1-4 2-4 3-4 4-4; built
-    size=(); case "$share" in 1-4) size=(--size=402x874 --light) ;; 2-4) size=(--size=402x874 --dark) ;; 3-4) size=(--size=375x667 --light) ;; 4-4) size=(--size=375x667 --dark) ;; esac
+    known whole 1-4 2-4 3-4 4-4 1-8 2-8 3-8 4-8 5-8 6-8 7-8 8-8; built
+    size=(); case "$share" in 1-4) size=(--size=402x874 --light) ;; 2-4) size=(--size=402x874 --dark) ;; 3-4) size=(--size=375x667 --light) ;; 4-4) size=(--size=375x667 --dark) ;;
+      1-8) size=(all --size=402x874 --light) ;; 2-8) size=(hands calm way quiet --size=402x874 --light) ;; 3-8) size=(all --size=402x874 --dark) ;; 4-8) size=(hands calm way quiet --size=402x874 --dark) ;;
+      5-8) size=(all --size=375x667 --light) ;; 6-8) size=(hands calm way quiet --size=375x667 --light) ;; 7-8) size=(all --size=375x667 --dark) ;; 8-8) size=(hands calm way quiet --size=375x667 --dark) ;; esac
     PORT=9431 python3 tests/tips.py --dist="$WEB" $engine "${size[@]}"
     ;;
   # Ready-made against made apps, the dates and words of the plans; then the one free fix (22 December 2026).

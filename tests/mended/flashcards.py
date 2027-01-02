@@ -314,3 +314,40 @@ def a_long_word_is_not_broken_in_two(a):
     a.open(_data(_set([('electroencephalography', 'a record of the brain'), ('two', 'dos')])), w=375, h=667)
     for m, css in (('flash', '#fl-front'), ('review', '#rv-front')):
         _go(a, mode=m); n = a.js(f"(() => {{ const r = document.createRange(); r.selectNodeContents(document.querySelector('{css}')); return new Set([...r.getClientRects()].map(x => Math.round(x.top))).size }})()"); a.yes(n == 1, f'{m}: on {n} lines'); a.reopen()
+
+
+def a_word_that_has_a_card_says_so(a):
+    "The same word could be made twice without a word about it, and a list brought in twice doubled every card (the most wanted thing on Mochi's board)."
+    a.open(_data(_set([('el perro', 'the dog'), ('la casa', 'the house')]), _set([('comer', 'to eat')], title='Verbs', i='s2')))
+    _go(a); a.tap(css='#set-edit'); a.yes(not a.js("[...document.querySelectorAll('.fc-twin')].map(e => e.textContent).join('')"), 'it says so of cards that stand once')
+    a.tap(css='#ed-add'); a.wait(500); new = '#ed-cards .fc-ecard:last-child '
+    for said, want in (('El  Perro', 'Same as card 1: the dog'), ('comer', 'Also in Verbs: to eat'), ('beber', '')):
+        a.tap(css=new + '[data-f=t]'); a.page.keyboard.press('Control+A'); a.page.keyboard.type(said); a.page.locator(new + '[data-f=d]').focus(); a.wait(150); t = a.js(f"document.querySelector('{new}.fc-twin').textContent"); a.yes(t == want, f'{said}: {t!r}')
+    a.type('to drink', new + '[data-f=d]'); a.tap(css='#ed-done'); a.wait(600)
+    for text, n, want in (('el perro - the dog\nla casa - the house', 3, 'You have these 2 cards already'), ('el perro - the dog\nel gato - the cat', 4, '1 card added, 1 you had already')):
+        a.tap(css='#set-edit'); a.js("host => { try { Object.defineProperty(window.host || {}, 'importRows', { value: null, configurable: true }); } catch (e) {} }"); a.tap(css='#ed-imp'); a.wait(500)
+        a.type(text, '#im-text'); a.tap(css='#im-add'); a.wait(600); a.yes(want in a.text(), f'{want!r} is not said'); a.tap(css='#ed-done'); a.wait(600)
+        a.yes(len(_s(a)['sets'][0]['cards']) == n, f"{len(_s(a)['sets'][0]['cards'])} cards, not {n}")
+
+
+def a_card_is_fixed_by_a_tap_and_can_change_sets(a):
+    "A word in the list of a set could only be put right through the whole set's editor, and a card in the wrong set had to be typed again."
+    a.open(_data(_set([('el perro', 'the dog'), ('comer', 'to eat')]), _set([('beber', 'to drink')], title='Verbs', i='s2')))
+    _go(a); card = _s(a)['sets'][0]['cards'][1]; row = f"#terms [data-fix=\"{card['id']}\"]"
+    a.tap(css=row); a.wait(500); a.page.locator('#ce-d').fill('to eat, to have lunch'); a.page.locator('#ce-set').select_option('s2'); a.tap(css='#ce-save'); a.wait(600)
+    one, two = _s(a)['sets']; a.yes(len(one['cards']) == 1 and [c['t'] for c in two['cards']] == ['beber', 'comer'] and two['cards'][1]['d'] == 'to eat, to have lunch', 'it did not go over, or not as it was put right')
+    a.yes('Moved to Verbs' in a.text(), 'nothing says so'); a.tap('Undo'); a.wait(400)
+    a.yes([len(x['cards']) for x in _s(a)['sets']] == [2, 1] and _s(a)['sets'][0]['cards'][1]['id'] == card['id'], 'Undo does not bring it back to its place')
+
+
+def pasted_words_are_kept_until_they_are_cards(a):
+    "Words pasted into Import were lost when the phone closed the app before Add (the button test, 2 January 2027)."
+    a.open(_data()); a.js("document.querySelector('#home-import').click()"); a.wait(700); a.type('le chat - the cat', css='#im-text'); a.wait(600)
+    a.reopen(); a.js("document.querySelector('#home-import').click()"); a.wait(700); a.yes(a.js("document.querySelector('#im-text').value") == 'le chat - the cat', 'the pasted words are gone')
+    a.tap(css='#im-add'); a.wait(900); a.yes(_s(a)['sets'][0]['cards'][0]['t'] == 'le chat', 'no card was made'); a.reopen(); a.js("document.querySelector('#home-import').click()"); a.wait(700); a.yes(a.js("document.querySelector('#im-text').value") == '', 'they are still there after they were added')
+
+
+def the_circles_of_the_week_are_not_buttons_that_do_nothing(a):
+    "On the streak sheet each day was a button and a tap did nothing. Every week without a tap of its own (the button test, 2 January 2027)."
+    a.open(_data(_set([('a', 'b')]), days={'2026-12-14': 3, '2026-12-15': 2})); a.js("document.querySelector('#stat-streak').click()"); a.wait(700)
+    a.yes(a.count('#sk-week .ui-wday') == 7, 'the week is not there'); a.yes(a.count('#sk-week button') == 0, 'its days are buttons')

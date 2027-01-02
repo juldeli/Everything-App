@@ -16,6 +16,8 @@
   moves   opening, going back, turning round on the way, pulling down, in each look: where each ends, and what stands there after
   edges   what has no card to grow out of, or no picture on it: a link, a removed app, a reported one, one that can be locked, a card half off the screen,
           the phone's own swipe, the hold menu; each ends where it should and nothing is left over
+  own     an app somebody asked for shows itself in a phone in every look, never a letter; all cards one size
+  big     the phone's larger text on small phones, a name that starts with an emoji, a name of one long word
   row     Make another is the row everybody has: a picture and a name, no end, no film
   switch  with nothing picked it is the look with drawn phones
   swift   nothing stands between a tap and the first moving picture; the library is there on the way back; another card can be tapped at once; no app starts
@@ -235,7 +237,7 @@ def part_page(pw, b):
                 m = re.search(r"\b(?:get|install|download|top|trending|store|free|in-app)\b|★|☆", v['words'] if 'long' not in what else '', re.I)
                 yes(not m, f'{name}: a word of a shop: {m and m.group(0)}')
                 for i, c in enumerate(v['cards']):
-                    low = len(kinds) > 3 and i > 1
+                    low = False  # every card the same size (Julian, 1 January 2027, on the two large ones among rows: "inconsistent with the rest")
                     yes(c['low'] == low, f'{name}: card {i} is the wrong kind')
                     yes(near(c['x'], 20) and near(c['w'], W - 40), f'{name}: card {i} is {c["w"]:.0f} wide at {c["x"]:.0f}')
                     yes(near(c['r'], 16), f'{name}: card {i} has corners of {c["r"]}')
@@ -363,7 +365,7 @@ def part_looks(pw, b):
             p.wait_for_timeout(500)
             l = p.evaluate("() => [...document.querySelectorAll('.lb-line')].map((e) => { const r = e.getBoundingClientRect(), n = e.querySelector('.lb-name'), f = e.querySelector('.lb-fact'); return { h: r.height, w: r.width, say: e.getAttribute('aria-label'), name: n.textContent, fact: f.textContent, cut: f.scrollWidth > f.clientWidth + 1, opt: e.nextElementSibling?.getAttribute('aria-label') || '' }; })")
             yes(len(l) == 3, f'{name}: {len(l)} rows in the list')
-            for x in l: yes(near(x['h'], 60, 0.5) and x['w'] >= SIZES[size][0] - 1 and x['name'] and x['fact'] and len(x['fact'].split()) <= 4 and not x['cut'] and x['say'].startswith('Open ') and x['opt'].startswith('Options for '), f'{name}: a row of the list: {x}')
+            for x in l: yes(near(x['h'], 64, 0.5) and x['w'] >= SIZES[size][0] - 1 and x['name'] and x['fact'] and len(x['fact'].split()) <= 4 and not x['cut'] and x['say'].startswith('Open ') and x['opt'].startswith('Options for '), f'{name}: a row of the list: {x}')
             F.bad.clear()
             F.look(s, name + ' list', root='.lb')
             bad.extend(F.bad)
@@ -592,7 +594,7 @@ def part_edges(pw, b):
     opened(s, 'edges: opened, to be removed', 'budget2')
     p.wait_for_timeout(800)
     # On its way up from under the screen a sheet must not make our page one that scrolls: a box in it that takes the cursor would push everything up.
-    p.evaluate("() => { const a = document.getElementById('app'), w = (window.__up = { most: 0, n: 0 }); (function f() { if (document.querySelector('.k-sheet-wrap')) { w.n++; w.most = Math.max(w.most, a.scrollHeight - a.clientHeight); } if (w.n < 60) requestAnimationFrame(f); })(); }")
+    p.evaluate("() => { const a = document.getElementById('app'), w = (window.__up = { most: 0, n: 0 }); (function f() { if (document.querySelector('.k-sheet-wrap, .pp')) { w.n++; w.most = Math.max(w.most, a.scrollHeight - a.clientHeight); } if (w.n < 60) requestAnimationFrame(f); })(); }")
     p.locator('.hb-gear').tap()
     p.wait_for_timeout(700)  # timing: it has landed, and nothing may move after
     w = p.evaluate('() => window.__up')
@@ -643,7 +645,93 @@ def part_switch(pw, b):
     over(s, 'switch')
 
 
-PARTS = {'cuts': part_cuts, 'facts': part_facts, 'page': part_page, 'looks': part_looks, 'moves': part_moves, 'edges': part_edges, 'row': part_row, 'switch': part_switch, 'swift': part_swift}
+WISHED = ('<!DOCTYPE html><html><head><title>Bedtime Game</title><style>body{font:17px -apple-system,sans-serif;margin:0;padding:20px;background:#fff7e8;color:#222}h1{font-size:28px}</style></head>'
+          '<body><h1>Bedtime Game</h1><p>Guess the animal before the lights go out.</p><button id="go">Start</button><script>/* ' + 'x' * 600 + ' */</script></body></html>')
+
+
+TURNS = WISHED.replace('<script>/*', '<canvas id="c" width="100" height="100"></canvas><script>var k=0;(function f(){k++;window.__k=k;document.getElementById("c").getContext("2d").fillRect(k%90,20,9,9);requestAnimationFrame(f)})();/*')
+
+
+def part_lives(pw, b):
+    """An app that draws itself all the time (a turning sky) goes on for as long as its card is in sight: it stood still after six seconds (Julian's recording,
+    1 January 2027, 0:21: "it's just stopped for some reason"). At most every other picture, so the library still glides."""
+    def add(x):
+        x['tools'].append({**x['tools'][0], 'id': 'own9', 'name': 'My Sky'})
+        x['app:own9'] = TURNS
+        x['last-open'] = 'own9'
+    s = phone(b, ['todo', 'water', 'habits', 'journal', 'sleep', 'budget', 'meals', 'quit'], q='', extra=add)
+    count = lambda: next((n for n in (f.evaluate('() => window.__k || 0') for f in s.p.frames[1:] if not f.is_detached()) if n), 0)
+    until = time.time() + 15
+    while count() < 365 and time.time() < until: s.p.wait_for_timeout(250)
+    at = count()
+    s.p.wait_for_timeout(1500)  # timing: how much it draws in that time is what is measured
+    more = count() - at
+    yes(at >= 360 and 12 <= more <= 75, f'lives: a turning sky on a card in sight: {at} pictures, then {more} in a second and a half')
+    over(s, 'lives')
+
+
+def part_own(pw, b):
+    """An app made from somebody's own words has no drawing of ours: in every look its card shows the app itself, in the top half of a phone, and never a bare letter
+    (Julian's recording, 1 January 2027: "Why is the bedtime game at B? Why is it not normal?"). Every card of a look is one size, and the top of version 2 is a phone too."""
+    def add(x):
+        x['tools'].append({**x['tools'][0], 'id': 'own9', 'name': 'Bedtime Game'})
+        x['app:own9'] = WISHED
+        x['last-open'] = 'own9'
+        x['lib-look'] = look
+    for look in ('1', '2', '4'):
+        s = phone(b, ['todo', 'water', 'habits', 'journal'], q='', extra=add)
+        for _ in range(60):
+            if s.p.evaluate("() => !!document.querySelector('[data-tid=own9] .pt-page')"): break
+            s.p.wait_for_timeout(250)
+        v = s.p.evaluate("""() => { const own = document.querySelector('[data-tid=own9]'), r = (e) => e && [Math.round(e.getBoundingClientRect().width), Math.round(e.getBoundingClientRect().height)];
+          const pt = own && own.querySelector('.pt'), pic = own && own.querySelector('.lb-pic');
+          return { letter: !!own && !!own.querySelector('.lb-mark'), phone: r(pt), corner: pt && parseFloat(getComputedStyle(pt).borderTopLeftRadius), pic: r(pic), cut: !!pt && pt.getBoundingClientRect().bottom > pic.getBoundingClientRect().bottom,
+            sizes: [...new Set([...document.querySelectorAll('.lb-card, .lb-line')].map((e) => r(e).join('x')))], hero: r(document.querySelector('.lb-hero .pt')) }; }""")
+        yes(v['phone'] and not v['letter'], f'own, look {look}: the app somebody asked for stands as a letter: {v}')
+        yes(len(v['sizes']) == 1, f'own, look {look}: the cards are of several sizes: {v["sizes"]}')
+        if v['phone']: yes(abs(v['phone'][1] / v['phone'][0] - 149.6 / 71.5) < 0.08 and v['cut'], f'own, look {look}: its phone is not the top half of an iPhone: {v}')
+        if look == '2': yes(v['hero'] and v['hero'][0] >= 200, f'own, look 2: the one at the top is not its real screen: {v["hero"]}')
+        if OPT.get('shots'): s.p.screenshot(path=os.path.join(OPT['shots'], f'own-{look}.png'))
+        over(s, f'own, look {look}')
+
+
+def part_big(pw, b):
+    """The phone's text at 135% on small phones, and names nobody planned for (the "try to break it" test, 1 January 2027): no line of words is cut off at a card's foot, no
+    ordinary word breaks in two, an emoji's half is never drawn as an app's letter, and one long word stays beside the picture on You."""
+    grow = subprocess.run(['node', 'scripts/big-text.mjs'], cwd=ROOT, capture_output=True, text=True, check=True).stdout
+    SIZES['320x568'] = (320, 568, 0, 0)
+    def add(x):
+        for t, n in zip(x['tools'], ('Christmas Shopping', 'Supercalifragilisticexpiali', '\U0001f525 Streaks', 'Budget')): t['name'] = n
+        # One the AI wrote, its line three lines long beside a phone (the same test again, at 375 wide).
+        x['tools'].append({**x['tools'][0], 'id': 'own9', 'name': 'Christmas Planner'})
+        x['app:own9'] = WISHED.replace('Bedtime Game', 'Christmas Planner').replace('<html>', '<!--\nNAME: Christmas Planner\nIDEA: Christmas in one place\nSHORT: Gifts, budget and family plans\n--><html>', 1)
+    for size in ('375x667', '320x568'):
+        s = phone(b, ['shopping', 'calories', 'habits', 'budget'], size, q='apple=1', extra=add)
+        s.p.wait_for_selector('.h-ban-name')
+        yes([x[0] for x in s.p.evaluate("() => [...document.querySelectorAll('.h-ban .h-icon2-mark')].map((e) => e.textContent.trim())")] == ['B', 'C', 'S', 'S', 'C'], f'big {size}: the letters of the apps are {s.p.evaluate("() => [...document.querySelectorAll(`.h-ban .h-icon2-mark`)].map((e) => e.textContent)")}')
+        s.p.wait_for_timeout(2500)  # timing: the cards have come, as somebody has them before they make their text larger
+        s.p.add_script_tag(content=grow)
+        s.p.evaluate('() => bigText(135)')
+        s.p.wait_for_timeout(700)  # timing: the letters have grown
+        if OPT.get('shots'): s.p.screenshot(path=os.path.join(OPT['shots'], f'big-{size}.png'))
+        cut = s.p.evaluate("""() => [...document.querySelectorAll('.h-ban')].filter((c) => { const i = c.querySelector('.h-ban-idea'), n = c.querySelector('.h-ban-name'); const a = c.getBoundingClientRect();
+          return i && (i.getBoundingClientRect().bottom > a.bottom + 1 || n.getBoundingClientRect().bottom > i.getBoundingClientRect().top + 1); }).map((c) => c.querySelector('.h-ban-name').textContent)""")
+        yes(not cut, f'big {size}: cut off at the foot of their cards: {cut}')
+        split = """(q) => [...document.querySelectorAll(q)].flatMap((e) => { const out = [], w = document.createTreeWalker(e, 4); for (let n; (n = w.nextNode());) for (const m of n.data.matchAll(/[A-Za-z]{2,12}/g)) { if (n.data.match(/[A-Za-z]{13,}/)) continue;
+          const r = document.createRange(); r.setStart(n, m.index); r.setEnd(n, m.index + m[0].length); if (new Set([...r.getClientRects()].map((x) => Math.round(x.top))).size > 1) out.push(m[0]); } return out; })"""
+        got = s.p.evaluate(split, '.h-ban-name, .h-ban-idea')
+        yes(not got, f'big {size}: words broken in two on the cards: {got}')
+        s.p.evaluate("() => { location.hash = '#you'; }")
+        s.p.wait_for_selector('.y2-app')
+        s.p.wait_for_timeout(1200)  # timing: the page has come
+        got = s.p.evaluate(split, '.y2-app-t > *')
+        yes(not got, f'big {size}: words broken in two on You: {got}')
+        over_ = s.p.evaluate("() => [...document.querySelectorAll('.y2-app')].filter((c) => [...c.querySelectorAll('.y2-app-t > *')].some((e) => { const r = document.createRange(); r.selectNodeContents(e); return r.getBoundingClientRect().right > c.querySelector('.y2-app-p').getBoundingClientRect().left; })).map((c) => c.innerText)")
+        yes(not over_, f'big {size}: words over a picture on You: {over_}')
+        over(s, f'big {size}')
+
+
+PARTS = {'lives': part_lives, 'big': part_big, 'own': part_own, 'cuts': part_cuts, 'facts': part_facts, 'page': part_page, 'looks': part_looks, 'moves': part_moves, 'edges': part_edges, 'row': part_row, 'switch': part_switch, 'swift': part_swift}
 
 
 def main():

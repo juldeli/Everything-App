@@ -35,6 +35,15 @@ html[data-dark='1'] .lb-shot::after { content: ''; position: absolute; inset: 0;
 .lb-mark { position: absolute; inset: 0; display: flex; align-items: flex-end; justify-content: center; padding-bottom: 14%; font: 700 88px/1 var(--h-brandf); letter-spacing: -0.04em; }
 .lb-mark > i { width: 0.16em; height: 0.16em; border-radius: 50%; background: currentColor; margin: 0 0 0.12em 0.03em; }
 .lb-mark:has(.k-blob) { align-items: center; padding: 0; }
+/* An app made from their own words: its first screen, in the top half of a phone (pieces/PhoneTop.tsx). The corners and the edge are those of the phones in the
+   look everybody starts with (.h-peek in styles.css), by its width. */
+.pt { --ptw: 150px; position: absolute; left: 50%; top: 16px; width: var(--ptw); margin-left: calc(var(--ptw) / -2); aspect-ratio: var(--phone-ar); box-sizing: border-box; padding: calc(var(--ptw) * 0.032) calc(var(--ptw) * 0.032) 0; border-radius: calc(var(--ptw) * 0.17); background: #0b0b0c; box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.14), 0 10px 22px -8px rgba(0, 0, 0, 0.4); }
+.pt-screen { position: relative; display: block; width: 100%; height: 100%; border-radius: calc(var(--ptw) * 0.138) calc(var(--ptw) * 0.138) 0 0; overflow: hidden; background: #fff; }
+.pt-page { position: absolute; left: 0; top: 0; border: 0; transform-origin: 0 0; pointer-events: none; background: transparent; }
+html[data-dark='1'] .lb-shot.has-phone::after { content: none; }
+.lb-card:is(.is-low, .is-row) .pt { --ptw: 64px; top: 11px; }
+.lb-line .pt { --ptw: 34px; top: 6px; }
+.y2-cover .pt { --ptw: calc(var(--cw, 92px) * 0.86); top: 22%; }
 .lb-text { display: block; padding: 11px 12px 12px; }
 .lb-card.is-wide .lb-fact { margin-right: 40px; } /* the dots are beside the line, and the name has the whole width */
 .lb-name { display: block; max-width: none; text-align: left; font: 600 20px/25px var(--h-brandf); letter-spacing: -0.015em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -71,11 +80,13 @@ html[data-dark='1'] .lb-shot::after { content: ''; position: absolute; inset: 0;
 
 /* ---------- the plain list ---------- */
 .lb-list { position: relative; margin: 4px -20px 0; }
-.lb-line { appearance: none; border: 0; background: none; margin: 0; position: relative; display: flex; align-items: center; gap: 14px; width: 100%; height: 60px; padding: 0 20px; text-align: left; color: var(--h-ink); font: inherit; cursor: pointer; -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
-.lb-line + .h-opt + .lb-line::before { content: ''; position: absolute; left: 74px; right: 20px; top: 0; height: 0.5px; background: color-mix(in srgb, var(--h-ink) 16%, transparent); }
+.lb-line { appearance: none; border: 0; background: none; margin: 0; position: relative; display: flex; align-items: center; gap: 14px; width: 100%; height: 64px; padding: 0 20px; text-align: left; color: var(--h-ink); font: inherit; cursor: pointer; -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
+.lb-line + .h-opt + .lb-line::before { content: ''; position: absolute; left: 94px; right: 20px; top: 0; height: 0.5px; background: color-mix(in srgb, var(--h-ink) 16%, transparent); }
 .lb-line:active, .app .lb-line.is-pressing { background: color-mix(in srgb, var(--h-ink) 6%, transparent); }
 .lb-mk { flex: none; width: 40px; height: 40px; border-radius: 11px; overflow: hidden; display: grid; place-items: center; }
 .lb-mk .h-icon2-mark { font-size: 23px; }
+.lb-line .lb-pic { flex: none; width: 60px; height: 44px; aspect-ratio: auto; border-radius: 10px; box-shadow: 0 0 0 0.5px color-mix(in srgb, var(--h-ink) 12%, transparent); }
+.lb-line .lb-mark { font-size: 24px; }
 .lb-line .lb-text { flex: 1; min-width: 0; padding: 0; }
 .lb-line .lb-name { font-size: 17px; line-height: 22px; }
 .lb-line .lb-fact { margin-top: 0; font-size: 14px; line-height: 18px; }
@@ -111,8 +122,10 @@ html[data-dark='1'] .h-look-pic { --lk-page: #000000; --lk-card: #2c2c2e; color:
 html[data-dark='1'] .lb-tall .lb-shot::after { content: none; } /* the whole sheet is dimmed, not a band of it */
 html[data-dark='1'] .lb-hero .lb-tall::after { content: ''; position: absolute; inset: 0; background: rgba(0, 0, 0, 0.12); }
 .lb-hero { position: sticky; top: 0; height: 367px; margin-bottom: -44px; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.lb-stand { position: absolute; inset: 0; overflow: hidden; display: block; }
+.lb-stand .pt { --ptw: 250px; top: calc(var(--st) + 16px); }
 .lb-above { position: absolute; left: 0; right: 0; bottom: calc(100% - 1px); height: 70vh; } /* the page pulled down: its colour goes on over it, where a bare band stood (31 December 2026) */
-html[data-dark='1'] .lb-above::after { content: ''; position: absolute; inset: 0; background: rgba(0, 0, 0, 0.12); }
+html[data-dark='1'] .lb-scroll:has(.lb-hero .lb-tall) .lb-above::after { content: ''; position: absolute; inset: 0; background: rgba(0, 0, 0, 0.12); }
 .lb-sheet { position: relative; z-index: 1; border-radius: 36px 36px 0 0; background: var(--lbc); padding: 22px 0 24px; box-shadow: 0 -8px 30px rgba(0, 0, 0, 0.12); display: flex; flex-direction: column; min-height: calc(100% - 323px); }
 .lb.v2 { --lbp: #ffffff; }
 html[data-dark='1'] .lb.v2 { --lbp: #1c1c1e; }
@@ -177,6 +190,15 @@ html[data-dark='1'] .lb-card.is-full .lb-tall::after { background-color: rgba(0,
 .lb-over { position: absolute; inset: 0; overflow: hidden; transform-origin: 0 0; }
 .lb-over[data-wait] { opacity: 0; pointer-events: none; }
 .lb-over[data-rest]:not([data-pull]) { overflow: visible; }
+/* What of it is cut off at its foot (Glide in lib/flight.ts): a sheet that only slides. */
+.lb-cut { position: absolute; inset: 0; overflow: hidden; transform-origin: 0 0; pointer-events: none; }
+.lb-cut[data-rest] { overflow: visible; }
+.lb-cut > .lb-over { pointer-events: auto; }
+.lb-cut > .lb-over[data-wait] { pointer-events: none; }
+/* The phone it lives in on its card, round it all the way there and back: 5 points of it on the card, and off the screen's edges when the app is open. */
+.lb-over[data-bezel]:not([data-rest]), .lb-over[data-bezel][data-pull] { box-shadow: 0 0 0 17px #0b0b0c, 0 0 0 20px rgba(255, 255, 255, 0.1); }
+.lb-plain { position: absolute; inset: 0; display: grid; place-items: center; font-weight: 800; line-height: 1; }
+.lb-plain i { display: none; }
 .lb-page2 { position: absolute; inset: 0; transform-origin: 0 0; }
 .lb-fix { width: 100%; height: 100%; transform-origin: 0 0; display: flex; flex-direction: column; position: relative; }
 .app .lb-over .ap-hb { pointer-events: auto; touch-action: none; } /* it can be pulled down by it */
@@ -190,12 +212,13 @@ html[data-dark='1'] .lb-pic2 .lb-shot::after { content: none; }
 .lb-card2 { position: absolute; left: 0; top: 0; border: 0; transform-origin: 0 0; pointer-events: none; background: transparent; }
 .lb-mk2 { position: absolute; left: 0; top: 0; display: grid; place-items: center; box-shadow: none; }
 i.lb-coat.h-mk { display: block; box-shadow: none; border-radius: 0; }
-/* An app with no picture of it on its card (one that can be locked): its own plain page comes up over the card, and nothing is under it to be seen twice. */
-.lb-over[data-none] { animation: lb-in var(--m-smooth) both; }
-@keyframes lb-in { from { opacity: 0; } }
 .lb-under[data-quiet] .h-bans > .h-ban, .lb-under[data-quiet] .h-next { animation: none; } /* it comes up behind an app: its cards do not rise into place */
 
 @media (prefers-reduced-motion: reduce) {
   .app .lb-card, .lb-page.is-up { transition: none; }
   .app .lb-card.is-pressing { transform: none; }
 }
+/* The library's cards with the phone's larger text on a small phone: the letter gives its place to the words, which were cut off at the foot (1 January 2027). */
+@media (max-height: 740px) { html[data-big] .h-bans .h-ban .h-ban-icon { display: none; } }
+@media (max-width: 380px) { html[data-big] .h-bans .h-ban .h-ban-name { font-size: 17px !important; line-height: 1.15; } html[data-big] .h-bans .h-ban .h-ban-idea { font-size: 12px; line-height: 1.25; } }
+@media (max-width: 340px) { html[data-big] .h-bans .h-ban .h-ban-name { font-size: 15px !important; } html[data-big] .h-bans .h-ban .h-ban-idea { font-size: 11px; } }

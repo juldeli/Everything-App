@@ -263,7 +263,9 @@ def part_apple(b, o):
 
 # What stands where in a frame of the move, and the kept places of the app's main thing (`at` in src/lib/still.ts).
 GROW = """() => { const q = (s) => document.querySelector(s), box = (e) => { if (!e) return null; const r = e.getBoundingClientRect(); return [r.left, r.top, r.width, r.height]; }, o = q('.lb-over'), c = q('.lb-cover'), p = c && c.querySelector('.lb-fix'); const seen = (e) => (!e ? 0 : getComputedStyle(e).visibility === 'hidden' ? 0 : +getComputedStyle(e).opacity);
-  return { box: box(o), there: !!o && !o.hasAttribute('data-wait'), rest: !!o && o.hasAttribute('data-rest'), cover: seen(c), pic: seen(p), kind: c && c.querySelector('.lb-card2') ? 'page' : c ? 'pic' : '', page: box(q('.lb-over > .lb-page2')), card: box(q('.lb-cover .lb-card2')), st: q('.lb-st')?.offsetHeight || 0, W: q('.lb-stage')?.offsetWidth || 0 }; }"""
+  const b = box(o), t = box(o && o.closest('.lb-cut')); // what is cut off at its foot is not seen
+  if (b && t && !o.hasAttribute('data-rest')) { const [l, u, r, d] = [Math.max(b[0], t[0]), Math.max(b[1], t[1]), Math.min(b[0] + b[2], t[0] + t[2]), Math.min(b[1] + b[3], t[1] + t[3])]; b.splice(0, 4, l, u, r - l, d - u); }
+  return { box: b, there: !!o && !o.hasAttribute('data-wait'), rest: !!o && o.hasAttribute('data-rest'), cover: seen(c), pic: seen(p), kind: c && c.querySelector('.lb-card2') ? 'page' : c ? 'pic' : '', page: box(q('.lb-over > .lb-page2')), card: box(q('.lb-cover .lb-card2')), st: q('.lb-st')?.offsetHeight || 0, W: q('.lb-stage')?.offsetWidth || 0 }; }"""
 PLACES = """(id) => new Promise((ok) => { const q = indexedDB.open('everything-stills'); q.onsuccess = () => { const d = q.result; if (!d.objectStoreNames.contains('stills')) return d.close(), ok(null); const g = d.transaction('stills').objectStore('stills').get(id); g.onsuccess = () => (d.close(), ok(g.result && g.result.at || null)); }; })"""
 HIDE = {'page': '.lb-over > .lb-page2 { opacity: 0 !important }', 'pic': '.lb-cover .lb-fix { opacity: 0 !important }'}
 FINGER = """([sel, n, what]) => { const e = document.querySelectorAll(sel)[n], r = e.getBoundingClientRect(), x = r.left + Math.min(40, r.width / 2), y = r.top + Math.min(40, r.height / 2); if (what === 'click') return e.click(); e.dispatchEvent(new PointerEvent(what, { bubbles: true, cancelable: true, pointerId: 5, isPrimary: true, button: 0, clientX: x, clientY: y, pointerType: 'touch' })); }"""
@@ -442,7 +444,9 @@ def part_over(b, o):
     # A page of ours, left before it has come (or gone): the two pages turn round where they are, at once, and it is one move (30 December 2026: it came all the
     # way in first, and then a second move began).
     you, home = "document.querySelector('[aria-label=\"You and settings\"]').click()", "document.querySelector('.y2-back').click()"
-    late = 700 if b.browser_type.name == 'chromium' else 1000  # the cloud's WebKit draws every picture by itself
+    # The cloud's WebKit draws every picture by itself. 1000 until 2 January 2027: in seven full runs the library took 0.7 to 1.25 seconds there by how busy the machine was,
+    # with this move unchanged, so it failed every third run. Chromium's 700 stays the measure of the move itself.
+    late = 700 if b.browser_type.name == 'chromium' else 1400
     for what, act, then, lands, at0 in (('You', you, home, '#/', '#/'), ('You, by the phone\'s own way back', you, 'history.back()', '#/', '#/'), ('the library', home, you, '#/you', '#/you')):
         for ms in (0, 60, 150, 240):
             for go in (1, 2, 3):  # a machine that leaves pictures out is asked twice more (31 December 2026: 1009 and 1021 ms of 1000, at another moment each run, with nothing of this move changed)

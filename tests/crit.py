@@ -274,6 +274,15 @@ def bg(b):
           for (let i = 0; i < n; i++) { const t = [...document.querySelectorAll('.ui-tab')].filter((x) => x.offsetWidth)[i]; if (t) t.click(); await wait(60); const was = bgAt(); UI.sheet('crit-sheet'); await wait(30); const now = bgAt(); UI.close('crit-sheet'); await wait(30); document.querySelectorAll('.ui-backdrop').forEach((e) => { e.hidden = true; }); out.push([i, was, now]); } return out; }""", code):
             seen += 1; check(r[1] == r[2] and r[1], f'{f[:-10]}, tab {r[0] + 1}: the strip goes from {r[1]} to {r[2]} when a sheet opens')
         pg.close()
+    # A row of choices under the strip lends it no colour, and a picture over the whole page gives the colour of its own top (Julian's recording, 1 January 2027).
+    pg = ctx.new_page(); pg.set_content('<body style="margin:0;background:#fff"><div id="wall" style="position:fixed;inset:0;background-size:cover"></div><div id="row" style="position:fixed;top:0;left:16px;right:16px;height:40px;background:#3f7f5f"></div></body>')
+    got = pg.evaluate("""async (code) => { const c = document.createElement('canvas'); c.width = c.height = 50; const x = c.getContext('2d'); x.fillStyle = 'rgb(206, 204, 200)'; x.fillRect(0, 0, 50, 50);
+      const f = new Function('soon', code + ';return bgAt')(() => {}), plain = f(); document.getElementById('wall').style.backgroundImage = 'url(' + c.toDataURL() + ')'; f(); await new Promise((r) => setTimeout(r, 200)); return [plain, f()]; }""", code)
+    check(got == ['rgb(255, 255, 255)', 'rgb(206, 204, 200)'], f'the strip over a row of choices, and over a picture: {got}'); pg.close()
+    # Two boxes for a time side by side keep to their halves on an iPhone, which gives such a box a width of its own unless it is told not to draw it (1 January 2027).
+    pg = ctx.new_page(); pg.goto('file://' + os.path.join(ROOT, 'kit/out/planner.html')); pg.wait_for_timeout(600)
+    got = pg.evaluate("() => { const d = document.body.appendChild(document.createElement('div')); d.className = 'pl-routine'; d.innerHTML = '<label><span>One</span><input class=\"ui-input\" type=\"time\"></label>'.repeat(2); return [...d.querySelectorAll('input')].map((e) => { const c = getComputedStyle(e), r = e.getBoundingClientRect(); return [c.appearance, c.minWidth, r.left >= 0 && r.right <= innerWidth]; }); }")
+    check(got == [['none', '0px', True]] * 2, f'the two times on the first page of Planner: {got}'); pg.close()
     print(f'  bg: {seen} tabs'); check(seen >= 60, f'only {seen} tabs looked at'); ctx.close()
 
 

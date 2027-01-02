@@ -1049,7 +1049,7 @@ html[data-depth] .ml-card { box-shadow: none; }
     var items = [{ i: 'calendar', t: 'Add to plan', on: function () { openPlanSheet(r); } }, { i: r.fav ? 'starfill' : 'star', t: r.fav ? 'Remove from favourites' : 'Add to favourites', on: function () { setSaved(r, { fav: !r.fav }); renderAll(); } }];
     S.books.forEach(function (b) { var on = (r.books || []).indexOf(b.id) >= 0; items.push({ i: 'book', t: (on ? 'Take out of ' : 'Add to ') + b.name, on: function () { var bs = (r.books || []).slice(); if (on) bs = bs.filter(function (x) { return x !== b.id; }); else bs.push(b.id); setSaved(r, { books: bs }); renderAll(); } }); });
     items.push({ i: 'add', t: 'New cookbook', on: function () { newBook(r); } });
-    items.push({ i: 'delete', t: r.lib ? 'Remove from my recipes' : 'Delete recipe', danger: true, on: function () { delRecipe(r); } });
+    if (!r.lib || S.saved[r.lib]) items.push({ i: 'delete', t: r.lib ? 'Remove from my recipes' : 'Delete recipe', danger: true, on: function () { delRecipe(r); } });
     menu(r.t, items);
   }
   function delRecipe(r) {

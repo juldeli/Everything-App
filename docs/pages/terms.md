@@ -68,4 +68,4 @@ The law of England and Wales applies. If you live somewhere else, you keep the p
 
 ## Write to us
 
-juliandelorenzo1@gmail.com. We answer as soon as we can.
+everythingapp4@gmail.com. We answer as soon as we can.

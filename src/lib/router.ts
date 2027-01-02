@@ -75,15 +75,16 @@ function readLink(): void {
 // further in slides in from the right and the one behind slides a little left, back is the reverse, and an app opens
 // from the library by growing into place and shrinks back into it. Steps inside one screen (builder steps, the
 // journey) are left alone. Uses the browser's view transitions, so nothing in the screens themselves has to change.
-const RANK: Record<string, number> = { '': 0, x: 0, start: 1, you: 1, ready: 1, safe: 2, page: 2, make: 2, new: 2 };
+// The library stands to the right of the first screen and to the left of You (Julian, 1 January 2027: it came out from the left, although its button is on the right).
+const RANK: Record<string, number> = { start: 0, '': 1, x: 1, you: 2, ready: 2, safe: 3, page: 3, make: 3, new: 3 };
 if (APP_LINKS && typeof location !== 'undefined') readLink(); // before the first look at the address
 let shown = typeof location !== 'undefined' ? parseHash(location.hash).parts : [];
 function kindOf(from: string[], to: string[]): string | null {
   const a = from[0] || '', b = to[0] || '';
   if (a === b && (from[1] || '') === (to[1] || '')) return null;
   if (b === 't') return a === 'make' ? 'fade' : 'open';
-  if (a === 't') return (RANK[b] ?? 1) === 0 ? 'close' : 'fade';
-  const ra = RANK[a] ?? 1, rb = RANK[b] ?? 1;
+  if (a === 't') return b === '' || b === 'x' ? 'close' : 'fade';
+  const ra = RANK[a] ?? 2, rb = RANK[b] ?? 2;
   return rb > ra ? 'push' : rb < ra ? 'pop' : 'fade';
 }
 // While a screen change is animating, the screen it lands on holds back its heavy parts (an app's page, the previews of
@@ -249,7 +250,15 @@ function second(e: MouseEvent): void {
 }
 function press({ x, y }: Spot): void {
   const el = document.elementFromPoint(x, y);
-  el?.closest<HTMLElement>('input, textarea')?.focus();
+  const box = el?.closest<HTMLInputElement | HTMLTextAreaElement>('input, textarea');
+  if (box) {
+    box.focus();
+    try {
+      box.setSelectionRange(box.value.length, box.value.length); // an iPhone puts the cursor before the first letter of a box that a script gives the keyboard to
+    } catch {
+      /* a box with no words in it, such as a date */
+    }
+  }
   el?.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, view: window, detail: 1, clientX: x, clientY: y }));
 }
 

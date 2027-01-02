@@ -18,6 +18,7 @@ import { VoiceGlow } from '../ui/VoiceGlow';
 import { type Feat, offOf, withOff } from '../lib/features';
 import { fontById } from '../lib/fonts';
 import { lineDown } from '../lib/hold';
+import { usePullDown } from '../lib/pull';
 import { LEAD, partOf, quick, withPart } from '../lib/point';
 import { forWhom } from '../lib/host';
 import { STRIP, appAccent, appBrought, appFontId, appHtml, appSetup, conceptOf, holdAsk, ideaName, inkOn, peekDoc, prevHtml, readable, saveAppHtml, undoApp } from '../lib/make';
@@ -122,7 +123,7 @@ function Panel({ tool, onClose, parts, canAsk, ideas, text, setText, fixing, onS
   useLayoutEffect(() => comeUp(root.current), []);
   useEffect(() => {
     if (here) return;
-    const t = window.setTimeout(() => gone(), calm() ? 0 : 300);
+    const t = window.setTimeout(() => gone(), calm() ? 0 : 350);
     return () => window.clearTimeout(t);
   }, [here, gone]);
   const sheet = useSheetFocus(here); // it takes the focus as it opens, and gives it back to its button as it goes, like every other sheet
@@ -132,6 +133,14 @@ function Panel({ tool, onClose, parts, canAsk, ideas, text, setText, fixing, onS
     window.addEventListener('keydown', key);
     return () => window.removeEventListener('keydown', key);
   }, [here, sent, onClose]);
+  // Pulled down by its head like every other sheet (2 January 2027, the film of a walk: a finger drew at it and nothing moved). Not while a change is being made
+  // (a slip would stop it), nor while the keyboard holds it up.
+  // While it is drawn down the app is whole behind it: it had kept to its half, with white under it until the sheet had gone.
+  const drawnAway = useRef(false);
+  usePullDown(sheet, here && !sent && !lift && !typing, onClose, '.cu-head', (v) => {
+    drawnAway.current = v;
+    root.current?.closest('.ap-hosted')?.classList.toggle('has-cu', !v);
+  });
   const tall = useRef(0);
   const hands = useRef(false);
   hands.current = typing;
@@ -149,7 +158,7 @@ function Panel({ tool, onClose, parts, canAsk, ideas, text, setText, fixing, onS
     const host = root.current?.closest('.ap-hosted') as HTMLElement | null;
     if (!host || !here) return; // As it goes the app is whole again and its buttons are back: after it had gone there was half an app and nothing under it (30 December 2026).
     // Once it has risen: the app is laid out again one time, not at every step of the way.
-    const t = window.setTimeout(() => host.classList.add('has-cu'), calm() ? 0 : 440);
+    const t = window.setTimeout(() => drawnAway.current || host.classList.add('has-cu'), calm() ? 0 : 440);
     host.classList.remove('cu-goes');
     host.classList.add('is-cu');
     const html = document.documentElement;
@@ -157,8 +166,9 @@ function Panel({ tool, onClose, parts, canAsk, ideas, text, setText, fixing, onS
     return () => {
       window.clearTimeout(t);
       host.classList.add('cu-goes');
-      const whole = () => host.classList.remove('has-cu');
-      calm() ? whole() : requestAnimationFrame(() => requestAnimationFrame(whole)); // the sheet sets out first: laying the app out again must not hold up its first picture
+      // The app is whole again behind the sheet before that sets out, three pictures later (.cu.is-out in customise.css). The other way round a white band stood
+      // between them for a picture (Julian's recording, 1 January 2027, 1:47).
+      host.classList.remove('has-cu');
     };
   }, [here]);
   useLayoutEffect(() => {
@@ -367,6 +377,9 @@ function Panel({ tool, onClose, parts, canAsk, ideas, text, setText, fixing, onS
   const things = thingsFor(some.map((f) => partWord(kind, f.id, f.icon)));
   return (
     <div ref={root} className={cx('cu', sent && 'is-making', typing && 'is-typing', lift > 0 && 'is-lift', !here && 'is-out')} role="dialog" aria-label={customise()} style={{ ['--turn' as string]: TURN + 'ms', ['--lift' as string]: -lift + 'px', ['--ease' as string]: EASE, ['--aa' as string]: acc, ['--aaink' as string]: inkOn(acc), ['--abg' as string]: bg } as CSSProperties}>
+      <span className={cx('cu-light', sent && 'is-on')} style={{ ['--aa' as string]: readable(appAccent(tool.id) || colours[1] || '#8e8e93', bg, 3) }} aria-hidden="true">
+        <i />
+      </span>
       <AnimatePresence>
         {cover && (
           <motion.div key="cover" className="cu-cover" initial={{ opacity: 0 }} animate={{ opacity: up ? 1 : 0 }} transition={FADE}>

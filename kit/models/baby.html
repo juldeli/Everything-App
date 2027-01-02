@@ -1014,7 +1014,7 @@ html[data-growth="plain"] .bb-lines { display: none !important; }
     if (k === 'solid') { d.food = a.value.trim(); if (!d.food) { UI.need(a, 'What did they have?'); return; } d.react = LG.react; d.al = LG.al.slice(); d.rx = LG.rx; }
     if (k === 'med') { d.name = a.value.trim(); if (!d.name) { UI.need(a, 'Which medicine?'); return; } d.note = b.value.trim(); }
     if (k === 'temp') { d.c = readC(); if (!(d.c >= 30 && d.c <= 44)) { UI.need(a, 'Add the temperature in ' + (US() ? '°F' : '°C')); return; } }
-    if (k === 'grow') { d = readGrow(); if (!d.kg && !d.cm && !d.head) { UI.need(a, 'Add a weight, length or head size'); return; } }
+    if (k === 'grow') { d = readGrow(); if (!d.kg && !d.cm && !d.head) { UI.need(a, 'Add a weight, length or head size'); return; } if (d.kg > 40) { UI.need(a, 'That is too much for a baby. Check the weight'); return; } if (d.cm > 150) { UI.need($('#lg-b'), 'That is too long for a baby. Check the length'); return; } if (d.head > 70) { UI.need($('#lg-c'), 'That is too big for a baby. Check the head size'); return; } }
     var when = whenOf('#lg-when', LG.e && LG.e.t); if (when === null) return;
     var e = LG.e; if (!e) { e = { id: uid(), k: k }; S.ev.push(e); if (UI.top() === 'home') V.day = ymd(new Date(when)); }
     Object.keys(d).forEach(function (x) { e[x] = d[x]; }); e.t = when;
@@ -1217,6 +1217,7 @@ html[data-growth="plain"] .bb-lines { display: none !important; }
     var pad2 = (hi - lo) * 0.05; lo -= pad2; hi += pad2;
     var X = function (mm) { return pl + (mm - x0) / (x1 - x0) * (W - pl - pr); }, Y = function (v) { return pt + (1 - (v - lo) / (hi - lo)) * (H - pt - pb); }, g = '';
     var by = !LBS() ? 1 : k === 'w' ? 2.2046 : 1 / 2.54, conv = function (v) { return v * by; }, span = conv(hi) - conv(lo), st = span > 40 ? 10 : span > 16 ? 4 : span > 8 ? 2 : span > 4 ? 1 : 0.5;
+    while (span / st > 12) st *= 2; // never more lines than can be told apart, whatever was typed
     for (var gv = Math.ceil(conv(lo) / st) * st; gv <= conv(hi); gv += st) { var yy = Y(gv / by); g += '<line x1="' + pl + '" x2="' + (W - pr) + '" y1="' + yy.toFixed(1) + '" y2="' + yy.toFixed(1) + '" stroke="var(--line)" stroke-width="1"/><text x="' + (pl - 6) + '" y="' + (yy + 3).toFixed(1) + '" font-size="12" text-anchor="end" fill="var(--ink3)" font-family="system-ui">' + (Math.round(gv * 10) / 10) + '</text>'; }
     if (tb) {
       g += LINES.draw(tb, x0, x1, X, Y, W - pr);

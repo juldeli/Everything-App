@@ -668,6 +668,7 @@ export function openIt(id: string, html: string, open: () => void): void {
   page.setAttribute('sandbox', 'allow-scripts');
   page.tabIndex = -1;
   page.srcdoc = peekDoc(forWhom(html), {}, appSetup(id), appBrought(id), fontById(read<string | null>('app-font:' + id, null)), read<string | null>('app-accent:' + id, null), {
+    foot: true,
     head: "<script>document.documentElement.classList.add('in-strip')</" + 'script>' + `<script>${MEASURE}<` + '/script>' + (kitOf(html) ? '' : STRIP),
   });
   grow.append(page);

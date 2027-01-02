@@ -123,7 +123,10 @@ src/lib/num.ts                 quick worn plan planflow main
 src/lib/show-run.js            quick stage askpics
 src/pieces/Making.tsx          quick @build testers
 src/lib/post.ts                quick sheets reviewer reviewer2 privacy2
+src/lib/arc.ts                 quick jumps first rise reviewer
 src/pieces/Plane.tsx           quick sheets
+src/pieces/PushPage.tsx        quick @host
+src/pages/help.ts              quick @you
 src/moments/**                 quick @host
 src/plane.css                  quick @host
 src/pieces/Moment.tsx          quick @host
@@ -165,6 +168,7 @@ src/lib/pagemove.ts            quick @home @you moves jumps
 src/page-move.css              quick @home @you moves jumps
 scripts/page-move.mjs          quick
 tests/jumps.py                 jumps
+tests/tips.py                  tips
 src/lib/flight.ts              quick @home moves
 src/lib/felt.ts                quick felt moves native privacy
 tests/felt.py                  felt

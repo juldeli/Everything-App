@@ -300,3 +300,8 @@ def plans_of_a_day_off_can_be_picked_up_after(a):
     "Put aside is not lost: the day after offers the one-off plans again."
     s = _with(_once('Dentist', '2026-12-15', '11:00')); s['planner:v1']['offs'] = [{'from': '2026-12-15', 'to': '2026-12-15', 'ids': ['Dentist@2026-12-15']}]
     a.open(s, at='2026-12-16T09:00'); a.yes('put aside on your day off' in a.text(), a.text()[:300]); a.tap(css='#lf-open'); a.tap(css='#lf-body [data-lf^=t]', wait=900); a.yes('Dentist' in a.js("document.querySelector('#tl-body').innerText"), 'it is not on today')
+
+
+def the_week_starts_as_the_phone_says(a):
+    "Monday in Brazil and Japan, where it is Sunday: it was asked whether the phone is American (the overseer, 2 January 2027)."
+    a.first = 0; a.open(at='2026-12-16T09:00'); a.yes(a.js("document.querySelector('#week small').textContent") == 'Sun', 'the week does not start on Sunday')

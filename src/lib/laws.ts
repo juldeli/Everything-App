@@ -15,7 +15,7 @@ var W=innerWidth,H=innerHeight,M=16,out=[];
 // window.__lawsFocus (a selector) marks the faults that come from inside it: the breaker's test piece.
 var FOCUS=null;try{FOCUS=window.__lawsFocus?document.querySelector(window.__lawsFocus):null}catch(x){}
 function add(law,say,at,el){for(var i=0;i<out.length;i++)if(out[i].law===law&&out[i].at===at)return;if(out.filter(function(o){return o.law===law}).length>=40)return;out.push({law:law,say:say,at:at,focus:!!(FOCUS&&el&&el.nodeType===1&&FOCUS.contains(el))})}
-var LAY=ROOT||(function(){var sh=document.querySelectorAll('.ui-sheet.is-open,[role=dialog][open]');if(sh.length)return sh[sh.length-1];var m=document.elementFromPoint(W/2,H/2);return (m&&m.closest&&m.closest('.ui-screen,[role=dialog]'))||document.body})();
+var LAY=ROOT||(function(){var sh=document.querySelectorAll('.ui-sheet.is-open,[role=dialog][open],.k-sheet-wrap:not(.is-out)>.k-sheet');if(sh.length)return sh[sh.length-1];var m=document.elementFromPoint(W/2,H/2);return (m&&m.closest&&m.closest('.ui-screen,[role=dialog]'))||document.body})();
 var CV=document.createElement('canvas');CV.width=CV.height=1;var CX=null;try{CX=CV.getContext('2d',{willReadFrequently:true})}catch(e){}
 function rgba(c){c=String(c||'');var k=c.match(/^rgba?\(([^)]+)\)$/);if(k){var p=k[1].split(/[ ,\/]+/).filter(Boolean).map(parseFloat);return{r:p[0],g:p[1],b:p[2],a:p.length>3?p[3]:1}}if(!CX||!c||c==='none')return null;try{CX.clearRect(0,0,1,1);CX.fillStyle='#000';CX.fillStyle=c;CX.fillRect(0,0,1,1);var d=CX.getImageData(0,0,1,1).data;return{r:d[0],g:d[1],b:d[2],a:d[3]/255}}catch(e){return null}}
 function cs(e){return getComputedStyle(e)}
@@ -219,7 +219,7 @@ return out}
 //          has 14; an app that had more on 22 December may not gain any (tests/styles-base.json).
 export const SAME_JS = String.raw`function sameMeasure(){
 var W=innerWidth,H=innerHeight;function cs(e){return getComputedStyle(e)}
-var LAY=(function(){var m=document.elementFromPoint(W/2,H/2);return (m&&m.closest&&m.closest('.ui-screen,[role=dialog]'))||document.body})();
+var LAY=(function(){var sh=document.querySelectorAll('.k-sheet-wrap:not(.is-out)>.k-sheet');if(sh.length)return sh[sh.length-1];var m=document.elementFromPoint(W/2,H/2);return (m&&m.closest&&m.closest('.ui-screen,[role=dialog]'))||document.body})();
 function shown(e){for(var a=e;a&&a.nodeType===1;a=a.parentElement){var s=cs(a);if(s.display==='none'||s.visibility==='hidden'||parseFloat(s.opacity)<0.05||a.getAttribute('aria-hidden')==='true')return false}var r=e.getBoundingClientRect();return r.width>0&&r.height>0&&r.bottom>0&&r.top<H&&r.right>0&&r.left<W}
 function art(e){return !!(e.closest&&e.closest('svg,canvas,[data-art],.ui-toast,.ui-tabbar,.ui-sheet:not(.is-open)'))}
 var title=null;[].forEach.call(LAY.querySelectorAll('h1,h2,.ui-largetitle,.ui-title'),function(e){if(art(e)||!shown(e))return;var t=e.textContent.replace(/\s+/g,' ').trim();if(!t)return;var r=e.getBoundingClientRect();if(r.top>200)return;var fs=parseFloat(cs(e).fontSize);if(fs<22)return;if(!title||fs>title.fs+0.5||(Math.abs(fs-title.fs)<=0.5&&r.top<title.t)){var rg=document.createRange();rg.selectNodeContents(e);var rr=rg.getClientRects()[0]||r;title={l:Math.round(rr.left*2)/2,t:Math.round(rr.top*2)/2,b:Math.round(rr.bottom*2)/2,fs:fs,el:e,text:t.slice(0,24)}}});

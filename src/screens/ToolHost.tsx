@@ -22,7 +22,7 @@ import { kindTold } from '../lib/brings';
 import { keep, withoutName } from '../lib/keep';
 import { kitOf, withKit } from '../lib/kit';
 import { go, goAs, type Route, useSettled } from '../lib/router';
-import { markOf, stillNow, useStill } from '../lib/still';
+import { moveMark, stillNow, useStill } from '../lib/still';
 import { StillFrame } from '../pieces/Still';
 import { saveTool, useTools } from '../lib/tools';
 import { fixStep, useFreeFix, useTry } from '../lib/try';
@@ -42,7 +42,7 @@ import { MENUS } from '../lib/menus';
 import { AppMenu, menuColours } from '../pieces/AppMenu';
 import { AiMade, useAiMade } from '../pieces/AiMade';
 import { takeAway } from '../pieces/Tray';
-import { IdeaButton } from '../pieces/Idea';
+import { TellUs, mayWrite } from '../pieces/Idea';
 import { LeftNote } from '../pieces/Left';
 import { RemoveSheet } from '../pieces/RemoveSheet';
 import { Versions } from '../pieces/Versions';
@@ -833,12 +833,14 @@ function Reveal({ o, name, doc, bg, ink, onOpen, onGone }: { o: Handed; name: st
 /** The app as it stands in the drawn phone: its own page with what they brought in, as it will be under our strip, and standing still. */
 function pictureOf(id: string, html: string): string {
   return peekDoc(forWhom(html), {}, appSetup(id), appBrought(id), fontById(read<string | null>('app-font:' + id, null)), read<string | null>('app-accent:' + id, null), {
+    foot: true,
     head: "<script>document.documentElement.classList.add('in-strip')</" + 'script>' + (kitOf(html) ? '' : STRIP),
   });
 }
 /** The frame around an app the AI wrote: the way home, its name, its ideas, Change, and a short menu. The app fills the rest. */
 function WrittenApp({ tool, wish, fresh = false, onReport }: { tool: Tool; wish: string; fresh?: boolean; onReport?: () => void }) {
   const made = useAiMade(tool);
+  const [tell, setTell] = useState(false);
   const [menu, setMenu] = useState(false);
   const [sure, setSure] = useState(false);
   const [both, setBoth] = useState(false); // the two versions, one over the other, before a change is taken back
@@ -890,7 +892,7 @@ function WrittenApp({ tool, wish, fresh = false, onReport }: { tool: Tool; wish:
   const [look, setLookRaw] = useState<AppLook>(() => {
     // The colour at the top of its last picture, which is what comes out of the card with it: it came with a white strip over a blue app, and turned blue at the end
     // (31 December 2026).
-    const seen = stillNow(tool.id, markOf(html, read<string | null>('app-font:' + tool.id, null), read<string | null>('app-accent:' + tool.id, null)))?.tint;
+    const seen = stillNow(tool.id, moveMark(html, read<string | null>('app-font:' + tool.id, null), read<string | null>('app-accent:' + tool.id, null)))?.tint;
     return { bg: seen || tops[shade()] || '', s: false, n: false };
   });
   useEffect(() => {
@@ -982,7 +984,7 @@ function WrittenApp({ tool, wish, fresh = false, onReport }: { tool: Tool; wish:
   if (settled) begun.current = true;
   // How it looked the last time (lib/still.ts), where it is about to be: the screen grows into place with the app already in it, and the
   // app itself fades in over that once it is up (23 December 2026: the page was empty until well after the move).
-  const mark = useMemo(() => markOf(html, read<string | null>('app-font:' + tool.id, null), read<string | null>('app-accent:' + tool.id, null)), [html]); // eslint-disable-line react-hooks/exhaustive-deps
+  const mark = useMemo(() => moveMark(html, read<string | null>('app-font:' + tool.id, null), read<string | null>('app-accent:' + tool.id, null)), [html]); // eslint-disable-line react-hooks/exhaustive-deps
   const still = useStill(tool.id, mark);
   const [was] = useState(() => (still && !shut && !rv && !isStuck(tool.id) ? still.strip : '')); // as it was on the way in: one taken meanwhile changes nothing here
   const [isUp, setIsUp] = useState(false);
@@ -1070,7 +1072,6 @@ function WrittenApp({ tool, wish, fresh = false, onReport }: { tool: Tool; wish:
               )}
             </button>
           )}
-          <IdeaButton tool={tool} className="hb-idea1" />
           <button
             type="button"
             className="hb-more hb-gear"
@@ -1138,21 +1139,24 @@ function WrittenApp({ tool, wish, fresh = false, onReport }: { tool: Tool; wish:
           tool={tool}
           open={menu}
           onClose={() => setMenu(false)}
+          behind={scrRef}
           bg={apBg}
           note={STORE && <LeftNote id={tool.id} />}
           foot={<AiMade on={made} />}
           rows={[
-            ...items.map((it) => ({ icon: /setting/i.test(it.label) ? 'sliders' : 'list', own: true, short: it.label === 'Settings' ? 'Settings' : undefined, label: it.label === 'Settings' ? 'App settings' : it.label, press: () => (setMenu(false), cmd.current?.('tap', it.id)) })),
+            ...items.map((it) => ({ icon: /setting/i.test(it.label) ? 'sliders' : 'list', own: true, short: it.label === 'Settings' ? 'Options' : undefined, label: it.label === 'Settings' ? 'App settings' : it.label, press: () => (setMenu(false), cmd.current?.('tap', it.id)) })),
             ...(alertRow ? [alertRow] : []),
-            ...(NATIVE && !ended && (rem || daily) ? [{ icon: 'bell', label: remSays, press: () => (setMenu(false), setRemind(true)) }] : []),
+            ...(NATIVE && !ended && (rem || daily) ? [{ icon: 'bell', label: remSays, press: () => setRemind(true) }] : []),
+            ...(mayWrite() ? [{ icon: 'chat', label: 'Send feedback', press: () => setTell(true) }] : []),
             ...(tour ? [{ icon: 'bulb', label: 'Show the tips again', short: 'Tips', press: () => (setMenu(false), tipsAgain()) }] : []),
           ]}
-          safe={STORE ? { icon: 'shield', label: 'How your apps are kept safe', press: () => (setMenu(false), setSafe(true)) } : undefined}
-          undo={!shut && !!prevHtml(tool.id) ? () => (setMenu(false), setBoth(true)) : undefined}
-          onReport={() => (setMenu(false), onReport ? onReport() : setReport(true))}
-          onRemove={() => (setMenu(false), setSure(true))}
+          safe={STORE ? { icon: 'shield', label: 'How your apps are kept safe', press: () => setSafe(true) } : undefined}
+          undo={!shut && !!prevHtml(tool.id) ? () => setBoth(true) : undefined}
+          onReport={() => (onReport ? onReport() : setReport(true))}
+          onRemove={() => setSure(true)}
         />
       )}
+      <TellUs tool={tool} open={tell} onClose={() => setTell(false)} />
       <RemoveSheet
         name={tool.name}
         open={sure}
@@ -1168,6 +1172,7 @@ function WrittenApp({ tool, wish, fresh = false, onReport }: { tool: Tool; wish:
         onClose={() => setBoth(false)}
         onGo={() => {
           setBoth(false);
+          setMenu(false);
           undoApp(tool.id);
           track('app_undo', {});
           toast('Put back. Undo again to return');

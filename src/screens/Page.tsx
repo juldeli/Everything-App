@@ -4,22 +4,24 @@
 import { dayWay } from '../lib/units';
 import '../you.css';
 import type { ReactNode } from 'react';
+import { VERSION } from '../config';
 import { EMAIL } from '../lib/contact';
 import { helped } from '../lib/help';
 import { back } from '../lib/router';
 import { TERMS_VERSION } from '../lib/terms';
+import { HELP } from '../pages/help';
 import { RULES } from '../pages/rules';
 import { TERMS } from '../pages/terms';
 import { I, IconBtn } from '../ui/kit';
 import { useCalmFrame } from './Journey';
 
 export type PageWords = { title: string; parts: ({ h: string } | { p: string } | { ul: string[] })[] };
-export type PageId = 'terms' | 'rules';
-const PAGES: Record<PageId, PageWords> = { terms: TERMS, rules: RULES };
-export const isPage = (id: string | undefined): id is PageId => id === 'terms' || id === 'rules';
+export type PageId = 'terms' | 'rules' | 'help';
+const PAGES: Record<PageId, PageWords> = { terms: TERMS, rules: RULES, help: HELP };
+export const isPage = (id: string | undefined): id is PageId => id === 'terms' || id === 'rules' || id === 'help';
 
 // Our address, and the numbers to ring, can be tapped wherever they stand.
-const LINKS: Record<string, string> = { [EMAIL]: 'mailto:' + EMAIL, '116 123': 'tel:116123', '0800 1111': 'tel:08001111', '988': 'tel:988', '911': 'tel:911' };
+const LINKS: Record<string, string> = { [EMAIL]: 'mailto:' + EMAIL + '?body=' + encodeURIComponent('\n\n\nEverything ' + VERSION), '116 123': 'tel:116123', '0800 1111': 'tel:08001111', '988': 'tel:988', '911': 'tel:911' };
 const rich = (text: string): ReactNode[] =>
   text.split(new RegExp(`(${Object.keys(LINKS).join('|').replace(/\./g, '\\.')})`)).map((x, i) =>
     LINKS[x] ? (
@@ -36,7 +38,7 @@ export function PageText({ id }: { id: PageId }) {
   const day = new Date(TERMS_VERSION + 'T12:00:00').toLocaleDateString(dayWay(), { day: 'numeric', month: 'long', year: 'numeric' });
   return (
     <div className="pg-text" tabIndex={0} role="group" aria-label={PAGES[id].title}>
-      <p className="pg-day">Last changed on {day}</p>
+      {id !== 'help' && <p className="pg-day">Last changed on {day}</p>}
       {PAGES[id].parts.map((x, i) =>
         'h' in x ? (
           <h2 key={i}>{x.h}</h2>

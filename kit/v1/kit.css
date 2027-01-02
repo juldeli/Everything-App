@@ -274,6 +274,10 @@ html[data-ai] .ui-settings .ui-stepper button { height: 36px; }
 
 /* fields */
 .ui-input { width: 100%; height: 46px; padding: 0 14px; border: 0; outline: 0; border-radius: var(--r-field); background: var(--fill); color: var(--ink); font: 400 17px/22px var(--ui-font); transition: box-shadow var(--t-tick) linear; }
+/* An iPhone gives a box for a date or a time the width of its own words and not the one it is told, so two of them side by side ran into each other and off the screen
+   (Planner's first page, Julian's recording, 1 January 2027, 1:24). Without the phone's own drawing of it, it keeps to its place. */
+input:is([type="date"], [type="time"], [type="datetime-local"], [type="month"]) { -webkit-appearance: none; appearance: none; min-width: 0; max-width: 100%; }
+:is(label, div):has(> input:is([type="date"], [type="time"], [type="datetime-local"])) { min-width: 0; }
 .ui-input:focus { box-shadow: 0 0 0 2px var(--accent); }
 textarea.ui-input { height: auto; min-height: 120px; padding: 12px 14px; resize: none; line-height: 22px; }
 .ui-input::placeholder { color: var(--ink3); }

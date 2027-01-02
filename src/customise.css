@@ -16,13 +16,13 @@
 .cu-sheet { position: absolute; left: 0; right: 0; bottom: 0; z-index: 4; pointer-events: auto; background: var(--paper); border-radius: 14px 14px 0 0; box-shadow: 0 -6px 28px rgba(0, 0, 0, .12); padding: 6px 16px calc(14px + var(--sb)); display: flex; flex-direction: column; gap: 14px; outline: 0; }
 /* The sheet's spring (SwiftUI's default, lib/spring.ts) as the plain curve that lies on it, so the phone's graphics chip moves it. */
 .cu-sheet { transition: transform 420ms cubic-bezier(.32, .72, 0, 1); } /* as every other sheet of ours, up and down */
-.cu.is-out .cu-sheet { transition-duration: 280ms; }
+.cu.is-out .cu-sheet { transition-duration: 280ms; transition-delay: 50ms; }
 .cu.is-lift .cu-sheet { transform: translateY(var(--lift)); transition: transform 250ms cubic-bezier(.38, .7, .125, 1); } /* with the keyboard, in its own time and on its own curve (styles.css, the iPhone app) */
 .cu.is-from .cu-sheet, .cu.is-out .cu-sheet { transform: translateY(100%); }
 .cu.is-out .cu-sheet { pointer-events: none; }
 .cu-sheet::after { content: ''; position: absolute; left: 0; right: 0; top: 100%; height: 100vh; background: inherit; margin-top: -1px; }
 html[data-dark='1'] .app[data-jn] .cu { --paper: #1c1c1e; --card: #2c2c2e; --card2: #3a3a3c; }
-.cu-head { display: flex; align-items: center; justify-content: space-between; height: 44px; margin: 0 -6px -6px; }
+.cu-head { touch-action: none; display: flex; align-items: center; justify-content: space-between; height: 44px; margin: 0 -6px -6px; }
 .cu-head h2 { margin: 0; font-family: var(--display); font-size: 17px; line-height: 22px; font-weight: 600; letter-spacing: -.01em; }
 .app[data-jn] .cu-round { flex: none; appearance: none; border: 0; padding: 0; width: 44px; height: 44px; background: none; color: var(--ink); display: grid; place-items: center; position: relative; }
 .cu-round::before { content: ''; position: absolute; inset: 7px; border-radius: 50%; background: var(--card); }
@@ -93,5 +93,15 @@ html[data-dark='1'] .app[data-jn] .cu { --paper: #1c1c1e; --card: #2c2c2e; --car
   .cu .aq-tiles { --th: 66px; }
 }
 @media (prefers-reduced-motion: reduce) { .cu-sparks svg { opacity: 1; } }
-.cu-making { display: inline-flex; align-items: center; gap: 6px; }
+.cu-making { display: flex; align-items: center; gap: 6px; }
 .cu-making .mo-hourglass { margin: -6px 0; }
+
+/* While the app is being changed a soft light breathes round its edge, in the app's own colour (the first of ten moves Julian sent, 1 January 2027; as an iPhone's
+   edge is lit while Siri listens). One still picture under the sheet: only how strong it is changes, so it costs the phone next to nothing. */
+.cu-light { position: absolute; z-index: 3; left: 0; right: 0; bottom: 0; top: calc(-60px - var(--st)); pointer-events: none; opacity: 0; visibility: hidden; transition: opacity .45s cubic-bezier(.3, 0, .3, 1), visibility 0s .45s; }
+.cu-light.is-on { opacity: 1; visibility: visible; transition-delay: 0s; }
+.cu-light i { position: absolute; inset: 0; border-radius: 55px 55px 0 0; box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--aa) 55%, transparent), inset 0 0 30px 3px color-mix(in srgb, var(--aa) 50%, transparent); opacity: .7; }
+.cu-light.is-on i { animation: cu-breathe 1.7s cubic-bezier(.45, .05, .55, .95) infinite alternate; }
+@keyframes cu-breathe { from { opacity: .35; } to { opacity: 1; } }
+@media (max-height: 700px) { .cu-light i { border-radius: 0; } } /* a phone with square corners */
+@media (prefers-reduced-motion: reduce) { .cu-light.is-on i { animation: none; } }

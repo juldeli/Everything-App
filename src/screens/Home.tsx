@@ -20,9 +20,11 @@ import { TOP_TEN } from '../lib/top-ten';
 import type { Card } from '../lib/rank';
 import { sawIdeas, tookIdea, whoIs } from '../lib/ranked';
 import { type Chip, STARTERS, suggest } from '../lib/suggest';
+import { isOpen } from '../lib/wants';
+import { vague } from '../lib/no';
+import { flyInto } from '../lib/arc';
 import { firstScreen } from '../lib/first';
 import { oneFirst, useMaking } from '../lib/making';
-import { IdeaButton } from '../pieces/Idea';
 import { MakingLine } from '../pieces/Making';
 import type { Tool } from '../recipe/types';
 import { beingSaid, justEnded } from '../lib/dictate';
@@ -30,7 +32,7 @@ import { DictField, TextSheet } from '../ui/kit';
 import { createPortal, flushSync } from 'react-dom';
 import { appHtml, renameApp } from '../lib/make';
 import { drawn, isPlan, keptAs, setPlan, useAppPage, useKept } from '../lib/plans';
-import { type ModelId, cardOf, retitle } from '../lib/models';
+import { MODEL_CARD, type ModelId, cardOf, retitle } from '../lib/models';
 import { aiKitOf, kitOf } from '../lib/kit';
 import { read } from '../lib/store';
 import { useCalmFrame } from './Journey';
@@ -45,13 +47,13 @@ import { opensAnyway } from './HaveIt';
 import { Ready, makeReady, seeAll, useHowMany, useShelf } from './Ready';
 import { LineIcon } from '../ui/icons';
 import { go, isMoving, moves, redraw, useSettled } from '../lib/router';
-import { PEEK_TOP, room, askStill, keepStills, markOf, sigOf, stillHead, useStill } from '../lib/still';
+import { PEEK_TOP, room, askStill, keepStills, markOf, moveMark, sigOf, stillHead, useStill } from '../lib/still';
 import { StillFrame } from '../pieces/Still';
 import { sfx } from '../lib/sound';
 import { haptic, keyboardAway } from '../lib/native';
 import { useStore, write } from '../lib/store';
 import { getTools, saveTool, useGone, useTools } from '../lib/tools';
-import { SETTINGS0, type Settings, buzzOn, patchSettings, setTracking, track, setHelp, tooYoung } from '../lib/track';
+import { SETTINGS0, type Settings, buzzOn, getSettings, patchSettings, setTracking, track, setHelp, tooYoung } from '../lib/track';
 import { copyText, linkOf } from '../lib/links';
 import { cx, isIOS, isStandalone, uid } from '../lib/util';
 import { defById } from '../recipe/catalog';
@@ -295,7 +297,6 @@ export function LibFoot({ ai }: { ai: boolean }) {
             {shelfOn() ? 'Add an app' : 'Make a tool'}
           </Slab>
         )}
-        <IdeaButton className="h-idea1" />
       </div>
     </div>
   );
@@ -432,7 +433,7 @@ function useLook(tool: Tool) {
   const fontId = useStore<string | null>('app-font:' + tool.id, null);
   const picked = useStore<string | null>('app-accent:' + tool.id, null);
   // The iPhone app has only written apps and our own (ToolHost.tsx says the same).
-  if (!NATIVE && tool.def !== 'app') return { app: false, bg: '', ink: '', acc: '', face: undefined as string | undefined, idea: defById(tool.def)?.label || '', mark: (tool.name.trim()[0] || '•').toUpperCase() };
+  if (!NATIVE && tool.def !== 'app') return { app: false, bg: '', ink: '', acc: '', face: undefined as string | undefined, idea: defById(tool.def)?.label || '', mark: markLetter(tool.name) };
   const c = conceptOf(html.slice(0, 1500));
   const bg = c.colours[0] || '#1d1d1f';
   const ink = inkOn(bg);
@@ -440,7 +441,7 @@ function useLook(tool: Tool) {
   const font = fontById(fontId);
   if (font) loadFont(font);
   const face = font ? `'${font.display}', ${font.kind === 'serif' ? 'ui-serif, Georgia, serif' : font.kind === 'mono' ? 'ui-monospace, Menlo, monospace' : 'system-ui, sans-serif'}` : undefined;
-  return { app: true, bg, ink, acc, face, idea: shortOf(c), mark: (tool.name.trim()[0] || '•').toUpperCase() };
+  return { app: true, bg, ink, acc, face, idea: shortOf(c), mark: markLetter(tool.name) };
 }
 
 /** An app's icon (0.42, a friend of Julian's: the letter-and-dot icons looked boring): the app's own colour as a glossy tile,
@@ -473,10 +474,12 @@ let holdOpen: ((h: Held) => void) | null = null;
 export const askHold = (h: Held): void => holdOpen?.(h);
 export function useHold(tool: Tool, kind: Held['kind']) {
   const t = useRef(0);
+  const down = useRef(0);
   const at = useRef<{ x: number; y: number } | null>(null);
   const fired = useRef(false);
   const stop = () => {
     window.clearTimeout(t.current);
+    window.clearTimeout(down.current);
     at.current = null;
   };
   const fire = (el: HTMLElement) => {
@@ -493,7 +496,8 @@ export function useHold(tool: Tool, kind: Held['kind']) {
       fired.current = false;
       at.current = { x: e.clientX, y: e.clientY };
       const el = e.currentTarget;
-      el.classList.add('is-pressing');
+      // Not at once: a thumb that starts to scroll on a card pushed it in first (Julian's recording, 1 January 2027, 1:08). An iPhone's own lists wait as long.
+      down.current = window.setTimeout(() => el.classList.add('is-pressing'), 120);
       t.current = window.setTimeout(() => (el.classList.remove('is-pressing'), fire(el)), 420);
     },
     onPointerMove: (e: React.PointerEvent<HTMLElement>) => {
@@ -1060,7 +1064,7 @@ export function AppPeek({ tool, n, unseen }: { tool: Tool; n: number; unseen?: b
   const fontReady = useFontReady(fontById(fontId));
   const id = tool.id;
   // What it drew the last time (lib/still.ts), from the first moment and until it has drawn itself again.
-  const mark = useMemo(() => markOf(html, fontId, accent), [html, fontId, accent]);
+  const mark = useMemo(() => moveMark(html, fontId, accent), [html, fontId, accent]);
   const last = useStill(id, mark);
   const lastPage = last ? (bare ? last.strip : last.card) : '';
   const lastTop = (bare ? last?.over : last?.top) || 0;
@@ -1203,7 +1207,7 @@ export function AppPeek({ tool, n, unseen }: { tool: Tool; n: number; unseen?: b
     const kept: Record<string, unknown> = {};
     let room = 400_000;
     for (const [k, v, n] of sized) if (n <= room) (kept[k] = v), (room -= n);
-    return peekDoc(forWhom(html), kept, appSetup(tool.id), Object.keys(kv).length ? [] : appBrought(tool.id), font, accent, { head: stillHead(html) });
+    return peekDoc(forWhom(html), kept, appSetup(tool.id), Object.keys(kv).length ? [] : appBrought(tool.id), font, accent, { head: stillHead(html), lives: true, foot: true });
   }, [html, data, fontId, fontReady, accent, tool.id, go2]);
   // Changed while it is on show (its name, say): the frame starts again, and the picture stands in for it once more.
   useLayoutEffect(() => setShown(false), [doc]);
@@ -1448,6 +1452,12 @@ export function useIdeas(picks: Card[], rows: number, list: React.RefObject<HTML
     sfx('pick');
     track('idea_tap', { key: e.key, place: place + 1, top: TOP_TEN.findIndex((t) => t.key === e.key) + 1 });
     tookIdea(e.key);
+    // The first screen, with the idea in its box and what it could have under it: one more tap makes it (Julian's recording, 1 January 2027, 3:42: "you
+    // shouldn't open instantly like that, there should be customizations available").
+    if (STORE && !tooYoung(getSettings().age)) {
+      holdWish(e.model ? MODEL_CARD[e.model].ask : e.words);
+      return go('start');
+    }
     const make = () => {
       holdWish(e.words);
       go('make', { k: uid() });
@@ -1468,6 +1478,8 @@ export function useIdeas(picks: Card[], rows: number, list: React.RefObject<HTML
   };
   return open;
 }
+/** The letter an app is known by: its name's first letter or number, or else its first sign whole. (Half an emoji was taken, and drew a broken one: 1 January 2027.) */
+export const markLetter = (name: string): string => (/[\p{L}\p{N}]/u.exec(name)?.[0] || Array.from(name.trim())[0] || '•').toUpperCase();
 export const cap = (w: string) => w.charAt(0).toUpperCase() + w.slice(1);
 
 /** What an idea is called on its card: one name, three words at most. */
@@ -1627,15 +1639,21 @@ export function Start({ preview = false }: { preview?: boolean }) {
   const [installFirst] = useState(() => !NATIVE && !PREVIEW && isIOS() && !isStandalone()); // said once: a line that comes later pushes the phone smaller
   const [typing, setTyping] = useState(false);
   const root = useRef<HTMLDivElement>(null);
-  const show = useRise(root, wish, typing);
+  // What the microphone says stands where "Tap to add" does, so nothing moves as it starts and stops (Julian's recording, 1 January 2027: the whole screen hopped
+  // at each tap on it), and while it listens the screen is laid out as it is for writing, and no example is typed into the box.
+  const [ear, setEar] = useState({ say: '', on: false });
+  const show = useRise(root, wish, typing || ear.on);
   useCalmFrame(); // also loads the brand font
   useLayoutEffect(() => () => letGo(), []);
   const begin = (text: string) => {
     if (!text.trim()) return;
+    if (STORE && vague(text)) return setMissed(true); // "an app": said here, where the box is
     if (needsCare(text)) return start(text); // to the numbers to call (Make.tsx), whether or not an app can be made just now
     if (!making.can && !opensAnyway(text)) return void making.again().then((ok) => ok && start(latest.current)); // asked once more; if not, the words stay
     start(text);
   };
+  const [missed, setMissed] = useState(false);
+  const bare = missed && vague(wish) && !!wish.trim();
   const latest = useRef(wish);
   latest.current = wish;
   const start = (text: string) => {
@@ -1645,7 +1663,7 @@ export function Start({ preview = false }: { preview?: boolean }) {
   };
   // What is there only while they write goes out before its room closes, and a tap on the way to another screen closes nothing at all: that screen goes
   // as it stands (31 December 2026: the page was laid out anew, twice, just before it slid away).
-  const asking = typing || !!wish.trim();
+  const asking = typing || !!ear.say || ear.on || !!wish.trim();
   const [ideas, setIdeas] = useState(asking);
   if (asking && !ideas) setIdeas(true);
   useEffect(() => {
@@ -1656,6 +1674,11 @@ export function Start({ preview = false }: { preview?: boolean }) {
   const leave = (to: () => void) => {
     if (NATIVE) letGo = keyboardAway();
     to();
+  };
+  // The next app on the phone. Words of their own stay as they are; an example's words that stand in the box go on with the phone (1 January 2027).
+  const turn = (dir: number) => {
+    const to = show.step(dir);
+    if (RISE_APPS.some((a) => a.words === wish.trim())) setWish(RISE_APPS[to].words);
   };
   const chips = useParts(wish);
   const many = useHowMany();
@@ -1677,9 +1700,9 @@ export function Start({ preview = false }: { preview?: boolean }) {
           )}
           {STORE && tools.length === 0 && <YouButton />}
         </div>
-        <RiseStage at={show.at} onSwipe={show.step} onTap={() => (setWish(RISE_APPS[show.said()].words), sfx('tap')) /* what the box says, which may be the next one already (31 December 2026) */} />
+        <RiseStage at={show.at} onSwipe={turn} onTap={() => turn(1)} />
         {promise ? <h1 className="h-make h-promise">{PROMISE}</h1> : <h1 className="h-make">Make me a…</h1>}
-        <AskBox wish={wish} setWish={setWish} hint={RISE_APPS[show.at].words} onGo={() => begin(wish)} onTyping={setTyping} onEmptySend={() => setWish(RISE_APPS[show.said()].words)} />
+        <AskBox wish={wish} setWish={setWish} hint={RISE_APPS[show.at].words} onGo={() => begin(wish)} onTyping={setTyping} onEmptySend={() => setWish(RISE_APPS[show.said()].words)} onSay={(say, on) => setEar({ say, on })} />
         <MakingLine making={making} typed={wish} />
         {/* The way to our own, whatever they said to the question about Claude (30 December 2026). Away while they write. */}
         {LIST32 && readyOpen() && !typing && !wish.trim() && (
@@ -1701,7 +1724,7 @@ export function Start({ preview = false }: { preview?: boolean }) {
             "it's unclear what the bottom four things are"). */}
         {ideas && (
         <>
-        <p className="h-chips-say">{chips.length ? (wish.trim() ? 'Tap to add' : 'Or start with one of these') : STORE && wish.trim() ? 'Say what it is for, and ideas come here' : '\u00a0'}</p>
+        <p className={cx('h-chips-say', ear.say && 'k-dict-note', ear.on && 'is-on')} role={ear.say || bare ? 'status' : undefined}>{ear.say ? ear.say : bare ? 'Say in a few words what it should do.' : chips.length ? (wish.trim() ? 'Tap to add' : 'Or start with one of these') : STORE && wish.trim() ? isOpen(wish) ? 'Go on, and ideas come here' : 'Say what it is for, and ideas come here' : '\u00a0'}</p>
         {/* In the iPhone app a tap on one leaves the keyboard up, so a sentence can be built word by word (22 December 2026). */}
         <div className="h-chips h-chips-v2" role="group" aria-label="Ideas to finish the sentence" onMouseDown={(e) => e.preventDefault()}>
           {chips.map((c, i) => (
@@ -1709,13 +1732,15 @@ export function Start({ preview = false }: { preview?: boolean }) {
               key={c.label + i}
               type="button"
               className={cx('h-chip', c.wild && 'is-wild', c.part && 'is-part')}
-              onClick={() => {
+              onClick={(e) => {
                 sfx('tap');
                 // A part says what their app is about, so only that one was tapped is counted.
                 track('start_chip', { label: c.part ? 'part' : c.label.slice(0, 40), wild: !!c.wild, step: wish.trim() ? 'next' : 'start' });
-                setWish(c.next);
-                const box = root.current?.querySelector('textarea');
-                requestAnimationFrame(() => box && (box.scrollTop = box.scrollHeight)); // what was added is in sight
+                const box = root.current?.querySelector('textarea') || null;
+                flyInto(e.currentTarget.lastElementChild, box, () => {
+                  setWish(c.next);
+                  requestAnimationFrame(() => box && (box.scrollTop = box.scrollHeight)); // what was added is in sight
+                });
               }}
             >
               {c.part && <LineIcon name="plus" size={16} />}
@@ -1920,7 +1945,7 @@ export function useBeam(box: () => HTMLElement | null, canvas: () => HTMLCanvasE
 }
 
 /** The box, with the light going round it, the microphone and the arrow. */
-function AskBox({ wish, setWish, hint, onGo, onTyping, onEmptySend }: { wish: string; setWish: (w: string) => void; hint: string; onGo: () => void; onTyping: (on: boolean) => void; onEmptySend: () => void }) {
+function AskBox({ wish, setWish, hint, onGo, onTyping, onEmptySend, onSay }: { onSay: (say: string, listening: boolean) => void; wish: string; setWish: (w: string) => void; hint: string; onGo: () => void; onTyping: (on: boolean) => void; onEmptySend: () => void }) {
   const ref = useRef<HTMLDivElement>(null);
   const cv = useRef<HTMLCanvasElement>(null);
   useBeam(
@@ -1937,7 +1962,7 @@ function AskBox({ wish, setWish, hint, onGo, onTyping, onEmptySend }: { wish: st
   return (
     <>
     <div className={cx('h-ask', ready && 'is-ready')} ref={ref} onFocus={(e) => e.target.matches('textarea') && onTyping(true)} onBlur={(e) => e.target.matches('textarea') && onTyping(false)}>
-      <DictField className="h-box" multiline value={wish} onChange={put} max={WISH_BOX} placeholder={hint} label="Make me a" />
+      <DictField className="h-box" multiline value={wish} onChange={put} max={WISH_BOX} placeholder={hint} label="Make me a" onSay={onSay} />
       <span className="ri-type" aria-hidden="true" />
       <canvas className="h-beam" ref={cv} aria-hidden="true" />
       {/* (Pressing it takes nothing from the box before the tap is through: the page was laid out anew under the finger, and in Safari on a computer the tap was lost.) */}
@@ -1979,9 +2004,10 @@ export function launch(btn: Element | null | undefined, then: () => void) {
   if (!btn || slow || !moves()) return then();
   if (btn.classList.contains('is-launch')) return;
   btn.classList.add('is-launch');
-  if (NATIVE) void haptic('light');
+  if (NATIVE) void haptic('medium'); // felt as the wish is sent, and again as it leaves (Julian, 1 January 2027: nothing was heard or felt)
   if (NATIVE) letGo = keyboardAway();
   window.setTimeout(() => {
+    if (NATIVE) void haptic('light');
     const at = location.hash;
     then();
     if (location.hash === at) letGo(); // they stay here: it could not be made just now
@@ -1999,7 +2025,7 @@ function AppTile({ tool }: { tool: Tool }) {
   const acc = shownAccent(picked, html) || (c[1] && c[1] !== bg ? c[1] : inkOn(bg));
   const font = fontById(fontId);
   if (font) loadFont(font);
-  const mark = (tool.name.trim()[0] || '•').toUpperCase();
+  const mark = markLetter(tool.name);
   return (
     <span className="h-tile" style={{ background: bg, color: acc, fontFamily: font ? `'${font.display}', ui-serif, Georgia, serif` : undefined }} aria-hidden="true">
       {mark}

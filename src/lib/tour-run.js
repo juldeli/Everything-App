@@ -314,7 +314,7 @@
 
   // `turn` counts the moves from one tip to the next, so that what an older one was still waiting for is dropped; `cur` is where the ring is,
   // while it can be seen, and `held` the tip it belongs to; `up` is whether a tap means the tip that shows.
-  var R, wrap, dim, ring, tip, say, dots, next, arr, items, at, cur, held, up, pressed;
+  var R, wrap, dim, ring, tip, say, dots, next, arr, items, at, cur, held, up, pressed, downOn;
   var turn = 0;
   function show(list) {
     open = true;
@@ -345,13 +345,7 @@
     // On the layer itself, which says it can be pressed (cursor): an iPhone makes no click of a tap on something that does not.
     wrap.addEventListener('click', function (e) {
       e.stopPropagation();
-      var t = e.target;
-      if (t && t.closest && t.closest('.x')) return end(true);
-      // Between two tips there is nothing to press, and the second tap of a double one is not for the tip that comes next.
-      if (!up || Date.now() - pressed < 350) return;
-      pressed = Date.now();
-      if (e.isTrusted && !(t && t.closest && t.closest('.tip')) && lit(e.clientX, e.clientY)) return press(e.clientX, e.clientY);
-      step();
+      pushed(e.target, e);
     });
     // Nothing reaches the page underneath while a tip shows: no scrolling, no swipe back, no drag.
     ['touchmove', 'wheel'].forEach(function (k) {
@@ -359,14 +353,32 @@
     });
     ['pointerdown', 'pointerup', 'pointermove', 'touchstart', 'touchend', 'mousedown', 'mouseup'].forEach(function (k) {
       R.addEventListener(k, function (e) {
+        if (k === 'pointerdown') downOn = { el: e.target, at: Date.now() };
         e.stopPropagation();
       });
     });
+    addEventListener('click', astray, true);
     addEventListener('keydown', key, true);
     addEventListener('resize', turned);
     document.documentElement.appendChild(H);
     go(0);
     hold(H);
+  }
+  function pushed(t, e) {
+    if (t && t.closest && t.closest('.x')) return end(true);
+    // Between two tips there is nothing to press, and the second tap of a double one is not for the tip that comes next.
+    if (!up || Date.now() - pressed < 350) return;
+    pressed = Date.now();
+    if (e.isTrusted && !(t && t.closest && t.closest('.tip')) && lit(e.clientX, e.clientY)) return press(e.clientX, e.clientY);
+    step();
+  }
+  // Now and then Safari's engine gives the click of a finger that came down on the tip to the page behind it, and Next did nothing (2 January 2027: one tap in
+  // some hundreds, heard as pointerdown on Next and then a click on the whole page). It is for what the finger came down on, and the page hears nothing of it.
+  function astray(e) {
+    if (!open || !e.isTrusted || (e.composedPath && e.composedPath().indexOf(H) >= 0)) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    if (downOn && Date.now() - downOn.at < 900) pushed(downOn.el, e);
   }
   function lit(x, y) {
     return !!cur && x >= cur.x && x <= cur.x + cur.w && y >= cur.y && y <= cur.y + cur.h;
@@ -548,6 +560,7 @@
       stop();
       post({ __host: 1, op: 'tour', v: 'off' });
     }
+    removeEventListener('click', astray, true);
     removeEventListener('keydown', key, true);
     removeEventListener('resize', turned);
     var h = H;

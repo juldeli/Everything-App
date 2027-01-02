@@ -26,9 +26,10 @@ export function sprung(off: number, v: number, t: number, w = OMEGA): [number, n
   return [(off + c * t) * e, (c - w * (off + c * t)) * e];
 }
 
-export type Parts = { over: HTMLElement | null; pages: HTMLElement[]; shade: HTMLElement | null; under: HTMLElement | null };
-type Now = { at: At; v: At; round: number[] };
+export type Parts = { cut: HTMLElement | null; over: HTMLElement | null; pages: HTMLElement[]; shade: HTMLElement | null; under: HTMLElement | null };
+type Now = { at: At; v: At };
 type Flight = { to: At; runs: Animation[]; where: (t: number) => Now };
+const NONE = [0, 0, 0, 0];
 const NIL: At = { x: 0, y: 0, w: 0, h: 0, X: 0, Y: 0, s: 0, d: 0 };
 const n = (v: number) => +v.toFixed(4);
 export const NAME = 'glide'; // tests/moves.py finds them by it
@@ -38,16 +39,25 @@ export const NAME = 'glide'; // tests/moves.py finds them by it
 const STILL = HOLD / 1000;
 const ON = 0.08;
 
+// What an iPhone does not draw on such a flight is a corner that changes as it goes: on Julian's, every app went home as a square sheet of paper and was round
+// only once it lay on its card (his recording, 1 January 2027: "it exits as a rectangle and then it clips on"). So nothing here changes shape. The window is
+// the whole screen made smaller, its corners are as round from the start as the card's are at the end, and what has to be cut off is cut by a second sheet
+// (`cut`) that only slides: its lower edge is the lower edge of what is seen. On a card with a drawn phone that sheet is the whole screen, so that the phone's
+// black edge round the app (`.lb-over[data-bezel]`, lib2.css) is seen too: an app does not land on a phone, it goes home in one.
 export class Glide {
   /** Where it stands while nothing moves it, and how fast a finger had it going. Null: the whole screen, with nothing set on it. */
   at: At | null = null;
   v: At = NIL;
-  round: number[] = [0, 0, 0, 0];
+  private own: number[] = NONE; // its corners, in its own points
+  private square = false; // a screen with square corners: they have to grow round on the way
+  private phone = false;
   private flight: Flight | null = null;
   constructor(private W: number, private H: number, private parts: () => Parts | null) {}
-  size(W: number, H: number): void {
+  size(W: number, H: number, square = this.square, phone = this.phone): void {
     this.W = W;
     this.H = H;
+    this.square = square;
+    this.phone = phone;
   }
   get whole(): At {
     return { x: 0, y: 0, w: this.W, h: this.H, X: 0, Y: 0, s: 1, d: 1 };
@@ -55,22 +65,39 @@ export class Glide {
   get flying(): boolean {
     return !!this.flight;
   }
+  /** Its corners as they are seen, for whoever lets go of it. */
+  get round(): number[] {
+    const k = this.now().at.w / this.W;
+    return this.own.map((q) => q * k);
+  }
 
-  private look(a: At, r: number[]) {
-    const [kx, ky] = [Math.max(a.w, 1) / this.W, Math.max(a.h, 1) / this.H];
+  private look(a: At) {
+    const k = Math.max(a.w, 1) / this.W;
+    const c = this.phone ? 1 : k;
+    const [cx, cy] = [this.phone ? 0 : a.x, a.y + a.h - c * this.H]; // the sheet's lower edge is the window's
     return {
-      over: `translate(${n(a.x)}px, ${n(a.y)}px) scale(${n(kx)}, ${n(ky)})`,
-      page: `scale(${n(1 / kx)}, ${n(1 / ky)}) translate(${n(a.X - a.x)}px, ${n(a.Y - a.y)}px) scale(${n(a.s)})`,
+      cut: `translate(${n(cx)}px, ${n(cy)}px) scale(${n(c)})`,
+      over: `translate(${n((a.x - cx) / c)}px, ${n((a.y - cy) / c)}px) scale(${n(k / c)})`,
+      page: `translate(${n((a.X - a.x) / k)}px, ${n((a.Y - a.y) / k)}px) scale(${n(a.s / k)})`,
       shade: String(n(0.28 * a.d)),
       under: `scale(${n(1 - 0.05 * a.d)})`,
-      round: `${r.map((q) => n(q / kx) + 'px').join(' ')} / ${r.map((q) => n(q / ky) + 'px').join(' ')}`,
     };
+  }
+  private corners(own: number[]): string {
+    return own.map((q) => n(q) + 'px').join(' ');
+  }
+  private shape(own: number[]): void {
+    this.own = own;
+    const p = this.parts();
+    const r = own.some(Boolean) ? this.corners(own) : '';
+    if (p?.over) p.over.style.borderRadius = r;
+    if (p?.cut) p.cut.style.borderRadius = this.phone ? '' : r;
   }
 
   /** Where it is this moment, and how fast. */
   now(): Now {
     const f = this.flight;
-    if (!f) return { at: this.at || this.whole, v: this.v, round: this.round };
+    if (!f) return { at: this.at || this.whole, v: this.v };
     return f.where(Math.max(0, Number(f.runs[0]?.currentTime) || 0) / 1000);
   }
 
@@ -84,14 +111,16 @@ export class Glide {
 
   /** Puts it there at once: under a finger, or ready on its card. */
   put(at: At, round: number[], v: At = NIL): void {
+    const kept = !this.square && !!this.at && this.own.some(Boolean); // off the screen already: its corners stay as they are
     this.stop();
     const p = this.parts();
     this.at = at;
     this.v = v;
-    this.round = round;
+    if (!kept) this.shape(round.map((q) => (q * this.W) / Math.max(at.w, 1)));
     if (!p) return;
-    const l = this.look(at, round);
-    if (p.over) Object.assign(p.over.style, { transform: l.over, borderRadius: l.round });
+    const l = this.look(at);
+    if (p.cut) p.cut.style.transform = l.cut;
+    if (p.over) p.over.style.transform = l.over;
     p.pages.forEach((e) => (e.style.transform = l.page));
     if (p.shade) p.shade.style.opacity = l.shade;
     if (p.under) p.under.style.transform = at.d ? l.under : '';
@@ -102,11 +131,10 @@ export class Glide {
     this.stop();
     this.at = null;
     this.v = NIL;
-    this.round = [0, 0, 0, 0];
+    this.shape(NONE);
     const p = this.parts();
     if (!p) return;
-    for (const e of p.over ? [p.over, ...p.pages] : []) e.style.transform = '';
-    if (p.over) p.over.style.borderRadius = '';
+    for (const e of [p.cut, p.over, ...p.pages]) if (e) e.style.transform = '';
     if (p.shade) p.shade.style.opacity = open ? '0.28' : '0';
     if (p.under) p.under.style.transform = '';
   }
@@ -123,7 +151,7 @@ export class Glide {
     // Let go by a finger it has a speed and nothing that carries it: that goes on at once.
     const lead = before ? ON : moves ? 0 : STILL;
     const led = (t: number): Now => (before ? before.where(began + t) : here);
-    const { at: from, v, round: was } = led(lead);
+    const { at: from, v } = led(lead);
     const where = (t: number): Now => {
       if (t < lead) return led(t);
       const at = { ...NIL }, u = { ...NIL };
@@ -132,34 +160,41 @@ export class Glide {
         at[k] = to[k] + p;
         u[k] = q;
       }
-      const left = sprung(1, 0, t - lead, speed)[0];
-      return { at, v: u, round: round.map((b, j) => b + (was[j] - b) * left) };
+      return { at, v: u };
     };
     this.stop();
-    const steps: { at: At; r: number[]; t: number }[] = [];
-    if (lead) for (let i = 0; i < 3; i++) (before || !i) && steps.push({ at: led((lead * i) / 3).at, r: led((lead * i) / 3).round, t: (lead * i) / 3 });
+    // Home it goes with the corners of its card; out of it, and back up, with those it has.
+    const was = this.own;
+    const own = this.square || to.w < this.W * 0.9 || !was.some(Boolean) ? round.map((q) => (q * this.W) / Math.max(to.w, 1)) : was;
+    this.shape(own);
+    const steps: { at: At; t: number }[] = [];
+    if (lead) for (let i = 0; i < 3; i++) (before || !i) && steps.push({ at: led((lead * i) / 3).at, t: (lead * i) / 3 });
     for (let i = 0; ; i++) {
       // A step for each sixtieth of a second while it is fast, half as many for its last points: between two of them the phone fills in the rest.
       const t = i <= 24 ? i / 60 : 0.4 + (i - 24) / 30;
       const w = where(lead + t);
       const there = t > 0.2 && KEYS.every((k) => Math.abs(w.at[k] - to[k]) <= FINE[k]);
-      steps.push({ at: there ? to : w.at, r: there ? round : w.round, t: lead + t });
+      steps.push({ at: there ? to : w.at, t: lead + t });
       if (there || t > 1.3) break;
     }
     const long = steps[steps.length - 1].t;
-    const looks = steps.map((s) => ({ ...this.look(s.at, s.r), offset: s.t / long }));
-    const run = (e: HTMLElement | null, of: (l: (typeof looks)[number]) => Keyframe): Animation[] => {
+    const looks = steps.map((s) => ({ ...this.look(s.at), offset: s.t / long }));
+    const fly = (e: HTMLElement | null, by: Keyframe[]): Animation[] => {
       if (!e) return [];
-      const a = e.animate(looks.map((l) => ({ ...of(l), offset: l.offset })), { duration: long * 1000, fill: 'both', easing: 'linear' });
+      const a = e.animate(by, { duration: long * 1000, fill: 'both', easing: 'linear' });
       a.id = NAME;
       return [a];
     };
+    const run = (e: HTMLElement | null, of: (l: (typeof looks)[number]) => Keyframe) => fly(e, looks.map((l) => ({ ...of(l), offset: l.offset })));
+    const rounder = (e: HTMLElement | null) => (this.square ? fly(e, [{ borderRadius: this.corners(was), offset: 0 }, { borderRadius: this.corners(was), offset: lead / long }, { borderRadius: this.corners(own), offset: 1 }]) : []);
     const runs = [
       ...run(p.over, (l) => ({ transform: l.over })),
+      ...run(p.cut, (l) => ({ transform: l.cut })),
       ...p.pages.flatMap((e) => run(e, (l) => ({ transform: l.page }))),
       ...run(p.shade, (l) => ({ opacity: l.shade })),
       ...run(p.under, (l) => ({ transform: l.under })),
-      ...run(p.over, (l) => ({ borderRadius: l.round })), // by itself: the page draws this one, and must not hold the others back
+      ...rounder(p.over), // by itself: the page draws this one, and must not hold the others back
+      ...(this.phone ? [] : rounder(p.cut)),
     ];
     const f: Flight = { to, runs, where };
     this.flight = f;
@@ -167,7 +202,6 @@ export class Glide {
       if (this.flight !== f) return;
       this.at = to;
       this.v = NIL;
-      this.round = round;
       landed();
     };
   }

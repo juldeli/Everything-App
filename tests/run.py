@@ -2162,6 +2162,7 @@ def ai_builder(browser, tag, width, height, dark):
     page.locator('.k-sheet .k-slab', has_text='It does not work properly').click(); page.wait_for_timeout(600)
     assert reports and reports[-1].get('what') == 'app' and reports[-1].get('reason') == 'broken' and '<html' in reports[-1].get('body', '').lower() and reports[-1].get('device'), 'a report should send the app, the reason and the phone\'s random name: ' + str(reports[-1:])[:200]
     assert 'Sent' in page.locator('.k-toast').inner_text(), 'sending a report should say it was sent'
+    looks.leave_menu(page)
 
     # Bringing rows in. The app asks; the phone shows its own sheet outside the sealed app; the person pastes or picks
     # a file and checks which column goes where; the app gets clean rows. Nothing typed again.

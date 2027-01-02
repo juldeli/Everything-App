@@ -773,13 +773,20 @@ textarea.k-input { height: 132px; padding: 12px 14px; resize: none; line-height:
 .vg-in { position: absolute; inset: 0; border-radius: inherit; opacity: 0; transition: opacity 0.45s cubic-bezier(0.3, 0, 0.3, 1); }
 .vg[data-on] > .vg-in { opacity: 1; }
 @starting-style { .vg[data-on] > .vg-in { opacity: 0; } }
-.vg-light { position: absolute; left: 0; right: 0; bottom: 0; height: 21px; transform-origin: 50% 100%; transform: scale(0.8, 0.35); opacity: 0.35; will-change: transform, opacity; transition: transform 0.14s linear, opacity 0.14s linear;
-  background: radial-gradient(38% 100% at 50% 100%, color-mix(in srgb, var(--vg) 42%, transparent), transparent), radial-gradient(56% 78% at 50% 100%, color-mix(in srgb, var(--vg) 28%, transparent), transparent); }
-.vg-edge { position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--vg) 48%, transparent); -webkit-mask-image: linear-gradient(to top, #000, transparent 60%); mask-image: linear-gradient(to top, #000, transparent 60%); }
-.vg { --vg: #ff5a3c; }
+.vg-light { position: absolute; left: 0; right: 0; bottom: 0; height: 18px; transform-origin: 50% 100%; transform: scale(0.8, 0.35); opacity: 0.35; will-change: transform, opacity; transition: transform 0.14s linear, opacity 0.14s linear;
+  background: radial-gradient(38% 100% at 50% 100%, color-mix(in srgb, var(--vg) 62%, transparent), transparent), radial-gradient(56% 78% at 50% 100%, color-mix(in srgb, var(--vg) 40%, transparent), transparent); }
+.vg-edge { position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--vg) 82%, transparent); -webkit-mask-image: linear-gradient(to top, #000 20%, rgba(0, 0, 0, 0.5)); mask-image: linear-gradient(to top, #000 20%, rgba(0, 0, 0, 0.5)); }
+.vg, .vg-out { --vg: #ff5a3c; }
+/* (Its light outside the box is one still picture as well: only how strong it is changes.) */
+.vg-out { position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity 0.45s cubic-bezier(0.3, 0, 0.3, 1); }
+.vg-out[data-on] { opacity: 1; }
+@starting-style { .vg-out[data-on] { opacity: 0; } }
+.vg-out > i { position: absolute; inset: 0; will-change: opacity; transition: opacity 0.14s linear; box-shadow: 0 0 9px 1px color-mix(in srgb, var(--vg) 46%, transparent), 0 3px 30px 3px color-mix(in srgb, var(--vg) 40%, transparent); }
 /* The words as they are heard: a copy over the box, one piece for each word (ui/VoiceGlow.tsx). */
 .vg-new { position: absolute; inset: 0; pointer-events: none; z-index: 1; overflow: hidden; border-radius: inherit; }
 .vg-copied { -webkit-text-fill-color: transparent !important; caret-color: transparent !important; }
+/* A line that has gone up under the top edge fades out there; it was cut through the middle of its letters (1 January 2027). */
+:is(textarea, .vg-pane)[data-over] { -webkit-mask-image: linear-gradient(transparent 1px, #000 15px); mask-image: linear-gradient(transparent 1px, #000 15px); }
 .vg-copied::placeholder { -webkit-text-fill-color: transparent; }
 .vg-pane { position: absolute; overflow: hidden; }
 .vg-pane p { margin: 0; box-sizing: border-box; width: 100%; white-space: pre-wrap; overflow-wrap: break-word; transition: transform 0.32s cubic-bezier(0.3, 0.1, 0.2, 1); }
@@ -927,7 +934,7 @@ textarea.k-input.im-paste { height: 120px; font-size: 15px; font-weight: 480; }
 .h-send:active:not(:disabled, [data-empty]) { transform: scale(0.94); }
 /* The light round the box: a canvas over the border (useBeam in Home.tsx), in the coral named here. */
 .h-beam { position: absolute; left: -3px; top: -3px; pointer-events: none; z-index: 1; color: var(--h-coral); }
-.h-chips { flex: none; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; min-height: 104px; align-content: start; }
+.h-chips { flex: none; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; min-height: 108px; align-content: start; }
 .h-chip { appearance: none; min-height: 50px; display: flex; align-items: center; gap: 10px; padding: 6px 14px; border: 0; border-radius: 16px; background: var(--h-glass); color: var(--h-ink);
   font: inherit; font-size: 16px; font-weight: 600; line-height: 1.2; letter-spacing: -0.01em; text-align: left; transition: transform 0.1s, background-color 0.15s; -webkit-tap-highlight-color: transparent; }
 .h-chip .k-line { flex: none; color: var(--h-ink); }
@@ -1702,16 +1709,8 @@ html[data-dark='1'] .app[data-jn] .you .y-group { background: #1c1c1e; }
 .app .hb-cap > button { height: 36px; min-width: 40px; border-radius: 18px; }
 .app .hb-cap .hb-change { padding: 0 12px 0 13px; font-size: 15.5px; }
 .app .hb-cap .hb-gear svg { width: 23px; height: 23px; fill: none; }
-/* what would make it better (pieces/Idea.tsx): wide enough for a finger. The word beside it gives up the room it had at its end, so the strip is no wider */
-.app .hb-cap .hb-idea1 { min-width: 45px; padding: 0; }
-.app .hb-cap:has(.hb-idea1) .hb-change { padding-right: 6px; font-size: 15px; }
-.app .hb-cap:has(.hb-idea1) .hb-sep { margin: 0; }
-.app .ap-hb:has(.hb-idea1) { gap: 8px; }
 .h-footrow { display: flex; align-items: center; gap: 10px; }
 .h-footrow > :first-child { flex: 1; min-width: 0; width: auto; }
-.h-idea1 { appearance: none; flex: none; width: 56px; height: 56px; padding: 0; border: 0; border-radius: 50%; display: grid; place-items: center; background: var(--lbc, var(--card)); color: var(--h-ink, var(--ink)); box-shadow: 0 2px 16px rgba(0, 0, 0, .09); -webkit-tap-highlight-color: transparent; }
-.h-idea1:active { transform: scale(.94); }
-html[data-dark='1'] .h-idea1 { background: #2c2c2e; box-shadow: none; }
 .app .hb-cap .hb-home { padding: 0 9px 0 8px; }
 .app .hb-cap .hb-home svg { width: 26px; height: 23px; }
 .app .ap-idealist .hb-undo, .app .ap-parts .hb-undo { justify-content: flex-start; gap: 10px; margin-top: 6px; }

@@ -7,18 +7,22 @@
    moment, less than a tenth of a second. */
 html[data-vt='open']::view-transition-old(root) { animation-name: vt-back; }
 html[data-vt='open']::view-transition-new(root) { animation-name: vt-size, vt-seen; animation-duration: 0.54s, 0.07s; animation-timing-function: cubic-bezier(0.32, 0.72, 0, 1), linear; }
+/* From a list (You): out of the app's own picture there. */
+html[data-vt='open'][data-from]::view-transition-new(root) { animation-name: vt-out-of, vt-seen; animation-duration: 0.64s, 0.06s; animation-delay: 0s, 0.07s; animation-timing-function: linear, linear; animation-fill-mode: both; transform-origin: 0 0; } /* (it stands still at first, as the pages do: an iPhone loses the first moments) */
+@keyframes vt-out-of { 0%, 16% { transform: translate(var(--fx), var(--fy)) scale(var(--fs)); animation-timing-function: cubic-bezier(0.4, 0.3, 0.1, 1); } to { transform: none; } }
 html[data-vt='close']::view-transition-new(root) { animation-name: vt-forth; }
 html[data-vt='close']::view-transition-old(root) { animation-name: vt-less, vt-unseen; animation-duration: 0.54s, 0.08s; animation-timing-function: cubic-bezier(0.32, 0.72, 0, 1), linear; }
 /* One page turning into the other, in its place: the new one comes over the old one, which stays. */
 html[data-vt='fade']::view-transition-old(root) { animation-name: vt-stay; }
 html[data-vt='fade']::view-transition-new(root) { animation-name: vt-seen; animation-timing-function: linear; }
-/* The library in another look: the old one goes, then the new one comes; the sheet it was picked on stands still over both (redraw in lib/router.ts). */
+/* The library in another look: the new one comes over the old one, which stays under it until it is covered (a moment of bare background stood between them until
+   1 January 2027, and read as a blink in Julian's recording); the sheet it was picked on stands still over both (redraw in lib/router.ts). */
 html[data-vt='look'] .k-sheet-wrap { view-transition-name: sheet; }
 html[data-vt='look']::view-transition { background: var(--paper, #fff); pointer-events: none; }
 html[data-vt='look']::view-transition-group(sheet), html[data-vt='look']::view-transition-old(sheet), html[data-vt='look']::view-transition-new(sheet) { animation: none; }
 html[data-vt='look']::view-transition-old(sheet) { display: none; }
-html[data-vt='look']::view-transition-old(root) { animation: vt-unseen 100ms ease-out both; }
-html[data-vt='look']::view-transition-new(root) { animation: vt-seen 200ms ease-out 100ms both; }
+html[data-vt='look']::view-transition-old(root) { animation: vt-stay 240ms linear both; }
+html[data-vt='look']::view-transition-new(root) { animation: vt-seen 240ms ease-out both; mix-blend-mode: normal; }
 @keyframes vt-size { from { transform: scale(0.92); } to { transform: none; } }
 @keyframes vt-less { from { transform: none; } to { transform: scale(0.92); } }
 @keyframes vt-back { from { transform: none; } to { transform: scale(0.96); } }
@@ -52,3 +56,5 @@ html[data-vt='look']::view-transition-new(root) { animation: vt-seen 200ms ease-
 /* The swipe back under the finger (lib/edge.ts): the page that goes lies over the library, which is where it will be. */
 .app[data-edge] > .scr { position: relative; z-index: 2; background-color: var(--paper); box-shadow: -14px 0 34px -10px rgba(0, 0, 0, 0.28); will-change: transform; pointer-events: none; }
 .app[data-edge] > .lb-stage[hidden] { visibility: visible; content-visibility: visible; z-index: 0; will-change: transform; }
+.app[data-edge='in'] > .scr { z-index: 0; box-shadow: none; }
+.app[data-edge='in'] > .lb-stage[hidden] { z-index: 2; box-shadow: -14px 0 34px -10px rgba(0, 0, 0, 0.28); }
