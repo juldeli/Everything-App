@@ -267,7 +267,7 @@ def walk(s, kind, where, calm=False):
         s.p.wait_for_timeout(260)
         s.quiet()
         s.on(t['next'])
-        t = s.tip(4, t['say'])
+        t = s.tip(12, t['say'])  # a slow cloud machine once took more than four seconds; where the tips are gone it says so at once
     s.p.wait_for_timeout(350)
     yes(f.evaluate(GONE), f'{where}: the tips are still there after the last one')
     s.fine(where)
@@ -460,7 +460,7 @@ def part_hands(b, size, dark, tag):
             had.append(t['say'])
             s.p.wait_for_timeout(500)
             s.on(t['next'])
-            t = s.tip(4, t['say'])
+            t = s.tip(12, t['say'])  # a slow cloud machine once took more than four seconds; where the tips are gone it says so at once
         yes(1 <= len(had) <= 2, f'{where}: {len(had)} of them, not one or two')
         yes(not f.evaluate('() => window.__slid'), f'{where}: the page was scrolled for them')
         s.p.wait_for_timeout(300)
@@ -546,7 +546,7 @@ def part_quiet(b, size, dark, tag):
     t = s.tip(12)
     while t:
         s.on(t['next'])
-        t = s.tip(4, t['say'])
+        t = s.tip(12, t['say'])  # a slow cloud machine once took more than four seconds; where the tips are gone it says so at once
     s.p.wait_for_timeout(400)
     press('[data-tab=up]:visible')
     none(where + ', half a minute later', 28)

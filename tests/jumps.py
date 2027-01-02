@@ -561,8 +561,8 @@ def solid(b, o):
             if way == 'opening':
                 p.wait_for_selector('.ap-frame.is-loaded', timeout=9000)
                 p.wait_for_timeout(4200)  # timing: it has run long enough to be an app like any other
-                p.mouse.move(200, 500)
-                p.mouse.wheel(0, 260)
+                # (By the app itself: the iPhone's engine has no wheel here.)
+                p.query_selector('.ap-frame').content_frame().evaluate("() => { const e = [document.scrollingElement, ...document.querySelectorAll('*')].filter((x) => x.scrollHeight > x.clientHeight + 40 && x.clientHeight > 300 && (x === document.scrollingElement || /auto|scroll/.test(getComputedStyle(x).overflowY))).pop(); if (e) e.scrollTop += 260; }")
                 p.wait_for_timeout(300)  # timing: scrolled
         p.wait_for_timeout(1500)  # timing: home
         yes(p.locator('.h-peek-still').count() == 0, f'{what}: its phone on the card is still empty')
