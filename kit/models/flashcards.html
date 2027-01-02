@@ -1061,6 +1061,9 @@ html.kb .fc-fab { visibility: hidden; }
   // sets half made or half changed, kept as they are typed: { new: {...}, <set id>: {...} }
   var DKEY = 'cards:draft', DRAFT = null; try { DRAFT = await UI.store.get(DKEY); } catch (e) { DRAFT = null; }
   if (!DRAFT || typeof DRAFT !== 'object' || Array.isArray(DRAFT)) DRAFT = {};
+  var PKEY = 'cards:pasted', PASTE = null; try { PASTE = await UI.store.get(PKEY); } catch (e) { PASTE = null; }
+  if (!PASTE || typeof PASTE !== 'object' || Array.isArray(PASTE)) PASTE = {};
+  var pasteT = 0, pasted = function (k, v) { if (v && v.trim()) PASTE[k] = String(v); else delete PASTE[k]; clearTimeout(pasteT); pasteT = setTimeout(function () { UI.store.set(PKEY, PASTE); }, 300); }; // pasted words, kept until they are cards
   Object.keys(DRAFT).forEach(function (k) { if (!DRAFT[k] || !Array.isArray(DRAFT[k].cards) || (k !== 'new' && !S.sets.some(function (x) { return x.id === k; }))) delete DRAFT[k]; });
 
   var TKEY = 'cards:test', HALF = null; try { HALF = await UI.store.get(TKEY); } catch (e) { HALF = null; }
@@ -1878,6 +1881,7 @@ html.kb .fc-fab { visibility: hidden; }
       } catch (e) { /* the paste sheet below */ }
     }
     $('#im-text').value = ''; $('#im-title').value = ''; $('#im-title').hidden = target === 'edit'; $('#im-count').textContent = ''; $('#im-add').disabled = true; $('#im-add').textContent = 'Add';
+    if (PASTE.im) { $('#im-text').value = PASTE.im; $('#im-text').oninput(); }
     UI.sheet('import'); setTimeout(function () { try { $(target === 'edit' ? '#im-text' : '#im-title').focus({ preventScroll: true }); } catch (e) { /* fine */ } }, 450);
   }
   function addCards(cards, name) {
@@ -1893,13 +1897,13 @@ html.kb .fc-fab { visibility: hidden; }
     S.sets.push(set); S.last = set.id; save(); cur = set; renderHome();
     UI.toast(said); setTimeout(function () { renderSet(); UI.push('set'); }, 60);
   }
-  $('#im-text').oninput = function () { var n = parse(this.value).length; $('#im-count').textContent = this.value.trim() ? (n ? plural(n, 'card') + ' found' : 'No cards found yet. Put a tab, or " - ", between each term and its definition.') : ''; $('#im-add').disabled = !n; $('#im-add').textContent = n ? 'Add ' + n : 'Add'; };
+  $('#im-text').oninput = function () { pasted('im', this.value); var n = parse(this.value).length; $('#im-count').textContent = this.value.trim() ? (n ? plural(n, 'card') + ' found' : 'No cards found yet. Put a tab, or " - ", between each term and its definition.') : ''; $('#im-add').disabled = !n; $('#im-add').textContent = n ? 'Add ' + n : 'Add'; };
   $('#im-cancel').onclick = function () { UI.close('import'); };
-  $('#im-add').onclick = function () { var cards = parse($('#im-text').value), title = $('#im-title').value.trim(); UI.close('import'); setTimeout(function () { addCards(cards, impTarget === 'edit' ? null : (title || 'Imported set')); }, 250); };
+  $('#im-add').onclick = function () { var cards = parse($('#im-text').value), title = $('#im-title').value.trim(); pasted('im', ''); UI.close('import'); setTimeout(function () { addCards(cards, impTarget === 'edit' ? null : (title || 'Imported set')); }, 250); };
 
   /* ---------- cards from notes, by the phone's AI ---------- */
   var N = null;
-  function openNotes(target) { impTarget = target; N = { n: 20, cards: null, photo: null }; renderNotes(); UI.sheet('notes'); }
+  function openNotes(target) { impTarget = target; N = { n: 20, cards: null, photo: null, text: PASTE.nt || '' }; renderNotes(); UI.sheet('notes'); }
   function renderNotes() {
     var b = $('#nt-body');
     if (N.busy) { b.innerHTML = '<p class="ui-subhead" style="margin:4px 0 16px">Making your cards…</p><div style="display:grid;gap:10px"><div class="fc-shimmer"></div><div class="fc-shimmer"></div><div class="fc-shimmer"></div><div class="fc-shimmer"></div></div>'; return; }
@@ -1916,7 +1920,7 @@ html.kb .fc-fab { visibility: hidden; }
       '<button class="ui-btn block" type="button" id="nt-go" style="margin-top:20px">Make cards</button>';
     var long = function () { $('#nt-long').hidden = (N.text || '').trim().length <= 6000; };
     if (N.text) $('#nt-text').value = N.text;
-    long(); $('#nt-text').oninput = function () { N.text = this.value; long(); };
+    long(); $('#nt-text').oninput = function () { N.text = this.value; pasted('nt', N.text); long(); };
     $$('#nt-n .ui-chip').forEach(function (c) { c.onclick = function () { var v = c.getAttribute('data-n'); if (v === 'own') { $('#nt-own').hidden = false; UI.need('#nt-own-n'); return; } N.n = +v; renderNotes(); }; });
     $('#nt-own-n').oninput = function () { var x = parseInt(this.value, 10); if (x > 0) N.n = Math.min(60, x); };
     var ph = $('#nt-photo'); if (ph) ph.onclick = async function () { var p = await host.photo({ read: true }); if (p) N.photo = p; renderNotes(); };
@@ -1937,7 +1941,7 @@ html.kb .fc-fab { visibility: hidden; }
     renderNotes();
   }
   $('#nt-cancel').onclick = function () { UI.close('notes'); };
-  $('#nt-add').onclick = function () { var cards = N && N.cards; if (!cards) return; UI.close('notes'); setTimeout(function () { addCards(cards, 'From my notes'); }, 250); };
+  $('#nt-add').onclick = function () { var cards = N && N.cards; if (!cards) return; pasted('nt', ''); UI.close('notes'); setTimeout(function () { addCards(cards, 'From my notes'); }, 250); };
 
 
   /* ---------- Review: the cards due today, rated Again, Hard, Good or Easy ---------- */

@@ -1616,9 +1616,10 @@ html { --ui-display: ui-rounded, ea-nunito, Nunito, system-ui, sans-serif; } #ho
   }
   $('#st-money').onclick = function () { S.money = !S.money; if (S.money) Object.keys(S.allow).forEach(function (k) { if (S.allow[k]) S.allow[k].from = add(today(), -1); }); save(); if (S.money) creditAllow(); renderSet(); renderAll(); };
   $('#st-check').onclick = function () {
-    S.check = !S.check;
-    if (!S.check) Object.keys(S.done).forEach(function (k) { Object.keys(S.done[k]).forEach(function (key) { delete S.done[k][key].st; }); });
-    save(); renderSet(); renderAll(); UI.toast(S.check ? 'You’ll check jobs before they count' : 'Jobs count straight away');
+    S.check = !S.check; var were = [];
+    if (!S.check) Object.keys(S.done).forEach(function (k) { Object.keys(S.done[k]).forEach(function (key) { var e = S.done[k][key]; if (e.st) were.push([e, e.st]); delete e.st; }); });
+    save(); renderSet(); renderAll();
+    UI.toast(S.check ? 'You’ll check jobs before they count' : were.length ? were.length + (were.length === 1 ? ' waiting job counts now' : ' waiting jobs count now') : 'Jobs count straight away', were.length ? { undo: function () { S.check = true; were.forEach(function (w) { w[0].st = w[1]; }); save(); renderSet(); renderAll(); } } : undefined);
   };
   $('#st-off').onclick = function () { openOff(); };
   $('#st-copy').onclick = function () {

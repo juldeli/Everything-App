@@ -115,6 +115,17 @@ def tips_of(kind, page):
     return {'tips': json.loads(re.findall(r'<!--\s*TOUR:\s*([\s\S]*?)-->', page)[-1])}
 
 
+class Fresh:
+    """A browser that is started again after every eight pages. One WebKit for all 32 apps grew until a cloud machine crawled or the page crashed: the
+    next tip took more than four seconds, in another app each time (2 January 2027, four runs). Everything else is asked of the browser itself."""
+    def __init__(self, start): self.start, self.b, self.n = start, start(), 0
+    def new_context(self, **k):
+        if self.n >= 8 and not self.b.contexts: self.b.close(); self.b, self.n = self.start(), 0
+        self.n += 1
+        return self.b.new_context(**k)
+    def __getattr__(self, k): return getattr(self.b, k)
+
+
 class Filmed:
     """The browser, with a film made of every page it opens when there is a folder for it."""
     def __init__(self, browser, folder, size):
@@ -267,7 +278,7 @@ def walk(s, kind, where, calm=False):
         s.p.wait_for_timeout(260)
         s.quiet()
         s.on(t['next'])
-        t = s.tip(4, t['say'])
+        t = s.tip(12, t['say'])  # a slow cloud machine once took more than four seconds; where the tips are gone it says so at once
     s.p.wait_for_timeout(350)
     yes(f.evaluate(GONE), f'{where}: the tips are still there after the last one')
     s.fine(where)
@@ -460,7 +471,7 @@ def part_hands(b, size, dark, tag):
             had.append(t['say'])
             s.p.wait_for_timeout(500)
             s.on(t['next'])
-            t = s.tip(4, t['say'])
+            t = s.tip(12, t['say'])  # a slow cloud machine once took more than four seconds; where the tips are gone it says so at once
         yes(1 <= len(had) <= 2, f'{where}: {len(had)} of them, not one or two')
         yes(not f.evaluate('() => window.__slid'), f'{where}: the page was scrolled for them')
         s.p.wait_for_timeout(300)
@@ -546,7 +557,7 @@ def part_quiet(b, size, dark, tag):
     t = s.tip(12)
     while t:
         s.on(t['next'])
-        t = s.tip(4, t['say'])
+        t = s.tip(12, t['say'])  # a slow cloud machine once took more than four seconds; where the tips are gone it says so at once
     s.p.wait_for_timeout(400)
     press('[data-tab=up]:visible')
     none(where + ', half a minute later', 28)
@@ -562,7 +573,7 @@ def main():
     t0 = time.time()
     with sync_playwright() as pw:
         for engine, size, dark in turns():
-            b = getattr(pw, engine).launch()
+            b = Fresh(getattr(pw, engine).launch)
             for name, part in PARTS.items():
                 if ARGS and name not in ARGS: continue
                 tag = f'{engine} {size[0]}x{size[1]} {"dark" if dark else "light"}'

@@ -168,6 +168,7 @@ src/lib/pagemove.ts            quick @home @you moves jumps
 src/page-move.css              quick @home @you moves jumps
 scripts/page-move.mjs          quick
 tests/jumps.py                 jumps
+tests/tips.py                  tips
 src/lib/flight.ts              quick @home moves
 src/lib/felt.ts                quick felt moves native privacy
 tests/felt.py                  felt

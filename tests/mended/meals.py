@@ -338,3 +338,9 @@ def a_meal_is_carried_to_another_day(a):
     a.tap('Undo'); a.yes(day() == ['2026-12-15'], f'taken back it is on {day()}')
     a.carry('[data-meal=m1]', '[data-meal=m1]'); a.yes(day() == ['2026-12-15'], 'put back where it was, it moved')
     x, y = a._mid('[data-meal=m1]'); a.finger.move(x, y); a.finger.down(); a.wait(500); a.finger.up(); a.wait(700); a.yes('Move to another day' in a.text(), 'a long press no longer opens its menu')
+
+
+def an_idea_that_was_never_kept_is_not_offered_to_be_removed(a):
+    "More, Cookbooks on a suggested recipe had Remove from my recipes, which said it was removed (the button test, 2 January 2027)."
+    _open(a); _tab(a, 'dc'); a.tap(css='#dc-list [data-open="L:eggrice"]'); a.tap(css='#rp-more'); a.tap('Cookbooks')
+    a.yes('New cookbook' in a.text(), 'the menu did not open'); a.yes('Remove from my recipes' not in a.text(), 'it offers to remove what they never kept')

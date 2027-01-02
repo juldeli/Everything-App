@@ -338,3 +338,16 @@ def a_card_is_fixed_by_a_tap_and_can_change_sets(a):
     one, two = _s(a)['sets']; a.yes(len(one['cards']) == 1 and [c['t'] for c in two['cards']] == ['beber', 'comer'] and two['cards'][1]['d'] == 'to eat, to have lunch', 'it did not go over, or not as it was put right')
     a.yes('Moved to Verbs' in a.text(), 'nothing says so'); a.tap('Undo'); a.wait(400)
     a.yes([len(x['cards']) for x in _s(a)['sets']] == [2, 1] and _s(a)['sets'][0]['cards'][1]['id'] == card['id'], 'Undo does not bring it back to its place')
+
+
+def pasted_words_are_kept_until_they_are_cards(a):
+    "Words pasted into Import were lost when the phone closed the app before Add (the button test, 2 January 2027)."
+    a.open(_data()); a.js("document.querySelector('#home-import').click()"); a.wait(700); a.type('le chat - the cat', css='#im-text'); a.wait(600)
+    a.reopen(); a.js("document.querySelector('#home-import').click()"); a.wait(700); a.yes(a.js("document.querySelector('#im-text').value") == 'le chat - the cat', 'the pasted words are gone')
+    a.tap(css='#im-add'); a.wait(900); a.yes(_s(a)['sets'][0]['cards'][0]['t'] == 'le chat', 'no card was made'); a.reopen(); a.js("document.querySelector('#home-import').click()"); a.wait(700); a.yes(a.js("document.querySelector('#im-text').value") == '', 'they are still there after they were added')
+
+
+def the_circles_of_the_week_are_not_buttons_that_do_nothing(a):
+    "On the streak sheet each day was a button and a tap did nothing. Every week without a tap of its own (the button test, 2 January 2027)."
+    a.open(_data(_set([('a', 'b')]), days={'2026-12-14': 3, '2026-12-15': 2})); a.js("document.querySelector('#stat-streak').click()"); a.wait(700)
+    a.yes(a.count('#sk-week .ui-wday') == 7, 'the week is not there'); a.yes(a.count('#sk-week button') == 0, 'its days are buttons')

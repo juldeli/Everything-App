@@ -1132,10 +1132,10 @@
       var k = ymd(day), fut = k > today, f = !fut && o.frac ? o.frac(k) : null;
       f = f == null ? null : Math.max(0, Math.min(1, f));
       var ice = !!(o.run && o.run.state(k) === 'freeze');
-      html += '<button type="button" class="ui-wday' + (k === sel ? ' sel' : '') + (k === today ? ' today' : '') + (fut ? ' fut' : '') + (f == null ? ' none' : '') + (ice ? ' frz' : '') + '" data-d="' + k + '"' + (fut ? ' disabled' : '') +
+      html += (o.onTap ? '<button type="button"' : '<div role="img"') + ' class="ui-wday' + (k === sel ? ' sel' : '') + (k === today ? ' today' : '') + (fut ? ' fut' : '') + (f == null ? ' none' : '') + (ice ? ' frz' : '') + '" data-d="' + k + '"' + (fut && o.onTap ? ' disabled' : '') +
         ' aria-label="' + day.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' }) + (ice ? ', a freeze' : '') + '"><b>' + W[day.getDay()] + '</b><span class="ui-wring"><svg viewBox="0 0 38 38"><circle class="t" cx="19" cy="19" r="' + r + '"/>' +
         (f ? '<circle class="b" cx="19" cy="19" r="' + r + '" stroke-dasharray="' + c.toFixed(2) + '" stroke-dashoffset="' + (c * (1 - f)).toFixed(2) + '"' + (o.color ? ' style="stroke:' + o.color(k, f) + '"' : '') + '/>' : '') +
-        '</svg><i>' + (ice ? icon('snow') : day.getDate()) + '</i></span></button>';
+        '</svg><i>' + (ice ? icon('snow') : day.getDate()) + '</i></span></' + (o.onTap ? 'button>' : 'div>');
     }
     el.classList.add('ui-week'); el.innerHTML = html;
     el.querySelectorAll('[data-d]').forEach(function (b) { b.onclick = function () { if (o.onTap) o.onTap(b.getAttribute('data-d')); }; });
