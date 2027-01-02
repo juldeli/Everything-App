@@ -960,7 +960,7 @@ way: a spring's last hundredths are not seen. 566 in the styles, 66 started by a
 | `r, line 707` | src/screens/ToolHost.tsx, opening and closing an app | many | worked out on the way |
 | `e, line 730` | src/screens/ToolHost.tsx, opening and closing an app | many | worked out on the way |
 | `x, line 772` | src/screens/ToolHost.tsx, opening and closing an app | many | 400 |
-| `c, line 202` | src/screens/You2.tsx, menus and You | daily | 900 |
+| `c, line 206` | src/screens/You2.tsx, menus and You | daily | 900 |
 | `s, line 83` | src/ui/Swap.tsx, menus and You | daily | worked out on the way |
 | `g, line 909` | kit/v1/kit.js, every mini app | many | 240 |
 | `n, line 915` | kit/v1/kit.js, every mini app | many | 280 |
